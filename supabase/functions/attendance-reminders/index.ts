@@ -174,18 +174,31 @@ function guessMin(h: number, m: number): number {
   return (h === 12 ? 12 : h + 12) * 60 + m;
 }
 
-function parseStartMinute(slotStr: string): number | null {
-  const firstPart = String(slotStr || "").trim().split(/\s*[-–—]\s*/)[0];
-  const m = /^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/i.exec(firstPart);
-  if (!m) return null;
-  const h = Number(m[1]);
-  const minute = Number(m[2] || 0);
-  const ap = (m[3] || "").toLowerCase();
-  if (h > 23 || minute > 59 || (ap && (h < 1 || h > 12))) return null;
-  const military = !ap && (h === 0 || h > 12 || m[1].startsWith("0"));
-  if (military) return h * 60 + minute;
-  if (ap) return toMin(h, minute, ap);
-  return guessMin(h, minute);
+function parseSlotClock(value: string) {
+  const match = /^(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?$/i.exec(value);
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = Number(match[2] || 0);
+  const period = (match[3] || "").toLowerCase();
+  if (hour > 23 || minute > 59 || (period && (hour < 1 || hour > 12))) return null;
+  return { hour, minute, period, military: !period && (hour === 0 || hour > 12 || match[1].startsWith("0")) };
+}
+
+function parseStartMinute(slot: string): number | null {
+  const parts = String(slot || "").trim().split(/\s*[-–—]\s*/);
+  if (parts.length > 2) return null;
+  const start = parseSlotClock(parts[0]);
+  const end = parts.length === 2 ? parseSlotClock(parts[1]) : null;
+  if (!start || (parts.length === 2 && !end)) return null;
+  if (start.period) return toMin(start.hour, start.minute, start.period);
+  if (end?.period) {
+    const finish = toMin(end.hour, end.minute, end.period);
+    const candidates = ["am", "pm"].map((period) => toMin(start.hour, start.minute, period))
+      .filter((minute) => finish - minute > 0 && finish - minute <= 480);
+    if (candidates.length) return Math.max(...candidates);
+  }
+  if (!end?.period && (start.military || end?.military)) return start.hour * 60 + start.minute;
+  return guessMin(start.hour, start.minute);
 }
 
 const weekdayMap: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
@@ -276,47 +289,55 @@ Deno.serve(async (request) => {
       const subjects = row.payload?.subjects;
       if (!userSubs?.length || !subjects || typeof subjects !== "object") continue;
 
-      const tz = userSubs[0].timezone || "UTC";
-      const clock = localClockParts(now, tz);
+      const byTimeZone = new Map<string, typeof userSubs>();
+      for (const sub of userSubs) {
+        const zone = sub.timezone || "UTC";
+        const devices = byTimeZone.get(zone) ?? [];
+        devices.push(sub);
+        byTimeZone.set(zone, devices);
+      }
 
-      for (const [subjectId, subjectRaw] of Object.entries(subjects as Record<string, unknown>)) {
-        const subject = subjectRaw as {
-          name?: string;
-          days?: number[];
-          slots?: Record<string, string | string[]>;
-          records?: Record<string, string>;
-        };
-        if (!subject || typeof subject.name !== "string" || !Array.isArray(subject.days)) continue;
-        if (!subject.days.includes(clock.weekday)) continue;
-
-        const rawSlot = subject.slots?.[String(clock.weekday)];
-        const slots = Array.isArray(rawSlot) ? rawSlot : rawSlot ? [rawSlot] : [];
-        for (const slot of slots) {
-          const startMin = parseStartMinute(slot);
-          if (startMin === null) continue;
-          const delta = clock.minuteOfDay - startMin;
-          if (delta < 0 || delta > 1) continue;
-
-          const recordKey = `${clock.ymd}T${pad2(Math.floor(startMin / 60))}:${pad2(startMin % 60)}`;
-          if (subject.records?.[recordKey] || subject.records?.[clock.ymd]) continue;
-
-          const deliveryKey = `${clock.ymd}#${subjectId}#${startMin}`;
-          const { data: claimed, error: claimErr } = await service.rpc("claim_attendance_push_delivery", {
-            p_user_id: row.user_id,
-            p_delivery_key: deliveryKey,
-          });
-          if (claimErr || !claimed) continue;
-
-          const payload = {
-            title: `Time for ${subject.name}`,
-            body: `${slot} · Tap to mark attendance`,
-            tag: `donut-class-${subjectId}-${recordKey}`,
-            url: "./attendance/#today",
+      for (const [zone, devices] of byTimeZone) {
+        const clock = localClockParts(now, zone);
+        for (const [subjectId, subjectRaw] of Object.entries(subjects as Record<string, unknown>)) {
+          const subject = subjectRaw as {
+            name?: string;
+            days?: number[];
+            slots?: Record<string, string | string[]>;
           };
-          const results = await Promise.all(userSubs.map(async (sub) => ({ id: sub.id, res: await sendWebPush(sub, payload) })));
-          for (const item of results) {
-            if (item.res.status === "sent") sentCount++;
-            else if (item.res.status === "expired") expiredIds.push(item.id);
+          if (!subject || typeof subject.name !== "string" || !Array.isArray(subject.days) ||
+              !subject.days.includes(clock.weekday)) continue;
+          const rawSlot = subject.slots?.[String(clock.weekday)];
+          const slots = Array.isArray(rawSlot) ? rawSlot : rawSlot ? [rawSlot] : [];
+          for (const slot of slots) {
+            const startMin = parseStartMinute(slot);
+            if (startMin === null) continue;
+            const delta = clock.minuteOfDay - startMin;
+            // Allow delayed cron runs to catch up without duplicating an alert.
+            if (delta < 0 || delta > 5) continue;
+
+            const start = `${clock.ymd}T${pad2(Math.floor(startMin / 60))}:${pad2(startMin % 60)}`;
+            const deliveryKey = `${clock.ymd}#${subjectId}#${startMin}`;
+            const payload = {
+              title: `Time for ${subject.name}`,
+              body: `${slot} · Tap to mark attendance`,
+              tag: `donut-class-${subjectId}-${start}`,
+              url: "./attendance/#today",
+            };
+            await Promise.all(devices.map(async (sub) => {
+              const { data: claimed, error: claimErr } = await service.rpc("claim_attendance_push_delivery", {
+                p_user_id: row.user_id,
+                p_delivery_key: `${deliveryKey}#${sub.id}`,
+              });
+              if (claimErr) {
+                console.error("Could not claim a class reminder:", claimErr.message);
+                return;
+              }
+              if (!claimed) return;
+              const result = await sendWebPush(sub, payload);
+              if (result.status === "sent") sentCount++;
+              else if (result.status === "expired") expiredIds.push(sub.id);
+            }));
           }
         }
       }

@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=17',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=18',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -1060,7 +1060,7 @@ function reminderCard(){
     return '<p><b>Notifications are blocked</b></p><p class="meta">Allow notifications for Donut Attendance in your phone Settings, then reload this app.</p>';
   }
   if(reminderState.subscribed){
-    return '<p><b>Class reminders enabled</b></p><p class="meta">Active for '+esc(currentTimeZone())+'. You’ll be notified when scheduled classes start if not yet marked.</p>'+
+    return '<p><b>Class reminders enabled</b></p><p class="meta">Active for '+esc(currentTimeZone())+'. You’ll be notified at the start of each scheduled class.</p>'+
       '<div class="seg-row"><button type="button" class="btn tint sm" data-act="testreminder"'+(reminderState.busy?' disabled':'')+'>Send test notification</button>'+
       '<button type="button" class="btn danger sm" data-act="disablereminders"'+(reminderState.busy?' disabled':'')+'>Turn off</button></div>';
   }
