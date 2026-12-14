@@ -438,7 +438,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          filter='status=success'
+          message=$(jq -r '.head_commit.message // ""' "$GITHUB_EVENT_PATH")
+          if [[ "$message" =~ site-base=([a-f0-9]{40}) ]]; then
+            filter="head_sha=${BASH_REMATCH[1]}"
+          fi
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy-pages.yml/runs?branch=main&$filter&per_page=1" --jq '.workflow_runs[0].id')
+          [[ "$run" =~ ^[0-9]+$ ]]
           gh run download "$run" -n github-pages -D previous
           mkdir _site
           tar -xf previous/artifact.tar -C _site
@@ -448,6 +454,7 @@ jobs:
       - name: Update only the Launcher page
         if: contains(github.event.head_commit.message, '[launcher-only]')
         run: |
+          grep -F "$(grep -oE 'hub.css[?]v=[^"]+' Website/index.html | head -1)" _site/index.html
           mkdir -p _site/launcher
           cp Website/launcher.html Website/launcher.css _site/
           cp Website/launcher/index.html _site/launcher/
