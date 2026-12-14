@@ -10,10 +10,11 @@
   const channel = "BroadcastChannel" in window ? new BroadcastChannel(CHANNEL_NAME) : null;
 
   const PAGE_META = {
-    home: { id: "home", label: "Donut Studio", suggestions: ["All apps overview", "YouTube channel", "Support email", "Boosts pricing"] },
+    home: { id: "home", label: "Donut Studio", suggestions: ["All apps overview", "YouTube channel", "Support email", "Donut Launcher"] },
     convert: { id: "convert", label: "Donut Converts", suggestions: ["Supported formats", "Download Converts", "How Shift drop works", "Is it 100% local?"] },
     island: { id: "island", label: "Donut Island", suggestions: ["Supported MacBooks", "Windows setup", "Download Island", "Phone Link & Calendar"] },
-    boost: { id: "boost", label: "Donut Boosts", suggestions: ["Pricing & passes", "24h free trial", "iPhone hotspot setup", "Email for code"] },
+    launcher: { id: "launcher", label: "Donut Launcher", suggestions: ["Windows games on Mac", "Game stores", "Xbox Cloud Gaming", "Download Launcher"] },
+    boost: { id: "boost", label: "Donut Boosts", suggestions: ["How Boosts works", "Download Boosts", "iPhone hotspot setup", "Android tethering"] },
     "ad-blocker": { id: "ad-blocker", label: "Donut AdBlocker", suggestions: ["What it blocks", "Install extension", "Windows & Mac download", "Support email"] },
     attendance: { id: "attendance", label: "Donut Attendance", suggestions: ["Timetable AI", "Install on phone / iPad", "How sync works", "Where files are stored"] },
     account: { id: "account", label: "Account Settings", suggestions: ["Change username", "Change email / password", "Attendance cloud sync", "Support email"] },
@@ -301,14 +302,20 @@
             { label: "Download Island", route: "island/#download", fallback: "island.html#download" }
           ]
         };
+      case "launcher":
+        return {
+          topic: "launcher",
+          text: "Donut Launcher is in development for Windows and macOS. Browse Steam, Epic Games, Xbox and GOG together. On Mac, compatible Windows games will run through Wine and supported Xbox games will open in Xbox Cloud Gaming.",
+          actions: [{ label: "Explore Launcher", route: "launcher/", fallback: "launcher.html" }]
+        };
       case "boost":
         return {
           topic: "boost",
-          text: "Donut Boosts merges home Wi-Fi with USB-tethered Android or iPhone data to speed up supported direct downloads (Windows 11 + Chrome Extension).\n- First launch includes an automatic 24-hour free trial (no payment or code needed).\n- Paid passes: Quickboost 1 Day (₹10), Week Pass 7 Days (₹50), Monthly Pass (₹100), or Lifetime (₹300). Email meetdonutsupport@gmail.com to get an activation code.",
+          text: "Donut Boosts is free. Combine Wi-Fi with USB-tethered Android or iPhone data to speed up supported downloads on Windows.",
           actions: [
-            { label: "View Boosts & Pricing", route: "boost/#pricing", fallback: "boost.html#pricing" },
+            { label: "How Boosts works", route: "boost/#how-it-works", fallback: "boost.html#how-it-works" },
             { label: "Download Boosts", route: "boost/#download", fallback: "boost.html#download" },
-            { label: "Request Pass via Email", external: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Donut Boost pass request")}` }
+
           ]
         };
       case "ad-blocker":
@@ -354,7 +361,7 @@
     if (/\b(e-?mail|gmail|mail|email\s*id|contact\s*email|support\s*email|reach\s*out|contact\s*you|message\s*support)\b/.test(words) || (/\bcontact\b/.test(words) && !/\badblocker|convert|island|boost|attendance\b/.test(words))) {
       return {
         topic: "support",
-        text: `You can email Donut Studio Support directly at:\n${SUPPORT_EMAIL}\n\nDonut Studio typically replies within 24 hours (for help, bug reports, or Donut Boosts activation codes).`,
+        text: `You can email Donut Studio Support directly at:\n${SUPPORT_EMAIL}\n\nDonut Studio typically replies within 24 hours (for help or bug reports).`,
         actions: [
           { label: `Email ${SUPPORT_EMAIL}`, external: `mailto:${SUPPORT_EMAIL}` },
           { label: "Copy Email", copy: SUPPORT_EMAIL, copiedLabel: "Copied email" },
@@ -377,7 +384,7 @@
     if (/\b(website\s*link|site\s*link|site\s*url|website\s*url|home\s*link|share\s*link)\b/.test(words) || /^link$/.test(words)) {
       return {
         topic: "website",
-        text: `Official Donut Studio website URL:\n${WEBSITE_URL}\n\nQuick pages: /convert/, /island/, /boost/, /ad-blocker/, /attendance/`,
+        text: `Official Donut Studio website URL:\n${WEBSITE_URL}\n\nQuick pages: /convert/, /island/, /boost/, /launcher/, /ad-blocker/, /attendance/`,
         actions: [
           { label: "Copy Website Link", copy: WEBSITE_URL, copiedLabel: "Copied link" },
           { label: "Home Page", route: "./", fallback: "index.html" }
@@ -397,7 +404,7 @@
     if (/\bwhat\s+can\s+(you|u)\s+do\b/.test(words) || /^menu$|^options$/.test(words)) {
       return {
         topic: lastTopic,
-        text: "I can help with anything on Donut Studio:\n- Compare & recommend apps (Converts, Island, Boosts, AdBlocker, Attendance)\n- Give direct downloads, pricing/passes, and setup steps\n- Troubleshoot issues (iPhone hotspot, Windows tray notifications, Timetable AI, PWA install)\n- Share links like YouTube (@Meet_Donut), support email (meetdonutsupport@gmail.com), and GitHub",
+        text: "I can help with anything on Donut Studio:\n- Compare & recommend apps (Converts, Island, Boosts, AdBlocker, Attendance, Launcher)\n- Give direct downloads, and setup steps\n- Troubleshoot issues (iPhone hotspot, Windows tray notifications, Timetable AI, PWA install)\n- Share links like YouTube (@Meet_Donut), support email (meetdonutsupport@gmail.com), and GitHub",
         actions: welcomeActions()
       };
     }
@@ -421,14 +428,17 @@
       };
     }
 
-    // 3. Pricing, cost, free vs paid, Boost activation passes
-    if (/\b(price|pricing|cost|paid|free|trial|pass|passes|quickboost|week\s*pass|monthly|lifetime|rupee|inr|usd|buy|purchase|activation|code)\b/.test(words) && !/\bqr\s*code|source\s*code|subject\s*code\b/.test(words)) {
+    if (/\b(donut launcher|windows games on mac|xbox cloud gaming)\b/.test(words) ||
+        (page.id === "launcher" && /\b(games?|stores?|xbox|download|steam|gog|epic|launcher)\b/.test(words) && !/\bboosts?\b/.test(words))) {
+      return productReply("launcher");
+    }
+    if (/\b(price|pricing|cost|paid|free|trial|pass|passes|activation|redeem)\b/.test(words) && (page.id === "boost" || /\bboosts?\b/.test(words))) {
       return {
         topic: "boost",
-        text: "App pricing across Donut Studio:\n- Free forever: Donut Converts, Donut Island, Donut AdBlocker, and Donut Attendance.\n- Donut Boosts: Includes a free 24-hour trial on first launch (no card or code needed). Optional passes: 1 Day (₹10), 7 Days (₹50), 1 Month (₹100), or Lifetime (₹300) — just email meetdonutsupport@gmail.com to get a single-device activation code.",
+        text: "Donut Boosts is free to use. Download the latest version and start immediately.",
         actions: [
-          { label: "View Boosts Pricing", route: "boost/#pricing", fallback: "boost.html#pricing" },
-          { label: "Email for Code", external: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Donut Boost pass request")}` }
+          { label: "Download Boosts", route: "boost/#download", fallback: "boost.html#download" }
+
         ]
       };
     }
@@ -437,11 +447,12 @@
     if (/\b(compare|all\s*apps|other\s*apps|overview|lineup|collection|list\s*(of\s*)?apps|which\s*app|recommend|student)\b/.test(words) && !/\bsupported\s*apps\b/.test(words)) {
       return {
         topic: "home",
-        text: "Here is the Donut Studio lineup:\n- Donut Converts: Local file converter (JPG, PNG, PDF, WEBP, TIFF, HEIC) for Windows & macOS\n- Donut Island: Compact Dynamic Island notifications, media & calendar (Windows & notched MacBooks)\n- Donut Boosts: Combine Wi-Fi + USB-tethered phone speeds for faster downloads\n- Donut AdBlocker: Block banner ads, pop-ups, and trackers locally\n- Donut Attendance: Student attendance goal tracker with Timetable AI & cloud sync",
+        text: "Here is the Donut Studio lineup:\n- Donut Converts: Local file converter (JPG, PNG, PDF, WEBP, TIFF, HEIC) for Windows & macOS\n- Donut Island: Compact Dynamic Island notifications, media & calendar (Windows & notched MacBooks)\n- Donut Boosts: Combine Wi-Fi + USB-tethered phone speeds for faster downloads\n- Donut AdBlocker: Block banner ads, pop-ups, and trackers locally\n- Donut Attendance: Student attendance goal tracker with Timetable AI & cloud sync\n- Donut Launcher: Game library and store search for Windows and macOS (in development)",
         actions: [
           { label: "Donut Converts", route: "convert/", fallback: "convert.html" },
           { label: "Donut Island", route: "island/", fallback: "island.html" },
           { label: "Donut Boosts", route: "boost/", fallback: "boost.html" },
+          { label: "Donut Launcher", route: "launcher/", fallback: "launcher.html" },
           { label: "Attendance", route: "attendance/", fallback: "attendance.html" }
         ]
       };

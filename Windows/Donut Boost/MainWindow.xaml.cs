@@ -19,12 +19,9 @@ public partial class MainWindow : Window
 {
     private readonly NetworkBondingManager _bondingManager;
     private readonly MultiChannelDownloader _downloader;
-    private readonly LicenseManager _licenseManager;
-    private readonly System.Windows.Threading.DispatcherTimer _licenseTimer;
     private UpdateManifest? _availableUpdate;
     private System.Windows.Threading.DispatcherTimer? _autoUpdateTimer;
     private string _outputFolder;
-    private bool _checkingStartupLicense;
     private bool _windowClosed;
     private CancellationTokenSource? _updateCancellation;
     private Guid? _activeBrowserDownload;
@@ -84,9 +81,8 @@ public partial class MainWindow : Window
             WifiRoutePreferenceButton.Visibility = Visibility.Visible;
         }
 
-        _licenseManager = new LicenseManager();
         _bondingManager = new NetworkBondingManager();
-        _downloader = new MultiChannelDownloader(_bondingManager, _licenseManager);
+        _downloader = new MultiChannelDownloader(_bondingManager);
         LoadSpeedLimits();
 
         _bondingManager.AdaptersChanged += OnAdaptersChanged;
@@ -96,26 +92,8 @@ public partial class MainWindow : Window
         _downloader.LogReceived += OnLogReceived;
 
 
-        UpdateLicenseUI();
         UpdateAdaptersUI();
 
-        _licenseTimer = new System.Windows.Threading.DispatcherTimer
-        {
-            Interval = TimeSpan.FromSeconds(10)
-        };
-        _licenseTimer.Tick += (_, _) =>
-        {
-            bool wasActive = _licenseManager.CurrentLicense.IsActive;
-            _licenseManager.LoadLicense();
-            bool isNowActive = _licenseManager.CurrentLicense.IsActive;
-
-            if (wasActive && !isNowActive)
-            {
-                _downloader.Cancel();
-                OnLogReceived("⏳ Your 24-hour pass has expired. Please enter a new redeem code to continue boosting.");
-            }
-            UpdateLicenseUI();
-        };
         Loaded += MainWindow_Loaded;
 
     }
@@ -183,201 +161,24 @@ public partial class MainWindow : Window
             : "Browser link received. Review it, then select Download to start.");
     }
 
-    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         Loaded -= MainWindow_Loaded;
-        _checkingStartupLicense = true;
-        StartBoostButton.IsEnabled = false;
-        RedeemCodeButton.IsEnabled = false;
-        ActivateTrialButton.IsEnabled = false;
-        try
+        _steamDownloadTimer.Tick += SteamDownloadTimer_Tick;
+        _steamDownloadTimer.Start();
+        _ = Task.Run(async () =>
         {
-            if (_licenseManager.CurrentLicense.IsActive)
-            {
-                ActivationStatusTextBlock.Text = "Verifying this device activation...";
-                var verification = await _licenseManager.VerifyStoredLicenseCloudAsync();
-                if (_windowClosed) return;
-                if (!verification.Success)
-                    OnLogReceived($"[LICENSE] {verification.Message}");
-            }
+            await Task.Delay(2500);
+            await CheckForAppUpdatesAsync(silent: true);
+        });
 
-            if (!_licenseManager.CurrentLicense.IsActive)
-            {
-                var trialResult = await _licenseManager.ActivateTrialAsync();
-                if (_windowClosed) return;
-                if (trialResult.Success)
-                    OnLogReceived("24-hour free pass activated for this device.");
-            }
-
-            UpdateLicenseUI();
-
-            _licenseTimer.Start();
-            _steamDownloadTimer.Tick += SteamDownloadTimer_Tick;
-            _steamDownloadTimer.Start();
-            _ = Task.Run(async () =>
-            {
-                await Task.Delay(2500);
-                await CheckForAppUpdatesAsync(silent: true);
-            });
-
-            _autoUpdateTimer = new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromMinutes(30)
-            };
-            _autoUpdateTimer.Tick += async (_, _) => await CheckForAppUpdatesAsync(silent: true);
-            _autoUpdateTimer.Start();
-        }
-        catch (Exception ex)
+        _autoUpdateTimer = new System.Windows.Threading.DispatcherTimer
         {
-            if (_windowClosed) return;
-            OnLogReceived($"Startup could not finish license setup: {ex.Message}");
-            ActivationStatusTextBlock.Text = "Donut Boost opened, but license setup needs attention. Try activating again.";
-            ActivationStatusTextBlock.Visibility = Visibility.Visible;
-        }
-        finally
-        {
-            _checkingStartupLicense = false;
-            StartBoostButton.IsEnabled = _updateCancellation == null;
-            RedeemCodeButton.IsEnabled = true;
-            ActivateTrialButton.IsEnabled = true;
-        }
+            Interval = TimeSpan.FromMinutes(30)
+        };
+        _autoUpdateTimer.Tick += async (_, _) => await CheckForAppUpdatesAsync(silent: true);
+        _autoUpdateTimer.Start();
     }
-    private void UpdateLicenseUI()
-    {
-        HwidTextBlock.Text = _licenseManager.MachineHwid;
-        bool isActive = _licenseManager.CurrentLicense.IsActive;
-
-        if (isActive)
-        {
-            ActivationOverlayGrid.Visibility = Visibility.Collapsed;
-            CloseActivationSheetButton.Visibility = Visibility.Visible;
-
-            TitleBarLicenseText.Text = _licenseManager.CurrentLicense.BadgeText;
-            TitleBarLicenseBadge.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(23, 44, 49));
-            TitleBarLicenseText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(88, 225, 208));
-
-            FooterLicenseText.Text = $"⚡ License: {_licenseManager.CurrentLicense.TierDisplayName}";
-            FooterLicenseText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(48, 209, 88));
-        }
-        else
-        {
-            ActivationOverlayGrid.Visibility = Visibility.Visible;
-            CloseActivationSheetButton.Visibility = Visibility.Collapsed;
-
-            TitleBarLicenseText.Text = "🔒 UNLICENSED";
-            TitleBarLicenseBadge.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(45, 20, 20));
-            TitleBarLicenseText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 69, 58));
-
-            FooterLicenseText.Text = "🔒 Unlicensed (Redeem Code Required)";
-            FooterLicenseText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 69, 58));
-
-            if (!string.IsNullOrWhiteSpace(_licenseManager.CurrentLicense.StatusMessage))
-            {
-                ActivationStatusTextBlock.Text = _licenseManager.CurrentLicense.StatusMessage;
-                ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 69, 58));
-                ActivationStatusTextBlock.Visibility = Visibility.Visible;
-            }
-        }
-    }
-
-    private async void RedeemCodeButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_checkingStartupLicense) return;
-        string code = RedeemCodeTextBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(code))
-        {
-            ActivationStatusTextBlock.Text = "Please enter a valid redeem code.";
-            ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 69, 58));
-            ActivationStatusTextBlock.Visibility = Visibility.Visible;
-            return;
-        }
-
-        ActivationStatusTextBlock.Text = "Verifying code with secure cloud...";
-        ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(251, 191, 36));
-        ActivationStatusTextBlock.Visibility = Visibility.Visible;
-
-        RedeemCodeButton.IsEnabled = false;
-        var result = await _licenseManager.RedeemCodeAsync(code, () => !_windowClosed &&
-            MessageBox.Show(this, "Restore this device's existing activation with its original expiry?",
-                "Restore Donut Boost activation", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes);
-        if (_windowClosed) return;
-        RedeemCodeButton.IsEnabled = true;
-        if (result.Success)
-        {
-            ActivationStatusTextBlock.Text = result.Message;
-            ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(48, 209, 88));
-            ActivationStatusTextBlock.Visibility = Visibility.Visible;
-
-            OnLogReceived($"✓ [LICENSE] Successfully redeemed {result.Info.TierDisplayName}!");
-            UpdateLicenseUI();
-        }
-        else
-        {
-            ActivationStatusTextBlock.Text = result.Message;
-            ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 69, 58));
-            ActivationStatusTextBlock.Visibility = Visibility.Visible;
-        }
-    }
-
-    private async void ActivateTrialButton_Click(object sender, RoutedEventArgs e)
-    {
-        ActivateTrialButton.IsEnabled = false;
-        var result = await _licenseManager.ActivateTrialAsync();
-        ActivateTrialButton.IsEnabled = true;
-        if (result.Success)
-        {
-            ActivationStatusTextBlock.Text = result.Message;
-            ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(48, 209, 88));
-            ActivationStatusTextBlock.Visibility = Visibility.Visible;
-
-            OnLogReceived("✓ [LICENSE] 24-Hour Free Pass activated! Enjoy unlimited speed bonding.");
-            UpdateLicenseUI();
-        }
-        else
-        {
-            ActivationStatusTextBlock.Text = result.Message;
-            ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 69, 58));
-            ActivationStatusTextBlock.Visibility = Visibility.Visible;
-        }
-    }
-
-    private void PasteRedeemCode_Click(object sender, RoutedEventArgs e)
-    {
-        if (Clipboard.ContainsText())
-        {
-            RedeemCodeTextBox.Text = Clipboard.GetText().Trim().ToUpper();
-        }
-    }
-
-    private void RedeemCodeTextBox_KeyDown(object sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            RedeemCodeButton_Click(sender, e);
-        }
-    }
-
-    private void TitleBarLicenseButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (ActivationOverlayGrid.Visibility == Visibility.Visible && _licenseManager.CurrentLicense.IsActive)
-        {
-            ActivationOverlayGrid.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            ActivationOverlayGrid.Visibility = Visibility.Visible;
-            CloseActivationSheetButton.Visibility = _licenseManager.CurrentLicense.IsActive ? Visibility.Visible : Visibility.Collapsed;
-        }
-    }
-
-    private void CloseActivationSheetButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_licenseManager.CurrentLicense.IsActive)
-        {
-            ActivationOverlayGrid.Visibility = Visibility.Collapsed;
-        }
-    }
-
     private void OpenWebsiteButton_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -662,7 +463,7 @@ public partial class MainWindow : Window
             bool isPaused = session.Status == DownloadStatus.Paused;
             bool isPreparing = session.Status is DownloadStatus.Probing or DownloadStatus.Finalizing;
 
-            StartBoostButton.IsEnabled = !_runningTransfer && _updateCancellation == null && !_checkingStartupLicense
+            StartBoostButton.IsEnabled = !_runningTransfer && _updateCancellation == null
                 && !isRunning && !isPaused && !isPreparing;
             PauseResumeButton.IsEnabled = isRunning || isPaused;
             PauseResumeButtonText.Text = isPaused ? "▶ Resume" : "⏸ Pause";
@@ -713,16 +514,7 @@ public partial class MainWindow : Window
 
     private async void StartBoostButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_checkingStartupLicense || _updateCancellation != null || _runningTransfer) return;
-        if (!_licenseManager.CurrentLicense.IsActive)
-        {
-            ActivationOverlayGrid.Visibility = Visibility.Visible;
-            ActivationStatusTextBlock.Text = "Please enter a valid redeem code to start speed bonding.";
-            ActivationStatusTextBlock.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 69, 58));
-            ActivationStatusTextBlock.Visibility = Visibility.Visible;
-            return;
-        }
-
+        if (_updateCancellation != null || _runningTransfer) return;
         string url = UrlTextBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(url))
         {
@@ -755,7 +547,7 @@ public partial class MainWindow : Window
             _runningTransfer = false;
             if (!_windowClosed)
             {
-                StartBoostButton.IsEnabled = _updateCancellation == null && !_checkingStartupLicense;
+                StartBoostButton.IsEnabled = _updateCancellation == null;
             }
         }
     }
@@ -767,8 +559,8 @@ public partial class MainWindow : Window
         if (_browserDownloadResults.TryGetValue(request.Id, out var result)) return new(result);
         bool withBrowserSession = request.Action == "authenticated";
         if (request.Action is not ("queue" or "download") && !withBrowserSession) return new("missing");
-        if (_runningTransfer || _speedTestCancellation != null || _checkingStartupLicense || _updateCancellation != null ||
-            !_licenseManager.CurrentLicense.IsActive || _bondingManager.GetActiveEnabledAdapters().Count == 0 ||
+        if (_runningTransfer || _speedTestCancellation != null || _updateCancellation != null ||
+            _bondingManager.GetActiveEnabledAdapters().Count == 0 ||
             (!withBrowserSession && request.ExpectedBytes is not > 0) ||
             request.Url is null || request.Url.Length > 8192 || request.Url.Any(char.IsControl) ||
             !Uri.TryCreate(request.Url, UriKind.Absolute, out var uri) ||
@@ -1126,7 +918,7 @@ public partial class MainWindow : Window
             if (!_windowClosed)
             {
                 UpdateNowButton.IsEnabled = _availableUpdate != null;
-                StartBoostButton.IsEnabled = !_checkingStartupLicense;
+                StartBoostButton.IsEnabled = !_runningTransfer;
             }
         }
     }
@@ -1153,7 +945,6 @@ public partial class MainWindow : Window
         _steamDownloadTimer.Stop();
         _updateCancellation?.Cancel();
         _autoUpdateTimer?.Stop();
-        _licenseTimer?.Stop();
         _downloader.Cancel();
         _bondingManager.FlushDailyUsage();
         _bondingManager.Dispose();

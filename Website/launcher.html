@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co https://open.er-api.com; upgrade-insecure-requests">
+  <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
+  <meta name="description" content="One library for Steam, Epic Games, Xbox and GOG. Coming soon for Windows and macOS.">
+  <title>Donut Launcher | Donut Studio</title>
+  <link rel="icon" href="launcher-logo.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="hub.css?v=launcher-3">
+  <link rel="stylesheet" href="account.css?v=profile-edit-4">
+  <link rel="stylesheet" href="support.css?v=3">
+  <link rel="stylesheet" href="footer-brand.css?v=2">
+  <link rel="stylesheet" href="scroll-progress.css?v=1">
+  <link rel="stylesheet" href="donut-ai.css?v=7">
+  <link rel="stylesheet" href="site-motion.css?v=1">
+  <link rel="stylesheet" href="launcher.css?v=2">
+</head>
+<body>
+  <script src="theme-sync.js?v=4"></script>
+  <div class="hub-ambient hub-ambient-one" aria-hidden="true"></div>
+  <div class="hub-ambient hub-ambient-two" aria-hidden="true"></div>
+
+  <header class="hub-nav">
+    <a class="hub-brand" href="index.html" aria-label="Donut Studio home">
+      <span class="hub-mark"><img src="donut-home-logo.svg?v=1" alt="Donut Studio"></span>
+      <span>DONUT STUDIO</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#downloads">Downloads</a>
+      <a href="index.html#apps">Other Apps</a>
+      <a href="#support">Support</a>
+    </nav>
+    <button class="hub-theme-toggle" type="button" aria-label="Toggle appearance">◐</button>
+  </header>
+
+  <main class="launcher">
+    <section class="launcher-intro" aria-labelledby="launcher-title">
+      <div>
+        <p class="launcher-name"><img src="launcher-logo.webp" alt="" width="54" height="54">Donut Launcher</p>
+        <h1 id="launcher-title">Your games.<br><em>One launcher.</em></h1>
+        <p class="launcher-copy">Find games from Steam, Epic Games, Xbox and GOG in one library. Pick an installed game to play or shop for your next one without opening each store app.</p>
+        <a class="hub-button" href="#platforms">Compare platforms <span aria-hidden="true">&darr;</span></a>
+      </div>
+      <img class="launcher-preview" src="launcher-thumbnail.webp" width="1600" height="900" alt="Donut Launcher connects game libraries to a single Play button on Mac.">
+    </section>
+    <section id="platforms" class="launcher-platforms" aria-labelledby="platform-title">
+      <p class="launcher-kicker">In development</p>
+      <h2 id="platform-title">How you&rsquo;ll play</h2>
+      <div class="launcher-columns">
+        <article>
+          <h3>Windows</h3>
+          <h4>Find every installed game in one place.</h4>
+          <p>Donut Launcher will bring together the games installed on your PC through Steam, Epic Games, Xbox and GOG. Pick a title and start playing without having to remember which store you bought it from.</p>
+          <h4>Shop across stores.</h4>
+          <p>Search for a game once, choose where to buy it and complete checkout on the store&rsquo;s website. Once installed, the game joins the rest of your library.</p>
+        </article>
+        <article>
+          <h3>macOS</h3>
+          <h4>Play compatible Windows games on Mac.</h4>
+          <p>Connect Steam, Epic Games and GOG alongside your Mac games. Donut Launcher will use Wine to run supported Windows titles. Each game can have its own settings or share a Windows environment with other games.</p>
+          <h4>Compare offers and connect Xbox.</h4>
+          <p>Check prices and Steam reviews before buying from a store. Connect Xbox to see games you&rsquo;ve played and open supported titles in Xbox Cloud Gaming. Compatibility varies by game.</p>
+        </article>
+      </div>
+    </section>
+    <section id="downloads" aria-labelledby="download-title">
+      <h2 id="download-title">Downloads</h2>
+      <ul>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></svg>Windows <span>Coming soon</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 1c0 3-2 5-5 5 0-3 2-5 5-5zm4 8c-4 3-3 7 1 8-1 3-3 6-5 6-2 0-3-2-6-1-3 1-4 2-7-3C0 12 4 5 9 7c4 2 6-3 12 2z"/></svg>macOS <span>Coming soon</span></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="donut-footer">
+    <a class="donut-footer-brand" href="index.html"><img src="donut-home-logo.svg?v=1" alt=""><span>Donut Studio</span></a>
+    <span>Made for a calmer workflow.</span>
+    <span>Small apps. Big relief.</span>
+    <a href="index.html#apps">Explore all Donut Studio apps</a>
+    <span><a class="donut-footer-youtube" href="https://www.youtube.com/@Meet_Donut" target="_blank" rel="noopener noreferrer" aria-label="Visit Donut Studio on YouTube"><svg viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M23.5 2.8a3 3 0 0 0-2.1-2.1C19.5.2 12 .2 12 .2S4.5.2 2.6.7A3 3 0 0 0 .5 2.8 31 31 0 0 0 0 9s0 3.8.5 6.2a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 9s0-3.8-.5-6.2ZM9.6 12.8V5.2L16 9l-6.4 3.8Z"/></svg>YouTube</a></span>
+    <span>© 2026 Donut Studio</span>
+  </footer>
+  <script src="hub.js?v=hero-orbit-1" defer></script>
+  <script src="supabase-config.js?v=auth-1" defer></script>
+  <script src="vendor/supabase-js-2.119.2.js" defer></script>
+  <script src="account.js?v=sync-14" defer></script>
+  <script src="support.js?v=studio-1" defer></script>
+  <script src="scroll-progress.js?v=1" defer></script>
+  <script src="donut-ai.js?v=10" defer></script>
+</body>
+</html>

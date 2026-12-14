@@ -18,7 +18,6 @@ public class MultiChannelDownloader
 {
     private const int MaxTorrentMetadataBytes = 10 * 1024 * 1024;
     private readonly NetworkBondingManager _bondingManager;
-    private readonly LicenseManager? _licenseManager;
     private readonly BandwidthThrottler _throttler = new();
     private CancellationTokenSource? _cts;
     private DownloadSession? _currentSession;
@@ -39,10 +38,9 @@ public class MultiChannelDownloader
     public event Action<DownloadSession>? StatusChanged;
     public event Action<string>? LogReceived;
 
-    public MultiChannelDownloader(NetworkBondingManager bondingManager, LicenseManager? licenseManager = null)
+    public MultiChannelDownloader(NetworkBondingManager bondingManager)
     {
         _bondingManager = bondingManager;
-        _licenseManager = licenseManager;
     }
 
     public void Pause()
@@ -197,16 +195,6 @@ public class MultiChannelDownloader
 
         try
         {
-            // Security verification: Valid active session token required to open sockets
-            if (_licenseManager != null && !_licenseManager.ValidateActiveSessionToken())
-            {
-                LogReceived?.Invoke("🔒 Security: Active valid license token required to boost downloads.");
-                session.Status = DownloadStatus.Failed;
-                session.ErrorMessage = "Active valid license required.";
-                StatusChanged?.Invoke(session);
-                return;
-            }
-
             if (IsTorrentInput(url))
             {
                 await StartTorrentDownloadAsync(url, outputFolder, session, token);
