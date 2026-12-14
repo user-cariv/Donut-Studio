@@ -1,13 +1,13 @@
 'use strict';
 
 const cachePrefix = 'donut-attendance-shell-';
-const cacheName = cachePrefix + '24';
+const cacheName = cachePrefix + '25';
 const shell = [
   'attendance/', 'attendance.html', 'clean-route.js', 'site-motion.css', 'attendance.css',
   'attendance-desktop.css', 'account.css', 'scroll-progress.css', 'donut-ai.css',
   'theme-sync.js', 'attendance-sync.js', 'attendance.js', 'attendance-timetable.mjs', 'supabase-config.js',
   'vendor/supabase-js-2.119.2.js', 'account.js', 'scroll-progress.js', 'donut-ai.js',
-  'attendance.webmanifest', 'attendance-favicon.png', 'donut-attendance-icon-192.png',
+  'attendance.webmanifest', 'donut-attendance-bookmark.png', 'donut-attendance-icon-192.png',
   'donut-attendance-icon-180.png', 'donut-attendance-icon-512.png'
 ].map(path => new URL(path, self.location.href).href);
 const shellURLs = new Set(shell);
