@@ -310,7 +310,7 @@ function validAttendanceRecords(records,strict){
   }
   return Object.fromEntries(Object.entries(records).filter(function(entry){
     var key=entry[0],status=entry[1];
-    var validKey=/^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d)?$/.test(key);
+    var validKey=/^\d{4}-\d{2}-\d{2}(?:[TX](?:[01]\d|2[0-3]):[0-5]\d)?$/.test(key);
     if(validKey){
       var day=key.slice(0,10),date=new Date(day+'T00:00:00Z');
       validKey=Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day;
@@ -572,13 +572,15 @@ function updateSubjectSchedule(subject,days,slots){
   });
 }
 function calendarLectures(s,date,recordKeys){
-  var lectures=scheduledLectures(s,date);
+  // X marks a one-time lecture. It never belongs to the weekly schedule.
+  var lectures=s.days.includes(date.getDay())?scheduledLectures(s,date):[];
+  if(!lectures.length&&!recordKeys.length)return [{key:ymd(date),time:''}];
   var scheduledKeys=new Set(lectures.map(function(lecture){return lecture.key}));
-  if(ymd(date)<ymd(new Date())&&recordKeys.some(function(key){return !scheduledKeys.has(key)}))lectures=[];
+  if(ymd(date)<ymd(new Date())&&recordKeys.some(function(key){return key[10]!=='X'&&!scheduledKeys.has(key)}))lectures=[];
   recordKeys.forEach(function(key){
     if(lectures.some(function(lecture){return lecture.key===key}))return;
     var minute=key.length===16?Number(key.slice(11,13))*60+Number(key.slice(14)):null;
-    lectures.push({key:key,time:minute===null?'':fmt12(minute)});
+    lectures.push({key:key,extra:key[10]==='X',time:minute===null?'':fmt12(minute)});
   });
   return lectures;
 }
@@ -1076,24 +1078,27 @@ function viewHome(){
     '<a class="attendance-website" href="./">Website <span aria-hidden="true">↗</span></a>'+date+'</div>';
   var h=heading+banner()+installBanner(isToday)+reminderBanner(isToday);
   var overview=isToday?'<aside class="attendance-rail" aria-label="Attendance overview">'+attendanceGauge(total)+attendanceWeek(now)+'</aside>':'';
-  if(!S.subjects.length){return h+importCard(isToday)+'<div class="group today-schedule"><div class="empty"><h2>No subjects yet</h2><p>'+
+  if(!S.subjects.length){return h+importCard(isToday)+'<div class="group today-schedule"><div class="empty"><h2>No subjects yet</h2><button class="btn sm" data-act="extra">+ Extra class</button><p>'+
     (attendanceKey?'Add your first subject to start tracking attendance.':'Sign in to save your timetable and attendance.')+
     '</p><button class="btn primary" data-act="addsub">Add subject</button></div></div>'+overview}
-  var sch=S.subjects.filter(function(s){return s.days.includes(wd)}).flatMap(function(s){
+  var sch=S.subjects.flatMap(function(s){
     var summary=stats(s);
-    return scheduledLectures(s,now).map(function(lecture){return {subject:s,summary:summary,lecture:lecture}});
+    var keys=recordsByDay(s).get(ymd(now))||[];
+    if(!s.days.includes(wd)&&!keys.length)return [];
+    return calendarLectures(s,now,keys).map(function(lecture){return {subject:s,summary:summary,lecture:lecture}});
   }).sort(function(a,b){return startMin(a.lecture.time)-startMin(b.lecture.time)});
   var marked=sch.filter(function(item){return item.subject.records[item.lecture.key]}).length;
   h+='<div class="group hero'+(isToday?' today-summary':'')+'">'+ring(total,124,9,ot,'overall')+'<div class="stats"><h2>'+(ov==null?'Nothing marked yet':attendancePercent(total)+' overall')+'</h2><p class="meta">Across '+S.subjects.length+' subject'+(S.subjects.length===1?'':'s')+' · Overall goal '+T+'%.</p><div class="pills"><span class="pill"><span class="dot" style="background:var(--good)"></span>'+P+' present</span><span class="pill"><span class="dot" style="background:var(--bad)"></span>'+A+' absent</span>'+(sch.length?'<span class="pill">'+marked+' of '+sch.length+' marked today</span>':'')+'</div></div></div>';
   function row(item){
       var s=item.subject,x=item.summary,tm=item.lecture.time,key=item.lecture.key,st=s.records[key],tn=tone(x,s.target);
-      return '<div class="li cls"><div class="top"><span class="dot" style="background:'+s.color+'"></span><b>'+esc(s.name)+'</b>'+(tm?'<span class="t">'+esc(fmtSlot(tm))+'</span>':'')+'</div>'+
+      return '<div class="li cls"><div class="top"><span class="dot" style="background:'+s.color+'"></span><b>'+esc(s.name)+'</b>'+(tm?'<span class="t">'+(item.lecture.extra?'Extra - ':'')+esc(fmtSlot(tm))+'</span>':'')+'</div>'+
         '<div class="segc m" style="--i:'+(st?{p:0,a:1,c:2}[st]:0)+';--ic:'+(st?{p:'var(--good)',a:'var(--bad)',c:'var(--muted)'}[st]:'var(--good)')+';--o:'+(st?1:0)+'" role="group" aria-label="Mark '+esc(s.name+(tm?' '+fmtSlot(tm):''))+'">'+
         ['p','a','c'].map(function(k){return '<button class="'+k+(st===k?' on':'')+'" aria-pressed="'+(st===k)+'" data-act="mark" data-id="'+s.id+'" data-date="'+key+'" data-st="'+k+'">'+{p:'Present',a:'Absent',c:'Cancelled'}[k]+'</button>'}).join('')+'</div>'+
         '<span class="meta'+(x.pct==null?'':' tone-'+tn)+'">'+(x.pct==null?'No classes marked · Goal '+s.target+'%':attendancePercent(x)+' · '+x.p+' of '+x.total+' attended · Goal '+s.target+'%')+'</span></div>';
   }
   if(isToday){
-    h+=sch.length?'<section class="today-schedule"><div class="ghead"><span class="attendance-mobile-title">Today’s Class</span><span class="desktop-only attendance-desktop-title">Subject Schedule</span></div><div class="group attendance-schedule-grid">'+sch.map(row).join('')+'<button class="desktop-only attendance-add-card" data-act="addsub">+ Add subject</button></div><p class="gfoot">Had an extra class? Open the subject and tap today’s date.</p></section>':'<div class="group today-schedule"><div class="empty"><h2>No classes today</h2><p>Nothing is scheduled for '+DAYN[wd]+'. Open Subjects to see your attendance.</p><button class="desktop-only btn primary" data-act="addsub">Add subject</button></div></div>';
+    var extraButton='<button class="btn sm" data-act="extra">+ Extra class</button>';
+    h+=sch.length?'<section class="today-schedule"><div class="ghead"><span class="attendance-mobile-title">Today’s Class</span><span class="desktop-only attendance-desktop-title">Subject Schedule</span> '+extraButton+'</div><div class="group attendance-schedule-grid">'+sch.map(row).join('')+'<button class="desktop-only attendance-add-card" data-act="addsub">+ Add subject</button></div></section>':'<div class="group today-schedule"><div class="empty"><h2>No classes today</h2><p>Nothing is scheduled for '+DAYN[wd]+'. Open Subjects to see your attendance.</p>'+extraButton+' <button class="desktop-only btn primary" data-act="addsub">Add subject</button></div></div>';
     h+=importCard(true)+overview;
   }else{
     h+=importCard()+'<section><div class="head" style="margin:0 0 7px 16px;align-items:center"><div class="ghead" style="margin:0">All subjects</div><button class="btn sm" data-act="addsub">Add</button></div><div class="desktop-only">'+desktopSubjectGrid()+'</div><div class="attendance-mobile-only">'+subjectList()+'</div></section>';
@@ -1134,7 +1139,7 @@ function calendar(s){
 function editDayAttendance(s,day,lectures){
   var rows=lectures.map(function(lecture){
     var options=[['','Not marked'],['p','Present'],['a','Absent'],['c','Cancelled']];
-    return '<label class="li item"><span>'+esc(fmtSlot(lecture.time)||'Class without a time')+'</span>'+
+    return '<label class="li item"><span>'+(lecture.extra?'Extra - ':'')+esc(fmtSlot(lecture.time)||'Class without a time')+'</span>'+
       '<select data-attendance-record="'+esc(lecture.key)+'" data-id="'+s.id+'">'+options.map(function(option){
         return '<option value="'+option[0]+'"'+((s.records[lecture.key]||'')===option[0]?' selected':'')+'>'+option[1]+'</option>';
       }).join('')+'</select></label>';
@@ -1330,6 +1335,51 @@ function hydrate(){
   $main.querySelectorAll('a[data-fa]').forEach(function(a){furl(a.getAttribute('data-fa')).then(function(u){if(u)a.href=u})});
 }
 function cycle(v){return v===undefined?'p':v==='p'?'a':v==='a'?'c':undefined}
+function openExtraClass(){
+  var today=ymd(new Date());
+  var options=S.subjects.map(function(s,i){return '<option value="'+i+'">'+esc(s.name)+'</option>'}).join('');
+  showLayer('<div class="overlay" data-act="closemodal-bg"><form class="modal" role="dialog" aria-modal="true" aria-label="Extra class" id="extra-class">'+
+    '<h2>Extra class</h2><p class="meta">Only for this date. Your weekly timetable stays the same.</p>'+
+    '<label class="field">Subject<select name="subject">'+options+'<option value="new">New subject</option></select></label>'+
+    '<label class="field">Subject name<input name="titleText" required maxlength="80"></label>'+
+    '<label class="field">Date<input required type="date" name="day" max="'+today+'" value="'+today+'"></label>'+
+    '<label class="field">Start time<input required type="time" name="start"></label>'+
+    '<label class="field">Attendance<select required name="status"><option value="">Choose status</option><option value="p">Present</option><option value="a">Absent</option><option value="c">Cancelled</option></select></label>'+
+    '<p role="alert"></p><div class="acts"><button type="button" class="btn" data-act="closemodal">Cancel</button><button class="btn primary">Save class</button></div></form></div>');
+  var form=document.getElementById('extra-class'),fields=form.elements;
+  function toggleName(){
+    fields.titleText.disabled=fields.subject.value!=='new';
+    fields.titleText.parentElement.style.display=fields.titleText.disabled?'none':'';
+  }
+  fields.subject.onchange=toggleName;
+  toggleName();
+  form.onsubmit=function(event){
+    event.preventDefault();
+    if(!canEditAttendance())return;
+    var day=fields.day.value,time=fields.start.value,date=new Date(day+'T12:00:00');
+    var error=form.querySelector('[role="alert"]');
+    var subject=S.subjects[fields.subject.value];
+    if(!subject){
+      var name=fields.titleText.value.trim();
+      if(!name){error.textContent='Enter a subject name.';return}
+      subject=S.subjects.find(function(s){return s.name.toLowerCase()===name.toLowerCase()});
+      if(!subject){
+        if(S.sample){S.subjects=[];S.sample=false}
+        subject={id:uid(),name:name,color:COLORS[S.subjects.length%COLORS.length],target:S.defaultTarget,days:[],slots:{},records:{},links:[],files:[]};
+        S.subjects.push(subject);
+      }
+    }
+    var minute=fields.start.valueAsNumber/60000;
+    var scheduled=subject.days.includes(date.getDay())?scheduledLectures(subject,date):[];
+    if(subject.records[day+'X'+time]||subject.records[day+'T'+time]||scheduled.some(function(l){return startMin(l.time)===minute})){
+      error.textContent='This subject already has a class at that time.';return
+    }
+    closeLayer();
+    setAttendance(subject,day+'X'+time,fields.status.value);
+    toast('Extra class saved');
+  };
+}
+
 function setAttendance(subject,key,status){
   if(status)subject.records[key]=status;
   else delete subject.records[key];
@@ -1338,12 +1388,13 @@ function setAttendance(subject,key,status){
 }
 
 /* ---------- events ---------- */
-var attendanceActions=new Set(['addsub','editsub','savesub','delsub','mark','cal','addlink','dellink','delfile','openimg','clearsample','import','impadd','impchat','backup','restore','reset','reset-confirm']);
+var attendanceActions=new Set(['extra','addsub','editsub','savesub','delsub','mark','cal','addlink','dellink','delfile','openimg','clearsample','import','impadd','impchat','backup','restore','reset','reset-confirm']);
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-act]');if(!el)return;
   var act=el.getAttribute('data-act'),id=el.getAttribute('data-id'),s=id?byId(id):null;
   if(attendanceActions.has(act)&&!canEditAttendance()){window.DonutAccount?.open('signin');return}
   if(act==='closemodal-bg'){if(e.target===el)closeLayer();return}
+  if(act==='extra'){openExtraClass();return}
   if(act==='mark'){
     var key=el.dataset.date,v=el.dataset.st;
     if(key.slice(0,10)!==ymd(new Date())){render();return}
@@ -1352,7 +1403,7 @@ document.addEventListener('click',function(e){
   if(act==='cal'){
     var day=el.dataset.date,date=new Date(day+'T00:00:00');
     var lectures=calendarLectures(s,date,recordsByDay(s).get(day)||[]);
-    if(lectures.length>1)editDayAttendance(s,day,lectures);
+    if(lectures.length>1||lectures[0].extra)editDayAttendance(s,day,lectures);
     else{var key=lectures[0].key;setAttendance(s,key,cycle(s.records[key]))}
     return
   }
