@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=21',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=22',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -1076,9 +1076,10 @@ function viewHome(){
   var heading=!isToday?'<div><h1>Subjects</h1>'+date+'</div>':
     '<div class="attendance-heading"><h1><span class="attendance-mobile-title">Donut Attendance</span><span class="desktop-only attendance-desktop-title">Today’s Class</span></h1>'+
     '<a class="attendance-website" href="./">Website <span aria-hidden="true">↗</span></a>'+date+'</div>';
-  var h=heading+banner()+installBanner(isToday)+reminderBanner(isToday);
+  var mobileExtra='<div class="attendance-mobile-only"><button type="button" class="btn primary attendance-extra-mobile" data-act="extra">+ Extra class</button></div>';
+  var h=heading+mobileExtra+banner()+installBanner(isToday)+reminderBanner(isToday);
   var overview=isToday?'<aside class="attendance-rail" aria-label="Attendance overview">'+attendanceGauge(total)+attendanceWeek(now)+'</aside>':'';
-  if(!S.subjects.length){return h+importCard(isToday)+'<div class="group today-schedule"><div class="empty"><h2>No subjects yet</h2><button class="btn sm" data-act="extra">+ Extra class</button><p>'+
+  if(!S.subjects.length){return h+importCard(isToday)+'<div class="group today-schedule"><div class="empty"><h2>No subjects yet</h2><button class="btn sm attendance-extra-desktop" data-act="extra">+ Extra class</button><p>'+
     (attendanceKey?'Add your first subject to start tracking attendance.':'Sign in to save your timetable and attendance.')+
     '</p><button class="btn primary" data-act="addsub">Add subject</button></div></div>'+overview}
   var sch=S.subjects.flatMap(function(s){
@@ -1097,7 +1098,7 @@ function viewHome(){
         '<span class="meta'+(x.pct==null?'':' tone-'+tn)+'">'+(x.pct==null?'No classes marked · Goal '+s.target+'%':attendancePercent(x)+' · '+x.p+' of '+x.total+' attended · Goal '+s.target+'%')+'</span></div>';
   }
   if(isToday){
-    var extraButton='<button class="btn sm" data-act="extra">+ Extra class</button>';
+    var extraButton='<button class="btn sm attendance-extra-desktop" data-act="extra">+ Extra class</button>';
     h+=sch.length?'<section class="today-schedule"><div class="ghead"><span class="attendance-mobile-title">Today’s Class</span><span class="desktop-only attendance-desktop-title">Subject Schedule</span> '+extraButton+'</div><div class="group attendance-schedule-grid">'+sch.map(row).join('')+'<button class="desktop-only attendance-add-card" data-act="addsub">+ Add subject</button></div></section>':'<div class="group today-schedule"><div class="empty"><h2>No classes today</h2><p>Nothing is scheduled for '+DAYN[wd]+'. Open Subjects to see your attendance.</p>'+extraButton+' <button class="desktop-only btn primary" data-act="addsub">Add subject</button></div></div>';
     h+=importCard(true)+overview;
   }else{
