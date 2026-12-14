@@ -350,4 +350,8 @@ html[data-vt="back"]::view-transition-new(page){animation:.5s var(--ease) both v
 
 .attendance-extra-mobile{width:100%;min-height:46px}
 .attendance-extra-desktop{display:none}
+@media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){
+  .attendance-schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-block:-8px 0}
+  .attendance-schedule-heading .attendance-extra-action{background:transparent;min-height:44px;padding:0 8px;white-space:nowrap;text-transform:none;letter-spacing:normal}
+}
 #extra-class{max-height:85dvh;overflow-y:auto}#extra-class input,#extra-class select{box-sizing:border-box;width:100%;min-width:0;font-size:16px}#extra-class [role=alert]{color:var(--bad)}
