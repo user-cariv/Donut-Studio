@@ -451,7 +451,7 @@ jobs:
       - name: Generate clean URLs
         shell: pwsh
         run: ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory Website
-      - name: Update the homepage and Launcher without rebuilding apps
+      - name: Update website and product headers without rebuilding apps
         if: contains(github.event.head_commit.message, '[site-only]')
         run: |
           grep -F "$(grep -oE 'hub.css[?]v=[^"]+' Website/index.html | head -1)" _site/index.html
@@ -461,6 +461,7 @@ jobs:
           grep -Fq 'launcher-thumbnail.webp?v=2' Website/launcher/index.html
           cp Website/index.html Website/launcher.html Website/launcher.css Website/launcher-thumbnail.webp _site/
           cp Website/launcher/index.html _site/launcher/
+          node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
           test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 2
       - name: Publish verified existing downloads

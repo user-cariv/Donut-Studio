@@ -1,0 +1,17 @@
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const headerLogo = /(<header\b[^]*?<img src=")([^"]+)"/;
+for (const product of ['launcher', 'boost', 'ad-blocker', 'convert', 'island', 'attendance']) {
+  const source = fs.readFileSync('Website/' + product + '.html', 'utf8');
+  const icon = source.match(headerLogo)[2];
+  assert.ok(icon.includes(product) && fs.existsSync('_site/' + icon.split('?')[0]), icon);
+  // Preserve the release-specific download links in the deployed HTML.
+  for (const path of [product + '.html', product + '/index.html']) {
+    const file = '_site/' + path;
+    const html = fs.readFileSync(file, 'utf8');
+    const old = html.match(headerLogo)[2];
+    if (old === icon) continue;
+    assert.equal(old, 'donut-home-logo.svg?v=1');
+    fs.writeFileSync(file, html.replace(headerLogo, (_, prefix) => prefix + icon + '"'));
+  }
+}
