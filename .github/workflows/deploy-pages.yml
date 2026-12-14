@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   macos:
-    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]')"
+    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[launcher-only]')"
     uses: ./.github/workflows/build-donut-boost-macos.yml
     with:
       public_release: true
     secrets: inherit
 
   adblocker-macos:
-    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]')"
+    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[launcher-only]')"
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -425,7 +425,7 @@ jobs:
           path: _site
 
   prebuilt:
-    if: contains(github.event.head_commit.message, '[prebuilt-boost]')
+    if: contains(github.event.head_commit.message, '[prebuilt-boost]') || contains(github.event.head_commit.message, '[launcher-only]')
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -445,7 +445,16 @@ jobs:
       - name: Generate clean URLs
         shell: pwsh
         run: ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory Website
+      - name: Update only the Launcher page
+        if: contains(github.event.head_commit.message, '[launcher-only]')
+        run: |
+          mkdir -p _site/launcher
+          cp Website/launcher.html Website/launcher.css _site/
+          cp Website/launcher/index.html _site/launcher/
+          grep -q 'Donut Launcher is a product of' _site/launcher/index.html
+          test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 2
       - name: Publish verified existing downloads
+        if: "!contains(github.event.head_commit.message, '[launcher-only]')"
         run: node .github/scripts/publish-prebuilt-boost.cjs
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:

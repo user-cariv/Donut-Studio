@@ -43,4 +43,4 @@ for (const file of fs.readdirSync(root, { recursive: true }).filter(name => name
   if (page.includes('donut-ai.js?v=')) write(file, page.replace(/donut-ai\.js\?v=\d+/g, 'donut-ai.js?v=10'));
 }
 assert.ok(read(root + 'index.html').includes('href="launcher/"'));
-assert.equal(read(root + 'launcher/index.html').match(/<span>Coming soon<\/span>/g).length, 2);
+assert.equal(read(root + 'launcher/index.html').match(/<span class="product-download-status">Coming soon<\/span>/g).length, 2);
