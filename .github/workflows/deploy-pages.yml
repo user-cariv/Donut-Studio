@@ -15,14 +15,14 @@ concurrency:
 
 jobs:
   macos:
-    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[launcher-only]')"
+    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')"
     uses: ./.github/workflows/build-donut-boost-macos.yml
     with:
       public_release: true
     secrets: inherit
 
   adblocker-macos:
-    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[launcher-only]')"
+    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')"
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -425,7 +425,7 @@ jobs:
           path: _site
 
   prebuilt:
-    if: contains(github.event.head_commit.message, '[prebuilt-boost]') || contains(github.event.head_commit.message, '[launcher-only]')
+    if: contains(github.event.head_commit.message, '[prebuilt-boost]') || contains(github.event.head_commit.message, '[site-only]')
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -451,17 +451,21 @@ jobs:
       - name: Generate clean URLs
         shell: pwsh
         run: ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory Website
-      - name: Update only the Launcher page
-        if: contains(github.event.head_commit.message, '[launcher-only]')
+      - name: Update Launcher and Attendance without rebuilding apps
+        if: contains(github.event.head_commit.message, '[site-only]')
         run: |
           grep -F "$(grep -oE 'hub.css[?]v=[^"]+' Website/index.html | head -1)" _site/index.html
-          mkdir -p _site/launcher
+          mkdir -p _site/launcher _site/attendance
+          cp Website/attendance.html Website/attendance-favicon.png Website/attendance-sw.js _site/
+          cp Website/attendance/index.html _site/attendance/
+          grep -q 'href="attendance-favicon.png"' _site/attendance/index.html
+          test -s _site/donut-attendance-icon-192.png
           cp Website/launcher.html Website/launcher.css _site/
           cp Website/launcher/index.html _site/launcher/
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
           test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 2
       - name: Publish verified existing downloads
-        if: "!contains(github.event.head_commit.message, '[launcher-only]')"
+        if: "!contains(github.event.head_commit.message, '[site-only]')"
         run: node .github/scripts/publish-prebuilt-boost.cjs
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
