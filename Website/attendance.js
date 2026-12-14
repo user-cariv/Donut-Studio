@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=18',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=21',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -365,7 +365,7 @@ function acctActions(){
 function acctCard(){
   if(!signedInUser)return '<p><b>Sign in to save attendance</b></p><p class="meta">Your subjects, lecture times, and attendance will sync across devices.</p>'+
     '<button type="button" class="btn tint sm" data-donut-account="signin">Log in</button>';
-  var messages={pending:'Pending sync',syncing:'Syncing…',synced:'Synced',offline:'Offline. Sync will resume when you reconnect.',error:'Could not sync. Try again when you are connected.'};
+  var messages={pending:'Pending sync',syncing:'Syncing…',synced:'Synced - '+S.subjects.length+(S.subjects.length===1?' subject':' subjects'),offline:'Offline. Sync will resume when you reconnect.',error:'Could not sync. Try again when you are connected.'};
   var content='<p><b>'+esc(signedInUser.email||'Donut Studio account')+'</b></p>';
   if(syncStatus==='conflict'){
     var dates=syncConflicts.filter(function(path){return path[2]==='records'&&path[3]}).map(function(path){

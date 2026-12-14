@@ -150,6 +150,7 @@
 
   .attendance-subjects-section { grid-area:subjects }
   .attendance-subjects-section .ghead { margin:0 0 14px;color:var(--ink);text-transform:none;letter-spacing:0;font-size:1.24rem }
+  div.desktop-only:has(> .attendance-subject-grid) { display:block }
   .attendance-subject-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px }
   .attendance-subject-card {
     display:flex;flex-direction:column;gap:12px;text-align:left;padding:15px;
