@@ -451,16 +451,15 @@ jobs:
       - name: Generate clean URLs
         shell: pwsh
         run: ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory Website
-      - name: Update Launcher and Attendance without rebuilding apps
+      - name: Update the homepage and Launcher without rebuilding apps
         if: contains(github.event.head_commit.message, '[site-only]')
         run: |
           grep -F "$(grep -oE 'hub.css[?]v=[^"]+' Website/index.html | head -1)" _site/index.html
-          mkdir -p _site/launcher _site/attendance
-          cp Website/attendance.html Website/attendance-favicon.png Website/attendance-sw.js _site/
-          cp Website/attendance/index.html _site/attendance/
-          grep -q 'href="attendance-favicon.png"' _site/attendance/index.html
-          test -s _site/donut-attendance-icon-192.png
-          cp Website/launcher.html Website/launcher.css _site/
+          mkdir -p _site/launcher
+          test -s _site/donut-launcher-bookmark.png
+          grep -Fq 'launcher-thumbnail.webp?v=2' Website/index.html
+          grep -Fq 'launcher-thumbnail.webp?v=2' Website/launcher/index.html
+          cp Website/index.html Website/launcher.html Website/launcher.css Website/launcher-thumbnail.webp _site/
           cp Website/launcher/index.html _site/launcher/
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
           test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 2
