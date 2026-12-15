@@ -35,10 +35,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir downloads
-          bash "Mac OS/Donut/package-macos.sh"
+          compile_app() {
+            local log="$RUNNER_TEMP/$1.log"
+            if ! bash "$2" 2>&1 | tee "$log"; then
+              grep -iE 'error:|not found|failed to' "$log" | head -20 |
+                while IFS= read -r line; do printf '::error::%s\n' "$line"; done || true
+              return 1
+            fi
+          }
+          failed=0
+          compile_app convert "Mac OS/Donut/package-macos.sh" || failed=1
+          compile_app island "Donut Island/build.sh" || failed=1
+          test "$failed" = 0
           mv "Mac OS/Donut/build/Install Donut.dmg" downloads/Install-Donut-macOS.dmg
           hdiutil verify downloads/Install-Donut-macOS.dmg
-          bash "Donut Island/build.sh"
           island="Donut Island/Donut Island.app"
           codesign --verify --deep --strict "$island"
           version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$island/Contents/Info.plist")
