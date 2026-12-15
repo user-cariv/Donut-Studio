@@ -1,4 +1,4 @@
-importScripts("handoff.js", "capture-migration.js");
+importScripts("handoff.js", "capture-migration.js", "updater.js");
 
 const MENU_SEND = "donutboost-send";
 const MENU_TITLE = "Send to Donut Boost";

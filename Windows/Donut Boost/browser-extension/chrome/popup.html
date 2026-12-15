@@ -44,6 +44,18 @@
     <span id="status" role="status">Review and start the download in the Windows app.</span>
   </p>
 
+  <section class="updates" aria-label="Extension updates">
+    <div class="update-row">
+      <span id="installed-version"></span>
+      <button type="button" id="check-update">Check for updates</button>
+    </div>
+    <div role="status" id="update-status"></div>
+    <div id="available-update" hidden>
+      <strong id="update-title"></strong>
+      <p id="update-help"></p>
+      <button type="button" class="btn ghost" id="download-update">Download update</button>
+    </div>
+  </section>
   <footer class="foot">
     <button type="button" class="btn ghost" id="reload-extension">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg>
@@ -55,6 +67,7 @@
 </main>
 <script src="handoff.js"></script>
 <script src="popup.js"></script>
+<script src="update-popup.js"></script>
   <script src="usage-analytics.js"></script>
 </body>
 </html>

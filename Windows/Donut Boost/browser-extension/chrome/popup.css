@@ -76,6 +76,16 @@ svg{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-wi
 
 /* footer */
 .foot{display:flex}
+.updates{font-size:12px;line-height:1.45;color:#d9d0e8}
+.popup:has(#available-update:not([hidden])){gap:8px;padding-block:14px}
+.update-row{display:flex;align-items:center;justify-content:space-between}
+#check-update{background:none;border:0;padding:6px 0;color:#ffb347;font:inherit;font-weight:600;cursor:pointer}
+#check-update:disabled{opacity:.6;cursor:wait}
+#available-update{margin-top:6px;padding:10px 12px;border-radius:12px;background:#ffb34714}
+#available-update strong{color:#ffbd65}
+#update-help{margin:5px 0 8px}
+#download-update{width:100%}
+#download-update[hidden]{display:none}
 .ghost{
   height:38px; padding:0 14px; border-radius:12px; font-size:13px;
   border:1px solid rgba(255,255,255,.12); background:transparent; color:#d9d0e8;
