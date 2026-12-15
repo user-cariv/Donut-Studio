@@ -1,0 +1,38 @@
+name: Verify installed Donut updates
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/installed-updates]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [Boost, Convert, Island, Blocker]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - name: Check in-place installation, preferences and launch
+        shell: pwsh
+        run: |
+          try { ./.github/scripts/test-windows-upgrade.ps1 ${{ matrix.app }} }
+          catch { Write-Host "::error::$($_.Exception.Message) at $($_.InvocationInfo.ScriptLineNumber)"; throw }
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [boost, convert, island, blocker]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - run: bash .github/scripts/test-mac-upgrade.sh ${{ matrix.app }}
