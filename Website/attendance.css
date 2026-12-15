@@ -208,10 +208,9 @@ input[type=file]{font:inherit;font-size:.9rem;max-width:100%}
 .tabbar{background:var(--bar);border-radius:24px;-webkit-backdrop-filter:blur(20px) saturate(155%);backdrop-filter:blur(20px) saturate(155%);box-shadow:0 8px 28px rgba(0,0,0,.14),inset 0 1px rgba(255,255,255,.12)}
 .tabbar .in{position:relative;isolation:isolate;--active-slot:0}
 .tabbar .in:has([data-tab="subjects"][aria-current]){--active-slot:1}
-.tabbar .in:has([data-tab="analytics"][aria-current]){--active-slot:2}
-.tabbar .in:has([data-tab="prefs"][aria-current]){--active-slot:3}
-.tabbar .in:has([data-tab="account"][aria-current]){--active-slot:4}
-.tabbar .in::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:0 auto 0 0;width:20%;border-radius:19px;opacity:0;
+.tabbar .in:has([data-tab="prefs"][aria-current]){--active-slot:2}
+.tabbar .in:has([data-tab="account"][aria-current]){--active-slot:3}
+.tabbar .in::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:0 auto 0 0;width:25%;border-radius:19px;opacity:0;
   background:linear-gradient(155deg,rgba(255,255,255,.58),color-mix(in srgb,var(--accent) 13%,transparent) 65%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.38),inset 0 1px 2px rgba(255,255,255,.48),0 2px 7px rgba(0,0,0,.13);
   transform:translateX(calc(var(--active-slot) * 100%));transition:transform .48s cubic-bezier(.23,1.24,.4,1),opacity .18s ease}
@@ -240,7 +239,7 @@ input[type=file]{font:inherit;font-size:.9rem;max-width:100%}
 .ai .tx b{display:block;font-weight:600}
 .preview{width:100%;max-height:200px;object-fit:contain;border-radius:12px;background:var(--surface2);margin-top:10px;display:block}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--track);border-top-color:var(--accent);animation:sp 0.9s linear infinite}
-.attendance-rail,.attendance-analytics-grid{display:grid;gap:14px}
+.attendance-rail{display:grid;gap:14px}
 .attendance-rail .attendance-dashboard-card:first-child{display:none}
   .attendance-dashboard-card { padding:19px;text-align:center }
   .attendance-dashboard-card h2 { font-size:1.15rem;text-align:left }

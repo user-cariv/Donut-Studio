@@ -1,5 +1,9 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+// Attendance ships as a web app. Keep both entry points and the offline shell in sync.
+for (const file of ['attendance.html', 'attendance/index.html', 'attendance.js', 'attendance.css', 'attendance-desktop.css', 'attendance-sw.js']) {
+  fs.copyFileSync('Website/' + file, '_site/' + file);
+}
 const headerLogo = /(<header\b[^]*?<img src=")([^"]+)"/;
 for (const product of ['launcher', 'boost', 'ad-blocker', 'convert', 'island', 'attendance']) {
   const source = fs.readFileSync('Website/' + product + '.html', 'utf8');

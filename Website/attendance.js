@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=25',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=26',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -1033,10 +1033,6 @@ function attendanceWeek(now){
   return '<section class="group attendance-dashboard-card"><h2>Weekly Overview</h2><ol class="attendance-week">'+days.join('')+
     '</ol><p class="meta attendance-week-legend"><span><i class="present"></i> Present</span><span><i class="absent"></i> Absent</span></p></section>';
 }
-function viewAnalytics(){
-  return '<h1>Analytics</h1><div class="attendance-analytics-grid">'+attendanceGauge(overallAttendance())+attendanceWeek(new Date())+'</div>'+
-    '<section><div class="ghead">Individual subject attendance</div>'+(S.subjects.length?'<div class="desktop-only">'+desktopSubjectGrid()+'</div><div class="attendance-mobile-only">'+subjectList()+'</div>':'<div class="group empty"><p>No subjects yet.</p><button class="btn primary" data-act="addsub">Add subject</button></div>')+'</section>';
-}
 
 function reminderBanner(onToday){
   if(!onToday||isDesktopDevice()||reminderBannerDismissed||!canEditAttendance()||!reminderState.checked||!reminderState.supported||reminderState.subscribed||reminderState.permission==='denied')return '';
@@ -1200,7 +1196,7 @@ function subjectForm(s){
 }
 
 /* ---------- render / routing ---------- */
-function route(){var h=location.hash.replace('#','');if(h.indexOf('subject-')===0)return {name:'subject',id:h.slice(8)};if(['subjects','analytics','prefs','account'].includes(h))return {name:h};return {name:'today'}}
+function route(){var h=location.hash.replace('#','');if(h==='analytics'){history.replaceState(history.state,'','#subjects');h='subjects'}if(h.indexOf('subject-')===0)return {name:'subject',id:h.slice(8)};if(['subjects','prefs','account'].includes(h))return {name:h};return {name:'today'}}
 var lastRoute=route();
 function reduced(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
 var vtSeq=0,activeTransition=null;
@@ -1259,7 +1255,7 @@ function draw(mode){
   var current=r.name==='subject'?(homeTab==='all'?'subjects':'today'):r.name;
   document.querySelectorAll('a[data-tab]').forEach(function(a){if(a.getAttribute('data-tab')===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   positionDesktopTab();
-  var html=r.name==='subject'?viewSubject(r.id):r.name==='prefs'?viewPrefs():r.name==='account'?viewAccount():r.name==='analytics'?viewAnalytics():viewHome();
+  var html=r.name==='subject'?viewSubject(r.id):r.name==='prefs'?viewPrefs():r.name==='account'?viewAccount():viewHome();
   if(mode==='morph'){var tmp=document.createElement('main');tmp.innerHTML=html;morph($main,tmp);hydrate();return}
   $main.innerHTML=html;
   hydrate();
