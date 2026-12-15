@@ -6,7 +6,17 @@ for (const [app, file] of [
   ['convert', 'Install-Donut-macOS.dmg'],
   ['island', 'Donut-Island-macOS.pkg']
 ]) {
-  const feed = JSON.parse(fs.readFileSync('_site/' + app + '-macos.json', 'utf8'));
+  const manifest = app + '-macos.json';
+  const previous = JSON.parse(fs.readFileSync('_site/' + manifest, 'utf8'));
+  const candidate = JSON.parse(fs.readFileSync('mac-candidates/' + manifest, 'utf8'));
+  assert.match(candidate.version, /^\d+\.\d+\.\d+$/);
+  // Preserve already published bytes for unchanged versions, even after a rebuild.
+  const order = candidate.version.localeCompare(previous.version, 'en', {numeric: true});
+  assert.ok(order >= 0, app + ' version would regress');
+  if (order > 0) {
+    for (const name of [manifest, file]) fs.copyFileSync('mac-candidates/' + name, '_site/' + name);
+  }
+  const feed = order > 0 ? candidate : previous;
   assert.match(feed.version, /^\d+\.\d+\.\d+$/);
   assert.equal(createHash('sha256').update(fs.readFileSync('_site/' + file)).digest('hex'), feed.sha256);
   for (const path of ['_site/' + app + '.html', '_site/' + app + '/index.html']) {

@@ -520,12 +520,12 @@ jobs:
         if: contains(github.event.head_commit.message, '[mac-apps]')
         with:
           name: Mac-app-downloads
-          path: _site
+          path: mac-candidates
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         if: contains(github.event.head_commit.message, '[mac-apps]')
         with:
           name: Donut-Boost-macOS
-          path: _site
+          path: mac-candidates
       - name: Verify Mac downloads and update both page routes
         if: contains(github.event.head_commit.message, '[mac-apps]')
         run: node .github/scripts/mac-downloads.cjs
