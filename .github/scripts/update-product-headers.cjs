@@ -1,5 +1,20 @@
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
+// Keep both Windows download links and the updater on the same release.
+const feed = JSON.parse(fs.readFileSync('Website/convert-windows.json', 'utf8'));
+assert.match(feed.version, /^\d+\.\d+\.\d+$/);
+assert.match(feed.sha256, /^[a-f0-9]{64}$/i);
+const windowsURL = 'https://github.com/user-cariv/Donut-Studio/releases/download/windows-v' +
+  feed.version + '/Install-Donut-Convert.exe';
+assert.ok(fs.readFileSync('Website/convert.html', 'utf8').includes(windowsURL));
+for (const file of ['_site/convert.html', '_site/convert/index.html']) {
+  const html = fs.readFileSync(file, 'utf8').replace(
+    /https:\/\/github\.com\/user-cariv\/Donut-Studio\/releases\/download\/windows-v[\d.]+\/Install-Donut-Convert\.exe/,
+    windowsURL);
+  assert.ok(html.includes(windowsURL), file);
+  fs.writeFileSync(file, html);
+}
+fs.copyFileSync('Website/convert-windows.json', '_site/convert-windows.json');
 // Attendance ships as a web app. Keep both entry points and the offline shell in sync.
 for (const file of ['attendance.html', 'attendance/index.html', 'attendance.js', 'attendance.css', 'attendance-desktop.css', 'attendance-sw.js']) {
   fs.copyFileSync('Website/' + file, '_site/' + file);
