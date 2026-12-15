@@ -56,7 +56,11 @@ jobs:
       - name: Build candidate disk image
         if: matrix.app == 'convert' && github.event_name == 'push'
         run: |
-          bash "Mac OS/Donut/package-macos.sh"
+          set -euo pipefail
+          if ! bash "Mac OS/Donut/package-macos.sh" > "$RUNNER_TEMP/convert.log" 2>&1; then
+            tail -12 "$RUNNER_TEMP/convert.log" | while IFS= read -r line; do printf '::error::%.240s\n' "$line"; done
+            exit 1
+          fi
           echo "CANDIDATE=$PWD/Mac OS/Donut/build/Install Donut.dmg" >> "$GITHUB_ENV"
           echo "CANDIDATE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' 'Mac OS/Donut/Info.plist')" >> "$GITHUB_ENV"
       - run: bash .github/scripts/test-mac-upgrade.sh ${{ matrix.app }}

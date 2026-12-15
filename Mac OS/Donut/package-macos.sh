@@ -59,12 +59,13 @@ else
 fi
 codesign --verify --deep --strict "$APP_PATH"
 
-rm -f "$DMG_PATH"
-hdiutil create \
-    -volname "Install Donut" \
-    -srcfolder "$APP_PATH" \
-    -ov \
-    -format UDZO \
-    "$DMG_PATH" >/dev/null
+for attempt in 1 2 3; do
+    if hdiutil create -volname "Install Donut" -srcfolder "$APP_PATH" -ov -format UDZO "$DMG_PATH"; then
+        break
+    fi
+    if [[ "$attempt" == 3 ]]; then exit 1; fi
+    sleep 5
+done
+hdiutil verify "$DMG_PATH"
 
 echo "Created: $DMG_PATH"
