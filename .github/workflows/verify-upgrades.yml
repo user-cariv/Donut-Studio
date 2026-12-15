@@ -17,7 +17,23 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            Windows/Donut
+            Analytics
+      - name: Build candidate installer
+        if: matrix.app == 'Convert' && github.event_name == 'push'
+        shell: pwsh
+        working-directory: Windows/Donut
+        run: |
+          $publish = Join-Path $env:RUNNER_TEMP 'publish'
+          dotnet publish Donut.csproj -c Release -r win-x64 --self-contained true -o $publish
+          if ($LASTEXITCODE) { exit 1 }
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $compiler)) { choco install innosetup --yes --no-progress }
+          & $compiler /Q installer.iss "/DPublishDir=$publish" "/O$env:RUNNER_TEMP"
+          if ($LASTEXITCODE) { exit 1 }
+          "CANDIDATE=$env:RUNNER_TEMP\Install-Donut-Convert.exe" >> $env:GITHUB_ENV
       - name: Check in-place installation, preferences and launch
         shell: pwsh
         run: |
@@ -34,5 +50,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          sparse-checkout: .github/scripts
+          sparse-checkout: |
+            .github/scripts
+            Mac OS/Donut
+      - name: Build candidate disk image
+        if: matrix.app == 'convert' && github.event_name == 'push'
+        run: |
+          bash "Mac OS/Donut/package-macos.sh"
+          echo "CANDIDATE=$PWD/Mac OS/Donut/build/Install Donut.dmg" >> "$GITHUB_ENV"
+          echo "CANDIDATE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' 'Mac OS/Donut/Info.plist')" >> "$GITHUB_ENV"
       - run: bash .github/scripts/test-mac-upgrade.sh ${{ matrix.app }}

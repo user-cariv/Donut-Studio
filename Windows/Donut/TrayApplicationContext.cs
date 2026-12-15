@@ -84,10 +84,16 @@ public sealed class TrayApplicationContext : IDisposable
                     return;
                 }
 
-                using var setup = Process.Start(new ProcessStartInfo(installer) { UseShellExecute = true })
+                using var setup = Process.Start(new ProcessStartInfo(installer)
+                {
+                    UseShellExecute = true,
+                    Arguments = "/SILENT /NORESTART /CLOSEAPPLICATIONS /DONUTUPDATE=1"
+                })
                     ?? throw new InvalidOperationException("Windows Setup could not be started.");
                 updateItem.Text = "Update installer open";
                 await setup.WaitForExitAsync();
+                if (setup.ExitCode != 0)
+                    throw new InvalidOperationException($"Windows Setup did not complete (exit code {setup.ExitCode}).");
             }
             finally
             {

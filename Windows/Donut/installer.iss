@@ -1,6 +1,6 @@
 #define MyAppName "Donut Convert"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.8"
+  #define MyAppVersion "1.3.9"
 #endif
 #define MyAppPublisher "Donut Studio"
 #define MyAppExeName "Donut.exe"
@@ -54,12 +54,13 @@ Name: "{autodesktop}\Donut Convert"; Filename: "{app}\{#MyAppExeName}"; Tasks: d
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch Donut Convert"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Flags: nowait runasoriginaluser skipifnotsilent; Check: IsAppUpdate
 
 [UninstallRun]
 Filename: "{app}\{#MyAppExeName}"; Parameters: "--uninstall"; RunOnceId: "StopDonutConvert"; Flags: runhidden waituntilterminated skipifdoesntexist
 
 [Registry]
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DonutConvert"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue
+Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DonutConvert"; ValueData: """{app}\{#MyAppExeName}"""; Flags: uninsdeletevalue; Check: ShouldRegisterStartup
 
 [UninstallDelete]
 Type: files; Name: "{localappdata}\Donut\shortcut.txt"
@@ -67,3 +68,24 @@ Type: dirifempty; Name: "{localappdata}\Donut"
 Type: files; Name: "{localappdata}\Donut Convert\Updates\Donut-Convert-Setup-*.exe"
 Type: dirifempty; Name: "{localappdata}\Donut Convert\Updates"
 Type: dirifempty; Name: "{localappdata}\Donut Convert"
+
+[Code]
+var
+  ExistingInstall: Boolean;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+    ExistingInstall := FileExists(ExpandConstant('{app}\{#MyAppExeName}'));
+end;
+
+function IsAppUpdate: Boolean;
+begin
+  Result := ExpandConstant('{param:DONUTUPDATE|0}') = '1';
+end;
+
+function ShouldRegisterStartup: Boolean;
+begin
+  Result := ((not IsAppUpdate) and (not ExistingInstall)) or
+    RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'DonutConvert');
+end;

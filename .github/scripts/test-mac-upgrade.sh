@@ -19,10 +19,18 @@ curl -fsSL --retry 3 "$feed" -o feed.json
 if [[ "$1" == blocker ]]; then url=$(jq -er .download feed.json); fi
 version=$(jq -er .version feed.json)
 hash=$(jq -er .sha256 feed.json)
+if [[ -n "${CANDIDATE:-}" ]]; then
+  version="$CANDIDATE_VERSION"
+  hash=$(shasum -a 256 "$CANDIDATE" | awk '{print $1}')
+fi
 app="$PWD/Applications/$name.app"
 mkdir Applications
 install_copy() {
-  curl -fsSL --retry 3 "$1" -o "$3.${file##*.}"
+  if [[ "$3" == current && -n "${CANDIDATE:-}" ]]; then
+    cp "$CANDIDATE" "$3.dmg"
+  else
+    curl -fsSL --retry 3 "$1" -o "$3.${file##*.}"
+  fi
   echo "$2  $3.${file##*.}" | shasum -a 256 -c -
   if [[ $file == *.pkg ]]; then
     pkgutil --expand-full "$3.pkg" "$3"
