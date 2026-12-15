@@ -15,11 +15,48 @@ concurrency:
 
 jobs:
   macos:
-    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')"
+    if: "contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
     uses: ./.github/workflows/build-donut-boost-macos.yml
     with:
       public_release: true
     secrets: inherit
+
+  mac-apps:
+    if: "contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Mac OS/Donut
+            Donut Island
+      - name: Package and verify the website downloads
+        run: |
+          set -euo pipefail
+          mkdir downloads
+          bash "Mac OS/Donut/package-macos.sh"
+          mv "Mac OS/Donut/build/Install Donut.dmg" downloads/Install-Donut-macOS.dmg
+          hdiutil verify downloads/Install-Donut-macOS.dmg
+          bash "Donut Island/build.sh"
+          island="Donut Island/Donut Island.app"
+          codesign --verify --deep --strict "$island"
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$island/Contents/Info.plist")
+          pkgbuild --component "$island" --install-location /Applications --identifier com.ariv.donutisland --version "$version" downloads/Donut-Island-macOS.pkg
+          pkgutil --payload-files downloads/Donut-Island-macOS.pkg | grep 'Contents/MacOS/DonutIsland$'
+          feed() {
+            ver=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$2/Contents/Info.plist")
+            [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            hash=$(shasum -a 256 "downloads/$3" | awk '{print $1}')
+            printf '{"version":"%s","sha256":"%s"}\n' "$ver" "$hash" > "downloads/$1-macos.json"
+          }
+          feed convert "Mac OS/Donut/build/Donut.app" Install-Donut-macOS.dmg
+          feed island "$island" Donut-Island-macOS.pkg
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Mac-app-downloads
+          path: downloads/
+          if-no-files-found: error
 
   adblocker-macos:
     if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')"
@@ -37,7 +74,7 @@ jobs:
           if-no-files-found: error
 
   build:
-    needs: [macos, adblocker-macos]
+    needs: [macos, adblocker-macos, mac-apps]
     runs-on: windows-latest
     steps:
       - name: Check out repository
@@ -254,6 +291,10 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: Mac-app-downloads
+          path: _site
       - name: Include the verified macOS download
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -425,7 +466,8 @@ jobs:
           path: _site
 
   prebuilt:
-    if: contains(github.event.head_commit.message, '[prebuilt-boost]') || contains(github.event.head_commit.message, '[site-only]')
+    needs: [macos, mac-apps]
+    if: always() && !cancelled() && (contains(github.event.head_commit.message, '[prebuilt-boost]') || contains(github.event.head_commit.message, '[site-only]')) && (!contains(github.event.head_commit.message, '[mac-apps]') || (needs.macos.result == 'success' && needs.mac-apps.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -464,6 +506,19 @@ jobs:
           node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
           test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: contains(github.event.head_commit.message, '[mac-apps]')
+        with:
+          name: Mac-app-downloads
+          path: _site
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: contains(github.event.head_commit.message, '[mac-apps]')
+        with:
+          name: Donut-Boost-macOS
+          path: _site
+      - name: Verify Mac downloads and update both page routes
+        if: contains(github.event.head_commit.message, '[mac-apps]')
+        run: node .github/scripts/mac-downloads.cjs
       - name: Publish verified existing downloads
         if: "!contains(github.event.head_commit.message, '[site-only]')"
         run: node .github/scripts/publish-prebuilt-boost.cjs

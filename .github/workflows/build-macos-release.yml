@@ -89,7 +89,8 @@ jobs:
           hdiutil create -volname "Donut Island" -srcfolder "Donut Island.app" -ov -format UDZO "Donut-Island-macOS.dmg"
           mkdir -p pkg-root/Applications
           cp -R "Donut Island.app" pkg-root/Applications/
-          pkgbuild --root pkg-root --identifier com.ariv.donutisland --version 1.0.16 --install-location / "Donut-Island-macOS.pkg"
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "Donut Island.app/Contents/Info.plist")
+          pkgbuild --root pkg-root --identifier com.ariv.donutisland --version "$version" --install-location / "Donut-Island-macOS.pkg"
 
       - name: Sign macOS artifacts
         env:
@@ -133,6 +134,11 @@ jobs:
           if ! gh release view "$tag" >/dev/null 2>&1; then
             gh release create "$tag" --title "Donut $tag" --generate-notes
           fi
-          gh release upload "$tag" "Mac OS/Donut/build/Install-Donut-macOS.dmg" --clobber
+          convert=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "Mac OS/Donut/build/Donut.app/Contents/Info.plist")
+          island=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "Donut Island/Donut Island.app/Contents/Info.plist")
+          for version in "$convert" "$island"; do
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          done
+          gh release upload "$tag" "Mac OS/Donut/build/Install-Donut-macOS.dmg#Donut Convert $convert" --clobber
           gh release upload "$tag" "Donut Island/Donut-Island-macOS.dmg" --clobber
-          gh release upload "$tag" "Donut Island/Donut-Island-macOS.pkg" --clobber
+          gh release upload "$tag" "Donut Island/Donut-Island-macOS.pkg#Donut Island $island" --clobber

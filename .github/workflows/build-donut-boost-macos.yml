@@ -101,10 +101,19 @@ jobs:
           xcrun stapler validate "$dmg"
           hdiutil verify "$dmg"
           touch build/Donut-Boost-macOS.notarized
+      - name: Generate update metadata from the final disk image
+        working-directory: Mac OS/Donut Boost
+        run: |
+          set -euo pipefail
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "build/Donut Boost.app/Contents/Info.plist")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          digest=$(shasum -a 256 build/Donut-Boost-macOS.dmg | awk '{print $1}')
+          printf '{"version":"%s","sha256":"%s"}\n' "$version" "$digest" > build/boost-macos.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: Donut-Boost-macOS
           path: |
             Mac OS/Donut Boost/build/Donut-Boost-macOS.dmg
+            Mac OS/Donut Boost/build/boost-macos.json
             Mac OS/Donut Boost/build/Donut-Boost-macOS.notarized
           if-no-files-found: error

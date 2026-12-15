@@ -6,6 +6,7 @@ struct DonutBoostApp: App {
     var body: some Scene {
         Window("Donut Boost", id: "boost") {
             Dashboard()
+                .task { MacUpdate.check(.boost, automatic: true) }
                 .frame(minWidth: 850, minHeight: 630)
                 .preferredColorScheme(.dark)
         }
@@ -13,6 +14,7 @@ struct DonutBoostApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .appSettings) {
+                Button("Check for Updates…") { MacUpdate.check(.boost) }
                 Button("Usage Statistics") { DonutUsage.configure() }
             }
         }

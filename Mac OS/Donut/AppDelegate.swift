@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var accessibilityMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MacUpdate.check(.convert, automatic: true)
         NSApp.setActivationPolicy(.accessory)
         requestAccessibilityPermission()
         installStatusItem()
@@ -69,6 +70,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quit.target = self
         let usage = NSMenuItem(title: "Usage Statistics", action: #selector(configureUsage), keyEquivalent: "")
         usage.target = self
+        let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        updates.target = self
+        menu.addItem(updates)
         menu.addItem(usage)
         menu.addItem(quit)
 
@@ -76,6 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
+    @MainActor @objc private func checkForUpdates() { MacUpdate.check(.convert) }
     @objc private func configureUsage() { DonutUsage.configure() }
 
     private var accessibilityMenuTitle: String {

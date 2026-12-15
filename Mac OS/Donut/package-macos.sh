@@ -54,8 +54,10 @@ touch "$APP_PATH"
 
 if [ -n "${APPLE_SIGNING_IDENTITY:-}" ]; then
     codesign --force --deep --sign "$APPLE_SIGNING_IDENTITY" --timestamp --options runtime "$APP_PATH"
-    codesign --verify --deep --strict "$APP_PATH"
+else
+    codesign --force --deep --sign - "$APP_PATH"
 fi
+codesign --verify --deep --strict "$APP_PATH"
 
 rm -f "$DMG_PATH"
 hdiutil create \

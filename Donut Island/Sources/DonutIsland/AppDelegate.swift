@@ -36,6 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MacUpdate.check(.island, automatic: true)
         NSApp.setActivationPolicy(.accessory)
 
         refreshNotch()
@@ -151,6 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: Menu bar item
 
+    @MainActor @objc private func checkForUpdates() { MacUpdate.check(.island) }
     @objc private func configureUsage() { DonutUsage.configure() }
 
     private func buildStatusItem() {
@@ -163,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.delegate = self
 
         menu.addItem(item("Open Island", #selector(openIsland)))
+        menu.addItem(item("Check for Updates…", #selector(checkForUpdates)))
         menu.addItem(item("Usage Statistics", #selector(configureUsage)))
         menu.addItem(.separator())
 
