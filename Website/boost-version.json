@@ -1,9 +1,9 @@
 {
-  "latestVersion": "1.0.21.0",
+  "latestVersion": "1.0.22.0",
   "minRequiredVersion": "1.0.0",
-  "releaseDate": "2026-12-14",
-  "releaseNotes": "Donut Boost is now free. Start downloads immediately with no key, time limit or subscription.",
+  "releaseDate": "2026-12-15",
+  "releaseNotes": "Includes Chrome extension 1.0.13 with corrected download messages. Donut Boost is free and requires no activation key.",
   "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
   "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
-  "installerSha256": "6ff549bdf7949473df2411c2b5a7a49357d4756f92d15d3aa7496a9a15a6af14"
+  "installerSha256": "7e0fa32e70f8ecc8a26aa113378d84653198d7feb68e0a108b486dae76380ce4"
 }
