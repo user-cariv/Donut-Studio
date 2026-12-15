@@ -81,7 +81,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @MainActor @objc private func checkForUpdates() { MacUpdate.check(.convert) }
-    @objc private func configureUsage() { DonutUsage.configure() }
+    @MainActor @objc private func configureUsage() { DonutUsage.configure() }
 
     private var accessibilityMenuTitle: String {
         AXIsProcessTrusted()

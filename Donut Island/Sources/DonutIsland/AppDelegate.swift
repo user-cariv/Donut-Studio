@@ -146,14 +146,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if inside != mouseInside {
             mouseInside = inside
             model.hoverChanged(inside)
-            if inside { DonutUsage.recordActivity() }
+            if inside { Task { @MainActor in DonutUsage.recordActivity() } }
         }
     }
 
     // MARK: Menu bar item
 
     @MainActor @objc private func checkForUpdates() { MacUpdate.check(.island) }
-    @objc private func configureUsage() { DonutUsage.configure() }
+    @MainActor @objc private func configureUsage() { DonutUsage.configure() }
 
     private func buildStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
