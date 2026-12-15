@@ -50,7 +50,7 @@ signedInButton.addEventListener("click", async () => {
     const response = await chrome.runtime.sendNativeMessage("com.donutboost.browser", {
       action: "authenticated", id: crypto.randomUUID(), url: url.href, cookieHeader
     });
-    if (response?.status !== "accepted") throw new Error("Open the licensed Donut Boost app and try again.");
+    if (response?.status !== "accepted") throw new Error("Open Donut Boost and try again.");
     feedback.textContent = "Download started in Donut Boost.";
   } catch (error) {
     feedback.textContent = error.message;
