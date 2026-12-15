@@ -17,23 +17,23 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: matrix.app == 'Blocker'
+        with:
+          ref: 06cf42d03e2dfeaca07b85cdf6801452665dda6d
+          path: previous
+          persist-credentials: false
           sparse-checkout: |
-            .github/scripts
-            Windows/Donut
+            AdBlocker
             Analytics
-      - name: Build candidate installer
-        if: matrix.app == 'Convert' && github.event_name == 'push'
+      - name: Build Windows Blocker 1.0.21
+        if: matrix.app == 'Blocker'
         shell: pwsh
-        working-directory: Windows/Donut
         run: |
-          $publish = Join-Path $env:RUNNER_TEMP 'publish'
-          dotnet publish Donut.csproj -c Release -r win-x64 --self-contained true -o $publish
-          if ($LASTEXITCODE) { exit 1 }
-          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (!(Test-Path $compiler)) { choco install innosetup --yes --no-progress }
-          & $compiler /Q installer.iss "/DPublishDir=$publish" "/O$env:RUNNER_TEMP"
-          if ($LASTEXITCODE) { exit 1 }
-          "CANDIDATE=$env:RUNNER_TEMP\Install-Donut-Convert.exe" >> $env:GITHUB_ENV
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --yes --no-progress }
+          ./previous/AdBlocker/Windows/build.ps1
+          "BASELINE=$pwd/previous/AdBlocker/Windows/installer-output/Install Donut Blocker.exe" >> $env:GITHUB_ENV
       - name: Check in-place installation, preferences and launch
         shell: pwsh
         run: |
@@ -50,17 +50,54 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: matrix.app == 'blocker'
+        with:
+          ref: 24c1d4f46622a3b9144f7a9ac4ca141d5bc20a72
+          path: previous
+          persist-credentials: false
+          sparse-checkout: AdBlocker
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        if: matrix.app == 'boost'
+        with:
+          ref: 7663f32dc29309c92c98f2d69be2afb53cf8423a
+          path: previous
+          persist-credentials: false
           sparse-checkout: |
-            .github/scripts
-            Mac OS/Donut
-      - name: Build candidate disk image
-        if: matrix.app == 'convert' && github.event_name == 'push'
+            Mac OS/Donut Boost
+            Windows/Donut Boost/Assets
+      - name: Build Mac Blocker 1.0.0
+        if: matrix.app == 'blocker'
         run: |
-          set -euo pipefail
-          if ! bash "Mac OS/Donut/package-macos.sh" > "$RUNNER_TEMP/convert.log" 2>&1; then
-            tail -12 "$RUNNER_TEMP/convert.log" | while IFS= read -r line; do printf '::error::%.240s\n' "$line"; done
+          bash previous/AdBlocker/MacOS/build.sh "$RUNNER_TEMP/blocker"
+          echo "BASELINE=$RUNNER_TEMP/blocker/donut-adblocker-1.0.0.pkg" >> "$GITHUB_ENV"
+      - name: Build Mac Boost 1.0.2
+        if: matrix.app == 'boost'
+        run: |
+          bash "previous/Mac OS/Donut Boost/package-macos.sh"
+          echo "BASELINE=$PWD/previous/Mac OS/Donut Boost/build/Donut-Boost-macOS.dmg" >> "$GITHUB_ENV"
+      - name: Install, upgrade, reopen and verify preferences
+        run: bash .github/scripts/test-mac-upgrade.sh ${{ matrix.app }}
+      - name: Require Gatekeeper approval
+        run: |
+          if ! spctl --assess --verbose=2 --type execute "$INSTALLED_APP"; then
+            echo "::error::Gatekeeper rejected $INSTALLED_APP"
             exit 1
           fi
-          echo "CANDIDATE=$PWD/Mac OS/Donut/build/Install Donut.dmg" >> "$GITHUB_ENV"
-          echo "CANDIDATE_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' 'Mac OS/Donut/Info.plist')" >> "$GITHUB_ENV"
-      - run: bash .github/scripts/test-mac-upgrade.sh ${{ matrix.app }}
+          if [[ "$PACKAGE" == *.pkg ]]; then
+            spctl --assess --verbose=2 --type install "$PACKAGE"
+          else
+            spctl --assess --verbose=2 --type open --context context:primary-signature "$PACKAGE"
+          fi
+  signing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Apple release configuration without exporting credentials
+        env:
+          CONFIGURED: ${{ secrets.APPLE_DEVELOPER_ID_P12 != '' && secrets.APPLE_DEVELOPER_ID_PASSWORD != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_INSTALLER_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          if [[ "$CONFIGURED" != true ]]; then
+            echo "::error::The Apple signing and notarization configuration is incomplete"
+            exit 1
+          fi

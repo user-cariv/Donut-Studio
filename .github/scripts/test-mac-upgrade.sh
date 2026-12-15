@@ -19,51 +19,53 @@ curl -fsSL --retry 3 "$feed" -o feed.json
 if [[ "$1" == blocker ]]; then url=$(jq -er .download feed.json); fi
 version=$(jq -er .version feed.json)
 hash=$(jq -er .sha256 feed.json)
-if [[ -n "${CANDIDATE:-}" ]]; then
-  version="$CANDIDATE_VERSION"
-  hash=$(shasum -a 256 "$CANDIDATE" | awk '{print $1}')
-fi
-app="$PWD/Applications/$name.app"
-mkdir Applications
-install_copy() {
-  if [[ "$3" == current && -n "${CANDIDATE:-}" ]]; then
-    cp "$CANDIDATE" "$3.dmg"
-  else
-    curl -fsSL --retry 3 "$1" -o "$3.${file##*.}"
-  fi
-  echo "$2  $3.${file##*.}" | shasum -a 256 -c -
-  if [[ $file == *.pkg ]]; then
-    pkgutil --expand-full "$3.pkg" "$3"
-    source=$(find "$3" -name "$name.app" -type d -print -quit)
-  else
-    hdiutil verify "$3.dmg"
-    mkdir "$3"
-    hdiutil attach "$3.dmg" -nobrowse -readonly -mountpoint "$PWD/$3"
-    source="$3/$name.app"
-  fi
-  test -d "$source/Contents"
-  if [[ -d "$app" ]]; then mv "$app" "$PWD/previous.app"; fi
-  ditto "$source" "$app"
-  if [[ $file == *.dmg ]]; then hdiutil detach "$PWD/$3"; fi
-}
+app="/Applications/$name.app"
+test ! -e "$app"
 plist="$app/Contents/Info.plist"
-if [[ -n "${prior:-}" ]]; then
-  install_copy "$old/$file" "$prior" old
-else
-  install_copy "$url" "$hash" old
-fi
+install_copy() {
+  local package="$PWD/$3.${file##*.}"
+  if [[ "$3" == old && -n "${BASELINE:-}" ]]; then
+    cp "$BASELINE" "$package"
+  else
+    curl -fsSL --retry 3 "$1" -o "$package"
+    echo "$2  $package" | shasum -a 256 -c -
+  fi
+  if [[ $file == *.pkg ]]; then
+    sudo /usr/sbin/installer -pkg "$package" -target /
+  else
+    hdiutil verify "$package"
+    mkdir "$3"
+    hdiutil attach "$package" -nobrowse -readonly -mountpoint "$PWD/$3"
+    test -d "$3/$name.app/Contents"
+    if [[ -d "$app" ]]; then sudo mv "$app" "$PWD/previous.app"; fi
+    sudo ditto "$3/$name.app" "$app"
+    hdiutil detach "$PWD/$3"
+  fi
+  test -d "$app/Contents/MacOS"
+}
+install_copy "$old/$file" "${prior:-}" old
 id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
+before=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")
 defaults write "$id" DonutUpgradeTest -string preserved
 install_copy "$url" "$hash" current
 codesign --verify --deep --strict "$app"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = "$id"
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
-if ! spctl --assess --type execute "$app"; then echo "::warning::$name lacks Gatekeeper approval"; fi
+python3 -c 'import sys; assert tuple(map(int,sys.argv[1].split("."))) < tuple(map(int,sys.argv[2].split(".")))' "$before" "$version"
 exe=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
-"$app/Contents/MacOS/$exe" >app.log 2>&1 &
-pid=$!
-sleep 8
-kill -0 "$pid" || { head -5 app.log; echo "::error::$name exited during launch"; exit 1; }
-test "$(defaults read "$id" DonutUpgradeTest)" = preserved
-kill "$pid"
-echo "::notice::$name $version launch and preference probe passed"
+binary="$app/Contents/MacOS/$exe"
+first=""
+for launch in 1 2; do
+  open -n "$app"
+  sleep 8
+  pid=$(pgrep -fx "$binary" || pgrep -f "^$binary " || true)
+  [[ "$pid" =~ ^[0-9]+$ && "$pid" != "$first" ]] || { echo "::error::Launch $launch failed for $name"; exit 1; }
+  test "$(defaults read "$id" DonutUpgradeTest)" = preserved
+  kill -TERM "$pid"
+  for i in {1..15}; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  if kill -0 "$pid" 2>/dev/null; then exit 1; fi
+  first="$pid"
+done
+echo "INSTALLED_APP=$app" >> "$GITHUB_ENV"
+echo "PACKAGE=$PWD/current.${file##*.}" >> "$GITHUB_ENV"
+echo "::notice::$name $before to $version - installed and reopened, preferences preserved"

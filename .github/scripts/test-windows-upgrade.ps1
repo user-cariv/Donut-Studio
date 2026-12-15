@@ -16,17 +16,12 @@ switch ($Product) {
     }
     Convert {
         $exe = 'Donut'
-        $before = "$releases/windows-v1.3.7/Install-Donut-Convert.exe"
-        $beforeHash = 'e9d5ba8eddc289937d570376156dba6582ebc28ee1c30309e0d98e38001695f6'
+        $before = "$releases/windows-v1.3.8/Install-Donut-Convert.exe"
+        $beforeHash = '604a9f84936ad9ff288793ce495fb05c5788d3d571de4ac1e28ef34fa9a2d6d3'
         $m = Invoke-RestMethod "$site/convert-windows.json"
         $after = "$releases/windows-v$($m.version)/Install-Donut-Convert.exe"; $afterHash = $m.sha256; $version = $m.version
         $pref = "$env:LOCALAPPDATA/Donut/shortcut.txt"; $value = '3|78|Ctrl+Alt+N'
         $flags = '/DONUTUPDATE=1'
-        if ($env:CANDIDATE) {
-            $before = $after; $beforeHash = $afterHash
-            $version = (Get-Item $env:CANDIDATE).VersionInfo.FileVersion.Trim()
-            $afterHash = (Get-FileHash $env:CANDIDATE).Hash
-        }
     }
     Island {
         $exe = 'WinIsland'
@@ -40,16 +35,16 @@ switch ($Product) {
     Blocker {
         $exe = 'DonutBlocker'
         $m = Invoke-RestMethod "$site/ad-blocker/windows/update.json"
-        $before = $after = $m.download
-        $beforeHash = $afterHash = $m.sha256; $version = $m.version
+        $before = $env:BASELINE; $after = $m.download
+        $beforeHash = (Get-FileHash $before).Hash; $afterHash = $m.sha256; $version = $m.version
         $pref = "$env:APPDATA/DonutBlocker/settings.json"; $value = '{"Protect":false,"Allowed":["example.org"]}'
         $flags = '/DONUTUPDATE=1'
     }
 }
 function Install-CheckedPackage($url,$hash,$stage,$arguments) {
     $installer = Join-Path $env:RUNNER_TEMP "$stage.exe"
-    if ($env:CANDIDATE -and $stage -eq 'current') {
-        Copy-Item -LiteralPath $env:CANDIDATE -Destination $installer
+    if ($env:BASELINE -and $stage -eq 'previous') {
+        Copy-Item -LiteralPath $env:BASELINE -Destination $installer
     } else {
         curl.exe -fsSL --retry 3 --max-time 150 $url -o $installer
         if ($LASTEXITCODE) { throw "$stage download failed" }
@@ -67,16 +62,18 @@ $old = (Get-Item $binary).VersionInfo.FileVersion
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $startup = if ($Product -eq 'Convert') {'DonutConvert'} elseif ($Product -eq 'Island') {'WinIsland'}
 if ($startup) { Remove-ItemProperty -Path $run -Name $startup -ErrorAction SilentlyContinue }
-if ($Product -eq 'Convert') {
+if ($Product -in 'Convert','Blocker') {
     Start-Process -FilePath $binary -WindowStyle Hidden
     Start-Sleep -Seconds 5
 }
 $running = Get-Process -Name $exe -ErrorAction SilentlyContinue | Where-Object Path -eq $binary
-if ($Product -eq 'Island' -and $running) { $running | Stop-Process; Start-Sleep 2 }
+if (!$running) { throw 'Previous version failed to launch' }
+if ($Product -in 'Island','Blocker') { $running | Stop-Process; Start-Sleep 2 }
 Install-CheckedPackage $after $afterHash current $flags
 $actual = (Get-Item $binary).VersionInfo.FileVersion
 if ($actual -ne $version -and $actual -ne "$version.0") { throw "Expected $version, got $actual (was $old)" }
 $issues = @()
+if ([version]$actual -le [version]$old) { throw 'Expected an upgrade' }
 if ($startup -and (Get-ItemProperty -Path $run).$startup) { $issues += 'startup re-enabled' }
 $saved = Get-Content -Raw -LiteralPath $pref
 if ($Product -eq 'Blocker') {
