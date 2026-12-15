@@ -15,12 +15,41 @@ internal sealed record WindowsUpdate(Version Version, Uri DownloadUrl, string Di
     private const int PageSize = 100;
     private static readonly HttpClient Client = new();
 
-    internal static async Task<WindowsUpdate?> FindAsync()
+    internal static Task<WindowsUpdate?> FindAsync() =>
+        FindAsync(Client, typeof(WindowsUpdate).Assembly.GetName().Version!);
+
+    internal static async Task<WindowsUpdate?> FindAsync(HttpClient client, Version installedVersion)
     {
         if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
             throw new PlatformNotSupportedException("The update channel provides the Windows x64 installer.");
 
-        Version installedVersion = typeof(WindowsUpdate).Assembly.GetName().Version!;
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            var url = "https://user-cariv.github.io/Donut-Studio/convert-windows.json?t=" +
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var feed = await client.GetFromJsonAsync<WindowsFeed>(url, timeout.Token);
+            if (feed?.Version is not string number ||
+                !Regex.IsMatch(number, @"\A[0-9]+\.[0-9]+\.[0-9]+\z") ||
+                !Version.TryParse(number + ".0", out var version) ||
+                !Regex.IsMatch(feed.Sha256 ?? "", @"\A[0-9a-fA-F]{64}\z"))
+                throw new InvalidDataException("Invalid Donut Convert update manifest.");
+
+            if (version >= installedVersion)
+            {
+                if (version == installedVersion) return null;
+                var installer = new Uri($"https://github.com/{Repository}/releases/download/windows-v{number}/{AssetNames[0]}");
+                return new WindowsUpdate(version, installer, "sha256:" + feed.Sha256);
+            }
+            // A release may reach GitHub before the website has finished deploying.
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException
+            or System.Text.Json.JsonException or InvalidDataException or IOException)
+        {
+            // The release API is independent of the website.
+        }
+
+        using var fallbackTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         WindowsUpdate? latest = null;
         for (int page = 1; ; page++)
         {
@@ -28,9 +57,9 @@ internal sealed record WindowsUpdate(Version Version, Uri DownloadUrl, string Di
                 $"https://api.github.com/repos/{Repository}/releases?per_page={PageSize}&page={page}");
             request.Headers.UserAgent.ParseAdd("Donut-Convert");
             request.Headers.Accept.ParseAdd("application/vnd.github+json");
-            using var response = await Client.SendAsync(request);
+            using var response = await client.SendAsync(request, fallbackTimeout.Token);
             response.EnsureSuccessStatusCode();
-            var releases = await response.Content.ReadFromJsonAsync<Release[]>()
+            var releases = await response.Content.ReadFromJsonAsync<Release[]>(fallbackTimeout.Token)
                 ?? throw new InvalidDataException("GitHub returned an empty release list.");
 
             foreach (var release in releases)
@@ -46,10 +75,10 @@ internal sealed record WindowsUpdate(Version Version, Uri DownloadUrl, string Di
                     string expectedUrl = $"https://github.com/{Repository}/releases/download/{release.Tag}/{assetName}";
                     var asset = release.Assets.FirstOrDefault(asset =>
                         asset.Name == assetName && asset.DownloadUrl == expectedUrl && asset.State == "uploaded");
-                    if (asset is null)
+                    if (asset is null || !Regex.IsMatch(asset.Digest ?? "", @"\Asha256:[0-9a-fA-F]{64}\z"))
                         continue;
 
-                    latest = new WindowsUpdate(version, new Uri(expectedUrl), asset.Digest ?? "");
+                    latest = new WindowsUpdate(version, new Uri(expectedUrl), asset.Digest!);
                     break;
                 }
             }
@@ -58,6 +87,8 @@ internal sealed record WindowsUpdate(Version Version, Uri DownloadUrl, string Di
                 return latest;
         }
     }
+
+    private sealed record WindowsFeed(string? Version, string? Sha256);
 
     internal async Task<string> DownloadAsync()
     {
