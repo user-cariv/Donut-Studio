@@ -63,3 +63,60 @@
 .launcher-switch label:has(:focus-visible) { outline:2px solid var(--hub-orange); outline-offset:4px; }
 .launcher-gallery:has([value="windows"]:checked) .preview-mac,
 .launcher-gallery:has([value="mac"]:checked) .preview-win { display:none; }
+
+/* Leave room for the account controls on tablets and phones. */
+@media (max-width:1050px) {
+  .hub-nav {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand actions" "links links";
+    gap:4px 8px;
+    width:calc(100% - 32px);
+    height:auto;
+    padding:8px 14px 4px;
+  }
+  .hub-nav > .hub-brand { grid-area:brand; min-width:0; }
+  .hub-nav > .account-actions, .hub-nav > .hub-theme-toggle { grid-area:actions; justify-self:end; }
+  .hub-nav > nav {
+    grid-area:links;
+    display:flex;
+    justify-content:space-evenly;
+    flex-wrap:wrap;
+    gap:0 12px;
+    padding:0;
+    font-size:14px;
+  }
+  .hub-nav nav a { display:flex; align-items:center; min-height:44px; white-space:nowrap; }
+  .hub-nav .account-trigger { min-height:44px; }
+  .hub-nav .hub-theme-toggle { width:44px; height:44px; }
+  #top, #platforms, #downloads { scroll-margin-top:144px; }
+}
+@media (max-width:520px) {
+  .hub-nav { width:calc(100% - 20px); padding-inline:10px; }
+  .hub-nav > .hub-brand { font-size:16px; gap:5px; white-space:normal; line-height:1.15; }
+  .hub-nav .hub-mark { flex-shrink:0; }
+  .hub-nav .account-actions { gap:4px; }
+  .hub-nav .account-trigger { padding-inline:10px; max-width:28vw; }
+  .hub-nav > nav { font-size:13px; column-gap:14px; justify-content:space-evenly; }
+  .launcher-intro { padding:36px 0; }
+  .launcher h1 { font-size:11.6vw; }
+  .launcher-preview { border-radius:16px; }
+  .launcher-switch label { min-height:44px; }
+  .product-download { padding:24px 18px; }
+  .product-download .product-download-row { grid-template-columns:36px minmax(0,1fr); }
+  .product-download-status { grid-column:2; justify-self:start; }
+}
+@media (max-width:520px), (max-height:540px) {
+  body > header.hub-nav { position:relative; top:auto; }
+  #top, #platforms, #downloads { scroll-margin-top:16px; }
+}
+.hub-nav .account-trigger[data-signed-in="true"] {
+  display:block;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+@media (max-width:420px) {
+  .hub-nav > nav { justify-content:center; column-gap:0; }
+  .hub-nav nav a { flex:0 0 33.333%; justify-content:center; }
+}
