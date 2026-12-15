@@ -459,7 +459,7 @@ jobs:
           test -s _site/donut-launcher-bookmark.png
           grep -Fq 'launcher-thumbnail.webp?v=2' Website/index.html
           grep -Fq 'launcher-thumbnail.webp?v=2' Website/launcher/index.html
-          cp Website/index.html Website/launcher.html Website/launcher.css Website/launcher-thumbnail.webp Website/launcher-macos.png _site/
+          cp Website/index.html Website/launcher.html Website/launcher.css Website/launcher-thumbnail.webp Website/launcher-macos.png Website/launcher-windows.png _site/
           cp Website/launcher/index.html _site/launcher/
           node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html

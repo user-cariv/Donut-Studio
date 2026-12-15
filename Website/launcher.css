@@ -53,5 +53,13 @@
   .launcher-columns { grid-template-columns:1fr; gap:18px; }
   .launcher-columns article { display:block; grid-row:auto; }
 }
-.launcher-macos { margin:40px 0 0; }
-.launcher-macos a { display:block; cursor:zoom-in; }
+.launcher-gallery { margin:40px 0 0; }
+.launcher-gallery a { display:block; cursor:zoom-in; color:var(--hub-muted); text-align:center; text-decoration:none; }
+.launcher-gallery small { display:block; margin-top:10px; }
+.launcher-switch { display:flex; width:fit-content; margin:0 auto 20px; padding:4px; border:1px solid #99837555; background:#99837518; border-radius:32px; }
+.launcher-switch label { position:relative; min-width:108px; text-align:center; padding:12px 16px; font:700 15px Manrope,sans-serif; border-radius:28px; }
+.launcher-switch input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.launcher-switch label:has(:checked) { background:#ff924b; color:#24140d; }
+.launcher-switch label:has(:focus-visible) { outline:2px solid var(--hub-orange); outline-offset:4px; }
+.launcher-gallery:has([value="windows"]:checked) .preview-mac,
+.launcher-gallery:has([value="mac"]:checked) .preview-win { display:none; }
