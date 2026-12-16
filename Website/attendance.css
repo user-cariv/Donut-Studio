@@ -8,6 +8,7 @@ html[data-theme="dark"]{--attendance-bg:#000;color-scheme:dark}
   html:has(.attendance-page){touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   .attendance-page input:not([type=hidden]),.attendance-page textarea,.attendance-page select,
   .attendance-page #donut-ai-root textarea.donut-ai-input{font-size:16px}
+.attendance-page:has(#layer [data-attendance-record]) #donut-ai-root{display:none!important}
 }
 .attendance-page [hidden]:not([hidden=until-found i]){display:none!important}
 @media (display-mode:standalone){

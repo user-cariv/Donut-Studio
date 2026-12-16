@@ -1,0 +1,25 @@
+name: Apple signing configuration check
+on:
+  push:
+    branches: [qa/macos-native-checks]
+    paths: [.github/workflows/apple-preflight.yml]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check signing and notarization configuration without importing credentials
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_DEVELOPER_ID_P12 != '' && secrets.APPLE_DEVELOPER_ID_PASSWORD != '' }}
+          IDENTITIES: ${{ secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_INSTALLER_SIGNING_IDENTITY != '' }}
+          NOTARY: ${{ secrets.APPLE_ID != '' && secrets.APPLE_APP_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
+        run: |
+          result=0
+          for key in CERTIFICATE IDENTITIES NOTARY; do
+            if [[ "${!key}" != true ]]; then
+              echo "::error::Missing Apple configuration for $key"
+              result=1
+            fi
+          done
+          exit "$result"
