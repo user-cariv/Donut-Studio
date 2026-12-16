@@ -513,6 +513,9 @@ jobs:
           grep -Fq 'launcher-thumbnail.webp?v=2' Website/launcher/index.html
           cp Website/index.html Website/launcher.html Website/launcher.css Website/launcher-thumbnail.webp Website/launcher-macos.png Website/launcher-windows.png _site/
           cp Website/launcher/index.html _site/launcher/
+          mkdir -p _site/attendance
+          cp Website/attendance.{html,css,js} Website/attendance-sw.js _site/
+          cp Website/attendance/index.html _site/attendance/
           node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
           test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 2
