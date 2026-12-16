@@ -126,7 +126,9 @@ struct FileConverter {
                             sourceURL: sourceURL, format: format,
                             suffix: document.numberOfPages > 1 ? "_page_\(index)" : ""
                         )
-                        try encode(image, source: nil, format: format, destinationURL: output)
+                        try writeNew(to: output) { temporary in
+                            try encode(image, source: nil, format: format, destinationURL: temporary)
+                        }
                         outputs.append(output)
                     }
                 }
@@ -141,12 +143,26 @@ struct FileConverter {
               let image = orientedImage(source) else {
             throw FileConverterError.unableToReadSource
         }
-        if format == .pdf {
-            try writePDF(image: image, to: destinationURL)
-        } else {
-            try encode(image, source: source, format: format, destinationURL: destinationURL)
+        try writeNew(to: destinationURL) { temporary in
+            if format == .pdf {
+                try writePDF(image: image, to: temporary)
+            } else {
+                try encode(image, source: source, format: format, destinationURL: temporary)
+            }
         }
         return [destinationURL]
+    }
+
+    // A second conversion can choose the same filename while encoding is in progress.
+    private func writeNew(to destination: URL, encode: (URL) throws -> Void) throws {
+        let manager = FileManager.default
+        let temporary = destination.deletingLastPathComponent()
+            .appendingPathComponent(".donut-" + UUID().uuidString)
+            .appendingPathExtension(destination.pathExtension)
+        defer { try? manager.removeItem(at: temporary) }
+        try encode(temporary)
+        try Task.checkCancellation()
+        try manager.moveItem(at: temporary, to: destination)
     }
 
     private func orientedImage(_ source: CGImageSource) -> CGImage? {
