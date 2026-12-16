@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-version=1.0.1
+version=1.0.2
 output="${1:?Specify an output directory}"
 mkdir -p "$output"
 output="$(cd "$output" && pwd)"
