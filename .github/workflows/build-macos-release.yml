@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag to create or update, for example v1.0.1"
+        description: "Release tag to create or update, for example v1.4.0"
         required: true
         type: string
   push:
@@ -41,7 +41,12 @@ jobs:
           for version in "$convert" "$island"; do
             [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           done
+          [[ "$convert" == "$island" && "$tag" == "v$convert" ]] || { echo "::error::The release tag must match both app versions"; exit 1; }
           if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --target "$GITHUB_SHA" --title "Donut $tag" --generate-notes --notes-file README.txt
+            if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+              gh release create "$tag" --verify-tag --title "Donut $convert for macOS" --notes-file README.txt
+            else
+              gh release create "$tag" --target "$GITHUB_SHA" --title "Donut $convert for macOS" --notes-file README.txt
+            fi
           fi
           gh release upload "$tag" "Install-Donut-macOS.dmg#Donut Convert $convert" Donut-Island-macOS.dmg "Donut-Island-macOS.pkg#Donut Island $island" Donut-Boost-macOS.dmg donut-adblocker-*.pkg SHA256SUMS README.txt --clobber

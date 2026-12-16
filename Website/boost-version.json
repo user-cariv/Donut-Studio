@@ -1,9 +1,12 @@
 {
-  "latestVersion": "1.0.23.0",
-  "minRequiredVersion": "1.0.0",
-  "releaseDate": "2026-12-16",
-  "releaseNotes": "Donut Boost now shares version 1.4.0 with Blocker, Convert and Island on Windows and macOS.",
-  "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
-  "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
-  "installerSha256": "c4da682228451061da66dda32acc156ab083fac31f7538f510f9d4e7e82df0af"
+    "latestVersion":  "1.4.0",
+    "minRequiredVersion":  "1.0.0",
+    "releaseDate":  "2026-12-16",
+    "releaseNotes":  "Donut Boost now shares version 1.4.0 with Blocker, Convert and Island on Windows and macOS.",
+    "downloadUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
+    "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
+    "buildSource":  "1d763c2e356ac553156fc79bfc183e507a42c315.d1777d82c4e974c393f9bcc50147ac302a29e59c",
+    "installerSha256":  "F08CF91526628FCFCAABD4A8265214B9CD201F96CE47881C4D6CE1AA83EFE7D5",
+    "extensionVersion":  "1.0.15",
+    "extensionSha256":  "D7EDE5391D680D64E6E957C9E56EA8A8FA0C9AE6C63841C82D6E7E07B11128A1"
 }
