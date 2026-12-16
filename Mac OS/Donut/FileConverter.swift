@@ -85,7 +85,7 @@ enum FileConverterError: LocalizedError {
 }
 
 struct FileConverter {
-    func convert(sourceURL: URL, to format: OutputFormat) throws -> URL {
+    func convert(sourceURL: URL, to format: OutputFormat) throws -> [URL] {
         guard sourceURL.isFileURL else {
             throw FileConverterError.unsupportedInput
         }
@@ -102,34 +102,55 @@ struct FileConverter {
                     at: sourceURL,
                     to: destinationURL
                 )
-                return destinationURL
+                return [destinationURL]
             } catch {
                 throw FileConverterError.unableToCreateDestination
             }
         }
 
-        let image: CGImage
-        let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil)
-
-        if let source,
-           let imageSource = CGImageSourceCreateImageAtIndex(source, 0, nil) {
-            image = imageSource
-        } else if sourceURL.pathExtension.lowercased() == "pdf" {
+        if sourceExtension == "pdf" {
             guard let document = CGPDFDocument(sourceURL as CFURL),
-                  let page = document.page(at: 1),
-                  let rendered = renderPDFPage(page) else {
-                throw FileConverterError.unableToCreateImage
+                  document.numberOfPages > 0 else {
+                throw FileConverterError.unableToReadSource
             }
-            image = rendered
-        } else {
+            var outputs: [URL] = []
+            do {
+                for index in 1...document.numberOfPages {
+                    try Task.checkCancellation()
+                    try autoreleasepool {
+                        guard let page = document.page(at: index),
+                              let image = renderPDFPage(page) else {
+                            throw FileConverterError.unableToCreateImage
+                        }
+                        let output = try makeDestinationURL(
+                            sourceURL: sourceURL, format: format,
+                            suffix: document.numberOfPages > 1 ? "_page_\(index)" : ""
+                        )
+                        try encode(image, source: nil, format: format, destinationURL: output)
+                        outputs.append(output)
+                    }
+                }
+                return outputs
+            } catch {
+                for output in outputs { try? FileManager.default.removeItem(at: output) }
+                throw error
+            }
+        }
+
+        guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
             throw FileConverterError.unableToReadSource
         }
-
         if format == .pdf {
             try writePDF(image: image, to: destinationURL)
-            return destinationURL
+        } else {
+            try encode(image, source: source, format: format, destinationURL: destinationURL)
         }
+        return [destinationURL]
+    }
 
+    private func encode(_ image: CGImage, source: CGImageSource?,
+                        format: OutputFormat, destinationURL: URL) throws {
         guard let destination = CGImageDestinationCreateWithURL(
             destinationURL as CFURL,
             format.contentType.identifier as CFString,
@@ -151,8 +172,6 @@ struct FileConverter {
             try? FileManager.default.removeItem(at: destinationURL)
             throw FileConverterError.conversionFailed
         }
-
-        return destinationURL
     }
 
     private func sourceProperties(
@@ -253,7 +272,8 @@ struct FileConverter {
 
     private func makeDestinationURL(
         sourceURL: URL,
-        format: OutputFormat
+        format: OutputFormat,
+        suffix: String = ""
     ) throws -> URL {
         let fileManager = FileManager.default
         let directory = sourceURL.deletingLastPathComponent()
@@ -261,18 +281,18 @@ struct FileConverter {
         let sourceExtension = sourceURL.pathExtension.lowercased()
         let baseName = sourceExtension == format.fileExtension
             ? "\(originalBaseName)_converted"
-            : originalBaseName
+            : originalBaseName + suffix
 
         var candidate = directory
             .appendingPathComponent(baseName)
             .appendingPathExtension(format.fileExtension)
 
-        var suffix = 2
+        var collision = 2
         while fileManager.fileExists(atPath: candidate.path) {
             candidate = directory
-                .appendingPathComponent("\(baseName)_\(suffix)")
+                .appendingPathComponent("\(baseName)_\(collision)")
                 .appendingPathExtension(format.fileExtension)
-            suffix += 1
+            collision += 1
         }
 
         return candidate

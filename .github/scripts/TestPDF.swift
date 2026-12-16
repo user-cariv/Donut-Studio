@@ -1,0 +1,32 @@
+import Foundation
+import CoreGraphics
+import ImageIO
+
+@main struct TestPDF {
+    static func main() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: dir) }
+        let pdf = dir.appendingPathComponent("test.pdf")
+        var rect = CGRect(x: 0, y: 0, width: 80, height: 80)
+        let ctx = CGContext(pdf as CFURL, mediaBox: &rect, nil)!
+        for i in 0...2 {
+            ctx.beginPDFPage(nil)
+            ctx.setFillColor(gray: CGFloat(i)/2, alpha: 1)
+            ctx.fill(rect)
+            ctx.endPDFPage()
+        }
+        ctx.closePDF()
+        let converter = FileConverter()
+        let first = try converter.convert(sourceURL: pdf, to: .png)
+        let second = try converter.convert(sourceURL: pdf, to: .png)
+        precondition(first.count == 3 && second.count == 3 && Set(first + second).count == 6)
+        let bytes = try first.map { try Data(contentsOf: $0) }
+        precondition(Set(bytes).count == 3)
+        for url in first + second {
+            let source = CGImageSourceCreateWithURL(url as CFURL, nil)!
+            precondition(CGImageSourceCreateImageAtIndex(source, 0, nil) != nil)
+        }
+    }
+}

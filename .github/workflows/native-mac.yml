@@ -1,0 +1,41 @@
+name: Native macOS checks
+on:
+  push:
+    branches: [qa/macos-native-checks]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            Mac OS
+            Donut Island
+            AdBlocker
+            Windows/Donut Boost/Assets
+            .github/scripts
+      - name: Toolchain
+        run: |
+          ls /Applications | grep Xcode
+          xcodebuild -version
+      - name: Convert PDF regression
+        run: |
+          swiftc -parse-as-library "Mac OS/Donut/FileConverter.swift" .github/scripts/TestPDF.swift -o "$RUNNER_TEMP/testpdf"
+          "$RUNNER_TEMP/testpdf"
+      - name: Convert installer
+        if: always()
+        run: bash "Mac OS/Donut/package-macos.sh"
+      - name: Blocker installer
+        if: always()
+        run: bash AdBlocker/MacOS/build.sh "$RUNNER_TEMP/blocker"
+      - name: Boost installer
+        if: always()
+        run: bash "Mac OS/Donut Boost/package-macos.sh"
+      - name: Island app
+        if: always()
+        run: bash "Donut Island/build.sh"
