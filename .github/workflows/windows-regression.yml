@@ -1,0 +1,33 @@
+name: Windows DNS and calendar regression
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/macos-native-checks]
+    paths:
+      - 'AdBlocker/Windows/**'
+      - 'Windows/Donut Island/**'
+      - '.github/scripts/DesktopChecks/**'
+      - '.github/workflows/windows-regression.yml'
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            AdBlocker/Windows
+            Windows/Donut Island
+            Analytics
+            .github/scripts/DesktopChecks
+      - name: Check DNS restart, disconnected backup and Calendar paging
+        run: dotnet run --project .github/scripts/DesktopChecks/DesktopChecks.csproj
+      - name: Build Blocker
+        if: always()
+        run: dotnet build AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj -c Release
+      - name: Build Island
+        if: always()
+        run: dotnet build "Windows/Donut Island/WinIsland.csproj" -c Release

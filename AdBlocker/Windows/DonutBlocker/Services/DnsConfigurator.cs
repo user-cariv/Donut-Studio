@@ -72,32 +72,26 @@ public static class DnsConfigurator
         }
     }
 
-    /// <summary>The interface numbers that exist right now: (IPv4 numbers, IPv6 numbers).</summary>
-    private static (HashSet<int> V4, HashSet<int> V6) LiveIndexes()
+    // Interface numbers can be reassigned after a disconnect.
+    private static (int V4, int V6) Resolve(AdapterBackup backup, NetworkInterface[] adapters)
     {
-        var v4 = new HashSet<int>();
-        var v6 = new HashSet<int>();
-        foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
-        {
-            try
-            {
-                var props = n.GetIPProperties();
-                v4.Add(props.GetIPv4Properties().Index);
-            }
-            catch { }
-            try
-            {
-                var props = n.GetIPProperties();
-                v6.Add(props.GetIPv6Properties().Index);
-            }
-            catch { }
-        }
+        var adapter = adapters.FirstOrDefault(n => Matches(backup, n));
+        if (adapter == null) return default;
+        int v4 = 0, v6 = 0;
+        try { v4 = adapter.GetIPProperties().GetIPv4Properties()?.Index ?? 0; } catch (NetworkInformationException) { }
+        try { v6 = adapter.GetIPProperties().GetIPv6Properties()?.Index ?? 0; } catch (NetworkInformationException) { }
         return (v4, v6);
     }
 
+    private static bool Matches(AdapterBackup backup, NetworkInterface adapter) =>
+        string.IsNullOrEmpty(backup.AdapterId)
+            ? string.Equals(backup.Name, adapter.Name, StringComparison.OrdinalIgnoreCase)
+            : string.Equals(backup.AdapterId, adapter.Id, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Remembers the current DNS settings of every active adapter we haven't seen yet.</summary>
-    public static void Prepare(AppSettings s)
+    public static bool Prepare(AppSettings s)
     {
+        bool active = false;
         foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
         {
             try
@@ -109,11 +103,17 @@ public static class DnsConfigurator
                 try { index6 = props.GetIPv6Properties().Index; } catch { }
                 var dns = props.DnsAddresses.Select(a => a.ToString()).ToList();
 
-                var existing = s.Backups.FirstOrDefault(b => b.Index == index);
+                var existing = s.Backups.FirstOrDefault(b => Matches(b, n));
                 if (existing != null)
                 {
                     if (dns.Count > 0 && !dns.Any(IsLoop)) existing.Effective = dns;
-                    if (existing.Index6 == 0) existing.Index6 = index6;
+                    existing.AdapterId = n.Id;
+                    // An already restored family may have changed while the other was offline.
+                    if (existing.Index == 0) existing.V4 = ReadStatic(n.Id, false);
+                    if (existing.Index6 == 0 && index6 > 0) existing.V6 = ReadStatic(n.Id, true);
+                    active = true;
+                    existing.Index = index;
+                    if (index6 > 0) existing.Index6 = index6;
                     continue;
                 }
                 if (dns.Any(IsLoop)) continue;            // already points at loopback; not ours to manage
@@ -128,45 +128,51 @@ public static class DnsConfigurator
                     V6 = ReadStatic(n.Id, true),
                     Effective = dns
                 });
+                active = true;
             }
             catch
             {
                 // adapters without IPv4 and similar oddities are skipped
             }
         }
+        return active;
     }
 
     public static void ApplyAll(AppSettings s)
     {
-        var (live4, live6) = LiveIndexes();
+        var adapters = NetworkInterface.GetAllNetworkInterfaces().Where(IsCandidate).ToArray();
         // Recovery needs the original values even if the process exits mid-change.
         s.DnsActive = true;
         s.Save(required: true);
         foreach (var b in s.Backups)
         {
-            if (live4.Contains(b.Index) && b.Index > 0)
-                Netsh($"interface ipv4 set dnsservers name={b.Index} source=static address=127.0.0.1 validate=no");
-            if (b.Index6 > 0 && live6.Contains(b.Index6))
-                Netsh($"interface ipv6 set dnsservers name={b.Index6} source=static address=::1 validate=no");
+            var (i4, i6) = Resolve(b, adapters);
+            if (b.Index > 0 && i4 > 0)
+                Netsh($"interface ipv4 set dnsservers name={i4} source=static address=127.0.0.1 validate=no");
+            if (b.Index6 > 0 && i6 > 0)
+                Netsh($"interface ipv6 set dnsservers name={i6} source=static address=::1 validate=no");
         }
         FlushDns();
     }
 
     public static void RestoreAll(AppSettings s)
     {
-        var (live4, live6) = LiveIndexes();
-        var adapterIds = NetworkInterface.GetAllNetworkInterfaces().Select(n => n.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var adapters = NetworkInterface.GetAllNetworkInterfaces();
         foreach (var b in s.Backups.ToArray())
         {
-            if (!string.IsNullOrEmpty(b.AdapterId) && !adapterIds.Contains(b.AdapterId))
-                continue;
-            if (b.Index > 0 && live4.Contains(b.Index))
-                RestoreFamily(b.Index, "ipv4", CleanList(b.V4, AddressFamily.InterNetwork));
-            int i6 = b.Index6;
-            if (i6 > 0 && live6.Contains(i6))
+            var (i4, i6) = Resolve(b, adapters);
+            if (b.Index > 0 && i4 > 0)
+            {
+                RestoreFamily(i4, "ipv4", CleanList(b.V4, AddressFamily.InterNetwork));
+                b.Index = 0;
+            }
+            if (b.Index6 > 0 && i6 > 0)
+            {
                 RestoreFamily(i6, "ipv6", CleanList(b.V6, AddressFamily.InterNetworkV6));
+                b.Index6 = 0;
+            }
+            if (b.Index == 0 && b.Index6 == 0) s.Backups.Remove(b);
         }
-        s.Backups.Clear();
         s.DnsActive = false;
         s.Save(required: true);
         FlushDns();

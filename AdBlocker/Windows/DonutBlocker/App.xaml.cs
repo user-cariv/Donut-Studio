@@ -101,7 +101,7 @@ public partial class App : Application
         {
             _ = Controller.StartAsync();
         }
-        else if (settings.DnsActive)
+        else if (settings.DnsActive || settings.Backups.Count > 0)
         {
             // The app was closed unexpectedly last time; make sure DNS is back to normal.
             _ = Controller.RestoreAsync();

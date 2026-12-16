@@ -53,20 +53,25 @@ public sealed class GoogleCalendarService
             req.TimeMinDateTimeOffset = DateTimeOffset.Now; // filters on event END time, so ongoing events are included
             req.SingleEvents = true;
             req.OrderBy = EventsResource.ListRequest.OrderByEnum.StartTime;
-            req.MaxResults = 15;
-
-            var res = await req.ExecuteAsync();
-            foreach (var e in res.Items)
+            req.MaxResults = 100;
+            // Bound recurring series even when every occurrence is declined.
+            req.TimeMaxDateTimeOffset = DateTimeOffset.Now.AddYears(1);
+            do
             {
-                if (e.Status == "cancelled") continue;
-                if (e.Start?.DateTimeDateTimeOffset is not DateTimeOffset start) continue; // skip all-day events
+                var res = await req.ExecuteAsync();
+                foreach (var e in res.Items ?? [])
+                {
+                    if (e.Status == "cancelled") continue;
+                    if (e.Start?.DateTimeDateTimeOffset is not DateTimeOffset start) continue; // skip all-day events
 
-                bool declined = e.Attendees?.Any(a => a.Self == true && a.ResponseStatus == "declined") == true;
-                if (declined) continue;
+                    bool declined = e.Attendees?.Any(a => a.Self == true && a.ResponseStatus == "declined") == true;
+                    if (declined) continue;
 
-                var end = e.End?.DateTimeDateTimeOffset ?? start;
-                return new NextEvent(e.Id, e.Summary ?? "(No title)", start.LocalDateTime, end.LocalDateTime, FindJoinUrl(e));
-            }
+                    var end = e.End?.DateTimeDateTimeOffset ?? start;
+                    return new NextEvent(e.Id, e.Summary ?? "(No title)", start.LocalDateTime, end.LocalDateTime, FindJoinUrl(e));
+                }
+                req.PageToken = res.NextPageToken;
+            } while (!string.IsNullOrEmpty(req.PageToken));
         }
         catch (Exception ex) { Error = ex.Message; }
         return null;

@@ -62,7 +62,15 @@ public sealed class ProtectionController
             _networkDebounce?.Dispose();
             _networkDebounce = new Timer(_ =>
             {
-                if (IsOn) ReapplyDns();
+                lock (_gate)
+                {
+                    if (IsOn) ReapplyDns();
+                    else if (S.Backups.Count > 0)
+                    {
+                        try { DnsConfigurator.RestoreAll(S); }
+                        catch (Exception ex) { LastError = ex.Message; }
+                    }
+                }
             }, null, 3000, Timeout.Infinite);
         };
     }
@@ -106,8 +114,7 @@ public sealed class ProtectionController
 
             try
             {
-                DnsConfigurator.Prepare(S);
-                if (S.Backups.Count == 0)
+                if (!DnsConfigurator.Prepare(S))
                 {
                     LastError = "No active network connection found. Connect to Wi-Fi or Ethernet and try again.";
                     server.Dispose();
@@ -164,7 +171,7 @@ public sealed class ProtectionController
             if (!IsOn) return;
             try
             {
-                DnsConfigurator.Prepare(S);
+                if (!DnsConfigurator.Prepare(S)) return;
                 _upstream.SetServers(BuildUpstream());
                 DnsConfigurator.ApplyAll(S);
             }
