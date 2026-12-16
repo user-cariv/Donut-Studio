@@ -20,7 +20,7 @@ jobs:
 
   mac-apps:
     if: "contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -67,7 +67,7 @@ jobs:
 
   adblocker-macos:
     if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')"
-    runs-on: xcode-27
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -458,6 +458,23 @@ jobs:
         shell: pwsh
         run: |
           & 'AdBlocker/publish.ps1' -SiteDirectory _site -MacPackageDirectory (Join-Path $env:RUNNER_TEMP 'adblocker-macos')
+
+      - name: Keep links from the previous published update feeds working
+        shell: pwsh
+        run: |
+          $base = 'https://user-cariv.github.io/Donut-Studio'
+          $legacy = @{
+            'updates/1.0.23.0/Install Donut Boost.exe' = 'c4da682228451061da66dda32acc156ab083fac31f7538f510f9d4e7e82df0af'
+            'ad-blocker/windows/1.0.22/Install Donut Blocker.exe' = '1b6530ea681fd4478e431b1f8a48fd87d8cf9890d5bedca5171b1fafef1167b3'
+            'ad-blocker/macos/donut-adblocker-1.0.1.pkg' = '69ef8541ba30454b8f3f374c0862af3f3a8e9d5f46846f303fd52ec1e8cb852e'
+            'ad-blocker/extension/donut-adblocker-1.1.7.zip' = 'b4291f73a7da5867912e126b2bc1a626c14acd3a6169bef3a48689fe4b9e22ac'
+          }
+          foreach ($path in $legacy.Keys) {
+            $target = Join-Path '_site' $path
+            New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+            Invoke-WebRequest "$base/$path" -OutFile $target -TimeoutSec 180 -MaximumRetryCount 2
+            if ((Get-FileHash -LiteralPath $target).Hash -ne $legacy[$path]) { throw "Unexpected hash for $path" }
+          }
 
       - name: Generate clean page URLs
         shell: pwsh

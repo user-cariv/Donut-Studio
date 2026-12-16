@@ -1,8 +1,8 @@
 {
   "latestVersion": "1.0.23.0",
   "minRequiredVersion": "1.0.0",
-  "releaseDate": "2026-12-15",
-  "releaseNotes": "Chrome extension 1.0.14 adds automatic update checks and verified downloads. Reload the extension in Chrome after installing.",
+  "releaseDate": "2026-12-16",
+  "releaseNotes": "Improved download time estimates and link validation. Reload Chrome extension 1.0.15 after installing.",
   "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
   "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
   "installerSha256": "c4da682228451061da66dda32acc156ab083fac31f7538f510f9d4e7e82df0af"
