@@ -41,10 +41,21 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 plutil -lint "$app/Contents/Info.plist"
-codesign --force --sign - "$app"
+if [[ -n "${APPLE_SIGNING_IDENTITY:-}" || -n "${APPLE_INSTALLER_SIGNING_IDENTITY:-}" ]]; then
+  : "${APPLE_SIGNING_IDENTITY:?Application signing identity required}"
+  : "${APPLE_INSTALLER_SIGNING_IDENTITY:?Installer signing identity required}"
+  codesign --force --sign "$APPLE_SIGNING_IDENTITY" --timestamp --options runtime "$app"
+else
+  codesign --force --sign - "$app"
+fi
 codesign --verify --strict "$app"
 pkg="$output/donut-adblocker-$version.pkg"
 pkgbuild --component "$app" --install-location /Applications --identifier com.donut.adblocker \
   --version "$version" "$pkg"
+if [[ -n "${APPLE_INSTALLER_SIGNING_IDENTITY:-}" ]]; then
+  productsign --sign "$APPLE_INSTALLER_SIGNING_IDENTITY" --timestamp "$pkg" "$stage/signed.pkg"
+  pkgutil --check-signature "$stage/signed.pkg"
+  mv -f "$stage/signed.pkg" "$pkg"
+fi
 pkgutil --payload-files "$pkg" | grep -E '(^|/)Contents/MacOS/DonutAdBlocker$'
 printf '%s\n' "$version" > "$output/version.txt"

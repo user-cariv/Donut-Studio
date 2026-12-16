@@ -70,12 +70,13 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-echo "▸ Signing (ad-hoc)…"
+echo "▸ Signing Donut Island…"
 if [[ -n "${APPLE_SIGNING_IDENTITY:-}" ]]; then
-  codesign --force --deep --sign "$APPLE_SIGNING_IDENTITY" --identifier com.ariv.donutisland "$APP"
+  codesign --force --deep --sign "$APPLE_SIGNING_IDENTITY" --timestamp --options runtime --identifier com.ariv.donutisland "$APP"
 else
   codesign --force --deep --sign - --identifier com.ariv.donutisland "$APP"
 fi
+codesign --verify --deep --strict "$APP"
 
 echo "✓ Built $(pwd)/$APP"
 
