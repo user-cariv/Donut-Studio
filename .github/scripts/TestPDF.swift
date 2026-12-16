@@ -19,6 +19,18 @@ import ImageIO
         }
         ctx.closePDF()
         let converter = FileConverter()
+        // EXIF 6 rotates a landscape sensor image to portrait.
+        let photo = dir.appendingPathComponent("portrait.jpg")
+        let pixels = CGContext(data: nil, width: 96, height: 48, bitsPerComponent: 8,
+                               bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                               bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        let jpeg = CGImageDestinationCreateWithURL(photo as CFURL, "public.jpeg" as CFString, 1, nil)!
+        CGImageDestinationAddImage(jpeg, pixels.makeImage()!, [kCGImagePropertyOrientation: 6] as CFDictionary)
+        precondition(CGImageDestinationFinalize(jpeg))
+        let portrait = try converter.convert(sourceURL: photo, to: .png)[0]
+        let png = CGImageSourceCreateWithURL(portrait as CFURL, nil)!
+        let image = CGImageSourceCreateImageAtIndex(png, 0, nil)!
+        precondition(image.width == 48 && image.height == 96)
         let first = try converter.convert(sourceURL: pdf, to: .png)
         let second = try converter.convert(sourceURL: pdf, to: .png)
         precondition(first.count == 3 && second.count == 3 && Set(first + second).count == 6)

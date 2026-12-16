@@ -138,7 +138,7 @@ struct FileConverter {
         }
 
         guard let source = CGImageSourceCreateWithURL(sourceURL as CFURL, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+              let image = orientedImage(source) else {
             throw FileConverterError.unableToReadSource
         }
         if format == .pdf {
@@ -147,6 +147,22 @@ struct FileConverter {
             try encode(image, source: source, format: format, destinationURL: destinationURL)
         }
         return [destinationURL]
+    }
+
+    private func orientedImage(_ source: CGImageSource) -> CGImage? {
+        let metadata = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        guard let orientation = metadata?[kCGImagePropertyOrientation] as? Int,
+              (2...8).contains(orientation),
+              let width = metadata?[kCGImagePropertyPixelWidth] as? Int,
+              let height = metadata?[kCGImagePropertyPixelHeight] as? Int else {
+            return CGImageSourceCreateImageAtIndex(source, 0, nil)
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(width, height)
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
 
     private func encode(_ image: CGImage, source: CGImageSource?,
@@ -192,6 +208,8 @@ struct FileConverter {
         preserved.removeValue(forKey: kCGImagePropertyJFIFDictionary)
         preserved.removeValue(forKey: kCGImagePropertyHEIFDictionary)
         preserved.removeValue(forKey: kCGImagePropertyOrientation)
+        preserved.removeValue(forKey: kCGImagePropertyPixelWidth)
+        preserved.removeValue(forKey: kCGImagePropertyPixelHeight)
         return preserved
     }
 
@@ -205,8 +223,9 @@ struct FileConverter {
             pageRect.width,
             pageRect.height
         ))
-        let width = max(1, Int((pageRect.width * scale).rounded()))
-        let height = max(1, Int((pageRect.height * scale).rounded()))
+        let swapAxes = page.rotationAngle % 180 != 0
+        let width = max(1, Int(((swapAxes ? pageRect.height : pageRect.width) * scale).rounded()))
+        let height = max(1, Int(((swapAxes ? pageRect.width : pageRect.height) * scale).rounded()))
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
               let context = CGContext(
                 data: nil,

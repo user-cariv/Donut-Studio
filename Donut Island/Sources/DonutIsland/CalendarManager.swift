@@ -43,10 +43,9 @@ final class CalendarManager {
         }
 
         NSApp.activate(ignoringOtherApps: true)
-        let handler: (Bool, Error?) -> Void = { [weak self] granted, _ in
+        let handler: (Bool, Error?) -> Void = { [weak self] _, _ in
             DispatchQueue.main.async {
-                self?.model?.calendarAuthorized = granted
-                if granted { self?.refresh() }
+                self?.refresh()
             }
         }
         if #available(macOS 14.0, *) {
@@ -57,7 +56,16 @@ final class CalendarManager {
     }
 
     func refresh() {
-        guard isAuthorized(EKEventStore.authorizationStatus(for: .event)) else { return }
+        guard isAuthorized(EKEventStore.authorizationStatus(for: .event)) else {
+            if model?.calendarAuthorized == true {
+                model?.calendarAuthorized = false
+                model?.events = []
+                model?.history.removeAll { $0.kind == .calendar }
+                if model?.current?.kind == .calendar { model?.collapse() }
+                announced.removeAll()
+            }
+            return
+        }
         let cal = Calendar.current
         let now = Date()
         let dayStart = cal.startOfDay(for: now)
@@ -78,6 +86,7 @@ final class CalendarManager {
             }
         model?.calendarAuthorized = true
         model?.events = items
+        announced.formIntersection(items.map { $0.id })
     }
 
     /// Runs every 30s: refreshes the list and pops the island 10 minutes before an event.

@@ -106,6 +106,11 @@ final class Transfers: ObservableObject {
 
     func start(cookieHeader: String? = nil) {
         guard !busy else { return }
+        expected = 0
+        received = 0
+        videoProgress = nil
+        progressKnown = false
+        name = ""
         let input = link.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = BrowserHandoff.httpURL(input), let host = url.host?.lowercased() else {
             fail("Enter a valid HTTP or HTTPS download link.")
@@ -113,10 +118,6 @@ final class Transfers: ObservableObject {
         }
         let id = UUID()
         operation = id
-        expected = 0
-        received = 0
-        videoProgress = nil
-        progressKnown = false
         error = ""
         name = url.lastPathComponent.isEmpty ? host : url.lastPathComponent
         phase = .preparing
@@ -435,9 +436,10 @@ final class Transfers: ObservableObject {
     }
 
     nonisolated private static func safeName(_ input: String) -> String {
-        let cleaned = input.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters))
+        var cleaned = input.components(separatedBy: CharacterSet(charactersIn: "/:\\").union(.controlCharacters))
             .joined(separator: "_").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleaned.isEmpty, cleaned != ".", cleaned != ".." else { return "Download" }
+        if cleaned.hasPrefix(".") { cleaned = "Download" + cleaned }
         guard cleaned.utf8.count > 220 else { return cleaned }
         let path = cleaned as NSString
         let extensionName = path.pathExtension
