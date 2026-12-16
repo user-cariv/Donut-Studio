@@ -8,7 +8,7 @@ const checksum = file => createHash('sha256').update(fs.readFileSync(root + file
 
 const manifest = JSON.parse(read('Website/boost-version.json'));
 const version = manifest.latestVersion;
-assert.match(version, /^\d+\.\d+\.\d+\.\d+$/);
+assert.match(version, /^\d+\.\d+\.\d+$/);
 assert.ok(fs.existsSync(root + 'Donut-Boost-macOS.dmg'));
 const installer = 'Install Donut Boost.exe';
 const extension = 'Donut Boost Chrome Extension.zip';

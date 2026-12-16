@@ -1,0 +1,24 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+
+function check(file, pattern) {
+  const matches = [...fs.readFileSync(file, "utf8").matchAll(pattern)];
+  assert.ok(matches.length, "No version found in " + file);
+  for (const match of matches) assert.equal(match[1], version, file);
+}
+
+const version = fs.readFileSync("desktop-version.txt", "utf8").trim();
+assert.match(version, /^\d+\.\d+\.\d+$/);
+for (const file of [
+  "Windows/Donut/Donut.csproj", "Windows/Donut Island/WinIsland.csproj",
+  "Windows/Donut Boost/DonutBoost.csproj", "AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj"
+]) check(file, /<Version>([^<]+)<\/Version>/g);
+for (const dir of ["Windows/Donut", "Windows/Donut Island", "Windows/Donut Boost", "AdBlocker/Windows"])
+  check(dir + "/installer.iss", /#define (?:My)?AppVersion "([^"]+)"/g);
+for (const file of ["Mac OS/Donut/Info.plist", "Mac OS/Donut Boost/Info.plist", "Donut Island/build.sh"])
+  check(file, /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)<\/string>/g);
+check("AdBlocker/MacOS/build.sh", /^version=([\d.]+)$/gm);
+check("Mac OS/Donut/Donut.xcodeproj/project.pbxproj", /MARKETING_VERSION = ([\d.]+);/g);
+const tag = process.argv[2] || (process.env.GITHUB_REF_TYPE === "tag" && process.env.GITHUB_REF_NAME);
+if (tag) assert.equal(tag.replace(/^(?:windows-|island-)?v/, ""), version, "Release tag");
+console.log("Windows and macOS desktop versions agree at " + version);

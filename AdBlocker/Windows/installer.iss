@@ -1,7 +1,7 @@
 ; Inno Setup script for Donut Blocker.  Build with build.ps1 (or open in the Inno Setup compiler).
 #define AppName "Donut Blocker"
 #ifndef AppVersion
-  #define AppVersion "1.0.5"
+  #define AppVersion "1.4.0"
 #endif
 #ifndef ExtensionVersion
   #define ExtensionVersion "0.0.0"

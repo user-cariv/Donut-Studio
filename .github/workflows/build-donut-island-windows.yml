@@ -17,6 +17,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check desktop versions
+        run: node .github/scripts/check-desktop-version.cjs
+
       - name: Install .NET 8
         uses: actions/setup-dotnet@v4
         with:

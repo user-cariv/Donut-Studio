@@ -57,7 +57,7 @@ public class UpdateManager
         get
         {
             var v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v?.ToString() ?? "1.0.0.0";
+            return v?.ToString(3) ?? "1.0.0";
         }
     }
 

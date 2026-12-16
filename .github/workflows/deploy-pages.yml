@@ -89,6 +89,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check desktop versions
+        run: node .github/scripts/check-desktop-version.cjs
+
       - name: Require version bumps for extension updates
         if: github.event_name == 'push'
         shell: pwsh
@@ -136,20 +139,18 @@ jobs:
 
           $baseUrl = 'https://user-cariv.github.io/Donut-Studio'
           $cachedInstaller = Join-Path $env:RUNNER_TEMP 'DonutBoost-live-installer.exe'
-          $buildVersion = "$baseVersion.$env:GITHUB_RUN_NUMBER"
+          $buildVersion = $baseVersion
           $reuse = $false
           try {
             $live = Invoke-RestMethod "$baseUrl/boost-version.json?run=$env:GITHUB_RUN_ID" -TimeoutSec 15
-            $versionPattern = '^' + [regex]::Escape($baseVersion) + '\.\d+$'
-            if ($live.buildSource -eq $buildSource -and $live.latestVersion -match $versionPattern -and
+            if ($live.buildSource -eq $buildSource -and $live.latestVersion -eq $baseVersion -and
                 $live.installerSha256 -match '^[a-fA-F0-9]{64}$') {
               $expectedUrl = "$baseUrl/updates/$($live.latestVersion)/Install%20Donut%20Boost.exe"
               if ($live.downloadUrl -eq $expectedUrl) {
                 Invoke-WebRequest $expectedUrl -OutFile $cachedInstaller -TimeoutSec 90
                 $hash = (Get-FileHash $cachedInstaller -Algorithm SHA256).Hash
                 $version = (Get-Item $cachedInstaller).VersionInfo.FileVersion.Trim()
-                if ($hash -eq $live.installerSha256 -and $version -eq $live.latestVersion) {
-                  $buildVersion = $version
+                if ($hash -eq $live.installerSha256 -and $version -in @($baseVersion, "$baseVersion.0")) {
                   $reuse = $true
                 }
               }
@@ -173,7 +174,7 @@ jobs:
           dotnet publish "Windows/Donut Boost/DonutBoost.csproj" -c Release -r win-x64 --self-contained true -p:TargetLatestRuntimePatch=true -p:PublishSingleFile=false -p:PublishTrimmed=false "-p:Version=$env:DONUT_BOOST_BUILD_VERSION" "-p:AssemblyVersion=$env:DONUT_BOOST_BUILD_VERSION" "-p:FileVersion=$env:DONUT_BOOST_BUILD_VERSION" "-p:InformationalVersion=$env:DONUT_BOOST_BUILD_VERSION" -o "Windows/Donut Boost/publish/win-x64"
           if ($LASTEXITCODE -ne 0) { throw "Donut Boost publish failed" }
           $appVersion = (Get-Item "Windows/Donut Boost/publish/win-x64/DonutBoost.exe").VersionInfo.FileVersion
-          if ($appVersion -ne $env:DONUT_BOOST_BUILD_VERSION) { throw "App version $appVersion does not match $env:DONUT_BOOST_BUILD_VERSION" }
+          if ($appVersion -notin @($env:DONUT_BOOST_BUILD_VERSION, "$env:DONUT_BOOST_BUILD_VERSION.0")) { throw "App version $appVersion does not match $env:DONUT_BOOST_BUILD_VERSION" }
 
       - name: Install Go for the System Merge engine
         if: steps.boost.outputs.reuse != 'true'
@@ -218,7 +219,7 @@ jobs:
           New-Item -ItemType Directory -Path _site -Force | Out-Null
           Copy-Item -Path "Website\*" -Destination _site -Recurse -Force
           $islandManifest = Invoke-RestMethod "https://github.com/user-cariv/Donut-Studio/releases/download/v1.0.16/Donut-Island-Windows-Update.json?run=$env:GITHUB_RUN_ID" -TimeoutSec 30
-          if ($islandManifest.version -notmatch '^\d+\.\d+\.\d+$' -or
+          if ($islandManifest.version -ne (Get-Content desktop-version.txt -Raw).Trim() -or $islandManifest.version -notmatch '^\d+\.\d+\.\d+$' -or
               $islandManifest.sha256 -notmatch '^[a-fA-F0-9]{64}$') {
             throw 'Invalid Donut Island Windows update manifest.'
           }
@@ -277,7 +278,7 @@ jobs:
           }
           if (-not (Test-Path $installer)) { throw "Donut Boost installer output is missing" }
           $installerVersion = (Get-Item $installer).VersionInfo.FileVersion.Trim()
-          if ($installerVersion -ne $env:DONUT_BOOST_BUILD_VERSION) { throw "Installer version $installerVersion does not match $env:DONUT_BOOST_BUILD_VERSION" }
+          if ($installerVersion -notin @($env:DONUT_BOOST_BUILD_VERSION, "$env:DONUT_BOOST_BUILD_VERSION.0")) { throw "Installer version $installerVersion does not match $env:DONUT_BOOST_BUILD_VERSION" }
           Copy-Item $installer "_site/Install Donut Boost.exe" -Force
           $updatePath = "updates/$env:DONUT_BOOST_BUILD_VERSION"
           New-Item -ItemType Directory -Path "_site/$updatePath" -Force | Out-Null

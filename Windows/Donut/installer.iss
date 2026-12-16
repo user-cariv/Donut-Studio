@@ -1,6 +1,6 @@
 #define MyAppName "Donut Convert"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.3.10"
+  #define MyAppVersion "1.4.0"
 #endif
 #define MyAppPublisher "Donut Studio"
 #define MyAppExeName "Donut.exe"

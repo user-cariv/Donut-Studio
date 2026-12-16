@@ -134,9 +134,9 @@ public partial class MainWindow
         {
             UpdateSystemMergeWifiLimit(_downloader.Throttler.CurrentLimitMbps);
             string engineFolder = Path.Combine(AppContext.BaseDirectory, "system-merge");
-            var appVersion = typeof(MainWindow).Assembly.GetName().Version;
-            if (appVersion is { Revision: > 0 })
-                engineFolder = Path.Combine(engineFolder, appVersion.ToString());
+            string versionFolder = Path.Combine(engineFolder, Engine.UpdateManager.CurrentVersion);
+            if (Directory.Exists(versionFolder))
+                engineFolder = versionFolder;
 
             string engine = Path.Combine(engineFolder, "DonutBoost.SystemMerge.exe");
             if (!File.Exists(engine) || !File.Exists(Path.Combine(engineFolder, "wintun.dll")))

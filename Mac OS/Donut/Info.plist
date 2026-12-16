@@ -11,9 +11,9 @@
     <key>CFBundleExecutable</key>
     <string>Donut</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.3.4</string>
+    <string>1.4.0</string>
     <key>CFBundleVersion</key>
-    <string>7</string>
+    <string>8</string>
     <key>CFBundleIconFile</key>
     <string>Donut.icns</string>
     <key>CFBundlePackageType</key>

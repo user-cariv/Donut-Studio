@@ -18,8 +18,12 @@ jobs:
             Mac OS
             Donut Island
             AdBlocker
-            Windows/Donut Boost/Assets
             .github/scripts
+            Windows/Donut
+            Windows/Donut Island
+            Windows/Donut Boost
+      - name: Check desktop versions
+        run: node .github/scripts/check-desktop-version.cjs
       - name: Toolchain
         run: |
           ls /Applications | grep Xcode
@@ -51,6 +55,7 @@ jobs:
           pkgutil --expand-full downloads/donut-adblocker-*.pkg "$RUNNER_TEMP/expanded-blocker"
           blocker=$(find "$RUNNER_TEMP/expanded-blocker" -name 'Donut AdBlocker.app' -type d -print -quit)
           for app in "$convert" "$island" "$boost" "$blocker"; do
+            test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(tr -d '[:space:]' < desktop-version.txt)"
             codesign --verify --deep --strict "$app"
             codesign -dv "$app" 2>&1 | grep -F 'Signature=adhoc'
           done
