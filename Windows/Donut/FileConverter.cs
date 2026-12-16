@@ -124,10 +124,11 @@ public sealed class FileConverter
                     BackgroundColor = MagickColors.White,
                     Density = new Density(96)
                 };
+                image.AutoOrient();
                 images.Add(image);
             }
 
-            images.Write(destination, MagickFormat.Pdf);
+            WriteNew(destination, path => images.Write(path, MagickFormat.Pdf));
             return destination;
         }
         finally
@@ -142,6 +143,7 @@ public sealed class FileConverter
         {
             BackgroundColor = MagickColors.White
         };
+        image.AutoOrient();
         if (format == OutputFormat.Jpeg)
             image.Alpha(AlphaAction.Remove);
 
@@ -154,7 +156,7 @@ public sealed class FileConverter
             OutputFormat.Pdf => MagickFormat.Pdf,
             _ => throw new ArgumentOutOfRangeException(nameof(format))
         };
-        image.Write(destination);
+        WriteNew(destination, path => image.Write(path));
         return destination;
     }
 
@@ -164,6 +166,8 @@ public sealed class FileConverter
         {
             BackgroundColor = MagickColors.White
         };
+        image.AutoOrient();
+        image.Alpha(AlphaAction.Remove);
         image.Format = MagickFormat.Rgb;
         byte[] pixels = image.ToByteArray();
         int width = checked((int)image.Width);
@@ -197,8 +201,24 @@ public sealed class FileConverter
         using var encoder = context.GetEncoder(descriptors[0]);
         encoder.SetLossyQuality(90);
         context.EncodeImage(heifImage, encoder, new HeifEncodingOptions());
-        context.WriteToFile(destination);
+        WriteNew(destination, path => context.WriteToFile(path));
         return destination;
+    }
+
+    // Encoders can overwrite a path created by another conversion after name selection.
+    private static void WriteNew(string destination, Action<string> encode)
+    {
+        string temp = Path.Combine(Path.GetDirectoryName(destination)!,
+            $".donut-{Guid.NewGuid():N}{Path.GetExtension(destination)}");
+        try
+        {
+            encode(temp);
+            File.Move(temp, destination, overwrite: false);
+        }
+        finally
+        {
+            try { File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     private static string CreateDestinationPath(

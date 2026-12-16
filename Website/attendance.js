@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=27',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=28',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -80,20 +80,27 @@ function adoptAttendanceTheme(){
 window.addEventListener('donut-theme-change',syncAttendanceTheme);
 
 /* file store (Supabase Storage in user's Donut account) */
-var urls={},urlPromises={};
+var urls={},urlPromises={},pendingFileDeletes=new Set();
+function removeSyncedFiles(){
+  if(!pendingFileDeletes.size)return;
+  var kept=new Set(S.subjects.flatMap(function(subject){return subject.files.map(function(file){return file.id})}));
+  pendingFileDeletes.forEach(function(id){if(!kept.has(id))void fdel(id)});
+  pendingFileDeletes.clear();
+}
 function revokeFileUrls(){
   Object.values(urls).forEach(function(u){try{URL.revokeObjectURL(u)}catch(e){}});
   urls={};urlPromises={};
 }
 function storagePath(id){return signedInAccountId?signedInAccountId+'/'+id:null}
 function fput(id,blob){
+  var session=deviceSession;
   var path=storagePath(id);
   if(!activeClient||!path)return Promise.reject(new Error('Sign in required'));
   return activeClient.storage.from('attendance-files').upload(path,blob,{
     upsert:true,contentType:blob.type||'application/octet-stream'
   }).then(function(res){
     if(res.error)throw res.error;
-    urls[id]=URL.createObjectURL(blob);
+    if(session===deviceSession)urls[id]=URL.createObjectURL(blob);
   });
 }
 function fdel(id){
@@ -108,14 +115,15 @@ function furl(id){
   if(urlPromises[id])return urlPromises[id];
   var path=storagePath(id);
   if(!activeClient||!path)return Promise.resolve(null);
-  var accountId=signedInAccountId;
+  var session=deviceSession;
   urlPromises[id]=activeClient.storage.from('attendance-files').download(path).then(function(res){
+    if(session!==deviceSession||!urlPromises[id])return null;
     delete urlPromises[id];
-    if(res.error||!res.data||signedInAccountId!==accountId)return null;
+    if(res.error||!res.data)return null;
     urls[id]=URL.createObjectURL(res.data);
     return urls[id];
   },function(){
-    delete urlPromises[id];
+    if(session===deviceSession)delete urlPromises[id];
     return null;
   });
   return urlPromises[id];
@@ -265,6 +273,7 @@ async function sendTestReminder(){
 async function switchAttendanceUser(user,client){
   closeLayer(true);
   revokeFileUrls();
+  pendingFileDeletes.clear();
   var key=user?KEY+':'+user.id:null;
   attendanceKey=key;
   signedInAccountId=user?user.id:null;
@@ -389,6 +398,7 @@ var cloudSync=window.createAttendanceSync({
   switchUser:switchAttendanceUser,
   onSynced:function(userId){attendanceChannel?.postMessage(userId)},
   onStatus:function(status,user,conflicts){
+    if(status==='synced'&&user&&user.id===signedInAccountId)removeSyncedFiles();
     var previous=syncStatus;
     syncStatus=status;signedInUser=user;syncConflicts=conflicts;refreshAcct();
     if(route().name!=='prefs'&&status!==previous&&status==='conflict'){
@@ -1432,7 +1442,7 @@ document.addEventListener('click',function(e){
     save();closeLayer();render();toast('Saved');return}
   if(act==='delsub'){
     if(el.getAttribute('data-sure')!=='1'){el.setAttribute('data-sure','1');el.textContent='Tap again to delete';return}
-    s.files.forEach(function(f){fdel(f.id)});
+    s.files.forEach(function(f){pendingFileDeletes.add(f.id)});
     S.subjects=S.subjects.filter(function(x){return x.id!==id});save();closeLayer();location.hash='#subjects';toast('Subject deleted');return}
   if(act==='addlink'){
     var u=document.getElementById('l-url').value.trim(),ti=document.getElementById('l-title').value.trim();
@@ -1441,7 +1451,7 @@ document.addEventListener('click',function(e){
     try{new URL(u)}catch(err){toast('That link doesn’t look right');return}
     s.links.push({id:uid(),title:ti,url:u});save();render();return}
   if(act==='dellink'){var lid=el.getAttribute('data-lid');s.links=s.links.filter(function(l){return l.id!==lid});save();render();return}
-  if(act==='delfile'){var fid=el.getAttribute('data-fid');s.files=s.files.filter(function(f){return f.id!==fid});fdel(fid);delete urls[fid];save();render();return}
+  if(act==='delfile'){var fid=el.getAttribute('data-fid');s.files=s.files.filter(function(f){return f.id!==fid});pendingFileDeletes.add(fid);save();render();return}
   if(act==='openimg'){furl(el.getAttribute('data-fid')).then(function(u){if(u)showLayer('<div class="lb" data-act="closelb" role="dialog" aria-label="Image preview"><img src="'+u+'" alt=""></div>')});return}
   if(act==='closelb'){closeLayer();return}
   if(act==='dismissinstall'){installDismissed=true;render();return}
@@ -1499,7 +1509,7 @@ document.addEventListener('click',function(e){
   }
   if(act==='reset-confirm'){
     closeLayer();
-    S.subjects.forEach(function(x){x.files.forEach(function(f){fdel(f.id)})});
+    S.subjects.forEach(function(x){x.files.forEach(function(f){pendingFileDeletes.add(f.id)})});
     S={subjects:[],defaultTarget:75,theme:S.theme,sample:false};save();render();toast('All data deleted');return}
 });
 document.addEventListener('input',function(e){
@@ -1534,16 +1544,24 @@ document.addEventListener('change',function(e){
     imp.files=timetableFiles;readTimetable();return}
   if(t.id!=='f-file'||!canEditAttendance())return;
   var s=byId(t.getAttribute('data-id')),files=[].slice.call(t.files||[]);if(!s||!files.length)return;
-  var destination=attendanceKey,n=0;
+  var destination=deviceSession,n=0;
   Promise.all(files.map(function(f){
     if(f.size>25*1048576){toast(f.name+' is over 25 MB');return null}
     var id=uid();return fput(id,f).then(function(){
-      var subject=attendanceKey===destination&&canEditAttendance()?byId(s.id):null;
+      if(deviceSession!==destination)return;
+      var subject=canEditAttendance()?byId(s.id):null;
       if(!subject)return fdel(id);
       subject.files.push({id:id,name:f.name,type:f.type||'application/octet-stream',size:f.size});
       n++;
-    },function(){toast('Could not upload '+f.name+' to your account')});
-  })).then(function(){if(n&&attendanceKey===destination){save();render();toast(n+' file'+(n===1?'':'s')+' synced')}});
+    },function(){if(deviceSession===destination)toast('Could not upload '+f.name+' to your account')});
+  })).then(function(){
+    if(!n||deviceSession!==destination)return;
+    render();
+    save().then(function(saved){
+      if(deviceSession!==destination)return;
+      toast(saved?n+' file'+(n===1?'':'s')+' synced':'Files uploaded. Attendance sync is pending.');
+    });
+  });
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'&&!lectureClock.open)closeLayer();

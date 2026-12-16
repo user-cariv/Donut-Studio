@@ -68,6 +68,7 @@ public sealed class GoogleCalendarService
                     if (declined) continue;
 
                     var end = e.End?.DateTimeDateTimeOffset ?? start;
+                    if (end <= DateTimeOffset.Now) continue;
                     return new NextEvent(e.Id, e.Summary ?? "(No title)", start.LocalDateTime, end.LocalDateTime, FindJoinUrl(e));
                 }
                 req.PageToken = res.NextPageToken;

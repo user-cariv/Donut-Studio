@@ -122,9 +122,9 @@ public class DownloadSession
 
     public static string FormatETAFromSeconds(double seconds)
     {
-        if (double.IsNaN(seconds) || double.IsInfinity(seconds) || seconds <= 0)
+        if (!double.IsFinite(seconds) || seconds <= 0 || seconds >= TimeSpan.MaxValue.TotalSeconds - 1)
             return "--:--";
-        var ts = TimeSpan.FromSeconds(seconds);
+        var ts = TimeSpan.FromSeconds(Math.Ceiling(seconds));
         if (ts.TotalHours >= 1)
             return $"{(int)ts.TotalHours}h {ts.Minutes:D2}m {ts.Seconds:D2}s";
         return $"{ts.Minutes:D2}m {ts.Seconds:D2}s";

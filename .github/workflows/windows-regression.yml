@@ -6,6 +6,7 @@ on:
     paths:
       - 'AdBlocker/Windows/**'
       - 'Windows/Donut Island/**'
+      - 'Windows/Donut Boost/Models/DownloadSession.cs'
       - '.github/scripts/DesktopChecks/**'
       - '.github/workflows/windows-regression.yml'
 permissions:
@@ -21,6 +22,7 @@ jobs:
           sparse-checkout: |
             AdBlocker/Windows
             Windows/Donut Island
+            Windows/Donut Boost/Models
             Analytics
             .github/scripts/DesktopChecks
       - name: Check DNS restart, disconnected backup and Calendar paging

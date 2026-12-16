@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using DonutBoost.Models;
 using System.Net.NetworkInformation;
 using System.Reflection;
 using DonutBlocker.Services;
@@ -41,6 +42,11 @@ if (Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted"
     }
     Console.WriteLine("Disconnected adapter persistence and IPv4/IPv6 DNS answers after restart passed");
 }
+if (DownloadSession.FormatETAFromSeconds(double.MaxValue) != "--:--" ||
+    DownloadSession.FormatETAFromSeconds(0.1) != "00m 01s" ||
+    DownloadSession.FormatETAFromSeconds(3600) != "1h 00m 00s")
+    throw new Exception("ETA formatting failed");
+Console.WriteLine("Boost ETA boundary checks passed");
 var google = new GoogleCalendarService();
 using var client = new CalendarService(new BaseClientService.Initializer { HttpClientFactory = new FakeFactory(), ApplicationName = "test" });
 typeof(GoogleCalendarService).GetField("_svc", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(google, client);
@@ -57,8 +63,9 @@ class Handler : HttpMessageHandler
     {
         if (++count > 2) throw new Exception("excess requests");
         string data = req.RequestUri!.Query.Contains("pageToken=next") ?
-        """{"items":[{"id":"m","summary":"Meeting","start":{"dateTime":"2027-01-05T13:00:00Z"},"end":{"dateTime":"2027-01-05T14:00:00Z"}}]}""" :
+        """{"items":[{"id":"old","start":{"dateTime":"2001-01-01T13:00:00Z"},"end":{"dateTime":"2001-01-01T14:00:00Z"}},{"id":"m","summary":"Meeting","start":{"dateTime":"2027-01-05T13:00:00Z"},"end":{"dateTime":"2027-01-05T14:00:00Z"}}]}""" :
         """{"nextPageToken":"next","items":[{"start":{"date":"2027-01-04"}},{"start":{"dateTime":"2027-01-05T11:00:00Z"},"attendees":[{"self":true,"responseStatus":"declined"}]}]}""";
+        data = data.Replace("2027-01-05", DateTime.UtcNow.AddDays(1).ToString("yyyy-MM-dd"));
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(data, Encoding.UTF8, "application/json") });
     }
 }

@@ -29,7 +29,9 @@ async function init() {
 
   let pauseUntil = s.pauseUntil || 0;
 
+  let resumeTimer;
   function paint() {
+    clearTimeout(resumeTimer);
     const on = $("enabled").checked;
     const paused = pauseUntil > Date.now();
     $("card").classList.toggle("off", !on);
@@ -37,6 +39,7 @@ async function init() {
     $("pauseIdle").hidden = paused;
     $("pauseOn").hidden = !paused;
     if (paused) {
+      resumeTimer = setTimeout(paint, Math.min(2147483647, Math.max(1, pauseUntil - Date.now())));
       $("pauseUntil").textContent = new Date(pauseUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     }
   }
@@ -64,10 +67,18 @@ async function init() {
   });
   paint();
 
+  function paintSite(whitelist) {
+    const rules = whitelist.slice(0, 900);
+    const parent = rules.find(domain => host.endsWith("." + domain));
+    $("site").checked = !parent && !rules.includes(host);
+    $("site").disabled = !!parent;
+    $("siteNote").textContent = parent ? "Allowed by " + parent + " in Settings" : "Block on this site";
+  }
+
   // Per-site switch (checked = blocking on this site)
   if (host) {
     $("host").textContent = host;
-    $("site").checked = !s.whitelist.includes(host);
+    paintSite(s.whitelist);
     $("site").addEventListener("change", async () => {
       const cur = (await chrome.storage.local.get({ whitelist: [] })).whitelist;
       const next = $("site").checked ? cur.filter((d) => d !== host) : [...new Set([...cur, host])];
@@ -142,7 +153,14 @@ async function init() {
     $("pageCount").textContent = "–";
   }
 
-  chrome.storage.onChanged.addListener((ch) => {
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area !== "local") return;
+    if (ch.pauseUntil) pauseUntil = ch.pauseUntil.newValue || 0;
+    for (const key of TOGGLES) {
+      if (ch[key]) $(key).checked = !!ch[key].newValue;
+    }
+    if (ch.whitelist && host) paintSite(ch.whitelist.newValue || []);
+    paint();
     if (ch.total) $("total").textContent = fmt(ch.total.newValue);
     if (ch.today) $("today").textContent = fmt(ch.today.newValue);
   });

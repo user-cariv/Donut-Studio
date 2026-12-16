@@ -830,10 +830,17 @@ public partial class MainWindow : Window
         else CalText.Text = "Calendar not connected (see SETUP.md)";
     }
 
+    private bool _calendarRefreshing;
+
     private async Task RefreshCalendarAsync()
     {
-        _next = await _cal.GetNextAsync();
-        if (_next == null && _cal.Error != null) { CalText.Text = "⚠ Calendar sync problem"; JoinBtn.Visibility = Visibility.Collapsed; return; }
+        if (_calendarRefreshing) return;
+        _calendarRefreshing = true;
+        try
+        {
+            _next = await _cal.GetNextAsync();
+        }
+        finally { _calendarRefreshing = false; }
         UpdateCalendarText();
     }
 
@@ -842,13 +849,21 @@ public partial class MainWindow : Window
         if (!_cal.Connected) return;
         if (_next == null)
         {
-            CalText.Text = "No upcoming events";
+            CalText.Text = _cal.Error != null ? "\u26A0 Calendar sync problem"
+                : _calendarRefreshing ? "Checking calendar..." : "No upcoming events";
             JoinBtn.Visibility = Visibility.Collapsed;
             return;
         }
 
         var nowT = DateTime.Now;
-        if (_next.End <= nowT) { _ = RefreshCalendarAsync(); return; } // event finished -> fetch the next one
+        if (_next.End <= nowT)
+        {
+            _next = null;
+            JoinBtn.Visibility = Visibility.Collapsed;
+            CalText.Text = "Checking calendar...";
+            _ = RefreshCalendarAsync();
+            return;
+        }
 
         bool hasUrl = !string.IsNullOrEmpty(_next.JoinUrl);
 

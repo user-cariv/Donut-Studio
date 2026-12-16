@@ -12,6 +12,12 @@ async function sendToDonutBoost(value, tabId) {
   if (parsed.protocol === "magnet:" && !parsed.searchParams.get("xt")) {
     throw new Error("Enter a valid direct download or magnet link.");
   }
+  if (parsed.username || parsed.password) {
+    throw new Error("Use a link without an embedded username or password.");
+  }
+  if (parsed.protocol === "magnet:" && (await chrome.runtime.getPlatformInfo()).os === "mac") {
+    throw new Error("Donut Boost for Mac requires an HTTP or HTTPS link. Magnet links are supported on Windows.");
+  }
   const handoff = `donutboost://download?url=${encodeURIComponent(link)}`;
   if (handoff.length > 8192) throw new Error("This link is too long to send. Paste it into Donut Boost.");
   if (!Number.isInteger(tabId) || tabId < 0) throw new Error("Open a browser tab and try again.");
