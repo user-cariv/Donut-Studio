@@ -1,0 +1,45 @@
+name: Publish verified Mac 1.4.0 packages
+on:
+  push:
+    branches: [release/macos-1.4.0]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the build and existing release tag
+        run: |
+          set -euo pipefail
+          sha=a556e5f59d46b511f72f580191d670bdf01fbb8c
+          test "$(gh api "repos/$GH_REPO/git/ref/tags/v1.4.0" --jq .object.sha)" = "$sha"
+          test "$(gh api "repos/$GH_REPO/actions/runs/49803063272" --jq .head_sha)" = "$sha"
+          gh run download 49803063272 -n Donut-macOS-ad-hoc
+      - name: Verify all five packages
+        run: |
+          set -euo pipefail
+          cat versions.txt
+          test "$(grep -cxF 1.4.0 versions.txt)" = 2
+          sha256sum -c SHA256SUMS
+          for file in Install-Donut-macOS.dmg Donut-Island-macOS.dmg Donut-Island-macOS.pkg Donut-Boost-macOS.dmg donut-adblocker-1.4.0.pkg; do
+            test -s "$file"
+            grep -Fqx "$(sha256sum "$file")" SHA256SUMS
+          done
+      - name: Publish the verified assets on the original tag
+        run: |
+          set -euo pipefail
+          report() {
+            local message
+            message=$(head -c 800 "$RUNNER_TEMP/release-error" | tr '\n' ' ')
+            echo "::error::$message"
+          }
+          trap report ERR
+          if ! gh release view v1.4.0 >/dev/null 2>&1; then
+            gh release create v1.4.0 --verify-tag --title 'Donut 1.4.0 for macOS' --notes-file README.txt 2>"$RUNNER_TEMP/release-error"
+          fi
+          gh release upload v1.4.0 Install-Donut-macOS.dmg Donut-Island-macOS.dmg Donut-Island-macOS.pkg Donut-Boost-macOS.dmg donut-adblocker-1.4.0.pkg SHA256SUMS README.txt --clobber 2>"$RUNNER_TEMP/release-error"
