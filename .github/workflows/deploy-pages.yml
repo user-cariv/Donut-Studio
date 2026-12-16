@@ -17,9 +17,6 @@ jobs:
   macos:
     if: "contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
     uses: ./.github/workflows/build-donut-boost-macos.yml
-    with:
-      public_release: true
-    secrets: inherit
 
   mac-apps:
     if: "contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
@@ -321,9 +318,6 @@ jobs:
           $html = Get-Content -LiteralPath $page -Raw
           $placeholder = [regex]::Match($html, '(?s)<li class="product-download-row product-download-unavailable" data-boost-macos-download>\s*(?<platform>.*?)\s*<span class="product-download-status">Coming soon</span>\s*</li>')
           if (!$placeholder.Success) { throw 'The macOS download placeholder is missing' }
-          if (Test-Path -LiteralPath '_site/Donut-Boost-macOS.notarized' -PathType Leaf) {
-            Remove-Item -LiteralPath '_site/Donut-Boost-macOS.notarized'
-          }
           $download = @"
           <li><a class="product-download-row" href="Donut-Boost-macOS.dmg?v=$env:GITHUB_SHA" download>
             $($placeholder.Groups['platform'].Value)

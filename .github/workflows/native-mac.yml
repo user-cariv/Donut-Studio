@@ -3,6 +3,7 @@ on:
   push:
     branches: [qa/macos-native-checks]
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -10,7 +11,7 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           sparse-checkout: |
@@ -39,3 +40,36 @@ jobs:
       - name: Island app
         if: always()
         run: bash "Donut Island/build.sh"
+      - name: Verify ad hoc signatures and prepare downloads
+        run: |
+          set -euo pipefail
+          mkdir downloads
+          convert="Mac OS/Donut/build/Donut.app"
+          island="Donut Island/Donut Island.app"
+          boost="Mac OS/Donut Boost/build/Donut Boost.app"
+          cp "$RUNNER_TEMP"/blocker/donut-adblocker-*.pkg downloads/
+          pkgutil --expand-full downloads/donut-adblocker-*.pkg "$RUNNER_TEMP/expanded-blocker"
+          blocker=$(find "$RUNNER_TEMP/expanded-blocker" -name 'Donut AdBlocker.app' -type d -print -quit)
+          for app in "$convert" "$island" "$boost" "$blocker"; do
+            codesign --verify --deep --strict "$app"
+            codesign -dv "$app" 2>&1 | grep -F 'Signature=adhoc'
+          done
+          cp "Mac OS/Donut/build/Install Donut.dmg" downloads/Install-Donut-macOS.dmg
+          cp "Mac OS/Donut Boost/build/Donut-Boost-macOS.dmg" downloads/
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$island/Contents/Info.plist")
+          pkgbuild --component "$island" --install-location /Applications --identifier com.ariv.donutisland --version "$version" downloads/Donut-Island-macOS.pkg
+          pkgutil --payload-files downloads/Donut-Island-macOS.pkg | grep 'Contents/MacOS/DonutIsland$'
+          hdiutil create -volname "Donut Island" -srcfolder "$island" -ov -format UDZO downloads/Donut-Island-macOS.dmg
+          for dmg in downloads/*.dmg; do hdiutil verify "$dmg"; done
+          for app in "$convert" "$island"; do
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist"
+          done > downloads/versions.txt
+          cd downloads
+          shasum -a 256 *.dmg *.pkg > SHA256SUMS
+          shasum -a 256 -c SHA256SUMS
+          echo 'These apps use ad hoc signing and are not notarized by Apple. macOS may block first launch.' > README.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Donut-macOS-ad-hoc
+          path: downloads/
+          if-no-files-found: error

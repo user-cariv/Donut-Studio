@@ -3,23 +3,6 @@ name: Build Donut Boost for macOS
 on:
   workflow_dispatch:
   workflow_call:
-    inputs:
-      public_release:
-        type: boolean
-        default: false
-    secrets:
-      APPLE_DEVELOPER_ID_P12:
-        required: false
-      APPLE_DEVELOPER_ID_PASSWORD:
-        required: false
-      APPLE_SIGNING_IDENTITY:
-        required: false
-      APPLE_ID:
-        required: false
-      APPLE_APP_PASSWORD:
-        required: false
-      APPLE_TEAM_ID:
-        required: false
 
 permissions:
   contents: read
@@ -28,8 +11,6 @@ jobs:
   package:
     runs-on: macos-26
     timeout-minutes: 35
-    env:
-      NOTARIZE: ${{ inputs.public_release && secrets.APPLE_DEVELOPER_ID_P12 != '' && secrets.APPLE_DEVELOPER_ID_PASSWORD != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_APP_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -37,31 +18,8 @@ jobs:
           sparse-checkout: |
             Mac OS/Donut Boost
             Windows/Donut Boost/Assets
-      - name: Import Apple Developer ID for the website build
-        if: env.NOTARIZE == 'true'
-        env:
-          APPLE_DEVELOPER_ID_P12: ${{ secrets.APPLE_DEVELOPER_ID_P12 }}
-          APPLE_DEVELOPER_ID_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_PASSWORD }}
-        run: |
-          set -euo pipefail
-          : "${APPLE_DEVELOPER_ID_P12:?Missing Apple Developer ID certificate}"
-          umask 077
-          certificate="$RUNNER_TEMP/donut-boost.p12"
-          trap 'rm -f "$certificate"' EXIT
-          printf '%s' "$APPLE_DEVELOPER_ID_P12" | base64 -D > "$certificate"
-          keychain="$RUNNER_TEMP/donut-boost.keychain-db"
-          password="$(openssl rand -hex 24)"
-          echo "::add-mask::$password"
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 3600 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          security list-keychains -d user -s "$keychain"
-          security import "$certificate" -k "$keychain" -P "$APPLE_DEVELOPER_ID_PASSWORD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain"
       - name: Build Apple silicon app and DMG
         working-directory: Mac OS/Donut Boost
-        env:
-          APPLE_SIGNING_IDENTITY: ${{ env.NOTARIZE == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
         run: |
           set -o pipefail
           log="$RUNNER_TEMP/donut-boost-build.log"
@@ -83,24 +41,6 @@ jobs:
       - name: Verify the disk image
         working-directory: Mac OS/Donut Boost
         run: hdiutil verify build/Donut-Boost-macOS.dmg
-      - name: Notarize the website download
-        if: env.NOTARIZE == 'true'
-        working-directory: Mac OS/Donut Boost
-        env:
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          set -euo pipefail
-          : "${APPLE_SIGNING_IDENTITY:?Missing Apple signing identity}"
-          dmg=build/Donut-Boost-macOS.dmg
-          codesign --force --sign "$APPLE_SIGNING_IDENTITY" --timestamp "$dmg"
-          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
-          xcrun stapler staple "$dmg"
-          xcrun stapler validate "$dmg"
-          hdiutil verify "$dmg"
-          touch build/Donut-Boost-macOS.notarized
       - name: Generate update metadata from the final disk image
         working-directory: Mac OS/Donut Boost
         run: |
@@ -115,5 +55,4 @@ jobs:
           path: |
             Mac OS/Donut Boost/build/Donut-Boost-macOS.dmg
             Mac OS/Donut Boost/build/boost-macos.json
-            Mac OS/Donut Boost/build/Donut-Boost-macOS.notarized
           if-no-files-found: error
