@@ -23,6 +23,7 @@ OutputBaseFilename=Install Donut Blocker
 SetupIconFile=DonutBlocker\Assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 PrivilegesRequired=admin
+MinVersion=10.0.22000
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2

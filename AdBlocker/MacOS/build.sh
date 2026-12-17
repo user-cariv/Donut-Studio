@@ -12,7 +12,7 @@ app="$stage/Donut AdBlocker.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
 for arch in x86_64 arm64; do
-  xcrun swiftc -swift-version 5 -parse-as-library -O -target "$arch-apple-macos13.0" \
+  xcrun swiftc -swift-version 5 -parse-as-library -O -target "$arch-apple-macos27.0" \
     DonutAdBlocker.swift DonutAccount.swift UsageAnalytics.swift -o "$stage/DonutAdBlocker-$arch"
 done
 xcrun lipo -create "$stage/DonutAdBlocker-x86_64" "$stage/DonutAdBlocker-arm64" \
@@ -36,7 +36,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundleVersion</key><string>$version</string>
   <key>CFBundleShortVersionString</key><string>$version</string>
-  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSMinimumSystemVersion</key><string>27.0</string>
   <key>NSPrincipalClass</key><string>NSApplication</string>
 </dict></plist>
 PLIST

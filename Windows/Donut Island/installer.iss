@@ -13,6 +13,7 @@ AppPublisher=Donut Studio
 DefaultDirName={localappdata}\Programs\Donut Island
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
+MinVersion=10.0.22000
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=installer

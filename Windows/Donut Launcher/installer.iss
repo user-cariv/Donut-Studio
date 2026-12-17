@@ -35,6 +35,7 @@ Uninstallable=yes
 CloseApplications=yes
 RestartApplications=no
 PrivilegesRequired=admin
+MinVersion=10.0.22000
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayName=Donut Launcher
 UninstallDisplayIcon={app}\{#MyAppExeName}

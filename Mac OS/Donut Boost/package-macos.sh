@@ -10,8 +10,8 @@ trap 'rm -rf "$stage"' EXIT
 trap 'printf "error: macOS packaging stopped on line %s\n" "$LINENO" >&2' ERR
 
 mkdir -p "$app/Contents/"{MacOS,Resources}
-echo "Compiling Donut Boost for Apple silicon on macOS 26 and later"
-xcrun swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos26.0 \
+echo "Compiling Donut Boost for Apple silicon on macOS 27 and later"
+xcrun swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos27.0 \
     -sdk "$(xcrun --sdk macosx --show-sdk-path)" \
     Sources/DonutBoost/*.swift -o "$app/Contents/MacOS/DonutBoost"
 

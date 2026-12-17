@@ -40,6 +40,7 @@ UninstallDisplayName={#MyAppName}
 CloseApplications=yes
 RestartApplications=no
 PrivilegesRequired=admin
+MinVersion=10.0.22000
 UninstallDisplayIcon={app}\{#MyAppExeName}
 
 [Tasks]
