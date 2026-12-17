@@ -26,7 +26,7 @@ private struct Dashboard: View {
     enum Page { case download, history }
 
     @StateObject private var transfers = Transfers()
-    @StateObject private var account = DonutAccountStore.shared(product: "boost")
+    @ObservedObject private var account = DonutAccountStore.shared(product: "boost")
     @State private var page = Page.download
     @State private var showAccount = false
     @State private var showChromeSetup = false

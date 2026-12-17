@@ -329,7 +329,7 @@ struct DonutAccountSheetView: View {
             HStack {
                 Image(systemName: "person.crop.circle.fill")
                     .font(.system(size: 28))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(Color.orange)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(store.isSignedIn ? "Donut Studio Account" : (creating ? "Create Donut Studio Account" : "Sign in to Donut Studio"))
                         .font(.headline)
@@ -337,7 +337,7 @@ struct DonutAccountSheetView: View {
                          ? "Synced across Donut Studio Website & all macOS apps"
                          : "Use the same email & password as Donut Studio website")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                 }
                 Spacer()
                 Button("Close") { closeSheet() }.keyboardShortcut(.cancelAction)
@@ -346,8 +346,8 @@ struct DonutAccountSheetView: View {
             if store.isSignedIn {
                 Divider()
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(store.displayName).font(.title3.bold())
-                    Text(store.email).font(.callout).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(store.displayName).font(.title3).bold()
+                    Text(store.email).font(.callout).foregroundStyle(Color.secondary).textSelection(.enabled)
                 }
                 .padding(.vertical, 6)
 
@@ -386,7 +386,7 @@ struct DonutAccountSheetView: View {
                 if !note.isEmpty {
                     Text(note)
                         .font(.caption)
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(Color.orange)
                         .textSelection(.enabled)
                 }
 

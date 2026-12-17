@@ -62,8 +62,9 @@ struct DonutAdBlocker: App {
     }
 }
 
+@MainActor
 struct ProtectionView: View {
-    @StateObject private var account = DonutAccountStore.shared(product: "ad-blocker")
+    @ObservedObject private var account = DonutAccountStore.shared(product: "ad-blocker")
     @State private var protected = protectionIsOn()
     @State private var busy = false
     @State private var status = ""
