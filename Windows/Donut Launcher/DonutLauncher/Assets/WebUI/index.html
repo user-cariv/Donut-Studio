@@ -1930,18 +1930,24 @@
     .topbar .search-pill{border-radius:11px;background:#ffffff09}
     .topbar .icon-pill{background:transparent;border-color:transparent;border-radius:10px}
     .topbar .icon-pill:hover{background:#ffffff15}
-    #more-menu{width:min(300px,88vw);padding:7px;border-radius:18px;border:1px solid #ffffff24;background:var(--glass);backdrop-filter:blur(38px) saturate(165%);box-shadow:0 18px 55px #0007,inset 0 1px #ffffff0f;max-height:calc(100vh - 92px);overflow:auto}
-    #more-menu .menu-item{padding:10px 12px;gap:12px;font:500 14px "Segoe UI Variable Text","Segoe UI",sans-serif;border-radius:11px;align-items:center;justify-content:flex-start;text-align:left}
-    #more-menu .menu-item:hover,#more-menu .menu-item:focus-visible{background:#1478dc;color:white}
-    #more-menu .menu-item:before{font:17px "Segoe Fluent Icons","Segoe MDL2 Assets";width:18px;color:#d6e7ff}
-    #more-menu button:nth-of-type(1):before{content:"\e9d9"}
-    #more-menu button:nth-of-type(2):before{content:"\eda2"}
-    #more-menu button:nth-of-type(3):before{content:"\e90f"}
-    #more-menu button:nth-of-type(4):before{content:"\e710"}
-    #more-menu button:nth-of-type(5):before{content:"\e77b"}
-    #more-menu button:nth-of-type(6):before{content:"\e896"}
-    #more-menu button:nth-of-type(7):before{content:"\e72c"}
-    #menu-acct-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #more-menu{width:268px;padding:6px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(30,35,46,.76);backdrop-filter:blur(44px) saturate(190%);-webkit-backdrop-filter:blur(44px) saturate(190%);box-shadow:0 22px 60px rgba(0,0,0,.58),0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);max-height:calc(100vh - 92px);overflow:auto}
+    .solid #more-menu{backdrop-filter:none;-webkit-backdrop-filter:none;background:#1c212c}
+    #more-menu .menu-acct-card{display:flex;align-items:center;gap:10px;width:100%;padding:8px 9px;border:0;border-radius:11px;background:transparent;color:var(--cream);cursor:pointer;text-align:left;transition:background .14s ease,transform .12s ease}
+    #more-menu .menu-acct-card:hover,#more-menu .menu-acct-card:focus-visible{background:rgba(255,255,255,.1);outline:none}
+    #more-menu .menu-acct-card:active{background:rgba(255,255,255,.14);transform:scale(.988)}
+    #more-menu .menu-acct-avatar{width:30px;height:30px;border-radius:999px;flex:0 0 auto;display:grid;place-items:center;background:linear-gradient(135deg,#ff8c52,#f97316);color:#fff;font:600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text",sans-serif;box-shadow:0 2px 8px rgba(249,115,22,.32)}
+    #more-menu .menu-acct-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+    #more-menu .menu-acct-meta strong{font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text",sans-serif;color:#f5f7fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #more-menu .menu-acct-meta small{font:400 11px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text",sans-serif;color:rgba(235,240,250,.58);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #more-menu .menu-acct-chev{color:rgba(255,255,255,.38);font-size:15px;line-height:1;flex:0 0 auto}
+    #more-menu .menu-sep{height:1px;background:rgba(255,255,255,.08);margin:5px 8px}
+    #more-menu .menu-item{width:100%;border:0;background:transparent;color:rgba(245,247,252,.94);padding:7px 9px;gap:9px;font:500 13px/1.25 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",sans-serif;letter-spacing:-.01em;border-radius:10px;align-items:center;justify-content:flex-start;text-align:left;cursor:pointer;display:flex;transition:background .14s ease,transform .12s ease}
+    #more-menu .menu-item svg{width:16px;height:16px;flex:0 0 auto;color:rgba(232,240,255,.82);transition:color .14s ease}
+    #more-menu .menu-item span:first-of-type{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #more-menu .menu-item:hover,#more-menu .menu-item:focus-visible{background:rgba(255,255,255,.11);color:#fff;outline:none}
+    #more-menu .menu-item:hover svg,#more-menu .menu-item:focus-visible svg{color:#fff}
+    #more-menu .menu-item:active{background:rgba(255,255,255,.16);transform:scale(.988)}
+    #menu-upd-chip{font:600 10.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text",sans-serif;padding:3px 7px;border-radius:999px;background:rgba(251,191,36,.16);color:#fbbf24;border:1px solid rgba(251,191,36,.28)}
     .shelf-track .poster-row{justify-content:start}
     .shelf-track:not(:has(.poster-card:nth-child(3))) .shelf-arrow{display:none}
     @media(min-width:911px){.shelf-track:not(:has(.poster-card:nth-child(5))) .shelf-arrow{display:none}}
@@ -2050,21 +2056,54 @@
         <button class="icon-pill" id="friends-toggle" title="Friends" aria-label="Friends" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-modal-box" onclick="openFriendsModal()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
-        <button class="icon-pill" title="More Tools & Updates" onclick="toggleMoreMenu(event)">
-          •••
+        <button class="icon-pill" title="More Tools & Updates" aria-label="More Tools and Updates" onclick="toggleMoreMenu(event)">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.85"/><circle cx="12" cy="12" r="1.85"/><circle cx="19" cy="12" r="1.85"/>
+          </svg>
           <span id="more-dot" class="update-dot show"></span>
         </button>
 
-        <div id="more-menu" class="more-menu">
-          <button class="menu-item" onclick="menuAction('compat')"><span>Compatibility Center…</span></button>
-          <button class="menu-item" onclick="menuAction('storage')"><span>Storage Manager…</span></button>
-          <button class="menu-item" onclick="menuAction('repair')"><span>Game Repair Center…</span></button>
+        <div id="more-menu" class="more-menu" role="menu">
+          <button class="menu-acct-card" role="menuitem" onclick="menuAction('account')">
+            <span class="menu-acct-avatar" id="menu-acct-avatar">D</span>
+            <span class="menu-acct-meta">
+              <strong id="menu-acct-label">Donut Studio</strong>
+              <small id="menu-acct-sub">Manage account &amp; sources</small>
+            </span>
+            <span class="menu-acct-chev" aria-hidden="true">›</span>
+          </button>
           <div class="menu-sep"></div>
-          <button class="menu-item" onclick="menuAction('add')"><span>Add Game or App…</span></button>
-          <button class="menu-item" onclick="menuAction('account')"><span id="menu-acct-label">Donut Studio Account…</span></button>
-          <button class="menu-item" onclick="menuAction('update')"><span>Check for Updates…</span><span id="menu-upd-chip" class="chip" style="color:#fbbf24">v1.1.0</span></button>
+          <button class="menu-item" role="menuitem" onclick="menuAction('add')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>
+            <span>Add Game or App…</span>
+          </button>
+          <button class="menu-item" role="menuitem" onclick="addWinLibraryFolder();document.getElementById('more-menu').classList.remove('open')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l1.8 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9.5Z"/><path d="M12 11.5v4.5M9.75 13.75h4.5"/></svg>
+            <span>Scan Folder…</span>
+          </button>
+          <button class="menu-item" role="menuitem" onclick="rescanStores();document.getElementById('more-menu').classList.remove('open')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
+            <span>Rescan Library</span>
+          </button>
           <div class="menu-sep"></div>
-          <button class="menu-item" onclick="rescanStores();document.getElementById('more-menu').classList.remove('open')"><span>Rescan Games Library…</span></button>
+          <button class="menu-item" role="menuitem" onclick="menuAction('compat')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 5 6.5v5.3c0 4.4 3 8.1 7 9.2 4-1.1 7-4.8 7-9.2V6.5l-7-3Z"/><path d="m9.2 12.2 2 2 3.8-4"/></svg>
+            <span>Compatibility Center</span>
+          </button>
+          <button class="menu-item" role="menuitem" onclick="menuAction('storage')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M3.5 13.5h17"/><circle cx="7.5" cy="16" r=".8" fill="currentColor"/><circle cx="10.5" cy="16" r=".8" fill="currentColor"/></svg>
+            <span>Storage Manager</span>
+          </button>
+          <button class="menu-item" role="menuitem" onclick="menuAction('repair')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.1-3.1a5.5 5.5 0 0 1-7.4 7.4l-6.3 6.3a1.8 1.8 0 0 1-2.5-2.5l6.3-6.3a5.5 5.5 0 0 1 7.4-7.4l-3.6 3.6Z"/></svg>
+            <span>Game Repair Center</span>
+          </button>
+          <div class="menu-sep"></div>
+          <button class="menu-item" role="menuitem" onclick="menuAction('update')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8.5v7M9 12.5l3 3 3-3"/></svg>
+            <span>Check for Updates…</span>
+            <span id="menu-upd-chip" style="display:none">Update</span>
+          </button>
         </div>
       </header>
 
@@ -3085,7 +3124,11 @@
       if(state.selectedId || state.nav!=='home')document.getElementById('update-note').hidden=true;
       root.dataset.page=state.selectedId?'game':state.nav;
       const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
-      document.getElementById('menu-acct-label').textContent = state.account ? state.account.name || 'Donut Studio Account' : 'Donut Studio Account…';
+      document.getElementById('menu-acct-label').textContent = state.account ? state.account.name || 'Donut Studio' : 'Donut Studio';
+      const subA = document.getElementById('menu-acct-sub');
+      if (subA) subA.textContent = state.account ? (state.account.email || 'Signed in') : 'Sign in or create account';
+      const avA = document.getElementById('menu-acct-avatar');
+      if (avA) avA.textContent = (state.account?.name || 'D').trim().charAt(0).toUpperCase() || 'D';
       document.getElementById('more-dot').classList.toggle('show', state.updateAvailable && tuning.updates);
       document.getElementById('update-now').hidden=!state.updateAvailable;
       document.getElementById('menu-upd-chip').style.display = state.updateAvailable ? 'inline-block' : 'none';
@@ -6471,7 +6514,11 @@
       if (!state.selectedId && !q && state.nav === 'home' && isWinHost) {
         clearTimeout(homeTimer); clearTimeout(rotationTimer); clearTimeout(priceTimer); stopStream();
         root.dataset.page = 'home';
-        document.getElementById('menu-acct-label').textContent = state.account ? state.account.name || 'Donut Studio Account' : 'Donut Studio Account…';
+        document.getElementById('menu-acct-label').textContent = state.account ? state.account.name || 'Donut Studio' : 'Donut Studio';
+        const subB = document.getElementById('menu-acct-sub');
+        if (subB) subB.textContent = state.account ? (state.account.email || 'Signed in') : 'Sign in or create account';
+        const avB = document.getElementById('menu-acct-avatar');
+        if (avB) avB.textContent = (state.account?.name || 'D').trim().charAt(0).toUpperCase() || 'D';
         document.getElementById('more-dot').classList.toggle('show', state.updateAvailable && tuning.updates);
         document.getElementById('update-now').hidden = !state.updateAvailable;
         document.getElementById('menu-upd-chip').style.display = state.updateAvailable ? 'inline-block' : 'none';

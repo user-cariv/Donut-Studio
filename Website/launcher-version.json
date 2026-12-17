@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.4",
+    "latestVersion": "1.0.5",
     "releaseDate": "2026-12-18",
-    "releaseNotes": "Refreshed menus, source-specific Install and Play actions, Steam license checks and friend names, GOG sync improvements, and additional local game scanning. Sync Steam and GOG in Accounts & Sources. Epic and Xbox use installed games and client shortcuts.",
+    "releaseNotes": "Apple-style translucent three-dots popover menu with SF-style icons and clean account header.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.4/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.5/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
