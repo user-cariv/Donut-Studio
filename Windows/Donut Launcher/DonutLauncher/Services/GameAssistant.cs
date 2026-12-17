@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
 namespace DonutLauncher.Services;
@@ -23,7 +24,18 @@ public static class GameAssistant
         try
         {
             if (File.Exists(StateFile))
-                return JsonSerializer.Deserialize<LauncherState>(File.ReadAllText(StateFile)) ?? new LauncherState();
+            {
+                var loaded = JsonSerializer.Deserialize<LauncherState>(File.ReadAllText(StateFile)) ?? new LauncherState();
+                foreach (var g in loaded.Games)
+                {
+                    if (!string.IsNullOrWhiteSpace(g.Id))
+                    {
+                        var clean = Regex.Replace(g.Id.ToLowerInvariant(), @"[^a-z0-9:_-]+", "-").Trim('-');
+                        if (!string.IsNullOrEmpty(clean)) g.Id = clean;
+                    }
+                }
+                return loaded;
+            }
         }
         catch { }
         return new LauncherState();
@@ -227,12 +239,13 @@ public static class GameAssistant
         if (game.HighPriority && !string.IsNullOrWhiteSpace(game.ExecutablePath))
             SetHighPerformanceGpuPreference(game.ExecutablePath);
 
-        if (!game.PreferDirectLaunch && game.Store == GameStore.Steam && !string.IsNullOrWhiteSpace(game.StoreId))
+        if (!game.PreferDirectLaunch && game.Store == GameStore.Steam && long.TryParse(game.StoreId, out var steamAppId))
         {
-            Process.Start(new ProcessStartInfo($"steam://rungameid/{game.StoreId}") { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo($"steam://rungameid/{steamAppId}") { UseShellExecute = true });
             return;
         }
-        if (!game.PreferDirectLaunch && game.Store == GameStore.Epic && !string.IsNullOrWhiteSpace(game.StoreId))
+        if (!game.PreferDirectLaunch && game.Store == GameStore.Epic && !string.IsNullOrWhiteSpace(game.StoreId)
+            && Regex.IsMatch(game.StoreId, @"^[a-zA-Z0-9._:-]+$"))
         {
             var uri = $"com.epicgames.launcher://apps/{Uri.EscapeDataString(game.StoreId)}?action=launch&silent=true";
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
@@ -244,8 +257,17 @@ public static class GameAssistant
             Process.Start(new ProcessStartInfo($"https://www.xbox.com/en-US/play/search?q={q}") { UseShellExecute = true });
             return;
         }
-        if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
+        if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !Path.IsPathRooted(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
             throw new FileNotFoundException("Executable was not found on disk.");
+
+        var ext = Path.GetExtension(game.ExecutablePath);
+        if (!ext.Equals(".exe", StringComparison.OrdinalIgnoreCase)
+            && !ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase)
+            && !ext.Equals(".bat", StringComparison.OrdinalIgnoreCase)
+            && !ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Blocked unsupported file type. Only .exe, .lnk, .bat, or .cmd files can be launched.");
+        }
 
         var workingDir = Path.GetDirectoryName(game.ExecutablePath);
         if (string.IsNullOrWhiteSpace(workingDir) || !Directory.Exists(workingDir))

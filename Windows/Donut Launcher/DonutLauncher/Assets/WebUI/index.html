@@ -6039,13 +6039,31 @@
     };
 
     window.addTag = function(id) {
-      const t = prompt('Collection name:');
-      if (!t || !t.trim()) return;
-      const col = t.trim();
-      const g = state.games.find(x => x.id === id);
-      if (g && !g.collections.includes(col)) g.collections.push(col);
-      winPost('toggleCollection', { id, collection: col });
-      render();
+      showModal(`<div class="auth-sheet">
+        <button type="button" class="auth-close" aria-label="Close" onclick="closeModal()">×</button>
+        <h2 style="margin:0 0 6px;">Add Collection Tag</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Organize this game into a library collection.</p>
+        <form onsubmit="event.preventDefault();const col=document.getElementById('tag-inp').value.trim();if(col){const g=state.games.find(x=>x.id==='${escAttr(id)}');if(g&&!g.collections.includes(col))g.collections.push(col);winPost('toggleCollection',{id:'${escAttr(id)}',collection:col});closeModal();render();}">
+          <div class="auth-field"><label for="tag-inp">Collection Name</label><input id="tag-inp" class="input" placeholder="e.g. RPG, Multiplayer, Favorites" required/></div>
+          <div class="add-chips" style="margin-bottom:14px;">
+            ${['Action','RPG','Indie','Multiplayer','Co-op'].map(c=>`<button type="button" onclick="document.getElementById('tag-inp').value='${c}'">${c}</button>`).join('')}
+          </div>
+          <button type="submit" class="auth-submit">Save Tag</button>
+        </form>
+      </div>`);
+      requestAnimationFrame(() => document.getElementById('tag-inp')?.focus());
+    };
+
+    window.confirmResetDefaults = function() {
+      showModal(`<div class="auth-sheet">
+        <button type="button" class="auth-close" aria-label="Close" onclick="closeModal()">×</button>
+        <h2 style="margin:0 0 8px;">Restore Defaults?</h2>
+        <p style="font-size:13px;color:var(--muted);margin:0 0 18px;">This resets launcher appearance, performance, and controller preferences. Your accounts and game library stay unchanged.</p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="closeModal()">Cancel</button>
+          <button class="btn btn-accent" onclick="updateTune(defaults);closeModal();toast('Restored default preferences')">Restore Defaults</button>
+        </div>
+      </div>`);
     };
 
     window.openRepairModal = function(id) {
@@ -6103,7 +6121,7 @@
           box('Hardware & GPU Tuning', row('Detected GPU', safeText(hw.gpuName)) + row('System RAM', hw.memoryGB + ' GB') + row('Power mode', hw.onBattery ? 'Battery Saver' : 'High Performance') + `<p>${safeText(g.optimizerSummary || 'Ready for DirectX native launch.')}</p><button class="btn hub-primary" onclick="optimizeWinGame('${g.id}')">Auto-Optimize</button>`),
         () => box('Optimizer Controls', `<label class="row">High CPU Priority<input type="checkbox" ${g.highPriority?'checked':''} onchange="setWinOpt('${g.id}','highPriority',this.checked)"></label><label class="row">Prefer Direct .exe Launch<input type="checkbox" ${g.preferDirectLaunch?'checked':''} onchange="setWinOpt('${g.id}','preferDirectLaunch',this.checked)"></label><div style="margin-top:12px;display:flex;gap:8px;"><button class="btn hub-primary" onclick="optimizeWinGame('${g.id}')">Apply Best Settings</button><button class="btn" onclick="navigate('settings')">Global Settings</button></div>`) +
           box('Performance Targets', row('Frame limit', tuning.cap ? tuning.cap + ' FPS' : 'Unlimited') + row('Render scale', tuning.scale + '%') + row('Upscaling', tuning.upscale)),
-        () => box('Windows Repair Center', (repair ? (repair.healthy ? '<p style="color:var(--green);">All files, Visual C++ runtime, and free disk space look healthy.</p>' : repair.issues.map(i => `<div class="row"><span><strong>${safeText(i.title)}</strong><small style="display:block;color:var(--muted);">${safeText(i.detail)}</small></span></div>`).join('')) : '<p style="color:var(--muted);">Running diagnostics…</p>') + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn hub-primary" onclick="winPost('repair',{id:'${g.id}'})">Re-run Diagnostics</button><button class="btn" onclick="clearCache(0)">Clear Shader Cache</button>${g.installPath ? `<button class="btn" onclick="openWinFolder('${g.id}')">Open Folder</button>` : ''}</div>`) +
+        () => box('Windows Repair Center', (repair ? (repair.healthy ? '<p style="color:var(--green);">All files, Visual C++ runtime, and free disk space look healthy.</p>' : repair.issues.map(i => `<div class="row" style="gap:10px;"><span><strong>${safeText(i.title)}</strong><small style="display:block;color:var(--muted);">${safeText(i.detail)}</small></span>${i.fixId ? `<button class="btn" onclick="winPost('repairFix',{id:'${escAttr(g.id)}',fixId:'${escAttr(i.fixId)}'})">${safeText(i.fixLabel || 'Fix')}</button>` : ''}</div>`).join('')) : '<p style="color:var(--muted);">Running diagnostics…</p>') + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn hub-primary" onclick="winPost('repair',{id:'${escAttr(g.id)}'})">Re-run Diagnostics</button><button class="btn" onclick="clearCache(0)">Clear Shader Cache</button>${g.installPath ? `<button class="btn" onclick="openWinFolder('${escAttr(g.id)}')">Open Folder</button>` : ''}</div>`) +
           box('Installation', row('Store', safeText(g.storeLabel)) + row('Path', safeText(g.installPath || g.executablePath || 'Store URI')) + '<button class="btn" onclick="openStorageModal()">Storage Manager</button>'),
         () => `<section class="hub-card hub-wide"><h3>Windows Game Compatibility</h3><p>Showing verified status across your detected PC library.</p><div class="hub-filter">${modes.map(v => `<button class="btn ${compatFilter === v ? 'hub-primary' : ''}" onclick="compatFilter='${v}';render()">${v}</button>`).join('')}</div>${(state.games.filter(o => compatFilter === 'All' || o.compat === compatFilter).map(o => `<button class="hub-match" onclick="openHub('${o.id}',0)">${o.poster ? `<img src="${o.poster}" alt="" loading="lazy">` : ''}<b>${safeText(o.title)}</b><span>${safeText(o.storeLabel)} · ${safeText(o.antiCheat || 'None')}</span><em data-verdict="${safeText(o.compat)}">${safeText(o.compat)}</em></button>`).join('')) || '<p style="color:var(--muted);margin-top:12px;">No games match this compatibility filter.</p>'}</section>`
       ];
@@ -6390,7 +6408,7 @@
         Downloads: () => pick('limit', 'Bandwidth limit', [0, 2, 5, 10, 20, 30, 50], v => v ? v + ' MB/s' : 'Unlimited') + pick('drive', 'Primary install drive', state.drives.map((_, i) => i), i => state.drives[i].name) + row(`${drive.freeGb.toFixed(1)} GB free`, action('Storage manager', 'openStorageModal()')) + tip('Store downloads launch through your native Steam, Epic, GOG, or Xbox client.'),
         Appearance: () => pick('accent', 'Accent color', Object.keys(accents)) + toggle('glass', 'Glass transparency') + toggle('motion', 'Interface animations') + toggle('pin', 'Keep sidebar expanded') + tip('System Reduce Motion takes priority over launcher animations.'),
         Notifications: () => toggle('updates', 'Update badge') + toggle('transfers', 'Download activity') + toggle('friends', 'Friends activity') + tip('Keeps alerts subtle in the top bar.'),
-        Maintenance: () => row('Launcher v' + safeText(state.version), action(state.updateAvailable ? 'Update available' : 'Check for updates', 'openUpdateModal()')) + row('DirectX shader cache', action('Storage manager', 'openStorageModal()')) + row('Diagnostic usage data', action('Privacy Preferences…', "winPost('usagePrefs')")) + row('Launcher preferences', action('Restore defaults', "if(confirm('Reset launcher preferences? Accounts and games stay unchanged.'))updateTune(defaults)")) + tip('Use Storage Manager to reclaim gigabytes of stale DirectX shader cache safely.')
+        Maintenance: () => row('Launcher v' + safeText(state.version), action(state.updateAvailable ? 'Update available' : 'Check for updates', 'openUpdateModal()')) + row('DirectX shader cache', action('Storage manager', 'openStorageModal()')) + row('Diagnostic usage data', action('Privacy Preferences…', "winPost('usagePrefs')")) + row('Launcher preferences', action('Restore defaults', "confirmResetDefaults()")) + tip('Use Storage Manager to reclaim gigabytes of stale DirectX shader cache safely.')
       };
       root.innerHTML = `<div class="cc">
         <header><h1>Settings</h1><span>Donut Launcher · Windows &nbsp; · &nbsp; v${safeText(state.version)}</span></header>

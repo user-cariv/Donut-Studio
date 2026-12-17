@@ -205,13 +205,20 @@ public static class StoreScanner
             long size = root.TryGetProperty("InstallSize", out var sizeProp) && sizeProp.TryGetInt64(out var s) ? s : 0;
             if (string.IsNullOrWhiteSpace(appName) || string.IsNullOrWhiteSpace(title)) return null;
 
-            var fullExe = !string.IsNullOrWhiteSpace(location) && !string.IsNullOrWhiteSpace(launchExe)
-                ? Path.Combine(location, launchExe.Replace('/', '\\'))
-                : FindLikelyExecutable(location, title);
+            string fullExe = "";
+            if (!string.IsNullOrWhiteSpace(location) && !string.IsNullOrWhiteSpace(launchExe))
+            {
+                var locRoot = Path.GetFullPath(location).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                var candidate = Path.GetFullPath(Path.Combine(locRoot, launchExe.Replace('/', '\\')));
+                if (candidate.StartsWith(locRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                    fullExe = candidate;
+            }
+            if (string.IsNullOrWhiteSpace(fullExe))
+                fullExe = FindLikelyExecutable(location, title);
 
             return new GameEntry
             {
-                Id = $"epic:{appName}",
+                Id = $"epic:{SanitizeIdToken(appName)}",
                 Store = GameStore.Epic,
                 StoreId = appName,
                 Title = title,

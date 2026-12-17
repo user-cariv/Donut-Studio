@@ -201,5 +201,19 @@ public sealed class LauncherTests
         var parsed = StoreScanner.ParseAppManifest(unsanitizedId, "D:\\SteamLibrary\\steamapps");
         Assert.NotNull(parsed);
         Assert.Equal("steam:12345-evil", parsed!.Id);
+
+        const string epicTraversalJson = """
+        {
+          "DisplayName": "Evil Epic",
+          "AppName": "evil'app<script>",
+          "InstallLocation": "D:\\Epic\\SomeGame",
+          "LaunchExecutable": "../../Windows/System32/cmd.exe",
+          "InstallSize": 100
+        }
+        """;
+        var epicParsed = StoreScanner.ParseEpicManifest(epicTraversalJson);
+        Assert.NotNull(epicParsed);
+        Assert.Equal("epic:evil-app-script", epicParsed!.Id);
+        Assert.DoesNotContain("System32", epicParsed.ExecutablePath, StringComparison.OrdinalIgnoreCase);
     }
 }

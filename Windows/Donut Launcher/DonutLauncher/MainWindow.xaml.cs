@@ -171,9 +171,16 @@ public partial class MainWindow : Window
 
     private void PostMessage(object payload)
     {
-        if (!_webReady || LauncherWebView.CoreWebView2 is null) return;
+        if (!_webReady || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
         var json = JsonSerializer.Serialize(payload, BridgeJson);
-        Dispatcher.Invoke(() => LauncherWebView.CoreWebView2?.PostWebMessageAsJson(json));
+        try
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                try { LauncherWebView.CoreWebView2?.PostWebMessageAsJson(json); } catch { }
+            });
+        }
+        catch { }
     }
 
     private object BuildHydratePayload(string? navigateTo = null)
@@ -314,7 +321,10 @@ public partial class MainWindow : Window
         {
             if (!e.Source.StartsWith("https://donut.app/", StringComparison.OrdinalIgnoreCase))
                 return;
-            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var rawJson = e.WebMessageAsJson;
+            if (string.IsNullOrWhiteSpace(rawJson) || rawJson.Length > 65536)
+                return;
+            using var doc = JsonDocument.Parse(rawJson);
             var root = doc.RootElement;
             if (!root.TryGetProperty("type", out var typeProp)) return;
             var type = typeProp.GetString() ?? "";
@@ -449,12 +459,53 @@ public partial class MainWindow : Window
                 case "openFolder":
                 {
                     var game = FindGame(Str("id"));
-                    if (game is null || string.IsNullOrWhiteSpace(game.InstallPath) || !Directory.Exists(game.InstallPath))
+                    if (game is null || string.IsNullOrWhiteSpace(game.InstallPath) || !Path.IsPathRooted(game.InstallPath) || !Directory.Exists(game.InstallPath))
                     {
                         PostMessage(new { type = "toast", text = "Install folder not found on disk." });
                         break;
                     }
-                    Process.Start(new ProcessStartInfo("explorer.exe", game.InstallPath) { UseShellExecute = true });
+                    var explorerPsi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+                    explorerPsi.ArgumentList.Add(Path.GetFullPath(game.InstallPath));
+                    Process.Start(explorerPsi);
+                    break;
+                }
+
+                case "repairFix":
+                {
+                    var game = FindGame(Str("id"));
+                    var fixId = Str("fixId");
+                    if (fixId == "vc_redist")
+                    {
+                        OpenSafeHttpsUrl("https://aka.ms/vs/17/release/vc_redist.x64.exe");
+                    }
+                    else if (fixId == "clear_cache")
+                    {
+                        var freed = GameAssistant.ClearDirectXShaderCache();
+                        PostMessage(new { type = "toast", text = $"Cleared {GameEntry.FormatSize(freed)} of DirectX shader caches" });
+                        SendStateToWeb();
+                    }
+                    else if (fixId == "verify" && game is not null && game.Store == GameStore.Steam && long.TryParse(game.StoreId, out var appId))
+                    {
+                        Process.Start(new ProcessStartInfo($"steam://validate/{appId}") { UseShellExecute = true });
+                    }
+                    else if (fixId == "pick_exe" && game is not null)
+                    {
+                        var dlg = new WpfOpenFileDialog
+                        {
+                            Filter = "Windows Games & Shortcuts (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|All Files (*.*)|*.*",
+                            Title = $"Locate Executable for {game.Title}"
+                        };
+                        if (dlg.ShowDialog(this) == true)
+                        {
+                            var (targetPath, args, dir) = GameAssistant.ResolveShortcut(dlg.FileName);
+                            game.ExecutablePath = targetPath;
+                            if (!string.IsNullOrWhiteSpace(args)) game.LaunchArguments = args;
+                            if (string.IsNullOrWhiteSpace(game.InstallPath) && !string.IsNullOrWhiteSpace(dir)) game.InstallPath = dir;
+                            GameAssistant.SaveState(_state);
+                            SendStateToWeb();
+                            PostMessage(new { type = "toast", text = $"Updated executable for {game.Title}" });
+                        }
+                    }
                     break;
                 }
 
@@ -505,6 +556,15 @@ public partial class MainWindow : Window
                     if (string.IsNullOrWhiteSpace(title)) break;
                     var col = Str("collection").Trim();
                     var exe = Str("exePath").Trim();
+                    if (!string.IsNullOrEmpty(exe))
+                    {
+                        var ext = Path.GetExtension(exe);
+                        if (!Path.IsPathRooted(exe) || (!ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".bat", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            PostMessage(new { type = "toast", text = "Enter a valid local .exe, .lnk, .bat, or .cmd file path." });
+                            break;
+                        }
+                    }
                     var entry = new GameEntry
                     {
                         Id = "custom:" + Guid.NewGuid().ToString("N")[..8],
