@@ -27,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var hoverItem: NSMenuItem!
     private var loginItem: NSMenuItem!
     private var glassItem: NSMenuItem!
+    private var accountItem: NSMenuItem!
     private var translucencyItems: [NSMenuItem] = []
     private var globalMouse: Any?
     private var localMouse: Any?
@@ -36,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: Lifecycle
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = DonutAccountStore.shared(product: "island")
         MacUpdate.check(.island, automatic: true)
         NSApp.setActivationPolicy(.accessory)
 
@@ -203,6 +205,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item("Grant Accessibility access…", #selector(askAccessibility)))
         menu.addItem(item("Connect Calendar…", #selector(askCalendar)))
         menu.addItem(.separator())
+        accountItem = item("Sign In / Create Account…", #selector(openAccount))
+        menu.addItem(accountItem)
         menu.addItem(item("Quit Donut Island", #selector(quit)))
 
         statusItem.menu = menu
@@ -215,6 +219,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        accountItem?.title = DonutAccountStore.currentMenuLabel()
         hoverItem?.state = model.expandOnHover ? .on : .off
         loginItem?.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
         glassItem?.state = model.liquidGlass ? .on : .off
@@ -259,6 +264,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func askCalendar() { calendar.requestAccess() }
+
+    @objc private func openAccount() { Task { @MainActor in DonutAccountStore.shared(product: "island").presentWindow() } }
 
     @objc private func quit() { NSApp.terminate(nil) }
 

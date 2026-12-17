@@ -13,7 +13,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 
 for arch in x86_64 arm64; do
   xcrun swiftc -swift-version 5 -parse-as-library -O -target "$arch-apple-macos13.0" \
-    DonutAdBlocker.swift UsageAnalytics.swift -o "$stage/DonutAdBlocker-$arch"
+    DonutAdBlocker.swift DonutAccount.swift UsageAnalytics.swift -o "$stage/DonutAdBlocker-$arch"
 done
 xcrun lipo -create "$stage/DonutAdBlocker-x86_64" "$stage/DonutAdBlocker-arm64" \
   -output "$app/Contents/MacOS/DonutAdBlocker"
@@ -21,8 +21,8 @@ cp manage-hosts.sh domains.txt "$app/Contents/Resources/"
 iconset="$stage/AppIcon.iconset"
 mkdir "$iconset"
 for size in 16 32 128 256 512; do
-  sips -z "$size" "$size" ../Extension/icons/logo.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
-  sips -z "$((size * 2))" "$((size * 2))" ../Extension/icons/logo.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+  sips -z "$size" "$size" AppIcon.png --out "$iconset/icon_${size}x${size}.png" >/dev/null
+  sips -z "$((size * 2))" "$((size * 2))" AppIcon.png --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$iconset" -o "$app/Contents/Resources/AppIcon.icns"
 cat > "$app/Contents/Info.plist" <<PLIST

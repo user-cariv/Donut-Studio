@@ -2,13 +2,15 @@ import AppKit
 import ApplicationServices
 
 @main
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var radialWindowManager: RadialWindowManager?
     private var statusItem: NSStatusItem?
     private var accessibilityMenuItem: NSMenuItem?
+    private var accountMenuItem: NSMenuItem?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         MacUpdate.check(.convert, automatic: true)
+        _ = DonutAccountStore.shared(product: "convert")
         NSApp.setActivationPolicy(.accessory)
         requestAccessibilityPermission()
         installStatusItem()
@@ -68,10 +70,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             keyEquivalent: "q"
         )
         quit.target = self
+        let account = NSMenuItem(title: "Sign In / Create Account…", action: #selector(openAccount), keyEquivalent: "")
+        account.target = self
+        accountMenuItem = account
         let usage = NSMenuItem(title: "Usage Statistics", action: #selector(configureUsage), keyEquivalent: "")
         usage.target = self
         let updates = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
         updates.target = self
+        menu.delegate = self
+        menu.addItem(account)
         menu.addItem(updates)
         menu.addItem(usage)
         menu.addItem(quit)
@@ -80,6 +87,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem = item
     }
 
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        accountMenuItem?.title = DonutAccountStore.currentMenuLabel()
+    }
+
+    @objc private func openAccount() { Task { @MainActor in DonutAccountStore.shared(product: "convert").presentWindow() } }
     @MainActor @objc private func checkForUpdates() { MacUpdate.check(.convert) }
     @MainActor @objc private func configureUsage() { DonutUsage.configure() }
 

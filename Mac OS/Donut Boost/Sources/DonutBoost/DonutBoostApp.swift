@@ -14,6 +14,7 @@ struct DonutBoostApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(after: .appSettings) {
+                Button("Donut Studio Account…") { DonutAccountStore.shared(product: "boost").presentWindow() }
                 Button("Check for Updates…") { MacUpdate.check(.boost) }
                 Button("Usage Statistics") { DonutUsage.configure() }
             }
@@ -25,7 +26,9 @@ private struct Dashboard: View {
     enum Page { case download, history }
 
     @StateObject private var transfers = Transfers()
+    @StateObject private var account = DonutAccountStore.shared(product: "boost")
     @State private var page = Page.download
+    @State private var showAccount = false
     @State private var showChromeSetup = false
     @State private var chromeID = ""
     @State private var chromeStatus = ""
@@ -72,6 +75,7 @@ private struct Dashboard: View {
             DonutUsage.recordActivity()
         }
         .onChange(of: transfers.phase) { _, _ in transfers.startQueuedBrowserRequest() }
+        .sheet(isPresented: $showAccount) { DonutAccountSheetView(store: account) }
         .sheet(isPresented: $showChromeSetup) {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Connect Chrome").font(.title2.bold())
@@ -123,6 +127,12 @@ private struct Dashboard: View {
             }
             Text("Donut Boost").font(.system(size: 17, weight: .bold))
             Spacer()
+            Button {
+                showAccount = true
+            } label: {
+                Label(account.isSignedIn ? account.shortLabel : "Sign in", systemImage: "person.crop.circle.fill")
+            }
+            .modifier(GlassControl())
             Button {
                 showChromeSetup = true
             } label: {

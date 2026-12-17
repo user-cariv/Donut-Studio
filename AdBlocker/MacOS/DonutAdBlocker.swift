@@ -63,11 +63,13 @@ struct DonutAdBlocker: App {
 }
 
 struct ProtectionView: View {
+    @StateObject private var account = DonutAccountStore.shared(product: "ad-blocker")
     @State private var protected = protectionIsOn()
     @State private var busy = false
     @State private var status = ""
     @State private var update: Release?
     @State private var showUninstall = false
+    @State private var showAccount = false
 
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
 
@@ -91,12 +93,19 @@ struct ProtectionView: View {
                 }
             }
             if !status.isEmpty { Text(status).font(.callout).textSelection(.enabled) }
-            Button("Usage Statistics") { DonutUsage.configure() }
-            Button("Uninstall " + product, role: .destructive) { showUninstall = true }
+            HStack {
+                Button(account.isSignedIn ? "Account: " + account.shortLabel : "Sign In / Create Account…") {
+                    showAccount = true
+                }
+                Spacer()
+                Button("Usage Statistics") { DonutUsage.configure() }
+                Button("Uninstall " + product, role: .destructive) { showUninstall = true }
+            }
         }
         .padding(25)
         .frame(minWidth: 470, minHeight: 305)
         .disabled(busy)
+        .sheet(isPresented: $showAccount) { DonutAccountSheetView(store: account) }
         .onAppear { if protected { DonutUsage.recordActivity() } }
         .confirmationDialog("Uninstall " + product + "?", isPresented: $showUninstall, titleVisibility: .visible) {
             Button("Uninstall", role: .destructive) { change("uninstall") }
