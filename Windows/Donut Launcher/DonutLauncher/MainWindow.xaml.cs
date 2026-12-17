@@ -1,0 +1,688 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Donut.Analytics;
+using DonutLauncher.Services;
+using Microsoft.Web.WebView2.Core;
+using WpfMessageBox = System.Windows.MessageBox;
+using WpfOpenFileDialog = Microsoft.Win32.OpenFileDialog;
+
+namespace DonutLauncher;
+
+public partial class MainWindow : Window
+{
+    private const int DwmwaUseImmersiveDarkMode = 20;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    private readonly DonutAccountSession _account;
+    private readonly WindowsUsage _usage;
+    private readonly HardwareProfile _hardware;
+    private readonly DispatcherTimer _updateTimer;
+    private UpdateManifest? _pendingUpdate;
+    private bool _updatingApp;
+    private LauncherState _state;
+    private bool _webReady;
+    private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
+    private WindowState _savedWindowState = WindowState.Normal;
+    private ResizeMode _savedResizeMode = ResizeMode.CanResize;
+
+    private static readonly JsonSerializerOptions BridgeJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+    };
+
+    private static readonly string[] FallbackGradients =
+    {
+        "linear-gradient(135deg,#0f766e,#1d4ed8,#0f172a)",
+        "linear-gradient(135deg,#7c3aed,#2563eb,#0f172a)",
+        "linear-gradient(135deg,#be123c,#c2410c,#111827)",
+        "linear-gradient(135deg,#047857,#0369a1,#0f172a)",
+        "linear-gradient(135deg,#334155,#991b1b,#0f172a)"
+    };
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        SourceInitialized += (_, _) => ApplyDarkTitleBar();
+
+        _hardware = GameAssistant.DetectHardware();
+        _state = GameAssistant.LoadState();
+        _state.Games = StoreScanner.ScanAll(_state.Games);
+        GameAssistant.SaveState(_state);
+
+        _account = new DonutAccountSession(this, "launcher", UpdateManager.CurrentVersion);
+        _account.AccountChanged += () => Dispatcher.Invoke(SendStateToWeb);
+        _usage = new WindowsUsage(this, "launcher", GameAssistant.DataDirectory);
+
+        _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
+        _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(userInitiated: false);
+        _updateTimer.Start();
+
+        Loaded += async (_, _) =>
+        {
+            await InitializeWebViewAsync();
+            _ = CheckForUpdatesAsync(userInitiated: false);
+        };
+    }
+
+    private void ApplyDarkTitleBar()
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            int dark = 1;
+            _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
+        }
+        catch { }
+    }
+
+    private async Task InitializeWebViewAsync()
+    {
+        var userData = Path.Combine(GameAssistant.DataDirectory, "WebView2");
+        Directory.CreateDirectory(userData);
+        Directory.CreateDirectory(GameAssistant.ArtworkDirectory);
+
+        var env = await CoreWebView2Environment.CreateAsync(null, userData);
+        await LauncherWebView.EnsureCoreWebView2Async(env);
+
+        var webRoot = Path.Combine(AppContext.BaseDirectory, "Assets", "WebUI");
+        var core = LauncherWebView.CoreWebView2;
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.AreDevToolsEnabled = false;
+
+        core.SetVirtualHostNameToFolderMapping("donut.app", webRoot, CoreWebView2HostResourceAccessKind.Allow);
+        core.SetVirtualHostNameToFolderMapping("donut.art", GameAssistant.ArtworkDirectory, CoreWebView2HostResourceAccessKind.Allow);
+
+        core.WebMessageReceived += OnWebMessageReceived;
+        core.NewWindowRequested += (_, args) =>
+        {
+            args.Handled = true;
+            OpenSafeHttpsUrl(args.Uri);
+        };
+
+        core.Navigate("https://donut.app/index.html");
+    }
+
+    private static void OpenSafeHttpsUrl(string? raw)
+    {
+        if (Uri.TryCreate(raw, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+        {
+            try { Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
+        }
+    }
+
+    private void PostMessage(object payload)
+    {
+        if (!_webReady || LauncherWebView.CoreWebView2 is null) return;
+        var json = JsonSerializer.Serialize(payload, BridgeJson);
+        Dispatcher.Invoke(() => LauncherWebView.CoreWebView2?.PostWebMessageAsJson(json));
+    }
+
+    private object BuildHydratePayload(string? navigateTo = null)
+    {
+        var games = _state.Games.Select((g, idx) =>
+        {
+            var isSteam = g.Store == GameStore.Steam && long.TryParse(g.StoreId, out _);
+            var customArtUrl = !string.IsNullOrWhiteSpace(g.CustomArtworkPath) && File.Exists(g.CustomArtworkPath)
+                ? $"https://donut.art/{Uri.EscapeDataString(Path.GetFileName(g.CustomArtworkPath))}?t={File.GetLastWriteTimeUtc(g.CustomArtworkPath).Ticks}"
+                : "";
+            var poster = isSteam
+                ? $"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{g.StoreId}/library_600x900_2x.jpg"
+                : "";
+            var hero = isSteam
+                ? $"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{g.StoreId}/library_hero.jpg"
+                : "";
+            var isInstalled = !string.IsNullOrWhiteSpace(g.InstallPath) && Directory.Exists(g.InstallPath)
+                || (!string.IsNullOrWhiteSpace(g.ExecutablePath) && File.Exists(g.ExecutablePath));
+            var compat = GameAssistant.ClassifyCompatibility(g) switch
+            {
+                CompatibilityTier.VerifiedMultiplayer => "Verified Multiplayer",
+                CompatibilityTier.Playable => "Playable",
+                CompatibilityTier.Partial => "Partial",
+                CompatibilityTier.CloudOnly => "Cloud Fallback",
+                _ => "Unsupported"
+            };
+            var opt = GameAssistant.Optimize(g, _hardware);
+            var storeKey = g.Store switch
+            {
+                GameStore.Steam => "steam",
+                GameStore.Epic => "epic",
+                GameStore.GOG => "gog",
+                GameStore.Xbox => "xbox",
+                _ => "custom"
+            };
+            return new
+            {
+                id = g.Id,
+                appId = string.IsNullOrWhiteSpace(g.StoreId) ? "0" : g.StoreId,
+                title = g.Title,
+                store = storeKey,
+                storeLabel = g.StoreLabel,
+                hero,
+                poster,
+                customArt = customArtUrl,
+                color = FallbackGradients[Math.Abs(g.Title.GetHashCode()) % FallbackGradients.Length],
+                installed = isInstalled,
+                favorite = g.Favorite,
+                compat,
+                engineMac = "Windows Native",
+                engineWin = "DirectX Native",
+                fps = _hardware.IsLaptopOrBattery ? 60 : 120,
+                sizeGb = g.SizeBytes > 0 ? Math.Round(g.SizeBytes / (1024.0 * 1024.0 * 1024.0), 1) : 0.0,
+                driveIdx = 0,
+                args = g.LaunchArguments ?? "",
+                controller = "Xbox / DualSense",
+                collections = g.Collections,
+                antiCheat = compat == "Verified Multiplayer" ? "EasyAntiCheat / BattlEye" : "None",
+                highPriority = g.HighPriority,
+                preferDirectLaunch = g.PreferDirectLaunch,
+                installPath = g.InstallPath ?? "",
+                executablePath = g.ExecutablePath ?? "",
+                playSeconds = g.PlaySeconds,
+                optimizerSummary = opt.Summary
+            };
+        }).ToList();
+
+        var drives = GameAssistant.InspectDrives(_state.Games).Select((d, i) => new
+        {
+            id = i,
+            name = d.Name,
+            root = d.Root,
+            freeGb = Math.Round(d.FreeBytes / (1024.0 * 1024.0 * 1024.0), 1),
+            totalGb = Math.Round(d.TotalBytes / (1024.0 * 1024.0 * 1024.0), 0),
+            gamesGb = Math.Round(d.GamesBytes / (1024.0 * 1024.0 * 1024.0), 1),
+            cacheGb = 0.0
+        }).ToList();
+
+        var linkedSources = (_state.LinkedSources ?? new List<LinkedStoreProfile>())
+            .Select(s => new { id = s.Id, store = s.Store, name = s.Name, tag = s.Tag, active = s.Active })
+            .ToList();
+        var detectedSources = StoreScanner.DetectInstalledSources(_state.Games)
+            .Select(d => new { store = d.Store, label = d.Label, installed = d.ClientInstalled, detectedUser = d.DetectedUser, gameCount = d.GameCount })
+            .ToList();
+
+        return new
+        {
+            type = "hydrate",
+            navigateTo,
+            version = UpdateManager.CurrentVersion,
+            games,
+            drives,
+            linkedSources,
+            detectedSources,
+            hardware = new
+            {
+                gpuName = _hardware.GpuName,
+                memoryGB = _hardware.MemoryGB,
+                onBattery = _hardware.IsLaptopOrBattery
+            },
+            account = _account.IsSignedIn
+                ? new { signedIn = true, name = _account.DisplayName, email = _account.Email }
+                : new { signedIn = false, name = "", email = "" },
+            update = _pendingUpdate is not null
+                ? new
+                {
+                    available = true,
+                    latestVersion = _pendingUpdate.LatestVersion,
+                    currentVersion = UpdateManager.CurrentVersion,
+                    releaseNotes = _pendingUpdate.ReleaseNotes ?? ""
+                }
+                : new
+                {
+                    available = false,
+                    latestVersion = UpdateManager.CurrentVersion,
+                    currentVersion = UpdateManager.CurrentVersion,
+                    releaseNotes = ""
+                }
+        };
+    }
+
+    private void SendStateToWeb(string? navigateTo = null)
+    {
+        PostMessage(BuildHydratePayload(navigateTo));
+    }
+
+    private GameEntry? FindGame(string? id)
+    {
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        return _state.Games.FirstOrDefault(g => string.Equals(g.Id, id, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async void OnWebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(e.WebMessageAsJson);
+            var root = doc.RootElement;
+            if (!root.TryGetProperty("type", out var typeProp)) return;
+            var type = typeProp.GetString() ?? "";
+
+            string Str(string name) => root.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? (p.GetString() ?? "") : "";
+            bool Bool(string name) => root.TryGetProperty(name, out var p) && (p.ValueKind == JsonValueKind.True || (p.ValueKind == JsonValueKind.False ? false : false));
+
+            switch (type)
+            {
+                case "ready":
+                    _webReady = true;
+                    SendStateToWeb();
+                    break;
+
+                case "scanStores":
+                    _state.Games = StoreScanner.ScanAll(_state.Games);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
+                    break;
+
+                case "launch":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    try
+                    {
+                        GameAssistant.Launch(game);
+                        game.LastPlayedUtc = DateTime.UtcNow;
+                        GameAssistant.SaveState(_state);
+                        PostMessage(new { type = "toast", text = $"Launched {game.Title}" });
+                    }
+                    catch (Exception ex)
+                    {
+                        PostMessage(new { type = "toast", text = ex.Message });
+                    }
+                    break;
+                }
+
+                case "toggleFavorite":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    game.Favorite = !game.Favorite;
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    break;
+                }
+
+                case "setGameOption":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    var key = Str("key");
+                    var val = Bool("value");
+                    if (key == "highPriority") game.HighPriority = val;
+                    else if (key == "preferDirectLaunch") game.PreferDirectLaunch = val;
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    break;
+                }
+
+                case "saveArgs":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    game.LaunchArguments = Str("args");
+                    GameAssistant.SaveState(_state);
+                    PostMessage(new { type = "toast", text = $"Saved launch options for {game.Title}" });
+                    break;
+                }
+
+                case "toggleCollection":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    var col = Str("collection").Trim();
+                    if (string.IsNullOrEmpty(col)) break;
+                    if (game.Collections.Contains(col, StringComparer.OrdinalIgnoreCase))
+                        game.Collections.RemoveAll(c => string.Equals(c, col, StringComparison.OrdinalIgnoreCase));
+                    else
+                        game.Collections.Add(col);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    break;
+                }
+
+                case "optimize":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    var rec = GameAssistant.Optimize(game, _hardware);
+                    game.LaunchArguments = rec.RecommendedArgs;
+                    game.HighPriority = rec.EnableHighPriority;
+                    if (rec.ForceHighPerfGpu && !string.IsNullOrWhiteSpace(game.ExecutablePath))
+                        GameAssistant.SetHighPerformanceGpuPreference(game.ExecutablePath);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = $"Optimized {game.Title}: {rec.Summary}" });
+                    break;
+                }
+
+                case "repair":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    var issues = GameAssistant.Diagnose(game);
+                    var msg = issues.Count == 0
+                        ? $"{game.Title}: All files, DirectX runtime & free disk space look healthy."
+                        : string.Join(" • ", issues.Select(i => $"{i.Title}: {i.Detail}"));
+                    PostMessage(new { type = "toast", text = msg });
+                    break;
+                }
+
+                case "openFolder":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null || string.IsNullOrWhiteSpace(game.InstallPath) || !Directory.Exists(game.InstallPath))
+                    {
+                        PostMessage(new { type = "toast", text = "Install folder not found on disk." });
+                        break;
+                    }
+                    Process.Start(new ProcessStartInfo("explorer.exe", game.InstallPath) { UseShellExecute = true });
+                    break;
+                }
+
+                case "addCustomExe":
+                {
+                    var dlg = new WpfOpenFileDialog
+                    {
+                        Filter = "Windows Executables (*.exe)|*.exe|All Files (*.*)|*.*",
+                        Title = "Add a Windows Game or App"
+                    };
+                    if (dlg.ShowDialog(this) != true) break;
+                    var title = Path.GetFileNameWithoutExtension(dlg.FileName);
+                    var col = Str("collection");
+                    var entry = new GameEntry
+                    {
+                        Id = "custom:" + Guid.NewGuid().ToString("N")[..8],
+                        Store = GameStore.Custom,
+                        StoreId = title,
+                        Title = title,
+                        InstallPath = Path.GetDirectoryName(dlg.FileName) ?? "",
+                        ExecutablePath = dlg.FileName,
+                        Collections = string.IsNullOrWhiteSpace(col) ? new List<string>() : new List<string> { col }
+                    };
+                    _state.Games.Insert(0, entry);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = $"Added {title} to My Apps" });
+                    break;
+                }
+
+                case "addCustomManual":
+                {
+                    var title = Str("title").Trim();
+                    if (string.IsNullOrWhiteSpace(title)) break;
+                    var col = Str("collection").Trim();
+                    var exe = Str("exePath").Trim();
+                    var entry = new GameEntry
+                    {
+                        Id = "custom:" + Guid.NewGuid().ToString("N")[..8],
+                        Store = GameStore.Custom,
+                        StoreId = title,
+                        Title = title,
+                        InstallPath = !string.IsNullOrWhiteSpace(exe) ? (Path.GetDirectoryName(exe) ?? "") : "",
+                        ExecutablePath = exe,
+                        Collections = string.IsNullOrWhiteSpace(col) ? new List<string> { "Custom" } : new List<string> { col }
+                    };
+                    _state.Games.Insert(0, entry);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = $"Added {title} to My Apps" });
+                    break;
+                }
+
+                case "pickArtwork":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    var dlg = new WpfOpenFileDialog
+                    {
+                        Filter = "Images (*.png;*.jpg;*.jpeg;*.webp)|*.png;*.jpg;*.jpeg;*.webp",
+                        Title = $"Choose Cover Artwork for {game.Title}"
+                    };
+                    if (dlg.ShowDialog(this) != true) break;
+                    Directory.CreateDirectory(GameAssistant.ArtworkDirectory);
+                    var dst = Path.Combine(GameAssistant.ArtworkDirectory, $"{game.Id.Replace(':', '_')}{Path.GetExtension(dlg.FileName)}");
+                    File.Copy(dlg.FileName, dst, true);
+                    game.CustomArtworkPath = dst;
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = $"Saved custom cover for {game.Title}" });
+                    break;
+                }
+
+                case "clearCache":
+                {
+                    var freed = GameAssistant.ClearDirectXShaderCache();
+                    PostMessage(new { type = "toast", text = $"Cleared {GameEntry.FormatSize(freed)} of DirectX shader caches" });
+                    SendStateToWeb();
+                    break;
+                }
+
+                case "openAccount":
+                    SendStateToWeb("accounts");
+                    break;
+
+                case "authSignIn":
+                {
+                    var res = await _account.SignInAsync(Str("email"), Str("password"));
+                    PostMessage(new { type = "authResult", ok = res.Success, pending = res.NeedsConfirmation, message = res.Message });
+                    if (res.Success && _account.IsSignedIn)
+                        SendStateToWeb("accounts");
+                    break;
+                }
+
+                case "authSignUp":
+                {
+                    var res = await _account.SignUpAsync(Str("fullName"), Str("email"), Str("password"));
+                    PostMessage(new { type = "authResult", ok = res.Success, pending = res.NeedsConfirmation, message = res.Message });
+                    if (res.Success && _account.IsSignedIn)
+                        SendStateToWeb("accounts");
+                    break;
+                }
+
+                case "authResetPassword":
+                {
+                    var res = await _account.SendPasswordResetAsync(Str("email"));
+                    PostMessage(new { type = "authResult", ok = res.Success, pending = false, message = res.Message });
+                    break;
+                }
+
+                case "authSignOut":
+                    await _account.SignOutAsync();
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = "Signed out of Donut Studio" });
+                    break;
+
+                case "linkStoreSource":
+                {
+                    var store = Str("store").Trim().ToLowerInvariant();
+                    var name = Str("name").Trim();
+                    var openClient = Bool("openClient");
+                    if (string.IsNullOrEmpty(store)) break;
+
+                    if (openClient)
+                    {
+                        var storeUri = store switch
+                        {
+                            "steam" => "steam://open/main",
+                            "epic" => "com.epicgames.launcher://",
+                            "gog" => "goggalaxy://",
+                            "xbox" => "xbox://",
+                            _ => ""
+                        };
+                        if (!string.IsNullOrEmpty(storeUri))
+                        {
+                            try { Process.Start(new ProcessStartInfo(storeUri) { UseShellExecute = true }); } catch { }
+                        }
+                    }
+
+                    var detected = StoreScanner.DetectInstalledSources(_state.Games).FirstOrDefault(d => d.Store == store);
+                    var displayName = !string.IsNullOrWhiteSpace(name)
+                        ? name
+                        : (!string.IsNullOrWhiteSpace(detected?.DetectedUser) ? detected!.DetectedUser : $"{(detected?.Label ?? store)} Account");
+                    var count = detected?.GameCount ?? 0;
+
+                    _state.LinkedSources ??= new List<LinkedStoreProfile>();
+                    foreach (var p in _state.LinkedSources.Where(x => x.Store == store)) p.Active = false;
+
+                    var existing = _state.LinkedSources.FirstOrDefault(x =>
+                        x.Store == store && x.Name.Equals(displayName, StringComparison.OrdinalIgnoreCase));
+                    if (existing is not null)
+                    {
+                        existing.Active = true;
+                        existing.Tag = count > 0 ? $"{count} games detected" : "Linked";
+                    }
+                    else
+                    {
+                        _state.LinkedSources.Add(new LinkedStoreProfile
+                        {
+                            Id = $"{store}_{Guid.NewGuid():N}"[..12],
+                            Store = store,
+                            Name = displayName,
+                            Tag = count > 0 ? $"{count} games detected" : "Linked",
+                            Active = true
+                        });
+                    }
+
+                    _state.Games = StoreScanner.ScanAll(_state.Games);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = $"Linked {displayName} ({detected?.Label ?? store})" });
+                    break;
+                }
+
+                case "switchStoreSource":
+                {
+                    var store = Str("store").Trim().ToLowerInvariant();
+                    var profileId = Str("id").Trim();
+                    _state.LinkedSources ??= new List<LinkedStoreProfile>();
+                    foreach (var p in _state.LinkedSources.Where(x => x.Store == store))
+                        p.Active = string.Equals(p.Id, profileId, StringComparison.OrdinalIgnoreCase);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    break;
+                }
+
+                case "unlinkStoreSource":
+                {
+                    var store = Str("store").Trim().ToLowerInvariant();
+                    var profileId = Str("id").Trim();
+                    _state.LinkedSources ??= new List<LinkedStoreProfile>();
+                    _state.LinkedSources.RemoveAll(x => string.Equals(x.Id, profileId, StringComparison.OrdinalIgnoreCase));
+                    var next = _state.LinkedSources.FirstOrDefault(x => x.Store == store);
+                    if (next is not null) next.Active = true;
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = "Disconnected store source" });
+                    break;
+                }
+
+                case "usagePrefs":
+                    _usage.Configure(this);
+                    break;
+
+                case "checkUpdates":
+                    await CheckForUpdatesAsync(userInitiated: true);
+                    break;
+
+                case "installUpdate":
+                    await InstallPendingUpdateAsync();
+                    break;
+
+                case "consoleFullscreen":
+                    SetConsoleFullscreen(Bool("active"));
+                    break;
+
+                case "openUrl":
+                    OpenSafeHttpsUrl(Str("url"));
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            PostMessage(new { type = "toast", text = ex.Message });
+        }
+    }
+
+    private void SetConsoleFullscreen(bool active)
+    {
+        if (active)
+        {
+            _savedWindowStyle = WindowStyle;
+            _savedWindowState = WindowState;
+            _savedResizeMode = ResizeMode;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            WindowState = WindowState.Maximized;
+        }
+        else
+        {
+            WindowStyle = _savedWindowStyle;
+            ResizeMode = _savedResizeMode;
+            WindowState = _savedWindowState == WindowState.Minimized ? WindowState.Normal : _savedWindowState;
+        }
+    }
+
+    private async Task CheckForUpdatesAsync(bool userInitiated)
+    {
+        var (hasUpdate, manifest) = await UpdateManager.CheckForUpdatesAsync();
+        if (hasUpdate && manifest is not null)
+        {
+            _pendingUpdate = manifest;
+            SendStateToWeb();
+            if (userInitiated)
+                PostMessage(new { type = "toast", text = $"Update v{manifest.LatestVersion} is available." });
+        }
+        else
+        {
+            _pendingUpdate = null;
+            SendStateToWeb();
+            if (userInitiated)
+                PostMessage(new { type = "toast", text = $"Donut Launcher v{UpdateManager.CurrentVersion} is up to date." });
+        }
+    }
+
+    private async Task InstallPendingUpdateAsync()
+    {
+        if (_pendingUpdate is null || _updatingApp) return;
+        _updatingApp = true;
+        try
+        {
+            PostMessage(new { type = "updateProgress", pct = 10, stage = $"Downloading Donut Launcher v{_pendingUpdate.LatestVersion}…" });
+            var ok = await UpdateManager.DownloadAndInstallUpdateAsync(
+                _pendingUpdate,
+                (pct, _, _) => PostMessage(new { type = "updateProgress", pct, stage = $"Downloading Donut Launcher v{_pendingUpdate.LatestVersion}… {pct}%" }),
+                status => PostMessage(new { type = "updateProgress", pct = 95, stage = status }));
+            if (!ok)
+            {
+                PostMessage(new { type = "updateProgress", pct = 0, stage = "Could not verify the update package. Try again shortly.", error = true });
+            }
+            else
+            {
+                PostMessage(new { type = "updateProgress", pct = 100, stage = "Installing update & relaunching…" });
+            }
+        }
+        catch (Exception ex)
+        {
+            PostMessage(new { type = "updateProgress", pct = 0, stage = ex.Message, error = true });
+        }
+        finally
+        {
+            _updatingApp = false;
+        }
+    }
+}

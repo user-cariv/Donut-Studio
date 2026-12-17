@@ -1,0 +1,179 @@
+using System;
+using System.IO;
+using System.Linq;
+using DonutLauncher.Services;
+using Xunit;
+
+namespace DonutLauncher.Tests;
+
+public sealed class LauncherTests
+{
+    [Fact]
+    public void ParseLibraryFoldersVdf_ExtractsAllPaths()
+    {
+        const string sample = """
+        "libraryfolders"
+        {
+            "0"
+            {
+                "path"      "C:\\Program Files (x86)\\Steam"
+            }
+            "1"
+            {
+                "path"      "D:\\SteamLibrary"
+            }
+        }
+        """;
+
+        var paths = StoreScanner.ParseLibraryFoldersVdf(sample).ToList();
+
+        Assert.Equal(2, paths.Count);
+        Assert.Contains("C:\\Program Files (x86)\\Steam", paths);
+        Assert.Contains("D:\\SteamLibrary", paths);
+    }
+
+    [Fact]
+    public void ParseAppManifest_ParsesSteamGame()
+    {
+        const string acf = """
+        "AppState"
+        {
+            "appid"         "1245620"
+            "name"          "ELDEN RING"
+            "installdir"    "ELDEN RING"
+            "SizeOnDisk"    "53687091200"
+        }
+        """;
+
+        var game = StoreScanner.ParseAppManifest(acf, "D:\\SteamLibrary\\steamapps");
+
+        Assert.NotNull(game);
+        Assert.Equal("steam:1245620", game!.Id);
+        Assert.Equal(GameStore.Steam, game.Store);
+        Assert.Equal("ELDEN RING", game.Title);
+        Assert.Equal("1245620", game.StoreId);
+        Assert.Equal(53687091200L, game.SizeBytes);
+        Assert.Equal("D:\\SteamLibrary\\steamapps\\common\\ELDEN RING", game.InstallPath);
+    }
+
+    [Fact]
+    public void ParseEpicManifest_ParsesInstalledGame()
+    {
+        const string json = """
+        {
+          "DisplayName": "Alan Wake 2",
+          "CatalogItemId": "cat123",
+          "AppName": "aw2app",
+          "InstallLocation": "D:\\Epic\\AlanWake2",
+          "LaunchExecutable": "AlanWake2.exe",
+          "InstallSize": 85899345920
+        }
+        """;
+
+        var game = StoreScanner.ParseEpicManifest(json);
+
+        Assert.NotNull(game);
+        Assert.Equal("epic:aw2app", game!.Id);
+        Assert.Equal(GameStore.Epic, game.Store);
+        Assert.Equal("Alan Wake 2", game.Title);
+        Assert.Equal("D:\\Epic\\AlanWake2\\AlanWake2.exe", game.ExecutablePath);
+        Assert.Equal(85899345920L, game.SizeBytes);
+    }
+
+    [Fact]
+    public void ClassifyCompatibility_HandlesCloudMissingExeAndPlayable()
+    {
+        var cloud = new GameEntry
+        {
+            Title = "Halo Infinite",
+            Store = GameStore.Xbox,
+            InstallPath = ""
+        };
+        Assert.Equal(CompatibilityTier.CloudOnly, GameAssistant.ClassifyCompatibility(cloud));
+
+        var partial = new GameEntry
+        {
+            Title = "Broken Game",
+            Store = GameStore.Custom,
+            ExecutablePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "game.exe")
+        };
+        Assert.Equal(CompatibilityTier.Partial, GameAssistant.ClassifyCompatibility(partial));
+
+        var playable = new GameEntry
+        {
+            Title = "Indie Game",
+            Store = GameStore.Custom,
+            ExecutablePath = ""
+        };
+        Assert.Equal(CompatibilityTier.Playable, GameAssistant.ClassifyCompatibility(playable));
+    }
+
+    [Fact]
+    public void Optimize_GeneratesPresetForDesktopAndBatteryHardware()
+    {
+        var game = new GameEntry
+        {
+            Title = "Unreal Shooter",
+            InstallPath = "C:\\Games\\UnrealShooter",
+            LaunchArguments = "-windowed"
+        };
+
+        var desktopHw = new HardwareProfile("NVIDIA GeForce RTX 4070", 32, false);
+        var desktopRec = GameAssistant.Optimize(game, desktopHw);
+
+        Assert.True(desktopRec.EnableHighPriority);
+        Assert.True(desktopRec.ForceHighPerfGpu);
+        Assert.Contains("-USEALLAVAILABLECORES", desktopRec.RecommendedArgs);
+        Assert.Contains("-windowed", desktopRec.RecommendedArgs);
+        Assert.Contains("High Performance GPU", desktopRec.Summary);
+
+        var batteryHw = new HardwareProfile("AMD Radeon Graphics", 8, true);
+        var batteryRec = GameAssistant.Optimize(game, batteryHw);
+
+        Assert.False(batteryRec.EnableHighPriority);
+        Assert.False(batteryRec.ForceHighPerfGpu);
+        Assert.Contains("Battery-friendly", batteryRec.Summary);
+    }
+
+    [Fact]
+    public void Diagnose_ReportsMissingExecutable()
+    {
+        var game = new GameEntry
+        {
+            Title = "Missing Game",
+            Store = GameStore.Custom,
+            ExecutablePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "game.exe")
+        };
+
+        var issues = GameAssistant.Diagnose(game);
+
+        Assert.Contains(issues, i => i.Title.Contains("executable not found", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public void UpdateManager_ParsesAndValidatesTrustedManifests()
+    {
+        const string validJson = """
+        {
+          "latestVersion": "1.2.0",
+          "releaseDate": "2026-12-16",
+          "releaseNotes": "Security and optimizer fixes",
+          "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
+          "installerSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+        """;
+
+        var manifest = UpdateManager.ParseManifest(validJson);
+        Assert.NotNull(manifest);
+        Assert.True(UpdateManager.IsVersionNewer(manifest!.LatestVersion, "1.0.0"));
+        Assert.False(UpdateManager.IsVersionNewer("1.0.0", "1.2.0"));
+        Assert.False(UpdateManager.IsTrustedDownloadUrl("http://evil.example/a.exe"));
+        Assert.Null(UpdateManager.ParseManifest("""
+        {
+          "latestVersion": "1.2.0",
+          "downloadUrl": "https://evil.example/Install.exe",
+          "installerSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        }
+        """));
+    }
+}

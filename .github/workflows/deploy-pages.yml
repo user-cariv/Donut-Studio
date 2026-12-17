@@ -211,6 +211,26 @@ jobs:
           } finally {
             Pop-Location
           }
+
+      - name: Build and test Donut Launcher for Windows
+        shell: pwsh
+        run: |
+          [xml]$launcherProj = Get-Content "Windows/Donut Launcher/DonutLauncher/DonutLauncher.csproj" -Raw
+          $launcherVersion = [string]$launcherProj.Project.PropertyGroup.Version
+          if ($launcherVersion -notmatch '^\d+\.\d+\.\d+$') { throw "Invalid Donut Launcher version: $launcherVersion" }
+          dotnet test "Windows/Donut Launcher/DonutLauncher.Tests/DonutLauncher.Tests.csproj" --configuration Release
+          if ($LASTEXITCODE -ne 0) { throw "Donut Launcher tests failed" }
+          dotnet publish "Windows/Donut Launcher/DonutLauncher/DonutLauncher.csproj" -c Release -r win-x64 --self-contained true "-p:Version=$launcherVersion" "-p:AssemblyVersion=$launcherVersion.0" "-p:FileVersion=$launcherVersion.0" "-p:InformationalVersion=$launcherVersion" -o "Windows/Donut Launcher/DonutLauncher/bin/Release/net8.0-windows/publish/win-x64"
+          if ($LASTEXITCODE -ne 0) { throw "Donut Launcher publish failed" }
+          $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          Push-Location "Windows/Donut Launcher"
+          try {
+            & $compiler /Qp "/DMyAppVersion=$launcherVersion" installer.iss
+            if ($LASTEXITCODE -ne 0) { throw "Donut Launcher installer build failed" }
+          } finally {
+            Pop-Location
+          }
+          "DONUT_LAUNCHER_VERSION=$launcherVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Prepare website and update manifest
         shell: pwsh
         env:
@@ -295,6 +315,22 @@ jobs:
           $manifest | Add-Member -NotePropertyName extensionVersion -NotePropertyValue $extension.version -Force
           $manifest | Add-Member -NotePropertyName extensionSha256 -NotePropertyValue (Get-FileHash $extensionZip -Algorithm SHA256).Hash -Force
           $manifest | ConvertTo-Json -Depth 10 | Set-Content $manifestPath -Encoding utf8
+
+          $launcherInstaller = "Windows/Donut Launcher/installer/Install Donut Launcher.exe"
+          if (-not (Test-Path -LiteralPath $launcherInstaller -PathType Leaf)) { throw "Donut Launcher installer output is missing" }
+          Copy-Item -LiteralPath $launcherInstaller -Destination "_site/Install Donut Launcher.exe" -Force
+          $launcherUpdatePath = "updates/launcher/$env:DONUT_LAUNCHER_VERSION"
+          New-Item -ItemType Directory -Path "_site/$launcherUpdatePath" -Force | Out-Null
+          Copy-Item -LiteralPath $launcherInstaller -Destination "_site/$launcherUpdatePath/Install Donut Launcher.exe" -Force
+          $launcherHash = (Get-FileHash "_site/Install Donut Launcher.exe" -Algorithm SHA256).Hash
+          $launcherManifestPath = "_site/launcher-version.json"
+          $launcherManifest = Get-Content -LiteralPath $launcherManifestPath -Raw | ConvertFrom-Json
+          $launcherManifest.latestVersion = $env:DONUT_LAUNCHER_VERSION
+          $launcherManifest.releaseDate = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
+          $launcherManifest.downloadUrl = "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe"
+          $launcherManifest.fallbackUrl = "https://user-cariv.github.io/Donut-Studio/$launcherUpdatePath/Install%20Donut%20Launcher.exe"
+          $launcherManifest.installerSha256 = $launcherHash
+          $launcherManifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $launcherManifestPath -Encoding utf8
 
       - name: Configure Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
@@ -546,7 +582,7 @@ jobs:
           cp Website/attendance/index.html _site/attendance/
           node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
-          test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 1
+          test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 0
           grep -Fq 'href="Donut-Launcher-macOS.dmg" download' _site/launcher/index.html
           echo "$(jq -r .dmgSha256 _site/launcher-macos.json)  _site/Donut-Launcher-macOS.dmg" | sha256sum -c -
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093

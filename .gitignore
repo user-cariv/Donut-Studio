@@ -5,6 +5,10 @@ Windows/Donut Island/bin/
 Windows/Donut Island/obj/
 Windows/Donut Island/publish/
 Windows/Donut Island/installer/
+Windows/Donut Launcher/**/bin/
+Windows/Donut Launcher/**/obj/
+Windows/Donut Launcher/**/publish/
+Windows/Donut Launcher/installer/
 Mac OS/Donut/build/
 
 # Local tooling and editor files

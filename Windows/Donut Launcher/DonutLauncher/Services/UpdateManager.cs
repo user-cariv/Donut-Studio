@@ -1,0 +1,286 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Net.Http;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace DonutLauncher.Services;
+
+public sealed class UpdateManifest
+{
+    [JsonPropertyName("latestVersion")]
+    public string LatestVersion { get; set; } = "";
+
+    [JsonPropertyName("releaseDate")]
+    public string ReleaseDate { get; set; } = "";
+
+    [JsonPropertyName("releaseNotes")]
+    public string ReleaseNotes { get; set; } = "";
+
+    [JsonPropertyName("downloadUrl")]
+    public string DownloadUrl { get; set; } = "";
+
+    [JsonPropertyName("fallbackUrl")]
+    public string FallbackUrl { get; set; } = "";
+
+    [JsonPropertyName("installerSha256")]
+    public string InstallerSha256 { get; set; } = "";
+}
+
+/// <summary>
+/// Checks Donut Studio release feeds for newer Donut Launcher builds,
+/// verifies SHA-256 digests, and installs updates in-app.
+/// </summary>
+public static class UpdateManager
+{
+    public const string ReleaseBaseUrl = "https://user-cariv.github.io/Donut-Studio";
+    public const string ManifestUrl = ReleaseBaseUrl + "/launcher-version.json";
+    private const long MaxInstallerBytes = 256L * 1024 * 1024;
+
+    private static readonly HttpClient Http = new(new SocketsHttpHandler { AllowAutoRedirect = true })
+    {
+        Timeout = TimeSpan.FromSeconds(30)
+    };
+
+    static UpdateManager()
+    {
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd("DonutLauncher-AutoUpdater/1.0");
+    }
+
+    public static string CurrentVersion
+    {
+        get
+        {
+            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            return v is null ? "1.0.0" : $"{v.Major}.{v.Minor}.{Math.Max(0, v.Build)}";
+        }
+    }
+
+    public static string NormalizeVersion(string v)
+    {
+        v = (v ?? "").Trim().TrimStart('v', 'V');
+        var core = v.Split('-', 2)[0];
+        var parts = core.Split('.');
+        if (parts.Length == 1 && !string.IsNullOrWhiteSpace(parts[0])) return $"{parts[0]}.0.0";
+        if (parts.Length == 2) return $"{parts[0]}.{parts[1]}.0";
+        return core;
+    }
+
+    public static bool IsVersionNewer(string latestStr, string currentStr)
+    {
+        if (Version.TryParse(NormalizeVersion(latestStr), out var latest)
+            && Version.TryParse(NormalizeVersion(currentStr), out var current))
+        {
+            return latest > current;
+        }
+        return false;
+    }
+
+    public static bool IsValidSha256(string? value) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length == 64 && value.All(Uri.IsHexDigit);
+
+    public static bool IsTrustedDownloadUrl(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || !Uri.TryCreate(value, UriKind.Absolute, out var uri))
+            return false;
+        if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (string.Equals(uri.Host, "user-cariv.github.io", StringComparison.OrdinalIgnoreCase)
+            && uri.AbsolutePath.StartsWith("/Donut-Studio/", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        if (string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase)
+            && uri.AbsolutePath.StartsWith("/user-cariv/", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+        return false;
+    }
+
+    public static UpdateManifest? ParseManifest(string json)
+    {
+        try
+        {
+            var manifest = JsonSerializer.Deserialize<UpdateManifest>(json);
+            if (manifest is null
+                || !Version.TryParse(NormalizeVersion(manifest.LatestVersion), out _)
+                || !IsValidSha256(manifest.InstallerSha256)
+                || !IsTrustedDownloadUrl(manifest.DownloadUrl))
+            {
+                return null;
+            }
+            return manifest;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public static async Task<(bool HasUpdate, UpdateManifest? Manifest)> CheckForUpdatesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(8));
+            using var response = await Http.GetAsync(
+                $"{ManifestUrl}?t={DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}", timeout.Token);
+            if (!response.IsSuccessStatusCode) return (false, null);
+            var json = await response.Content.ReadAsStringAsync(timeout.Token);
+            var manifest = ParseManifest(json);
+            if (manifest is null) return (false, null);
+            return (IsVersionNewer(manifest.LatestVersion, CurrentVersion), manifest);
+        }
+        catch
+        {
+            return (false, null);
+        }
+    }
+
+    public static async Task<bool> DownloadAndInstallUpdateAsync(
+        UpdateManifest manifest,
+        Action<int, long, long> onProgress,
+        Action<string> onStatus,
+        CancellationToken cancellationToken = default)
+    {
+        var candidates = new[] { manifest.DownloadUrl, manifest.FallbackUrl }
+            .Where(IsTrustedDownloadUrl)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (candidates.Length == 0 || !IsValidSha256(manifest.InstallerSha256))
+            return false;
+
+        bool isZip = candidates[0].EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        var tempDir = Path.Combine(Path.GetTempPath(), "DonutLauncher_Update", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        var packagePath = Path.Combine(tempDir, isZip ? "DonutLauncher-update.zip" : "Install Donut Launcher.exe");
+
+        bool launchedUpdater = false;
+        try
+        {
+            bool downloaded = false;
+            foreach (var url in candidates)
+            {
+                try
+                {
+                    await DownloadVerifiedFileAsync(url, packagePath, manifest.InstallerSha256, onProgress, onStatus, cancellationToken);
+                    downloaded = true;
+                    break;
+                }
+                catch when (!cancellationToken.IsCancellationRequested && url != candidates.Last())
+                {
+                }
+            }
+            if (!downloaded) return false;
+
+            if (isZip)
+            {
+                onStatus("Extracting update…");
+                var extractDir = Path.Combine(tempDir, "staged");
+                ZipFile.ExtractToDirectory(packagePath, extractDir, overwriteFiles: true);
+                var currentExe = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName;
+                if (string.IsNullOrWhiteSpace(currentExe)) return false;
+                var appDir = Path.GetDirectoryName(currentExe)!;
+                var scriptPath = Path.Combine(tempDir, "apply-update.ps1");
+                var pid = Process.GetCurrentProcess().Id;
+                var psScript = $$"""
+                $ErrorActionPreference = 'Stop'
+                while (Get-Process -Id {{pid}} -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 300 }
+                Copy-Item -Path "{{extractDir}}\*" -Destination "{{appDir}}" -Recurse -Force
+                Start-Process -FilePath "{{currentExe}}" -ArgumentList "--after-update"
+                Remove-Item -Path "{{tempDir}}" -Recurse -Force -ErrorAction SilentlyContinue
+                """;
+                File.WriteAllText(scriptPath, psScript);
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "powershell.exe",
+                    Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                launchedUpdater = true;
+                System.Windows.Application.Current?.Dispatcher.Invoke(() => System.Windows.Application.Current.Shutdown());
+                return true;
+            }
+
+            onStatus("Starting installer…");
+            using var installer = Process.Start(new ProcessStartInfo
+            {
+                FileName = packagePath,
+                Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART",
+                UseShellExecute = true
+            });
+            if (installer is null) return false;
+            launchedUpdater = true;
+            await installer.WaitForExitAsync(cancellationToken);
+            if (installer.ExitCode != 0)
+                throw new InvalidOperationException($"Installer exited with code {installer.ExitCode}.");
+            return true;
+        }
+        finally
+        {
+            if (!launchedUpdater)
+            {
+                try { Directory.Delete(tempDir, true); } catch { }
+            }
+        }
+    }
+
+    private static async Task DownloadVerifiedFileAsync(
+        string url,
+        string destinationPath,
+        string expectedSha256,
+        Action<int, long, long> onProgress,
+        Action<string> onStatus,
+        CancellationToken token)
+    {
+        onStatus("Downloading update…");
+        using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
+        response.EnsureSuccessStatusCode();
+        var total = response.Content.Headers.ContentLength ?? 0;
+        if (total > MaxInstallerBytes)
+            throw new InvalidDataException("Update package exceeded maximum size.");
+
+        await using var stream = await response.Content.ReadAsStreamAsync(token);
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        long read = 0;
+        int lastPct = -1;
+        var buffer = new byte[64 * 1024];
+        await using (var fs = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None, buffer.Length, true))
+        {
+            while (true)
+            {
+                int n = await stream.ReadAsync(buffer.AsMemory(), token);
+                if (n == 0) break;
+                read += n;
+                if (read > MaxInstallerBytes)
+                    throw new InvalidDataException("Update package exceeded maximum size.");
+                await fs.WriteAsync(buffer.AsMemory(0, n), token);
+                hash.AppendData(buffer, 0, n);
+                if (total > 0)
+                {
+                    int pct = Math.Min(99, (int)(100.0 * read / total));
+                    if (pct != lastPct)
+                    {
+                        lastPct = pct;
+                        onProgress(pct, read, total);
+                    }
+                }
+            }
+        }
+
+        onStatus("Verifying SHA-256 signature…");
+        var actual = Convert.ToHexString(hash.GetHashAndReset());
+        if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Update SHA-256 verification failed.");
+    }
+}
