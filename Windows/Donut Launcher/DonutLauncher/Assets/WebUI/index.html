@@ -4470,7 +4470,7 @@
     setInterval(()=>{
       try{
         const held=Array.from(navigator.getGamepads?.()||[]).some(p=>p?.buttons[9]?.pressed);
-        if(held&&!menuHeld&&document.hasFocus()&&!document.hidden&&!document.querySelector('#tv,#tool-modal.open'))openConsoleModal(true);
+        if(held&&!menuHeld&&document.hasFocus()&&!document.hidden&&!(typeof isWinHost!=='undefined'&&isWinHost&&!state.account)&&!document.querySelector('#tv,#tool-modal.open'))openConsoleModal(true);
         menuHeld=held;
       }catch{}
     },60);
@@ -4876,6 +4876,7 @@
       function exit(){
         if(exiting)return;
         exiting=true;
+        if(typeof winPost==='function')winPost('consoleFullscreen',{active:false});
         clearTimeout(bannerTimer);audioCtx?.close();tvThumbObserver.disconnect();clearTimeout(libBackdropTimer);
         cancelAnimationFrame(frame);cancelAnimationFrame(railAnim);clearInterval(clock);clearInterval(tvDlTicker);
         delete window._tvStartDl;delete window._tvToggleDl;delete window._tvLibFilter;delete window._tvLibPick;
@@ -4889,14 +4890,15 @@
         };
         if(!smooth()){finish();return;}
         const veil=spawnConsoleVeil('Exiting Console Mode');
-        tv.animate([
+        let cleaned=false;
+        const cleanup=()=>{if(cleaned)return;cleaned=true;tv.remove();document.getElementById('console-toggle').focus({preventScroll:true});queueHomeSlide();scheduleSpotlight();};
+        const anim=tv.animate([
           {opacity:1,transform:'scale(1)',filter:'blur(0px)'},
           {opacity:0,transform:'scale(1.04)',filter:'blur(14px)'}
-        ],{duration:380,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'}).onfinish=()=>{
-          tv.remove();
-          document.getElementById('console-toggle').focus({preventScroll:true});
-          queueHomeSlide();scheduleSpotlight();
-        };
+        ],{duration:380,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
+        anim.onfinish=cleanup;
+        anim.oncancel=cleanup;
+        setTimeout(cleanup,450);
         setTimeout(()=>hideConsoleVeil(veil),520);
       }
       function select(i,focus=true){
@@ -6585,21 +6587,6 @@
       }
       if (isWinHost) winPost('consoleFullscreen', { active: true });
       origOpenConsoleModal(suppressStart);
-      const tv = document.getElementById('tv');
-      if (tv) {
-        const exitBtn = tv.querySelector('.tv-exit');
-        if (exitBtn) {
-          exitBtn.addEventListener('click', () => winPost('consoleFullscreen', { active: false }));
-        }
-        document.addEventListener('keydown', function winEscCheck(e) {
-          if (!document.getElementById('tv')) {
-            winPost('consoleFullscreen', { active: false });
-            document.removeEventListener('keydown', winEscCheck);
-          } else if (e.key === 'Escape') {
-            winPost('consoleFullscreen', { active: false });
-          }
-        });
-      }
     };
 
     let initialHydrated = false;
