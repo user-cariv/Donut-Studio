@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=29',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=30',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -590,8 +590,10 @@ function calendarLectures(s,date,recordKeys){
   if(ymd(date)<ymd(new Date())&&recordKeys.some(function(key){return key[10]!=='X'&&!scheduledKeys.has(key)}))lectures=[];
   recordKeys.forEach(function(key){
     if(lectures.some(function(lecture){return lecture.key===key}))return;
-    var minute=key.length===16?Number(key.slice(11,13))*60+Number(key.slice(14)):null;
-    lectures.push({key:key,extra:key[10]==='X',time:minute===null?'':fmt12(minute)});
+    var m=key.length>=16&&(key[10]==='X'||key[10]==='T')?/^(\d{2}):(\d{2})(?:-(\d{2}):(\d{2}))?$/.exec(key.slice(11)):null;
+    var start=m?(+m[1]*60)+(+m[2]):null;
+    var end=m&&m[3]!=null?(+m[3]*60)+(+m[4]):null;
+    lectures.push({key:key,extra:key[10]==='X',time:start===null?'':(end!=null?fmt12(start)+' - '+fmt12(end):fmt12(start))});
   });
   return lectures;
 }
@@ -1347,6 +1349,7 @@ function openExtraClass(){
   var now=new Date(),today=ymd(now);
   var yestDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),yesterday=ymd(yestDate);
   var initMin=(now.getHours()*60)%1440;
+  var initEndMin=(initMin+60)%1440;
   var fmtHHMM=function(min){return pad(Math.floor(min/60)%24)+':'+pad(min%60)};
   var formatDatePill=function(val){
     var dt=new Date(val+'T12:00:00');
@@ -1363,13 +1366,14 @@ function openExtraClass(){
     '<button type="button" class="extra-close" data-act="closemodal" aria-label="Close">×</button>'+
     '<div class="extra-head"><h2>Extra class</h2><p class="meta">Only for this date · weekly timetable stays the same.</p></div>'+
     '<div class="extra-card">'+
-      '<div class="extra-row"><span class="extra-label"><span class="dot" id="extra-sub-dot" style="background:'+initColor+'"></span>Subject</span>'+
+      '<div class="extra-row extra-sub-row"><span class="extra-sub-head"><span class="dot" id="extra-sub-dot" style="background:'+initColor+'"></span>Subject</span>'+
       '<div class="extra-select-wrap"><select name="subject" aria-label="Subject">'+options+'<option value="new">New subject…</option></select>'+chev2+'</div></div>'+
-      '<div class="extra-row" id="extra-new-row"><label class="extra-label" for="extra-new-name">Subject name</label><input id="extra-new-name" class="extra-name-input" name="titleText" required maxlength="80" placeholder="e.g. Computer Networks"></div>'+
+      '<div class="extra-row extra-sub-row" id="extra-new-row"><label class="extra-sub-head" for="extra-new-name">Subject name</label><input id="extra-new-name" class="extra-name-input" name="titleText" required maxlength="80" placeholder="e.g. Computer Networks"></div>'+
     '</div>'+
     '<div class="extra-card">'+
       '<input type="hidden" name="day" value="'+today+'">'+
       '<input type="hidden" name="start" value="'+fmtHHMM(initMin)+'">'+
+      '<input type="hidden" name="end" value="'+fmtHHMM(initEndMin)+'">'+
       '<button type="button" class="extra-row extra-row-btn" id="extra-date-toggle" aria-expanded="false" aria-controls="extra-cal-panel">'+
         '<span class="extra-label">'+calIcon+'Date</span>'+
         '<span class="extra-val-pill" id="extra-date-pill">'+formatDatePill(today)+'</span>'+
@@ -1383,7 +1387,17 @@ function openExtraClass(){
         '<div class="extra-quick" id="extra-time-presets">'+[9*60,11*60,14*60,16*60,17*60].map(function(m){
           return '<button type="button" data-min="'+m+'" aria-pressed="'+(m===initMin)+'">'+fmt12(m)+'</button>';
         }).join('')+'</div>'+
-        clockWheels('Select time',initMin)+
+        clockWheels('Start time',initMin)+
+      '</div></div></div>'+
+      '<button type="button" class="extra-row extra-row-btn" id="extra-end-toggle" aria-expanded="false" aria-controls="extra-end-panel">'+
+        '<span class="extra-label">'+clkIcon+'End time</span>'+
+        '<span class="extra-val-pill" id="extra-end-pill">'+fmt12(initEndMin)+'</span>'+
+      '</button>'+
+      '<div class="extra-drawer" id="extra-end-panel"><div class="extra-drawer-inner"><div class="extra-drawer-body">'+
+        '<div class="extra-quick" id="extra-end-presets">'+[[30,'+30 min'],[60,'+1 hr'],[90,'+1.5 hr'],[120,'+2 hr']].map(function(d){
+          return '<button type="button" data-dur="'+d[0]+'" aria-pressed="'+(d[0]===60)+'">'+d[1]+'</button>';
+        }).join('')+'</div>'+
+        clockWheels('End time',initEndMin)+
       '</div></div></div>'+
     '</div>'+
     '<div class="extra-card extra-seg-wrap">'+
@@ -1391,7 +1405,7 @@ function openExtraClass(){
       '<span class="lbl">Attendance</span>'+
       '<div class="segc m" id="extra-status-seg" style="--i:0;--ic:var(--good)" role="group" aria-label="Attendance status">'+
         '<button type="button" class="on" data-status="p" aria-pressed="true">Present</button>'+
-        '<button type="button" data-status="a" aria-pressed="false">Absent</button>'+
+        '<button type="button" class="on-off" data-status="a" aria-pressed="false">Absent</button>'+
         '<button type="button" data-status="c" aria-pressed="false">Cancelled</button>'+
       '</div>'+
     '</div>'+
@@ -1420,6 +1434,9 @@ function openExtraClass(){
   var timeToggle=document.getElementById('extra-time-toggle');
   var clockPanel=document.getElementById('extra-clock-panel');
   var timePill=document.getElementById('extra-time-pill');
+  var endToggle=document.getElementById('extra-end-toggle');
+  var endPanel=document.getElementById('extra-end-panel');
+  var endPill=document.getElementById('extra-end-pill');
   var viewY=now.getFullYear(),viewM=now.getMonth();
 
   function renderExtraCal(){
@@ -1461,60 +1478,78 @@ function openExtraClass(){
   }
   renderExtraCal();
 
-  var clockGroup=clockPanel.querySelector('.clock-group');
-  var presets=document.getElementById('extra-time-presets');
-  var clockReady=false;
-  function syncClockValue(total){
+  var startGroup=clockPanel.querySelector('.clock-group'),startPresets=document.getElementById('extra-time-presets');
+  var endGroup=endPanel.querySelector('.clock-group'),endPresets=document.getElementById('extra-end-presets');
+  var startReady=false,endReady=false,endEdited=false,startMinVal=initMin,endMinVal=initEndMin;
+  function updateEndPresets(){
+    var dur=(endMinVal-startMinVal+1440)%1440;
+    endPresets.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.dur===dur))});
+  }
+  function syncStart(total){
+    startMinVal=total;
     fields.start.value=fmtHHMM(total);
     timePill.textContent=fmt12(total);
-    presets.querySelectorAll('button').forEach(function(b){
-      b.setAttribute('aria-pressed',String(+b.dataset.min===total));
-    });
+    startPresets.querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.min===total))});
+    if(!endEdited)setEndMinutes((total+60)%1440,endReady);
+    else updateEndPresets();
   }
-  function setWheelMinutes(total,smooth){
+  function syncEnd(total){
+    endMinVal=total;
+    fields.end.value=fmtHHMM(total);
+    endPill.textContent=fmt12(total);
+    updateEndPresets();
+  }
+  function setWheelMin(group,total,smooth){
     var h=Math.floor(total/60)%24,m=total%60,vals=[(h%12||12)-1,m,Math.floor(h/12)];
-    var wheels=clockGroup.querySelectorAll('.clock-wheel');
-    wheels.forEach(function(w,i){setWheel(w,vals[i],smooth)});
-    syncClockValue(total);
+    group.querySelectorAll('.clock-wheel').forEach(function(w,i){setWheel(w,vals[i],smooth)});
   }
-  function initExtraClock(){
-    if(clockReady)return;
-    clockReady=true;
-    for(var wheel of clockGroup.querySelectorAll('.clock-wheel')){
+  function setStartMinutes(total,smooth){setWheelMin(startGroup,total,smooth);syncStart(total)}
+  function setEndMinutes(total,smooth){if(endReady)setWheelMin(endGroup,total,smooth);syncEnd(total)}
+  function wireClock(group,onVal,flagSetter){
+    if(flagSetter())return;
+    for(var wheel of group.querySelectorAll('.clock-wheel')){
       setWheel(wheel,+wheel.dataset.initial,false);
-      wheel.addEventListener('scroll',function(e){
-        updateWheel(e.currentTarget);
-        syncClockValue(readClock(clockGroup));
-      },{passive:true});
+      wheel.addEventListener('scroll',function(e){updateWheel(e.currentTarget);onVal(readClock(group))},{passive:true});
       wheel.addEventListener('click',function(e){
         if(e.target.hasAttribute('data-clock-index'))setWheel(e.currentTarget,+e.target.dataset.clockIndex,true);
       });
       wheel.addEventListener('keydown',function(e){
         var c=e.currentTarget,idx=wheelIndex(c);
-        if(e.key==='ArrowUp')idx++;
-        else if(e.key==='ArrowDown')idx--;
-        else if(e.key==='Home')idx=0;
-        else if(e.key==='End')idx=c.children.length-1;
+        if(e.key==='ArrowUp')idx++;else if(e.key==='ArrowDown')idx--;
+        else if(e.key==='Home')idx=0;else if(e.key==='End')idx=c.children.length-1;
         else return;
-        e.preventDefault();setWheel(c,idx,false);syncClockValue(readClock(clockGroup));
+        e.preventDefault();setWheel(c,idx,false);onVal(readClock(group));
       });
     }
   }
-  presets.querySelectorAll('button').forEach(function(btn){
-    btn.onclick=function(){initExtraClock();setWheelMinutes(+btn.dataset.min,true)};
+  function initStartClock(){wireClock(startGroup,syncStart,function(){if(startReady)return true;startReady=true;return false})}
+  function initEndClock(){
+    wireClock(endGroup,function(v){endEdited=true;syncEnd(v)},function(){if(endReady)return true;endReady=true;return false});
+    setWheelMin(endGroup,endMinVal,false);
+  }
+  startPresets.querySelectorAll('button').forEach(function(btn){
+    btn.onclick=function(){initStartClock();setStartMinutes(+btn.dataset.min,true)};
+  });
+  endPresets.querySelectorAll('button').forEach(function(btn){
+    btn.onclick=function(){endEdited=true;initEndClock();setEndMinutes((startMinVal+(+btn.dataset.dur))%1440,true)};
   });
 
   function setDrawer(which){
     var showCal=which==='cal'&&!calPanel.classList.contains('open');
     var showClock=which==='clock'&&!clockPanel.classList.contains('open');
+    var showEnd=which==='end'&&!endPanel.classList.contains('open');
     calPanel.classList.toggle('open',showCal);
     clockPanel.classList.toggle('open',showClock);
+    endPanel.classList.toggle('open',showEnd);
     dateToggle.setAttribute('aria-expanded',String(showCal));
     timeToggle.setAttribute('aria-expanded',String(showClock));
-    if(showClock)requestAnimationFrame(initExtraClock);
+    endToggle.setAttribute('aria-expanded',String(showEnd));
+    if(showClock)requestAnimationFrame(initStartClock);
+    if(showEnd)requestAnimationFrame(initEndClock);
   }
   dateToggle.onclick=function(){setDrawer('cal')};
   timeToggle.onclick=function(){setDrawer('clock')};
+  endToggle.onclick=function(){setDrawer('end')};
 
   var seg=document.getElementById('extra-status-seg');
   var statusColors={p:'var(--good)',a:'var(--bad)',c:'var(--muted)'};
@@ -1536,7 +1571,7 @@ function openExtraClass(){
   form.onsubmit=function(event){
     event.preventDefault();
     if(!canEditAttendance())return;
-    var day=fields.day.value,time=fields.start.value,date=new Date(day+'T12:00:00');
+    var day=fields.day.value,time=fields.start.value,endTime=fields.end.value,date=new Date(day+'T12:00:00');
     var error=form.querySelector('[role="alert"]');
     var subject=S.subjects[fields.subject.value];
     if(!subject){
@@ -1549,13 +1584,16 @@ function openExtraClass(){
         S.subjects.push(subject);
       }
     }
-    var parts=(time||'0:0').split(':'),minute=(+parts[0]*60)+(+parts[1]);
+    var sp=(time||'0:0').split(':'),minute=(+sp[0]*60)+(+sp[1]);
+    var ep=(endTime||'0:0').split(':'),endMinute=(+ep[0]*60)+(+ep[1]);
+    if(endMinute===minute){error.textContent='Choose a different end time.';return}
     var scheduled=subject.days.includes(date.getDay())?scheduledLectures(subject,date):[];
-    if(subject.records[day+'X'+time]||subject.records[day+'T'+time]||scheduled.some(function(l){return startMin(l.time)===minute})){
+    var sameStartOnDay=Object.keys(subject.records).some(function(k){return k.slice(0,10)===day&&(k.slice(11,16)===time)});
+    if(sameStartOnDay||scheduled.some(function(l){return startMin(l.time)===minute})){
       error.textContent='This subject already has a class at that time.';return
     }
     closeLayer();
-    setAttendance(subject,day+'X'+time,fields.status.value);
+    setAttendance(subject,day+'X'+time+'-'+endTime,fields.status.value);
     toast('Extra class saved');
   };
 }
