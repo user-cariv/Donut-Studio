@@ -122,3 +122,6 @@
 }
 
 .launcher-install-note { margin: 16px 0 0; font-size: 14px; line-height: 1.55; color: inherit; opacity: .85; }
+
+/* Keep download feedback above the floating Donut AI button. */
+.product-download-toast { bottom: 90px; z-index: 9501; }
