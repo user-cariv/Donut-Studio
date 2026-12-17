@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=28',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=29',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -32,6 +32,7 @@ var SPARK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 
 function pad(n){return n<10?'0'+n:''+n}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function dmy(d){return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function uid(){return 's'+Math.random().toString(36).slice(2,9)}
 
@@ -1343,23 +1344,195 @@ function hydrate(){
 }
 function cycle(v){return v===undefined?'p':v==='p'?'a':v==='a'?'c':undefined}
 function openExtraClass(){
-  var today=ymd(new Date());
+  var now=new Date(),today=ymd(now);
+  var yestDate=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1),yesterday=ymd(yestDate);
+  var initMin=(now.getHours()*60)%1440;
+  var fmtHHMM=function(min){return pad(Math.floor(min/60)%24)+':'+pad(min%60)};
+  var formatDatePill=function(val){
+    var dt=new Date(val+'T12:00:00');
+    if(val===today)return 'Today · '+dmy(dt);
+    if(val===yesterday)return 'Yesterday · '+dmy(dt);
+    return DAYN[dt.getDay()]+', '+dmy(dt);
+  };
   var options=S.subjects.map(function(s,i){return '<option value="'+i+'">'+esc(s.name)+'</option>'}).join('');
-  showLayer('<div class="overlay" data-act="closemodal-bg"><form class="modal" role="dialog" aria-modal="true" aria-label="Extra class" id="extra-class">'+
-    '<h2>Extra class</h2><p class="meta">Only for this date. Your weekly timetable stays the same.</p>'+
-    '<label class="field">Subject<select name="subject">'+options+'<option value="new">New subject</option></select></label>'+
-    '<label class="field">Subject name<input name="titleText" required maxlength="80"></label>'+
-    '<label class="field">Date<input required type="date" name="day" max="'+today+'" value="'+today+'"></label>'+
-    '<label class="field">Start time<input required type="time" name="start"></label>'+
-    '<label class="field">Attendance<select required name="status"><option value="">Choose status</option><option value="p">Present</option><option value="a">Absent</option><option value="c">Cancelled</option></select></label>'+
-    '<p role="alert"></p><div class="acts"><button type="button" class="btn" data-act="closemodal">Cancel</button><button class="btn primary">Save class</button></div></form></div>');
+  var initColor=S.subjects.length?S.subjects[0].color:COLORS[0];
+  var calIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>';
+  var clkIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg>';
+  var chev2='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 6 3-3 3 3M5 10l3 3 3-3"/></svg>';
+  showLayer('<div class="overlay" data-act="closemodal-bg"><form class="modal extra-sheet" role="dialog" aria-modal="true" aria-label="Extra class" id="extra-class">'+
+    '<button type="button" class="extra-close" data-act="closemodal" aria-label="Close">×</button>'+
+    '<div class="extra-head"><h2>Extra class</h2><p class="meta">Only for this date · weekly timetable stays the same.</p></div>'+
+    '<div class="extra-card">'+
+      '<div class="extra-row"><span class="extra-label"><span class="dot" id="extra-sub-dot" style="background:'+initColor+'"></span>Subject</span>'+
+      '<div class="extra-select-wrap"><select name="subject" aria-label="Subject">'+options+'<option value="new">New subject…</option></select>'+chev2+'</div></div>'+
+      '<div class="extra-row" id="extra-new-row"><label class="extra-label" for="extra-new-name">Subject name</label><input id="extra-new-name" class="extra-name-input" name="titleText" required maxlength="80" placeholder="e.g. Computer Networks"></div>'+
+    '</div>'+
+    '<div class="extra-card">'+
+      '<input type="hidden" name="day" value="'+today+'">'+
+      '<input type="hidden" name="start" value="'+fmtHHMM(initMin)+'">'+
+      '<button type="button" class="extra-row extra-row-btn" id="extra-date-toggle" aria-expanded="false" aria-controls="extra-cal-panel">'+
+        '<span class="extra-label">'+calIcon+'Date</span>'+
+        '<span class="extra-val-pill" id="extra-date-pill">'+formatDatePill(today)+'</span>'+
+      '</button>'+
+      '<div class="extra-drawer" id="extra-cal-panel"><div class="extra-drawer-inner"><div class="extra-drawer-body"></div></div></div>'+
+      '<button type="button" class="extra-row extra-row-btn" id="extra-time-toggle" aria-expanded="false" aria-controls="extra-clock-panel">'+
+        '<span class="extra-label">'+clkIcon+'Start time</span>'+
+        '<span class="extra-val-pill" id="extra-time-pill">'+fmt12(initMin)+'</span>'+
+      '</button>'+
+      '<div class="extra-drawer" id="extra-clock-panel"><div class="extra-drawer-inner"><div class="extra-drawer-body">'+
+        '<div class="extra-quick" id="extra-time-presets">'+[9*60,11*60,14*60,16*60,17*60].map(function(m){
+          return '<button type="button" data-min="'+m+'" aria-pressed="'+(m===initMin)+'">'+fmt12(m)+'</button>';
+        }).join('')+'</div>'+
+        clockWheels('Select time',initMin)+
+      '</div></div></div>'+
+    '</div>'+
+    '<div class="extra-card extra-seg-wrap">'+
+      '<input type="hidden" name="status" value="p">'+
+      '<span class="lbl">Attendance</span>'+
+      '<div class="segc m" id="extra-status-seg" style="--i:0;--ic:var(--good)" role="group" aria-label="Attendance status">'+
+        '<button type="button" class="on" data-status="p" aria-pressed="true">Present</button>'+
+        '<button type="button" data-status="a" aria-pressed="false">Absent</button>'+
+        '<button type="button" data-status="c" aria-pressed="false">Cancelled</button>'+
+      '</div>'+
+    '</div>'+
+    '<p role="alert"></p>'+
+    '<div class="acts"><button type="button" class="btn tint" data-act="closemodal">Cancel</button><button class="btn primary">Save class</button></div>'+
+  '</form></div>');
+
   var form=document.getElementById('extra-class'),fields=form.elements;
+  var subDot=document.getElementById('extra-sub-dot');
+  var newRow=document.getElementById('extra-new-row');
   function toggleName(){
-    fields.titleText.disabled=fields.subject.value!=='new';
-    fields.titleText.parentElement.style.display=fields.titleText.disabled?'none':'';
+    var isNew=fields.subject.value==='new';
+    fields.titleText.disabled=!isNew;
+    newRow.style.display=isNew?'':'none';
+    if(subDot){
+      var sObj=S.subjects[fields.subject.value];
+      subDot.style.background=sObj?sObj.color:COLORS[S.subjects.length%COLORS.length];
+    }
   }
   fields.subject.onchange=toggleName;
   toggleName();
+
+  var dateToggle=document.getElementById('extra-date-toggle');
+  var calPanel=document.getElementById('extra-cal-panel');
+  var datePill=document.getElementById('extra-date-pill');
+  var timeToggle=document.getElementById('extra-time-toggle');
+  var clockPanel=document.getElementById('extra-clock-panel');
+  var timePill=document.getElementById('extra-time-pill');
+  var viewY=now.getFullYear(),viewM=now.getMonth();
+
+  function renderExtraCal(){
+    var body=calPanel.querySelector('.extra-drawer-body');
+    var first=new Date(viewY,viewM,1),days=new Date(viewY,viewM+1,0).getDate();
+    var atMaxMonth=viewY>now.getFullYear()||(viewY===now.getFullYear()&&viewM>=now.getMonth());
+    var cells='';
+    for(var b=0;b<first.getDay();b++)cells+='<span class="day blank"></span>';
+    for(var d=1;d<=days;d++){
+      var dt=new Date(viewY,viewM,d),k=ymd(dt),fut=k>today;
+      cells+='<button type="button" class="day'+(k===fields.day.value?' sel':'')+(k===today?' today':'')+'" data-pick-day="'+k+'"'+(fut?' disabled':'')+'>'+d+'</button>';
+    }
+    body.innerHTML='<div class="extra-quick">'+
+      '<button type="button" data-pick-day="'+today+'" aria-pressed="'+(fields.day.value===today)+'">Today</button>'+
+      '<button type="button" data-pick-day="'+yesterday+'" aria-pressed="'+(fields.day.value===yesterday)+'">Yesterday</button>'+
+      '</div>'+
+      '<div class="extra-cal-top"><b>'+MONTHS[viewM]+' '+viewY+'</b><div class="extra-cal-nav">'+
+      '<button type="button" data-cal-step="-1" aria-label="Previous month">‹</button>'+
+      '<button type="button" data-cal-step="1" aria-label="Next month"'+(atMaxMonth?' disabled':'')+'>›</button>'+
+      '</div></div>'+
+      '<div class="cal">'+DAYL.map(function(w){return '<span class="wd">'+w+'</span>'}).join('')+cells+'</div>';
+    body.querySelectorAll('[data-pick-day]').forEach(function(btn){
+      btn.onclick=function(){
+        var val=btn.dataset.pickDay;
+        fields.day.value=val;
+        var picked=new Date(val+'T12:00:00');
+        viewY=picked.getFullYear();viewM=picked.getMonth();
+        datePill.textContent=formatDatePill(val);
+        renderExtraCal();
+      };
+    });
+    body.querySelectorAll('[data-cal-step]').forEach(function(btn){
+      btn.onclick=function(){
+        var dt=new Date(viewY,viewM+(+btn.dataset.calStep),1);
+        viewY=dt.getFullYear();viewM=dt.getMonth();
+        renderExtraCal();
+      };
+    });
+  }
+  renderExtraCal();
+
+  var clockGroup=clockPanel.querySelector('.clock-group');
+  var presets=document.getElementById('extra-time-presets');
+  var clockReady=false;
+  function syncClockValue(total){
+    fields.start.value=fmtHHMM(total);
+    timePill.textContent=fmt12(total);
+    presets.querySelectorAll('button').forEach(function(b){
+      b.setAttribute('aria-pressed',String(+b.dataset.min===total));
+    });
+  }
+  function setWheelMinutes(total,smooth){
+    var h=Math.floor(total/60)%24,m=total%60,vals=[(h%12||12)-1,m,Math.floor(h/12)];
+    var wheels=clockGroup.querySelectorAll('.clock-wheel');
+    wheels.forEach(function(w,i){setWheel(w,vals[i],smooth)});
+    syncClockValue(total);
+  }
+  function initExtraClock(){
+    if(clockReady)return;
+    clockReady=true;
+    for(var wheel of clockGroup.querySelectorAll('.clock-wheel')){
+      setWheel(wheel,+wheel.dataset.initial,false);
+      wheel.addEventListener('scroll',function(e){
+        updateWheel(e.currentTarget);
+        syncClockValue(readClock(clockGroup));
+      },{passive:true});
+      wheel.addEventListener('click',function(e){
+        if(e.target.hasAttribute('data-clock-index'))setWheel(e.currentTarget,+e.target.dataset.clockIndex,true);
+      });
+      wheel.addEventListener('keydown',function(e){
+        var c=e.currentTarget,idx=wheelIndex(c);
+        if(e.key==='ArrowUp')idx++;
+        else if(e.key==='ArrowDown')idx--;
+        else if(e.key==='Home')idx=0;
+        else if(e.key==='End')idx=c.children.length-1;
+        else return;
+        e.preventDefault();setWheel(c,idx,false);syncClockValue(readClock(clockGroup));
+      });
+    }
+  }
+  presets.querySelectorAll('button').forEach(function(btn){
+    btn.onclick=function(){initExtraClock();setWheelMinutes(+btn.dataset.min,true)};
+  });
+
+  function setDrawer(which){
+    var showCal=which==='cal'&&!calPanel.classList.contains('open');
+    var showClock=which==='clock'&&!clockPanel.classList.contains('open');
+    calPanel.classList.toggle('open',showCal);
+    clockPanel.classList.toggle('open',showClock);
+    dateToggle.setAttribute('aria-expanded',String(showCal));
+    timeToggle.setAttribute('aria-expanded',String(showClock));
+    if(showClock)requestAnimationFrame(initExtraClock);
+  }
+  dateToggle.onclick=function(){setDrawer('cal')};
+  timeToggle.onclick=function(){setDrawer('clock')};
+
+  var seg=document.getElementById('extra-status-seg');
+  var statusColors={p:'var(--good)',a:'var(--bad)',c:'var(--muted)'};
+  var statusKeys=['p','a','c'];
+  seg.querySelectorAll('button').forEach(function(btn){
+    btn.onclick=function(){
+      var val=btn.dataset.status,idx=statusKeys.indexOf(val);
+      fields.status.value=val;
+      seg.style.setProperty('--i',idx);
+      seg.style.setProperty('--ic',statusColors[val]);
+      seg.querySelectorAll('button').forEach(function(b){
+        var on=b===btn;
+        b.classList.toggle('on',on);
+        b.setAttribute('aria-pressed',String(on));
+      });
+    };
+  });
+
   form.onsubmit=function(event){
     event.preventDefault();
     if(!canEditAttendance())return;
@@ -1376,7 +1549,7 @@ function openExtraClass(){
         S.subjects.push(subject);
       }
     }
-    var minute=fields.start.valueAsNumber/60000;
+    var parts=(time||'0:0').split(':'),minute=(+parts[0]*60)+(+parts[1]);
     var scheduled=subject.days.includes(date.getDay())?scheduledLectures(subject,date):[];
     if(subject.records[day+'X'+time]||subject.records[day+'T'+time]||scheduled.some(function(l){return startMin(l.time)===minute})){
       error.textContent='This subject already has a class at that time.';return
