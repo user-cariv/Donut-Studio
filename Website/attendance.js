@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=30',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=31',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -1544,8 +1544,9 @@ function openExtraClass(){
     dateToggle.setAttribute('aria-expanded',String(showCal));
     timeToggle.setAttribute('aria-expanded',String(showClock));
     endToggle.setAttribute('aria-expanded',String(showEnd));
-    if(showClock)requestAnimationFrame(initStartClock);
-    if(showEnd)requestAnimationFrame(initEndClock);
+    if(showClock)requestAnimationFrame(function(){initStartClock();setTimeout(function(){clockPanel.scrollIntoView({behavior:'smooth',block:'nearest'})},160)});
+    if(showEnd)requestAnimationFrame(function(){initEndClock();setTimeout(function(){endPanel.scrollIntoView({behavior:'smooth',block:'nearest'})},160)});
+    if(showCal)setTimeout(function(){calPanel.scrollIntoView({behavior:'smooth',block:'nearest'})},160);
   }
   dateToggle.onclick=function(){setDrawer('cal')};
   timeToggle.onclick=function(){setDrawer('clock')};
