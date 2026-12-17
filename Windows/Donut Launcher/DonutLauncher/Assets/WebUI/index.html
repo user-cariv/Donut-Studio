@@ -1280,6 +1280,8 @@
     #tv .tv-friends h2{grid-column:1/-1;font:400 clamp(30px,5.6vh,56px) "Segoe UI",sans-serif;letter-spacing:-1px}
     #tv .tv-friends h2 span{font:400 15px "Segoe UI",sans-serif;letter-spacing:0;color:#d4dce8;display:flex;align-items:center;gap:8px}
     .tv-friends h2 span:before,.tv-face:after{content:"";border-radius:50%;background:var(--presence,#62eabb);width:8px;height:8px}
+    .tv-social-empty{grid-column:1/-1;place-self:center;text-align:center;font:400 clamp(16px,2.4vh,24px) "Segoe UI",sans-serif;color:#bec9d8}
+    .tv-social-empty strong{display:block;color:white;font-size:1.45em;font-weight:500;margin-bottom:10px}
     .tv-roster{display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;padding:6px;margin:-6px}
     #tv .tv-roster button{flex:1;min-height:64px;max-height:120px;display:flex;gap:17px;align-items:center;padding:8px 20px;border-radius:17px;text-align:left;background:transparent;border:1px solid transparent;font:500 19px "Segoe UI",sans-serif;transition:background .2s,border-color .2s}
     #tv .tv-roster button:hover{background:#ffffff0d}
@@ -2731,7 +2733,7 @@
         Controllers:()=>`<p id="live-readout" class="cc-tip" aria-live="off">Checking inputs…</p>`+pick('layout','Button layout',['Xbox','PlayStation','Nintendo'])+pick('deadzone','Stick dead zone',[0,5,10,15,20,25],v=>v+'%')+toggle('vibrate','Vibration')+tip('The live tester applies your dead zone. Layout and vibration are saved preferences for native game input.'),
         Downloads:()=>pick('limit','Speed limit',[0,2,5,10,20,30,50],v=>v?v+' MB/s':'Unlimited')+pick('drive','Install drive',state.drives.map((_,i)=>i),i=>state.drives[i].name)+row(`${drive.freeGb.toFixed(1)} GB free`,action('Open queue',"navigate('downloads')"))+tip('This preview updates queue speed and time estimates. Files are not moved.'),
         Appearance:()=>pick('accent','Accent color',Object.keys(accents))+toggle('glass','Glass transparency')+toggle('motion','Interface animations')+toggle('pin','Keep sidebar expanded')+tip('System Reduce Motion takes priority over launcher animations.'),
-        Notifications:()=>toggle('updates','Update badge')+toggle('transfers','Download activity')+toggle('friends','Friends activity')+tip('Shows alerts inside the launcher preview. No desktop notification permission is needed.'),
+        Notifications:()=>toggle('updates','Update badge')+toggle('transfers','Download activity')+tip('Shows alerts inside the launcher preview. No desktop notification permission is needed.'),
         Maintenance:()=>row('Launcher v'+state.version,action(state.updateAvailable?'Update available':'Check for updates','openUpdateModal()'))+row('Shader cache',action('Storage manager','openStorageModal()'))+row('Launch problems',action('Game compatibility','openCompatModal()'))+row('Preview diagnostics',action('Export JSON','exportDiagnostics()'))+row('Launcher preferences',action('Restore defaults',"if(confirm('Reset launcher preferences? Bottles and accounts stay unchanged.'))updateTune(defaults)"))+tip('Updates and storage cleanup are simulated in this preview.')
       };
       root.innerHTML=`<div class="cc">
@@ -4534,7 +4536,7 @@
           </div>
         </div>
         <section class="tv-library" hidden aria-label="PS5 Game Library"></section>
-        <section class="tv-friends" hidden aria-label="Friends"></section>
+        <section class="tv-friends" hidden aria-label="Friends"><h2>Friends</h2><div class="tv-social-empty"><strong>No friends to show</strong><p>Friend syncing is not available yet.</p></div></section>
         <section class="tv-downloads" hidden aria-label="Console Downloads"></section>
         <footer><span class="tv-input" data-kind="kbd">Keyboard</span></footer>`;
       function spawnConsoleVeil(message){
@@ -4925,7 +4927,7 @@
         const sessions=profile(g).sessions;
         find('.tv-history strong').textContent=Math.floor(sessions.reduce((a,b)=>a+b,0)/60)+' min';
         find('.tv-history span').textContent=sessions.length===1?'1 session':sessions.length+' sessions';
-        find('.tv-social span').textContent=friendSamples.filter(f=>f[2]!=='Offline').length+' online';
+        find('.tv-social span').textContent='Sync unavailable';
 
         if(smooth()&&stepDir!==0){
           for(const el of [find('.tv-main'),find('.tv-card-ps5')])el.getAnimations().forEach(a=>a.cancel());
@@ -4963,36 +4965,36 @@
         const kind = detectPadKind(activePad);
         const label = padDisplayName(activePad, kind);
         const left = `<span class="tv-input" data-kind="${kind}">${safeText(label)}</span><span><i class="kbd-btn">${kind==="kbd"?"M":kind==="ps5"?"R3":"RS"}</i>Search</span>`+(tab>=2?"":`<span><i class="kbd-btn">${kind==="kbd"?"X":kind==="ps5"?"Options":kind==="xbox"?"Menu":kind==="nintendo"?"+":"Start"}</i>Options</span>`);
-        const pAct = tab === 2 ? 'Actions' : tab === 3 ? 'Start / Pause' : tab === 1 ? 'Play / Download' : 'Select / Play';
+        const pAct = tab === 2 ? 'Select' : tab === 3 ? 'Start / Pause' : tab === 1 ? 'Play / Download' : 'Select / Play';
         if (kind === 'ps5') {
           foot.innerHTML = left
             + `<span><i class="ps-btn ps-x">✕</i>${pAct}</span>`
-            + ((tab === 0 || tab === 2) ? `<span><i class="ps-btn ps-tri">△</i>Favorite</span>` : '')
+            + ((tab === 0) ? `<span><i class="ps-btn ps-tri">△</i>Favorite</span>` : '')
             + `<span><i class="ps-btn ps-wide">L1 / R1</i>Switch Tab</span>`
             + `<span><i class="ps-btn ps-o">○</i>Back / Exit</span>`;
         } else if (kind === 'xbox') {
           foot.innerHTML = left
             + `<span><i class="xb-btn xb-a">A</i>${pAct}</span>`
-            + ((tab === 0 || tab === 2) ? `<span><i class="xb-btn xb-y">Y</i>Favorite</span>` : '')
+            + ((tab === 0) ? `<span><i class="xb-btn xb-y">Y</i>Favorite</span>` : '')
             + `<span><i class="xb-btn xb-wide">LB / RB</i>Switch Tab</span>`
             + `<span><i class="xb-btn xb-b">B</i>Back / Exit</span>`;
         } else if (kind === 'nintendo') {
           foot.innerHTML = left
             + `<span><i class="ns-btn ns-a">A</i>${pAct}</span>`
-            + ((tab === 0 || tab === 2) ? `<span><i class="ns-btn">X</i>Favorite</span>` : '')
+            + ((tab === 0) ? `<span><i class="ns-btn">X</i>Favorite</span>` : '')
             + `<span><i class="ns-btn ns-wide">L / R</i>Switch Tab</span>`
             + `<span><i class="ns-btn">B</i>Back / Exit</span>`;
         } else if (kind === 'gamepad') {
           foot.innerHTML = left
             + `<span><i class="xb-btn">A</i>${pAct}</span>`
-            + ((tab === 0 || tab === 2) ? `<span><i class="xb-btn">Y</i>Favorite</span>` : '')
+            + ((tab === 0) ? `<span><i class="xb-btn">Y</i>Favorite</span>` : '')
             + `<span><i class="xb-btn xb-wide">LB / RB</i>Switch Tab</span>`
             + `<span><i class="xb-btn">B</i>Back / Exit</span>`;
         } else {
           foot.innerHTML = left
             + (tab < 2 ? `<span><i class="kbd-btn">← →</i>Browse</span>` : '')
             + `<span><i class="kbd-btn">Enter</i>${pAct}</span>`
-            + ((tab === 0 || tab === 2) ? `<span><i class="kbd-btn">F</i>Favorite</span>` : '')
+            + ((tab === 0) ? `<span><i class="kbd-btn">F</i>Favorite</span>` : '')
             + `<span><i class="kbd-btn">Q / E</i>Switch Tab</span>`
             + `<span><i class="kbd-btn">Esc</i>Exit</span>`;
         }
@@ -5012,8 +5014,7 @@
         if(tab===2){
           shelf.hidden=stage.hidden=libPane.hidden=dlPane.hidden=true;
           backdrop(null);
-          renderFriends(social);
-          focusOn(social.querySelector('button')||tabs[2]);
+          focusOn(tabs[2]);
           if(smooth())social.animate([{opacity:0,transform:'translateX('+tDir*24+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
           return;
         }
@@ -5305,76 +5306,6 @@
         sheet.querySelector('em').textContent=count+(count===1?' match':' matches');
       }
 
-      function renderFriends(pane){
-        const online=friendSamples.filter(friendGroups[1]).length;
-        pane.innerHTML='<h2>Friends <span>'+online+' online</span></h2><div class="tv-roster"></div><div class="tv-friend-view" aria-live="polite"></div>';
-        const roster=find('.tv-roster'),view=find('.tv-friend-view');
-        const favorites=data.favoriteFriends??=[];
-        const rows=[];
-        const sortRows=()=>rows.sort((a,b)=>Number(b.dataset.pin==='true')-Number(a.dataset.pin==='true')||a.order-b.order).forEach(r=>roster.append(r));
-        for(const friend of friendSamples){
-          const [store,name,status,color,pixels]=friend;
-          const playing=friendGroups[2](friend),game=playing&&state.games.find(g=>g.title===status);
-          const art=pixels.split(' ').map((line,y)=>[...line].map((v,x)=>v==='1'? `<rect x="${x}" y="${y}" width="1.04" height="1.04"/>`:'').join('')).join('');
-          const face=`<span class="tv-face" aria-hidden="true"><svg viewBox="0 0 7 6">${art}</svg></span>`;
-          const logo=storeMark({store}),platform=shopStores[store];
-          const row=document.createElement('button');
-          const id=store+'/'+name;
-          row.order=rows.length;rows.push(row);
-          row.dataset.pin=String(favorites.includes(id));
-          row.style.setProperty('--avatar',color);
-          row.style.setProperty('--presence',status==='Offline'?'#929bac':'#62eabb');
-          row.innerHTML=face+'<div>'+safeText(name)+'<small>'+safeText(playing?'Playing '+status:status)+'</small></div><span class="tv-platform" title="'+safeText(platform)+'">'+logo+'</span>';
-          function preview(){
-            if(row.getAttribute('aria-current')==='true')return;
-            for(const b of roster.children)b.setAttribute('aria-current',String(b===row));
-            tv.style.setProperty('--social-color',color);
-            view.style.cssText=row.style.cssText;
-            view.innerHTML=face+`<div class="tv-identity">${face}<div><strong>${safeText(name)}</strong><span class="tv-platform">${logo}${safeText(platform)}</span></div></div>
-              <div class="tv-presence"><div><small>${playing?'Now playing':'Status'}</small>${safeText(status)}</div></div>`;
-            const tray=view.lastElementChild;
-            for(const [parent,src] of [[view,game?.hero],[tray,game?.poster]]){
-              if(!src)continue;
-              const img=new Image();img.alt='';img.onerror=()=>img.remove();img.src=src;parent.prepend(img);
-            }
-            if(game){
-              const info=document.createElement('button');
-              info.textContent='View Game';
-              info.onclick=()=>{
-                query='';libFilter='all';collection(1);
-                focusOn([...tv.querySelectorAll('.tv-lib-card')].find(b=>b.dataset.game===String(game.id)));
-              };
-              tray.append(info);
-            }
-            const star=document.createElement('button');
-            star.className='friend-star';
-            const updateStar=()=>{
-              const pinned=favorites.includes(id);
-              star.textContent=pinned?'★':'☆';
-              star.title=pinned?'Remove from favorites':'Add to favorites';
-              star.setAttribute('aria-label',star.title);
-              star.setAttribute('aria-pressed',String(pinned));
-            };
-            star.onclick=()=>{
-              const index=favorites.indexOf(id);
-              if(index<0)favorites.push(id);else favorites.splice(index,1);
-              row.dataset.pin=String(favorites.includes(id));
-              const restore=document.activeElement===row;
-              sortRows();updateStar();saveConsole();
-              if(restore)focusOn(row);
-            };
-            updateStar();tray.append(star);
-            if(smooth())view.animate([{opacity:.6,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:210,easing:'ease-out'});
-          }
-          row.onfocus=preview;
-          row.onclick=()=>{
-            preview();
-            if(view.getClientRects().length)focusOn(view.querySelector('button'));
-            else menu(name,platform+' · '+status,[[view.querySelector('.friend-star').title,()=>{view.querySelector('.friend-star').click();dismiss()}]]);
-          };
-        }
-        sortRows();
-      }
       find('.tv-social').onclick=()=>collection(2);
       find('.tv-performance').onclick=()=>settings();
       find('.tv-history').onclick=()=>options(games[index]);
@@ -5475,7 +5406,6 @@
           if(session)return closeModal();
           if(sheet.open)return sheetBack();
           if(!panel.hidden)return showDevices(false);
-          if(current.closest('.tv-presence'))return focusOn(find('.tv-roster [aria-current=true]'));
           if(tab!==0)return collection(0,index);
           if(games.length&&!rail.contains(current))return focusOn(selected());
           return exit();
@@ -5489,7 +5419,7 @@
           if(command==='settings')return settings();
           if(command==='search')return search();
           if(command==='options')return options(currentGame());
-          if(command==='favorite'&&tab===2)return find('.friend-star')?.click();
+          if(command==='favorite'&&tab===2)return;
           if(command==='favorite')return favorite();
           if(command==='prev'||command==='next')return collection(tab+(command==='prev'?-1:1),index);
         }
@@ -5500,16 +5430,7 @@
         const cycle=row=>focusOn(row[(row.indexOf(current)+dir+row.length)%row.length]);
         if(session||root===sheet&&!sheet.matches('.keys'))return cycle(buttons);
         if(root===tv){
-          if(current.closest('header')&& !horizontal)return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?find('.tv-roster [aria-current=true]'):find('.tv-downloads button')||tabs[3]);
-          if(current.closest('.tv-roster')){
-            if(horizontal)return dir>0?current.click():focusOn(tabs[2]);
-            return focusOn((dir>0?current.nextElementSibling:current.previousElementSibling)||tabs[2]);
-          }
-          if(current.closest('.tv-presence')){
-            const row=find('.tv-roster [aria-current=true]');
-            if(horizontal)return focusOn((dir>0?current.nextElementSibling:current.previousElementSibling)?.closest('button')||row);
-            return focusOn((dir>0?row.nextElementSibling:row.previousElementSibling)||row);
-          }
+          if(current.closest('header')&& !horizontal)return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?tabs[2]:find('.tv-downloads button')||tabs[3]);
           if(rail.contains(current))return horizontal?select(index+dir):focusOn(dir<0?tabs[0]:play);
           const actions=buttons.filter(b=>b.closest('.tv-buttons,.tv-activities'));
           if(actions.includes(current)){
@@ -5691,17 +5612,6 @@
       closeModal(); toast(`Added ${title} to My Apps`,'library'); render();
     }
 
-    const friendSamples = [
-      ['steam','Alex','Counter-Strike 2','#ffad64','0010100 0111110 1101011 1111111 0101010 1010101'],
-      ['epic','Sam','Online','#65e4ce','0100010 1111111 1011101 1111111 0111110 1000001'],
-      ['xbox','Kai','Online','#a9ef83','0011100 0111110 1011101 1111111 0110110 1100011'],
-      ['gog','Nova','Offline','#c4a2ff','0001000 0111110 1100011 1011101 0111110 0100010']
-    ];
-    const friendGroups=[
-      ()=>true,
-      ([, ,status])=>status!=='Offline',
-      ([, ,status])=>!['Online','Offline'].includes(status)
-    ];
     const friendsToggle=document.getElementById('friends-toggle');
     function positionFriends(){
       const rect=friendsToggle.getBoundingClientRect();
@@ -5727,41 +5637,13 @@
  <path fill="#171e49" d="M150 70l128 14 33-6 100 26 71-17 50-22 48 14v31H150"/>
  <path fill="#0d1429" d="M0 86l195-9 71 11 85 12 59 10 86-14 84-27v41H0"/>
  <path fill="#0d1429" transform="translate(274 81.8) scale(0.38)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(298 86.12) scale(0.59)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(318 89.72) scale(0.8)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(330 91.88) scale(1.01)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(346 94.76) scale(0.38)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(362 97.64) scale(0.59)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(486 94.04) scale(0.8)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(504 90.8) scale(1.01)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(512 89.36) scale(0.38)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(529 86.3) scale(0.59)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(546 83.24000000000001) scale(0.8)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(562 80.36) scale(1.01)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/><path fill="#0d1429" transform="translate(579 77.3) scale(0.38)" d="M0-43l-8 18h4l-9 15h6l-9 13h32L7-10h6L4-25h4Z"/></svg><div class="friends-symbol">${friendsToggle.querySelector('svg').outerHTML}</div>
-          <div><h2 id="social-title">Friends</h2><span><i></i> ${friendSamples.filter(friendGroups[1]).length} online &nbsp; · &nbsp; ${friendSamples.filter(friendGroups[2]).length} in game</span></div>
+          <div><h2 id="social-title">Friends</h2></div>
           <button class="social-close" aria-label="Close friends" onclick="closeModal()">×</button></header>
         <div class="social-body">
-          <label class="find-friend"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" aria-label="Find friends" placeholder="Search friends, games or platforms" oninput="renderFriends()"></label>
-          <div class="social-filters">${['All','Online','In game'].map((n,i)=>`<button aria-pressed="${!i}" onclick="renderFriends(${i})">${n} <small>${friendSamples.filter(friendGroups[i]).length}</small></button>`).join('')}</div>
-          <div id="friend-list"></div>
-          <div class="social-foot" role="status">Preview · Sample friends, chat and invites.</div>
+          <div style="padding:32px 16px;text-align:center"><strong>No friends to show</strong><p>Friend syncing is not available yet.</p></div>
         </div></section>`);
       friendsToggle.setAttribute('aria-expanded','true');
-      renderFriends(0);
-      document.querySelector('.find-friend input').focus({preventScroll:true});
-    }
-    function renderFriends(filter){
-      const tabs=[...document.querySelectorAll('.social-filters button')];
-      if(filter!==undefined) tabs.forEach((t,i)=>t.setAttribute('aria-pressed',i===filter));
-      const active=tabs.findIndex(t=>t.getAttribute('aria-pressed')==='true');
-      const query=document.querySelector('.find-friend input').value.trim().toLowerCase();
-      document.getElementById('friend-list').innerHTML=friendSamples.map(([store,name,status,color,pixels],i)=>{
-        const source=shopStores[store];
-        if(!friendGroups[active](friendSamples[i])||![name,status,source].join(' ').toLowerCase().includes(query))return '';
-        const playing=friendGroups[2](friendSamples[i]);
-        const art=pixels.split(' ').map((line,y)=>[...line].map((v,x)=>v==='1'?`<rect x="${x}" y="${y}" width="1.04" height="1.04"/>`:'').join('')).join('');
-        return `<article class="friend-row ${playing?'in-game':''}" style="--avatar:${color};--presence:${status==='Offline'?'#8494ac':!playing?'#59dfb6':'#ffb463'}">
-          <div class="friend-avatar"><svg aria-hidden="true" viewBox="0 0 7 6">${art}</svg><i></i></div>
-          <div class="friend-copy"><b>${name}<small class="friend-source">${storeMark({store})}${source}</small></b><span>${playing?'Playing ':''}${status}</span></div>
-          <button class="chat-action" aria-label="Chat with ${name}" title="Chat with ${name}" onclick="friendAction(${i},false)"><svg viewBox="0 0 24 24"><path d="M6 18H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 4zM7 9h10M7 13h6"/></svg></button>
-          ${status==='Offline'?'':`<button class="invite-action" onclick="friendAction(${i},true)">＋ Invite</button>`}
-         </article>`;
-      }).join('')||'<div class="social-empty">No matching friends</div>';
-    }
-    function friendAction(i,invite){
-      const [store,name]=friendSamples[i];
-      const message='Preview · '+(invite?'Invite ':'Chat with ')+name+' via '+shopStores[store];
-      if(tuning.friends)toast(message);
-      document.querySelector('.social-foot').textContent=message;
+      document.querySelector('.social-close').focus({preventScroll:true});
     }
     document.addEventListener('keydown',e=>{
       const dialog=document.querySelector('#tool-modal.open .social');
@@ -5804,7 +5686,7 @@
         <div class="row">CPU 32% · GPU 78% · 68 °C · 8.2 GB</div>
         <p>${safeText(graphics)} · ${t.cap?t.cap+' FPS':'Uncapped'} · ${t.scale}% scale · ${safeText(t.upscale)}${t.latency?' · Low latency':''}${t.hud?' · HUD on':''}${suspendedDownloads.length?' · Downloads paused':''}</p>
         <p>${p.auto?'Recommended route: '+safeText(g.engineMac):'Manual renderer'} · ${p.retry?'Retry enabled':'Manual recovery'}</p></section>
-        <section class="hub-card"><h3>Friends</h3>${friendSamples.map(([store,name,status])=>`<div class="row">${storeMark({store})}<b>${name}</b> ${shopStores[store]}<button class="btn" onclick="sessionMessage('Demo · Chat with ${name}')">Chat</button>${status==='Offline'?'':`<button class="btn" onclick="sessionMessage('Demo · Invited ${name}')">Invite</button>`}</div>`).join('')}
+        <section class="hub-card"><h3>Friends</h3><p>Friend syncing is not available yet.</p>
         <h3>Achievements · example</h3><p>First steps · 3 of 10 unlocked</p><progress value="3" max="10"></progress></section>
         <div class="session-actions"><button class="btn" onclick="sessionMessage('Screenshot preview · No file captured')">Screenshot</button><button class="btn" onclick="sessionMessage('Replay preview · Last 30 seconds')">Instant replay</button><span role="status">Preview session · No game process running</span></div>
         </div></div>`,true);
@@ -6424,7 +6306,7 @@
         Controllers: () => `<p id="live-readout" class="cc-tip" aria-live="off">Checking inputs…</p>` + pick('layout', 'Button layout', ['Xbox', 'PlayStation', 'Nintendo']) + pick('deadzone', 'Stick dead zone', [0, 5, 10, 15, 20, 25], v => v + '%') + toggle('vibrate', 'Vibration') + tip('Plug in an Xbox, DualSense, or Nintendo controller for instant Console Mode glyphs.'),
         Downloads: () => pick('limit', 'Bandwidth limit', [0, 2, 5, 10, 20, 30, 50], v => v ? v + ' MB/s' : 'Unlimited') + pick('drive', 'Primary install drive', state.drives.map((_, i) => i), i => state.drives[i].name) + row(`${drive.freeGb.toFixed(1)} GB free`, action('Storage manager', 'openStorageModal()')) + tip('Store downloads launch through your native Steam, Epic, GOG, or Xbox client.'),
         Appearance: () => pick('accent', 'Accent color', Object.keys(accents)) + toggle('glass', 'Glass transparency') + toggle('motion', 'Interface animations') + toggle('pin', 'Keep sidebar expanded') + tip('System Reduce Motion takes priority over launcher animations.'),
-        Notifications: () => toggle('updates', 'Update badge') + toggle('transfers', 'Download activity') + toggle('friends', 'Friends activity') + tip('Keeps alerts subtle in the top bar.'),
+        Notifications: () => toggle('updates', 'Update badge') + toggle('transfers', 'Download activity') + tip('Keeps alerts subtle in the top bar.'),
         Maintenance: () => row('Launcher v' + safeText(state.version), action(state.updateAvailable ? 'Update available' : 'Check for updates', 'openUpdateModal()')) + row('DirectX shader cache', action('Storage manager', 'openStorageModal()')) + row('Diagnostic usage data', action('Privacy Preferences…', "winPost('usagePrefs')")) + row('Launcher preferences', action('Restore defaults', "confirmResetDefaults()")) + tip('Use Storage Manager to reclaim gigabytes of stale DirectX shader cache safely.')
       };
       root.innerHTML = `<div class="cc">
