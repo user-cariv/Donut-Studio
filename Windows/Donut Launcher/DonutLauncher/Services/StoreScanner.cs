@@ -264,7 +264,11 @@ public static class StoreScanner
                 {
                     var name = Path.GetFileName(dir);
                     if (string.IsNullOrWhiteSpace(name)) continue;
-                    var exe = FindLikelyExecutable(Path.Combine(dir, "Content"), name);
+                    var contentDir = Path.Combine(dir, "Content");
+                    var helperExe = Path.Combine(contentDir, "gamelaunchhelper.exe");
+                    var exe = File.Exists(helperExe)
+                        ? helperExe
+                        : FindLikelyExecutable(contentDir, name);
                     if (string.IsNullOrWhiteSpace(exe)) exe = FindLikelyExecutable(dir, name);
                     list.Add(new GameEntry
                     {

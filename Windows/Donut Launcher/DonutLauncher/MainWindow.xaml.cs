@@ -421,6 +421,7 @@ public partial class MainWindow : Window
                     };
                     if (dlg.ShowDialog(this) != true) break;
                     var title = Path.GetFileNameWithoutExtension(dlg.FileName);
+                    var (targetPath, shortcutArgs, workDir) = GameAssistant.ResolveShortcut(dlg.FileName);
                     var col = Str("collection");
                     var entry = new GameEntry
                     {
@@ -428,14 +429,27 @@ public partial class MainWindow : Window
                         Store = GameStore.Custom,
                         StoreId = title,
                         Title = title,
-                        InstallPath = Path.GetDirectoryName(dlg.FileName) ?? "",
-                        ExecutablePath = dlg.FileName,
+                        InstallPath = !string.IsNullOrWhiteSpace(workDir) ? workDir : (Path.GetDirectoryName(targetPath) ?? ""),
+                        ExecutablePath = targetPath,
+                        LaunchArguments = shortcutArgs,
                         Collections = string.IsNullOrWhiteSpace(col) ? new List<string>() : new List<string> { col }
                     };
                     _state.Games.Insert(0, entry);
                     GameAssistant.SaveState(_state);
                     SendStateToWeb();
                     PostMessage(new { type = "toast", text = $"Added {title} to My Apps" });
+                    break;
+                }
+
+                case "removeCustomGame":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null || game.Store != GameStore.Custom) break;
+                    _state.Games.Remove(game);
+                    _state.ControllerNotes?.Remove(game.Id);
+                    GameAssistant.SaveState(_state);
+                    SendStateToWeb();
+                    PostMessage(new { type = "toast", text = $"Removed {game.Title} from My Apps" });
                     break;
                 }
 

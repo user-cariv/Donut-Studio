@@ -55,6 +55,30 @@ public static class GameAssistant
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
+    public static (string TargetPath, string Arguments, string WorkingDirectory) ResolveShortcut(string shortcutPath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(shortcutPath) || !shortcutPath.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
+                return (shortcutPath, "", Path.GetDirectoryName(shortcutPath) ?? "");
+            var shellType = Type.GetTypeFromProgID("WScript.Shell");
+            if (shellType is null) return (shortcutPath, "", Path.GetDirectoryName(shortcutPath) ?? "");
+            dynamic shell = Activator.CreateInstance(shellType)!;
+            dynamic lnk = shell.CreateShortcut(shortcutPath);
+            string target = (string)(lnk.TargetPath ?? "");
+            string args = (string)(lnk.Arguments ?? "");
+            string workDir = (string)(lnk.WorkingDirectory ?? "");
+            if (!string.IsNullOrWhiteSpace(target) && File.Exists(target))
+            {
+                if (string.IsNullOrWhiteSpace(workDir) || !Directory.Exists(workDir))
+                    workDir = Path.GetDirectoryName(target) ?? "";
+                return (target, args, workDir);
+            }
+        }
+        catch { }
+        return (shortcutPath, "", Path.GetDirectoryName(shortcutPath) ?? "");
+    }
+
     public static HardwareProfile DetectHardware()
     {
         int memGb = 0;

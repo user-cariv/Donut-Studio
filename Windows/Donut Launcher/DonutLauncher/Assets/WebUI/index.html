@@ -4084,6 +4084,7 @@
                 <button class="btn btn-green" onclick="optimizeWinGame('${g.id}')">Auto-Optimize</button>
                 <button class="btn" onclick="pickWinArt('${g.id}')">Custom Cover…</button>
                 ${g.installPath?`<button class="btn" onclick="openWinFolder('${g.id}')">Open Folder</button>`:''}
+                ${g.store==='custom'?`<button class="btn" style="color:#fda4af" onclick="removeWinCustom('${g.id}')">Remove</button>`:''}
               </div>
             </div>
           </div>
@@ -5399,7 +5400,10 @@
             saveConsole();dismiss();
             if(tab===0)collection(0,homeGames().indexOf(g));
           }]);
-          entries.push(['Uninstall',()=>{
+          if(isWinHost){
+            if(g.store==='custom'){entries.push(['Remove from My Apps',()=>{dismiss();removeWinCustom(g.id);exit();}]);}
+            else if(g.installPath){entries.push(['Open Install Folder',()=>{dismiss();openWinFolder(g.id);}]);}
+          }else entries.push(['Uninstall',()=>{
             const cancel=()=>options(g,entries.length-1);
             const detail='This removes the game from Installed in this preview.'+
               (state.downloads.some(d=>d.title===g.title)?' Its current download will also be canceled.':'')+
@@ -5429,7 +5433,7 @@
         }
         menu(g.title,g.storeLabel+'  ·  '+(g.installed?'Installed':transfer?'In downloads':'In library'),entries,at);
         sheet.classList.add('game-menu');
-        if(g.installed)sheet.querySelectorAll('button')[entries.length-1].classList.add('danger');
+        if(g.installed&&(g.store==='custom'||!isWinHost))sheet.querySelectorAll('button')[entries.length-1]?.classList.add('danger');
         if(g.customArt||g.poster){
           const cover=new Image();cover.alt='';cover.src=g.customArt||g.poster;
           cover.onerror=()=>cover.remove();sheet.prepend(cover);
@@ -5447,6 +5451,7 @@
       function favorite(g=currentGame()){
         if(!g)return;
         g.favorite=!g.favorite;
+        if(typeof winPost==='function')winPost('toggleFavorite',{id:g.id});
         if(tab===0)find('.tv-cur-name').textContent=g.title+(g.favorite?' \u2605':'');
         else{
           const i=[...tv.querySelectorAll('.tv-lib-card')].indexOf(document.activeElement);
@@ -5977,8 +5982,19 @@
       winPost('openFolder', { id });
     }
 
+    function removeWinCustom(id) {
+      state.selectedId = null;
+      winPost('removeCustomGame', { id });
+      navigate('custom');
+    }
+
     function pickWinArt(id) {
       if (isWinHost) winPost('pickArtwork', { id });
+    }
+
+    if (isWinHost) {
+      window.usesBottle = () => false;
+      window.saveBottle = () => {};
     }
 
     window.launchGame = function(id) {
@@ -6453,6 +6469,15 @@
         `;
         setupShelves(root);
         showHomeSlide(homeIndex);
+        return;
+      }
+
+      if (!state.selectedId && state.nav === 'downloads' && isWinHost && !state.downloads.length) {
+        clearTimeout(homeTimer); clearTimeout(rotationTimer); clearTimeout(priceTimer); stopStream();
+        root.dataset.page = 'downloads';
+        root.innerHTML = `<div class="dl-head"><div><h2>Downloads</h2><span>All caught up</span></div></div>
+          <div class="idle-dl" data-dl="idle">No active downloads</div>
+          <div class="dl-note">Store downloads and updates open through your linked Steam, Epic Games, GOG, or Xbox desktop client.</div>`;
         return;
       }
 
