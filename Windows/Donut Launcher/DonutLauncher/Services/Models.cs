@@ -68,6 +68,8 @@ public sealed class GameEntry
 
 public sealed class LinkedStoreProfile
 {
+    // Local, per-account snapshot. Null means no verified entitlement list yet.
+    public Dictionary<string, string>? Library { get; set; }
     public string Id { get; set; } = "";
     public string Store { get; set; } = "";
     public string AccountId { get; set; } = "";

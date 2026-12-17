@@ -32,9 +32,13 @@ public static class StoreScanner
         foreach (var item in ScanEpic(folders)) found[item.Id] = item;
         foreach (var item in ScanGog(folders)) found[item.Id] = item;
         foreach (var item in ScanXbox(folders)) found[item.Id] = item;
-        foreach (var item in ScanCustomGameFolders(folders)) found[item.Id] = item;
+        var installedPaths = found.Values.Select(g => g.InstallPath.TrimEnd(Path.DirectorySeparatorChar))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var item in ScanCustomGameFolders(folders))
+            if (!installedPaths.Contains(item.InstallPath.TrimEnd(Path.DirectorySeparatorChar))) found[item.Id] = item;
 
         var activeStores = linkedSources?
+            .Where(s => s.Active)
             .Select(s => s.Store.Trim().ToLowerInvariant())
             .Where(s => !string.IsNullOrEmpty(s))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -94,10 +98,38 @@ public static class StoreScanner
             }
         }
 
+        if (linkedSources != null)
+            foreach (var source in linkedSources.Where(p => p.Active && p.Library != null))
+                ApplyLibrary(found, source);
+
         return found.Values
             .OrderByDescending(g => !string.IsNullOrWhiteSpace(g.InstallPath))
             .ThenBy(g => g.Title, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    public static void ApplyLibrary(Dictionary<string, GameEntry> games, LinkedStoreProfile profile)
+    {
+        if (profile.Library == null || profile.Store is not ("steam" or "gog")) return;
+        var store = profile.Store == "steam" ? GameStore.Steam : GameStore.GOG;
+        foreach (var game in games.Values.Where(g => g.Store == store).ToList())
+        {
+            if (profile.Library.ContainsKey(game.StoreId))
+                game.OwnedByAccount = true;
+            else
+            {
+                // Never delete local files or treat play history as proof of ownership.
+                game.OwnedByAccount = false;
+                if (!Directory.Exists(game.InstallPath) && !File.Exists(game.ExecutablePath))
+                    games.Remove(game.Id);
+            }
+        }
+        foreach (var (key, title) in profile.Library)
+        {
+            if (!long.TryParse(key, out _) || string.IsNullOrWhiteSpace(title)) continue;
+            var id = $"{profile.Store}:{key}";
+            games.TryAdd(id, new GameEntry { Id = id, Title = title, Store = store, StoreId = key, OwnedByAccount = true });
+        }
     }
 
     public static string StoreKeyOf(GameStore store) => store switch
@@ -238,6 +270,14 @@ public static class StoreScanner
             {
                 foreach (var cf in customFolders)
                 {
+                    if (Path.GetFileName(cf).Equals("steamapps", StringComparison.OrdinalIgnoreCase))
+                    {
+                        foreach (var acf in Directory.EnumerateFiles(cf, "appmanifest_*.acf"))
+                        {
+                            var parsed = ParseAppManifest(File.ReadAllText(acf), cf);
+                            if (parsed != null) byId[parsed.Id] = parsed;
+                        }
+                    }
                     var directSteam = Path.Combine(cf, "Steam");
                     if (Directory.Exists(directSteam)) extraSteamRoots.Add(directSteam);
                     var steamApps = Path.Combine(cf, "steamapps");
@@ -294,7 +334,7 @@ public static class StoreScanner
             }
         }
         catch { }
-        return byId.Values.ToList();
+        return byId.Values.Where(g => Directory.Exists(g.InstallPath)).ToList();
     }
 
     public static IEnumerable<string> ParseLibraryFoldersVdf(string text)
@@ -324,6 +364,8 @@ public static class StoreScanner
         var name = Field("name");
         var installDir = Field("installdir");
         if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(installDir))
+            return null;
+        if (int.TryParse(Field("StateFlags"), out var flags) && (flags & 4) == 0)
             return null;
         if (name.Contains("Steamworks Common Redistributables", StringComparison.OrdinalIgnoreCase))
             return null;
@@ -415,6 +457,7 @@ public static class StoreScanner
                     if (string.IsNullOrWhiteSpace(title)) continue;
                     var exe = FindLikelyExecutable(gameDir, title);
                     if (string.IsNullOrWhiteSpace(exe)) continue;
+                    if (title.Equals("Launcher",StringComparison.OrdinalIgnoreCase) || title.StartsWith("UE_", StringComparison.OrdinalIgnoreCase)) continue;
                     var id = $"epic:{SanitizeIdToken(title)}";
                     if (!byId.ContainsKey(id))
                     {
@@ -422,6 +465,7 @@ public static class StoreScanner
                         {
                             Id = id,
                             Store = GameStore.Epic,
+                            PreferDirectLaunch = true,
                             StoreId = title,
                             Title = title,
                             InstallPath = gameDir,
@@ -432,7 +476,9 @@ public static class StoreScanner
             }
         }
         catch { }
-        return byId.Values.ToList();
+        return byId.Values.Where(g => Directory.Exists(g.InstallPath))
+            .GroupBy(g => g.InstallPath.TrimEnd(Path.DirectorySeparatorChar), StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First()).ToList();
     }
 
     public static GameEntry? ParseEpicManifest(string json)
@@ -512,7 +558,8 @@ public static class StoreScanner
 
         try
         {
-            foreach (var gogDir in GetSubStoreDirectories("GOG", customFolders))
+            foreach (var gogDir in GetSubStoreDirectories("GOG", customFolders)
+                .Concat(GetSubStoreDirectories("GOG Games", customFolders)).Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 foreach (var gameDir in Directory.EnumerateDirectories(gogDir))
                 {
@@ -520,11 +567,15 @@ public static class StoreScanner
                     if (string.IsNullOrWhiteSpace(title)) continue;
                     var exe = FindLikelyExecutable(gameDir, title);
                     if (string.IsNullOrWhiteSpace(exe)) continue;
+                    var info = Directory.EnumerateFiles(gameDir, "goggame-*.info").Select(Path.GetFileName)
+                        .Select(name => Regex.Match(name ?? "", @"^goggame-(\d+)\.info$", RegexOptions.IgnoreCase))
+                        .FirstOrDefault(match => match.Success);
+                    var product = info?.Groups[1].Value ?? title;
                     var entry = new GameEntry
                     {
-                        Id = $"gog:{SanitizeIdToken(title)}",
+                        Id = $"gog:{SanitizeIdToken(product)}",
                         Store = GameStore.GOG,
-                        StoreId = title,
+                        StoreId = product,
                         Title = title,
                         InstallPath = gameDir,
                         ExecutablePath = exe,
@@ -573,6 +624,8 @@ public static class StoreScanner
             {
                 foreach (var cf in customFolders)
                 {
+                    if (new[] {"Xbox", "XboxGames"}.Contains(Path.GetFileName(cf), StringComparer.OrdinalIgnoreCase))
+                        xboxRoots.Add(cf);
                     var x1 = Path.Combine(cf, "Xbox");
                     if (Directory.Exists(x1)) xboxRoots.Add(x1);
                     var x2 = Path.Combine(cf, "XboxGames");
@@ -633,7 +686,7 @@ public static class StoreScanner
                 foreach (var sub in Directory.EnumerateDirectories(dir))
                 {
                     var name = Path.GetFileName(sub);
-                    if (string.IsNullOrWhiteSpace(name) || reservedStoreNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    if (string.IsNullOrWhiteSpace(name) || IgnoredXboxFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || reservedStoreNames.Contains(name, StringComparer.OrdinalIgnoreCase))
                         continue;
                     if (Directory.EnumerateFiles(sub, "appmanifest_*.acf", SearchOption.TopDirectoryOnly).Any())
                         continue;
@@ -660,13 +713,18 @@ public static class StoreScanner
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var root in GetCandidateDriveRoots())
         {
-            var d = Path.Combine(root, "Games", storeFolderName);
-            if (Directory.Exists(d) && seen.Add(d)) yield return d;
+            foreach (var parent in new[] {root, Path.Combine(root,"Games"), Path.Combine(root,"Program Files"), Path.Combine(root,"Program Files (x86)")})
+            {
+                var d = Path.Combine(parent, storeFolderName);
+                if (Directory.Exists(d) && seen.Add(d)) yield return d;
+            }
         }
         if (customFolders is not null)
         {
             foreach (var cf in customFolders)
             {
+                if (Path.GetFileName(cf).Equals(storeFolderName, StringComparison.OrdinalIgnoreCase) && seen.Add(cf))
+                    yield return cf;
                 var d = Path.Combine(cf, storeFolderName);
                 if (Directory.Exists(d) && seen.Add(d)) yield return d;
             }

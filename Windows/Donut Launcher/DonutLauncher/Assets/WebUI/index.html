@@ -1922,6 +1922,54 @@
       background: rgba(255, 255, 255, .05);
       border-color: rgba(255, 255, 255, .08);
     }
+    /* Windows desktop surfaces */
+    :root{--accent:#68b9ff;--glass:rgba(30,36,49,.88)}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",sans-serif;background:radial-gradient(ellipse at top left,#202e43,#090e18 72%)}
+    .window{max-width:none;border-radius:16px;background:linear-gradient(140deg,#191f2bec,#0e131df5)}
+    .sidebar{background:#ffffff04;backdrop-filter:blur(24px)}
+    .topbar .search-pill{border-radius:11px;background:#ffffff09}
+    .topbar .icon-pill{background:transparent;border-color:transparent;border-radius:10px}
+    .topbar .icon-pill:hover{background:#ffffff15}
+    #more-menu{width:min(300px,88vw);padding:7px;border-radius:18px;border:1px solid #ffffff24;background:var(--glass);backdrop-filter:blur(38px) saturate(165%);box-shadow:0 18px 55px #0007,inset 0 1px #ffffff0f;max-height:calc(100vh - 92px);overflow:auto}
+    #more-menu .menu-item{padding:10px 12px;gap:12px;font:500 14px "Segoe UI Variable Text","Segoe UI",sans-serif;border-radius:11px;align-items:center;justify-content:flex-start;text-align:left}
+    #more-menu .menu-item:hover,#more-menu .menu-item:focus-visible{background:#1478dc;color:white}
+    #more-menu .menu-item:before{font:17px "Segoe Fluent Icons","Segoe MDL2 Assets";width:18px;color:#d6e7ff}
+    #more-menu button:nth-of-type(1):before{content:"\e9d9"}
+    #more-menu button:nth-of-type(2):before{content:"\eda2"}
+    #more-menu button:nth-of-type(3):before{content:"\e90f"}
+    #more-menu button:nth-of-type(4):before{content:"\e710"}
+    #more-menu button:nth-of-type(5):before{content:"\e77b"}
+    #more-menu button:nth-of-type(6):before{content:"\e896"}
+    #more-menu button:nth-of-type(7):before{content:"\e72c"}
+    #menu-acct-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .shelf-track .poster-row{justify-content:start}
+    .shelf-track:not(:has(.poster-card:nth-child(3))) .shelf-arrow{display:none}
+    @media(min-width:911px){.shelf-track:not(:has(.poster-card:nth-child(5))) .shelf-arrow{display:none}}
+    @media(min-width:1101px){.shelf-track:not(:has(.poster-card:nth-child(6))) .shelf-arrow{display:none}}
+    .poster-title{font-weight:600;letter-spacing:-.25px}
+    .game-source{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px;color:#bdc9de}
+    .game-source :is(img,svg),.source-links :is(img,svg){width:16px;height:16px}
+    .film-actions{gap:9px;flex-wrap:wrap}
+    .cinema .film-actions button,.cinema .film-actions a.primary,.window .play-btn{border-radius:999px;padding:10px 17px;background:#ffffff19;backdrop-filter:blur(18px);border:1px solid #ffffff25;color:white;font:600 14px "Segoe UI",sans-serif;text-decoration:none}
+    .cinema .film-actions .primary,.window .play-btn{background:#087cea;box-shadow:0 5px 22px #0063cc42}
+    .cinema .film-actions .primary:hover,.window .play-btn:hover{background:#218dfa}
+    .window .section-head{flex-wrap:wrap;gap:10px}
+    .source-sync .sync-link:hover{background:#ffffff22}
+    .window .section-head h2,.window .hero h1{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.04em;font-weight:650}
+    .social .social-sky{display:none}
+    .social .social-body{background:#131b29b8;padding:16px}
+    .source-links{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+    .source-links button,.sync-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;background:#ffffff10;border:1px solid #ffffff18;padding:10px 12px;color:white;cursor:pointer}
+    .source-links button:hover,.sync-link:hover{background:#ffffff20}
+    .social-names{overflow:auto;max-height:30vh;text-align:left;scrollbar-width:thin}
+    .social-names div{padding:10px 4px;border-bottom:1px solid #ffffff12;overflow-wrap:anywhere}
+    #tv .tv-social-empty{max-height:100%;width:min(590px,100%);overflow:auto;scrollbar-width:thin}
+    #tv .source-links{justify-content:center}
+    #tv .social-names{max-height:none}
+    #tv .social-names div:focus{outline:1px solid white;outline-offset:-2px;border-radius:10px}
+    .source-note{color:#b4c2d6;font:400 13px/1.55 "Segoe UI",sans-serif}
+    .source-sync{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 0 16px}
+    .source-sync button{font-size:12px;padding:7px 12px}
   </style>
 </head>
 <body>
@@ -2442,7 +2490,7 @@
 
     function setupShelves(root){
       for(const row of root.querySelectorAll('.poster-row')){
-        const title=row.previousElementSibling.querySelector('h2').textContent;
+        const title=row.previousElementSibling.querySelector('h2')?.textContent || 'Your library';
         const track=document.createElement('div');
         track.className='shelf-track';
         row.replaceWith(track);
@@ -2467,6 +2515,7 @@
           const dir=Math.sign(pending);
           pending-=dir;
           const cards=Array.from(row.children);
+          if(cards.length<2 || row.scrollWidth<=row.clientWidth+1)return;
           const step=cards[1].getBoundingClientRect().left-cards[0].getBoundingClientRect().left;
           const end=row.scrollWidth-row.clientWidth;
           const atEdge=dir>0?row.scrollLeft>=end-1:row.scrollLeft<=1;
@@ -2525,6 +2574,7 @@
               : `<div class="poster-fallback" style="display:grid; background:${g.color};">${safeText(g.title)}</div>`}
           </div>
           <div class="poster-title">${safeText(g.title)}</div>
+          <div class="game-source">${g.store==='custom'?'':storeMark(g)} ${safeText(g.storeLabel)} &middot; ${g.installed?'Installed':'Install'}</div>
         </div>`;
     }
 
@@ -2561,7 +2611,7 @@
       scheduleSpotlight();
     }
     function storeMark(g){
-      return document.querySelector(`[data-nav="${g.store}"] svg`).outerHTML;
+      return document.querySelector(`[data-nav="${g.store}"] svg`)?.outerHTML || '';
     }
     function shopPrice(game){
       return game.store==='steam'?priceFor(game.appId)||'Check store':'';
@@ -2887,7 +2937,7 @@
       root.querySelector('.bt-list .selected')?.scrollIntoView({block:'nearest'});
     }
 
-    const hubTabs=['Game Ready','Smart Engine','Recovery','Multiplayer','Smart Store','Extras'];
+    const hubTabs=['Overview','Smart Engine','Recovery','Multiplayer','Smart Store','Extras'];
     let hubIndex=0,hubId='steam:1091500',compatFilter='All',sessionStart=0,sessionTimer,sessionId;
     let hubState={};
     try{hubState=JSON.parse(localStorage.getItem('donut.hub.v1'))||{}}catch{}
@@ -3035,7 +3085,7 @@
       if(state.selectedId || state.nav!=='home')document.getElementById('update-note').hidden=true;
       root.dataset.page=state.selectedId?'game':state.nav;
       const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
-      document.getElementById('menu-acct-label').textContent = state.account ? `${state.account.name} (${state.account.email})` : 'Donut Studio Account…';
+      document.getElementById('menu-acct-label').textContent = state.account ? state.account.name || 'Donut Studio Account' : 'Donut Studio Account…';
       document.getElementById('more-dot').classList.toggle('show', state.updateAvailable && tuning.updates);
       document.getElementById('update-now').hidden=!state.updateAvailable;
       document.getElementById('menu-upd-chip').style.display = state.updateAvailable ? 'inline-block' : 'none';
@@ -4036,10 +4086,20 @@
       }
       const estimated=ranked.some(o=>o.unit!==currency);
       delete article.dataset.checking;
-      status.textContent=offline?'Live prices offline. Run Start-Launcher-Prices.cmd in Workspace/Previews and retry.':
+      status.textContent=offline?'Open the store for current pricing.':
         `${regions[cc]} · ${ranked.length} comparable PC offer${ranked.length===1?'':'s'} · Checked ${displayStamp(data.checked)}. ${estimated?'Currency conversion is estimated. ':''}Check final price at checkout.`;
       clearTimeout(priceTimer);
       priceTimer=setTimeout(()=>{if(article.isConnected)refreshOffers(game,article)},offline?15000:125000);
+    }
+    function primaryAction(g){
+      const source=safeText(g.storeLabel || shopStores[g.store] || 'store');
+      if(g.installed)return `<button class="primary" onclick="launchGame('${g.id}')">Play &middot; ${source}</button>`;
+      if(g.store==='steam' && /^[1-9]\d*$/.test(g.appId))
+        return `<button class="primary" onclick="winPost('install',{store:'steam',appId:'${g.appId}'})">Install via Steam</button>`;
+      if(g.ownedByAccount)
+        return `<button class="primary" onclick="launchGame('${g.id}')">Install via ${source}</button>`;
+      if(!shopStores[g.store])return '';
+      return `<a class="primary" target="_blank" rel="noopener" href="${escAttr(shopLink(g))}">View on ${source} &nearr;</a>`;
     }
     function renderDetail(root, g) {
       const bottle=gameBottle(g);
@@ -4063,11 +4123,11 @@
             <h1>${m?`<img src="${g.hero.replace('library_hero.jpg','logo.png')}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
             ${m?safeText(m.developer)+' &nbsp; · &nbsp; ':''}${g.storeLabel} &nbsp; · &nbsp; Windows &nbsp; · &nbsp; ${safeText(m?.genre||g.compat)}
             <div class="film-actions">
-              ${g.installed?`<button class="primary" onclick="launchGame('${g.id}')">▶ &nbsp; Play</button>`:(g.ownedByAccount?`<button class="primary" onclick="launchGame('${g.id}')">↓ &nbsp; Install via ${safeText(g.storeLabel)}</button>`:'')}
+              ${primaryAction(g)}
               <div class="buy-offer"></div>
-              <button onclick="openHub('${g.id}')">Game Ready</button>
+
               <button aria-pressed="${g.favorite}" onclick="toggleFav('${g.id}',this)">${g.favorite?'★ Favorited':'☆ Add to favorites'}</button>
-              <button onclick="openRepairModal('${g.id}')">Repair Launch…</button>
+              ${g.installed?`<button onclick="openRepairModal('${g.id}')">Repair Launch</button>`:''}
               <button aria-expanded="false" aria-controls="game-tools" onclick="const tools=this.closest('.cinema').querySelector('#game-tools');tools.inert=!tools.inert;this.setAttribute('aria-expanded',String(!tools.inert))">⚙ Game Settings &amp; Optimizer</button>
             </div>
             ${m?`<div class="markets">STORES ${links()}</div>
@@ -4536,7 +4596,7 @@
           </div>
         </div>
         <section class="tv-library" hidden aria-label="PS5 Game Library"></section>
-        <section class="tv-friends" hidden aria-label="Friends"><h2>Friends</h2><div class="tv-social-empty"><strong>No friends to show</strong><p>Friend syncing is not available yet.</p></div></section>
+        <section class="tv-friends" hidden aria-label="Friends"><h2>Friends</h2><div class="tv-social-empty"> </div></section>
         <section class="tv-downloads" hidden aria-label="Console Downloads"></section>
         <footer><span class="tv-input" data-kind="kbd">Keyboard</span></footer>`;
       function spawnConsoleVeil(message){
@@ -4700,7 +4760,7 @@
                 <span class="tv-lib-state ${g.installed?'':'dl'}" title="${g.installed?'Installed — Play':'Download to Console'}">${g.installed?'▶':'⬇'}</span>
               </div>
               <div class="tv-lib-title">${g.favorite?"★ ":""}${safeText(g.title)}</div>
-              <div class="tv-lib-sub">${g.installed?'Installed':'Download · '+safeText(g.compat)}</div>
+              <div class="tv-lib-sub">${g.installed?'Installed':'Install via '+safeText(g.storeLabel)}</div>
             </button>`).join('') : '<p style="color:rgba(255,255,255,.55)">No matching games</p>';
           grid.querySelectorAll('.tv-lib-card').forEach(card => {
             const swap = () => updateLibraryBackdrop(card.dataset.hero);
@@ -4722,6 +4782,7 @@
           if(!isWinHost){tv.inert=true;modal.querySelector('.btn-accent')?.focus();}
           return;
         }
+        if(isWinHost){launchGame(g.id);return;}
         if(!state.downloads.some(d=>d.title===g.title)){
           if(tuning.transfers)launcherNotice(g.title+' added to downloads','downloads');
           state.downloads.unshift({id:'d-'+Date.now(),title:g.title,store:g.storeLabel,progress:4,status:'Downloading'});
@@ -4920,14 +4981,14 @@
         find('.tv-cur-count').textContent=(index+1)+' / '+games.length;
         find('h1').textContent=g.title;
         find('.tv-meta').innerHTML=(m?storeMark(g):'')+safeText(g.storeLabel)+' &nbsp; · &nbsp; '+safeText(m?.genre||'My Apps')+(g.installed?' &nbsp; · &nbsp; Installed':'');
-        play.textContent=g.installed?'Play':'View in Store';
+        play.textContent=g.installed?'Play':'Install via '+g.storeLabel;
         const eng=find('.tv-act-engine'),sub=find('.tv-act-sub');
         if(eng)eng.textContent=usesBottle(g)?gameBottle(g).graphics:(state.platform==='macos'?g.engineMac:g.engineWin);
         if(sub)sub.textContent=g.fps?'~'+g.fps+' FPS expected':'Play settings';
         const sessions=profile(g).sessions;
         find('.tv-history strong').textContent=Math.floor(sessions.reduce((a,b)=>a+b,0)/60)+' min';
         find('.tv-history span').textContent=sessions.length===1?'1 session':sessions.length+' sessions';
-        find('.tv-social span').textContent='Sync unavailable';
+        find('.tv-social span').textContent=state.steamFriends?.length ? state.steamFriends.length+' on Steam' : 'Open friends';
 
         if(smooth()&&stepDir!==0){
           for(const el of [find('.tv-main'),find('.tv-card-ps5')])el.getAnimations().forEach(a=>a.cancel());
@@ -5014,7 +5075,8 @@
         if(tab===2){
           shelf.hidden=stage.hidden=libPane.hidden=dlPane.hidden=true;
           backdrop(null);
-          focusOn(tabs[2]);
+          social.querySelector('.tv-social-empty').innerHTML=socialContent(true);
+          focusOn(social.querySelector('button')||tabs[2]);
           if(smooth())social.animate([{opacity:0,transform:'translateX('+tDir*24+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
           return;
         }
@@ -5060,7 +5122,7 @@
       }
       function activate(){
         const g=games[index];if(!g)return;
-        if(!g.installed){exit();openGame(g.id);return}
+        if(!g.installed&&!isWinHost){exit();openGame(g.id);return}
         launchGame(g.id);
         if(!isWinHost){tv.inert=true;modal.querySelector('.btn-accent')?.focus();}
       }
@@ -5314,7 +5376,7 @@
         const media=gameMedia[g.appId],sessions=profile(g).sessions;
         const transfer=state.downloads.find(d=>d.title===g.title);
         const entries=[
-          [g.installed?'Play Game':transfer?'View Download':'Download',()=>{
+          [g.installed?'Play Game':transfer?'View Download':'Install via '+g.storeLabel,()=>{
             dismiss();
             if(!g.installed&&state.downloads.some(d=>d.title===g.title))collection(3);
             else window._tvLibPick(g.id);
@@ -5430,7 +5492,11 @@
         const cycle=row=>focusOn(row[(row.indexOf(current)+dir+row.length)%row.length]);
         if(session||root===sheet&&!sheet.matches('.keys'))return cycle(buttons);
         if(root===tv){
-          if(current.closest('header')&& !horizontal)return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?tabs[2]:find('.tv-downloads button')||tabs[3]);
+          if(tab===2 && current.closest('.tv-friends')){
+            const list=Array.from(find('.tv-friends').querySelectorAll('button,[tabindex]'));
+            return focusOn(list[list.indexOf(current)+dir] || tabs[2]);
+          }
+          if(current.closest('header')&& !horizontal)return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?find('.tv-friends button')||tabs[2]:find('.tv-downloads button')||tabs[3]);
           if(rail.contains(current))return horizontal?select(index+dir):focusOn(dir<0?tabs[0]:play);
           const actions=buttons.filter(b=>b.closest('.tv-buttons,.tv-activities'));
           if(actions.includes(current)){
@@ -5612,6 +5678,16 @@
       closeModal(); toast(`Added ${title} to My Apps`,'library'); render();
     }
 
+    function socialContent(consoleMode=false){
+      const names=state.steamFriends || [];
+      return `<strong>${names.length?'Steam friends ('+names.length+')':'Friends'}</strong>
+        <p class="source-note">${names.length?'Names from your last Steam sync.':'Sync Steam to load available friends.'} Open Epic or Xbox for their friends lists.</p>
+        <div class="source-links">
+          <button onclick="signInWinStore('steam')">Sync Steam</button>
+          ${['steam','epic','xbox'].map(key=>`<button onclick="winPost('storeClient',{store:'${key}'})">${storeMark({store:key})} ${shopStores[key]} &nearr;</button>`).join('')}
+        </div>
+        <div class="social-names">${names.map(name=>`<div${consoleMode?' tabindex="0"':''}>${safeText(name)}</div>`).join('')}</div>`;
+    }
     const friendsToggle=document.getElementById('friends-toggle');
     function positionFriends(){
       const rect=friendsToggle.getBoundingClientRect();
@@ -5640,7 +5716,7 @@
           <div><h2 id="social-title">Friends</h2></div>
           <button class="social-close" aria-label="Close friends" onclick="closeModal()">×</button></header>
         <div class="social-body">
-          <div style="padding:32px 16px;text-align:center"><strong>No friends to show</strong><p>Friend syncing is not available yet.</p></div>
+          ${socialContent()}
         </div></section>`);
       friendsToggle.setAttribute('aria-expanded','true');
       document.querySelector('.social-close').focus({preventScroll:true});
@@ -5686,7 +5762,7 @@
         <div class="row">CPU 32% · GPU 78% · 68 °C · 8.2 GB</div>
         <p>${safeText(graphics)} · ${t.cap?t.cap+' FPS':'Uncapped'} · ${t.scale}% scale · ${safeText(t.upscale)}${t.latency?' · Low latency':''}${t.hud?' · HUD on':''}${suspendedDownloads.length?' · Downloads paused':''}</p>
         <p>${p.auto?'Recommended route: '+safeText(g.engineMac):'Manual renderer'} · ${p.retry?'Retry enabled':'Manual recovery'}</p></section>
-        <section class="hub-card"><h3>Friends</h3><p>Friend syncing is not available yet.</p>
+        <section class="hub-card">${socialContent()}
         <h3>Achievements · example</h3><p>First steps · 3 of 10 unlocked</p><progress value="3" max="10"></progress></section>
         <div class="session-actions"><button class="btn" onclick="sessionMessage('Screenshot preview · No file captured')">Screenshot</button><button class="btn" onclick="sessionMessage('Replay preview · Last 30 seconds')">Instant replay</button><span role="status">Preview session · No game process running</span></div>
         </div></div>`,true);
@@ -6324,7 +6400,7 @@
 
     function getHomeFeaturedList() {
       const realInstalled = state.games.filter(g => g.installed);
-      const source = realInstalled.length ? realInstalled : winCatalog.slice(0, 6);
+      const source = realInstalled.length ? realInstalled : state.games.length ? state.games : winCatalog.slice(0, 6);
       return source.slice(0, 6);
     }
     window.homeGame = function(index) {
@@ -6351,8 +6427,10 @@
       layers.forEach(layer => layer.remove());
       picture.classList.add('pending');
       picture.onerror = () => {
+        const fallback = g.store==='steam' && gameMedia[g.appId]?.header;
         picture.onerror = () => { old?.remove(); picture.remove(); };
-        if (gameMedia[g.appId]?.header) picture.src = gameMedia[g.appId].header;
+        if (fallback && picture.src!==fallback) picture.src=fallback;
+        else picture.onerror();
       };
       picture.onload = () => {
         if (!picture.isConnected) return;
@@ -6363,11 +6441,14 @@
         } else old?.remove();
       };
       banner.insertBefore(picture, banner.querySelector('.hero-scrim'));
-      picture.src = g.customArt || g.hero || gameMedia[g.appId]?.header || '';
+      banner.style.background=g.color || '#172437';
+      picture.src = g.customArt || g.hero || (g.store==='steam' && gameMedia[g.appId]?.header) || '';
       banner.querySelector('h1').textContent = g.title;
       const genreTxt = gameMedia[g.appId]?.genre || (g.collections && g.collections[0]) || 'Windows';
-      banner.querySelector('.trending-pill').textContent = `${g.installed ? 'In Your Library' : 'Discover'} · ${genreTxt} · ${g.storeLabel}`;
-      banner.querySelector('.play-btn').textContent = g.installed ? '▶ Play' : 'View game →';
+      banner.querySelector('.trending-pill').textContent = `${g.installed ? 'Installed' : g.ownedByAccount ? 'In library' : 'Discover'} · ${genreTxt} · ${g.storeLabel}`;
+      const action=banner.querySelector('.play-btn');
+      action.textContent = g.installed ? 'Play via '+g.storeLabel : g.ownedByAccount ? 'Install via '+g.storeLabel : 'View game';
+      action.onclick=()=>g.installed||g.ownedByAccount ? launchGame(g.id) : openGame(g.id);
       banner.querySelectorAll('.home-dot').forEach((dot, i) => dot.setAttribute('aria-current', i === homeIndex));
       queueHomeSlide();
     };
@@ -6390,12 +6471,12 @@
       if (!state.selectedId && !q && state.nav === 'home' && isWinHost) {
         clearTimeout(homeTimer); clearTimeout(rotationTimer); clearTimeout(priceTimer); stopStream();
         root.dataset.page = 'home';
-        document.getElementById('menu-acct-label').textContent = state.account ? `${state.account.name} (${state.account.email})` : 'Donut Studio Account…';
+        document.getElementById('menu-acct-label').textContent = state.account ? state.account.name || 'Donut Studio Account' : 'Donut Studio Account…';
         document.getElementById('more-dot').classList.toggle('show', state.updateAvailable && tuning.updates);
         document.getElementById('update-now').hidden = !state.updateAvailable;
         document.getElementById('menu-upd-chip').style.display = state.updateAvailable ? 'inline-block' : 'none';
-        const myGames = state.games;
-        const catalogGames = winCatalog.filter(c => !myGames.some(m => m.appId === c.appId && c.appId !== '0'));
+        const myGames = state.games.slice();
+        const catalogGames = winCatalog.filter(c => !myGames.some(m => m.store==='steam' && m.appId === c.appId && c.appId !== '0'));
         root.innerHTML = `
           ${homeBanner()}
           <div class="section-head">
@@ -6404,6 +6485,13 @@
               <button type="button" class="custom-head-add" onclick="addWinLibraryFolder()">+ Scan Folder…</button>
               <button type="button" class="custom-head-add" onclick="rescanStores()">↻ Rescan Stores</button>
             </div>
+          </div>
+          <div class="source-sync">
+            <button class="sync-link" onclick="navigate('accounts')">Accounts &amp; Sources</button>
+            ${['steam','gog'].map(k=>`<button class="sync-link" onclick="signInWinStore('${k}')">Sync ${shopStores[k]}</button>`).join('')}
+            <button class="sync-link" onclick="winPost('storeClient',{store:'epic'})">Epic Games &nearr;</button>
+            <button class="sync-link" onclick="winPost('storeClient',{store:'xbox'})">Xbox &nearr;</button>
+            <small class="source-note">Epic and Xbox show installed games here.</small>
           </div>
           ${myGames.length
             ? `<div class="poster-row">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>`
@@ -6511,7 +6599,7 @@
 
       if (!state.selectedId && state.nav === 'shop' && isWinHost) {
         const saved = state.games;
-        const merged = [...saved, ...winCatalog.filter(c => !saved.some(s => s.appId === c.appId && c.appId !== '0'))];
+        const merged = [...saved, ...winCatalog.filter(c => !saved.some(s => s.store==='steam' && s.appId === c.appId && c.appId !== '0'))];
         state.games = merged;
         try { return origRender(); } finally { state.games = saved; }
       }
@@ -6620,9 +6708,18 @@
             openUpdateModal();
           }
 
+          state.steamFriends=state.account ? msg.steamFriends || [] : [];
+          const friendPanel=document.querySelector('#tool-modal.open .social-body');
+          if(friendPanel) friendPanel.innerHTML=socialContent();
+          const tvFriends=document.querySelector('#tv .tv-friends:not([hidden]) .tv-social-empty');
+          if(tvFriends){
+            const restore=tvFriends.contains(document.activeElement);
+            tvFriends.innerHTML=socialContent(true);
+            if(restore)tvFriends.querySelector('button')?.focus();
+          }
           if (Array.isArray(msg.games)) {
             state.games = msg.games.map(g => {
-              const cat = winCatalog.find(c => c.appId !== '0' && c.appId === g.appId);
+              const cat = g.store==='steam' && winCatalog.find(c => c.appId !== '0' && c.appId === g.appId);
               return {
                 ...g,
                 hero: g.customArt || g.hero || cat?.hero || '',

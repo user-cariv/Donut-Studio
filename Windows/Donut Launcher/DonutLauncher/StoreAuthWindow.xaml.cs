@@ -18,6 +18,9 @@ public sealed class StoreAuthSyncResult
     public string Store { get; init; } = "";
     public string AccountName { get; init; } = "";
     public string AccountId { get; init; } = "";
+    public List<string>? OwnedIds { get; init; }
+    public bool Complete { get; init; }
+    public List<string> Friends { get; init; } = new();
     public List<GameEntry> ImportedGames { get; init; } = new();
 }
 
@@ -39,14 +42,15 @@ public partial class StoreAuthWindow : Window
         _label = label;
         InitializeComponent();
 
+        if (_store is "epic" or "xbox") SyncNowButton.Content = "Connect account";
         Title = $"Sign in to {_label}";
         HeaderTitle.Text = $"Connect {_label} Account";
         StatusText.Text = _store switch
         {
-            "steam" => "Sign in on Steam (password, Steam Guard, or QR code). Your Steam library imports right after login.",
+            "steam" => "Sign in to sync Steam licenses and friend names. Friend names stay in this session.",
             "gog" => "Sign in on GOG to import all owned GOG games.",
-            "epic" => "Sign in on Epic Games to connect your Epic account.",
-            "xbox" => "Sign in on Xbox to connect your Xbox Gamertag & games.",
+            "epic" => "Connect your Epic profile. Only local game installs are scanned.",
+            "xbox" => "Connect your Xbox profile. Only local game installs are scanned.",
             _ => "Sign in below — your library syncs automatically once signed in."
         };
 
@@ -162,6 +166,20 @@ public partial class StoreAuthWindow : Window
         {
             // Let client-side React/DOM settle briefly.
             await Task.Delay(700);
+            var core = AuthWebView.CoreWebView2;
+            if (!Uri.TryCreate(core.Source, UriKind.Absolute, out var page) || page.Scheme != "https" ||
+                !(_store switch
+                {
+                    "steam" => page.Host == "steamcommunity.com" && page.AbsolutePath.Contains("/games"),
+                    "gog" => page.Host == "embed.gog.com",
+                    "epic" => page.Host == "www.epicgames.com" && page.AbsolutePath.StartsWith("/account"),
+                    "xbox" => page.Host == "www.xbox.com",
+                    _ => false
+                }))
+            {
+                StatusText.Text = "Finish signing in on the store's account page.";
+                return;
+            }
             var json = _store switch
             {
                 "steam" => await ExtractSteamAsync(AuthWebView.CoreWebView2),
@@ -171,9 +189,10 @@ public partial class StoreAuthWindow : Window
                 _ => null
             };
 
+            if (!IsVisible) return;
             if (string.IsNullOrWhiteSpace(json))
             {
-                if (manual) StatusText.Text = $"Sign in to {_label} first, then click Import Owned Games.";
+                StatusText.Text = $"Finish signing in to {_label}, then try again.";
                 return;
             }
 
@@ -182,7 +201,7 @@ public partial class StoreAuthWindow : Window
             bool signedIn = root.TryGetProperty("signedIn", out var si) && si.ValueKind == JsonValueKind.True;
             if (!signedIn)
             {
-                if (manual) StatusText.Text = $"Not signed in yet — finish signing in below, then click Import Owned Games.";
+                StatusText.Text = $"Finish signing in to {_label}, then try again.";
                 return;
             }
 
@@ -229,6 +248,10 @@ public partial class StoreAuthWindow : Window
                 Store = _store,
                 AccountName = accountName,
                 AccountId = accountId,
+                OwnedIds = root.TryGetProperty("ownedIds", out var ids) ? JsonSerializer.Deserialize<List<string>>(ids.GetRawText()) : null,
+                Complete = root.TryGetProperty("complete", out var ok) && ok.ValueKind == JsonValueKind.True,
+                Friends = root.TryGetProperty("friends", out var friends)
+                    ? JsonSerializer.Deserialize<List<string>>(friends.GetRawText()) ?? new() : new(),
                 ImportedGames = games
             };
             _completed = true;
@@ -237,7 +260,7 @@ public partial class StoreAuthWindow : Window
         }
         catch (Exception ex)
         {
-            if (manual) StatusText.Text = $"Could not read {_label} library yet: {ex.Message}";
+            StatusText.Text = $"Could not read {_label} library yet: {ex.Message}";
         }
         finally
         {
@@ -290,14 +313,81 @@ public partial class StoreAuthWindow : Window
               }
 
               const loggedLink = document.querySelector('#account_pulldown, a[href*="/my/profile"], .global_header_toggle');
-              if (res.games.length || res.accountId || (loggedLink && res.name)) {
+              if (/^\d{17}$/.test(res.accountId) && loggedLink) {
+                try {
+                  const response=await fetch('/my/friends/',{cache:'no-store',signal:AbortSignal.timeout(8000)});
+                  if(response.ok){
+                    const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+                    res.friends=[...doc.querySelectorAll('.friend_block_v2 .friend_block_content')].map(node=>
+                      Array.from(node.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim().slice(0,100)).filter(Boolean);
+                  }
+                } catch {}
                 res.signedIn = true;
               }
               return JSON.stringify(res);
             })();
             """;
-        var raw = await webView.ExecuteScriptAsync(script);
-        return UnwrapScriptJson(raw);
+        var community = await ReadResultAsync(webView, script);
+        if (string.IsNullOrEmpty(community)) return null;
+        using var doc = JsonDocument.Parse(community);
+        var profile = doc.RootElement;
+        if (!profile.GetProperty("signedIn").GetBoolean()) return community;
+
+        // Community play history may contain refunded titles. Verify ownership on the store origin.
+        var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Done(object? sender, CoreWebView2NavigationCompletedEventArgs e) => loaded.TrySetResult(e.IsSuccess);
+        webView.NavigationCompleted += Done;
+        try
+        {
+            webView.Navigate("https://store.steampowered.com/account/");
+            if (!await loaded.Task.WaitAsync(TimeSpan.FromSeconds(25)) ||
+                new Uri(webView.Source).GetLeftPart(UriPartial.Authority) != "https://store.steampowered.com")
+                throw new InvalidOperationException("Steam Store sign-in required.");
+        }
+        finally { webView.NavigationCompleted -= Done; }
+
+        const string verify = """
+            (async () => {
+              const profile = PROFILE_JSON;
+              const existing = new Map(profile.games.map(g=>[g.id,g]));
+              profile.games=[];
+              const account=String(BigInt(profile.accountId)-76561197960265728n);
+              const user=JSON.parse(window.document?.getElementById('application_config')?.getAttribute('data-userinfo')||'{}');
+              if (String(window.g_AccountID)!==account && String(window.g_steamID)!==profile.accountId &&
+                  String(user.accountid)!==account && String(user.steamid)!==profile.accountId)
+                return JSON.stringify(profile);
+              const response=await fetch('/dynamicstore/userdata/',{cache:'no-store'});
+              if(!response.ok) return JSON.stringify(profile);
+              const data=await response.json();
+              if(!Array.isArray(data.rgOwnedApps)||!data.rgOwnedApps.every(Number.isSafeInteger))
+                return JSON.stringify(profile);
+              const missing=[];
+              for(const id of new Set(data.rgOwnedApps.map(String))) {
+                if(existing.has(id)) profile.games.push(existing.get(id));
+                else if(id!=='228980') missing.push(id);
+              }
+              // Look up missing free licenses without treating DLC as games.
+              const deadline=Date.now()+24000;
+              let incomplete=false;
+              async function resolve(){
+                while(missing.length && Date.now()<deadline){
+                  const id=missing.shift();
+                  try {
+                    const r=await fetch('/api/appdetails?filters=basic&appids='+id,{signal:AbortSignal.timeout(5000)});
+                    if(r.status===429){incomplete=true;break;}
+                    const item=(await r.json())[id]?.data;
+                    if(!item){incomplete=true;continue;}
+                    if(item.type==='game'&&item.name)profile.games.push({id,title:item.name});
+                  } catch {incomplete=true;}
+                }
+              }
+              await Promise.all([resolve(),resolve()]);
+              profile.complete=!incomplete&&!missing.length;
+              profile.ownedIds=data.rgOwnedApps.map(String);
+              return JSON.stringify(profile);
+            })();
+            """;
+        return await ReadResultAsync(webView, verify.Replace("PROFILE_JSON", JsonSerializer.Serialize(profile)));
     }
 
     private static async Task<string?> ExtractGogAsync(CoreWebView2 webView)
@@ -319,24 +409,26 @@ public partial class StoreAuthWindow : Window
               if (!res.signedIn) return JSON.stringify(res);
               try {
                 let page = 1, totalPages = 1;
-                while (page <= totalPages && page <= 20) {
+                while (page <= totalPages) {
                   const r = await fetch(`https://embed.gog.com/account/getFilteredProducts?mediaType=1&page=${page}`, { credentials: 'include' });
                   if (!r.ok) break;
                   const data = await r.json();
-                  totalPages = Number(data.totalPages || 1);
+                  if(data.totalPages==null || !Number.isInteger(Number(data.totalPages)) || Number(data.totalPages)<0 ||
+                     !Array.isArray(data.products) || data.products.some(p=>!p.id || !p.title)) break;
+                  totalPages = Number(data.totalPages);
                   if (Array.isArray(data.products)) {
                     for (const p of data.products) {
                       if (p.id && p.title) res.games.push({ id: String(p.id), title: String(p.title), playMinutes: 0 });
                     }
                   }
                   page++;
+                  if (page > totalPages) res.complete = true;
                 }
               } catch {}
               return JSON.stringify(res);
             })();
             """;
-        var raw = await webView.ExecuteScriptAsync(script);
-        return UnwrapScriptJson(raw);
+        return await ReadResultAsync(webView, script);
     }
 
     private static async Task<string?> ExtractEpicAsync(CoreWebView2 webView)
@@ -356,8 +448,7 @@ public partial class StoreAuthWindow : Window
               return JSON.stringify(res);
             })();
             """;
-        var raw = await webView.ExecuteScriptAsync(script);
-        return UnwrapScriptJson(raw);
+        return await ReadResultAsync(webView, script);
     }
 
     private static async Task<string?> ExtractXboxAsync(CoreWebView2 webView)
@@ -376,8 +467,24 @@ public partial class StoreAuthWindow : Window
               return JSON.stringify(res);
             })();
             """;
-        var raw = await webView.ExecuteScriptAsync(script);
-        return UnwrapScriptJson(raw);
+        return await ReadResultAsync(webView, script);
+    }
+
+    // WebView2 serializes the immediate result, not a JavaScript Promise.
+    private static async Task<string?> ReadResultAsync(CoreWebView2 view, string script)
+    {
+        var key = "__donut" + Guid.NewGuid().ToString("N");
+        var page = view.Source;
+        await view.ExecuteScriptAsync($"window.{key}=null;Promise.resolve({script.Trim().TrimEnd(';')}).then(x=>window.{key}=x,()=>window.{key}='');void 0");
+        for (var i = 0; i < 300 && view.Source == page; i++)
+        {
+            await Task.Delay(150);
+            var value = await view.ExecuteScriptAsync($"window.{key}");
+            if (value == "null") continue;
+            await view.ExecuteScriptAsync($"delete window.{key}");
+            return UnwrapScriptJson(value);
+        }
+        throw new TimeoutException("Sync timed out. Retry when the store has loaded.");
     }
 
     private static string? UnwrapScriptJson(string rawResult)

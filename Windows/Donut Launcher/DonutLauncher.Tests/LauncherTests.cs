@@ -9,6 +9,44 @@ namespace DonutLauncher.Tests;
 public sealed class LauncherTests
 {
     [Fact]
+    public void VerifiedLibrary_ReplacesHistoryAndKeepsInstalledFiles()
+    {
+        var games = new System.Collections.Generic.Dictionary<string, GameEntry>();
+        void Add(string id, GameStore store, string path = "") {
+            games[id] = new GameEntry { Id = id, Store = store, StoreId = id.Split(':')[1],
+                Title = id, InstallPath = path, OwnedByAccount = true };
+        }
+        Add("steam:12", GameStore.Steam);
+        Add("steam:11", GameStore.Steam, Path.GetTempPath());
+        Add("gog:12", GameStore.GOG);
+        var source = new LinkedStoreProfile { Store = "steam" };
+        StoreScanner.ApplyLibrary(games, source);
+        Assert.True(games.ContainsKey("steam:12"));
+        source.Library = new() { ["730"] = "Counter-Strike 2" };
+        StoreScanner.ApplyLibrary(games, source);
+        Assert.False(games.ContainsKey("steam:12"));
+        Assert.True(games["steam:730"].OwnedByAccount);
+        Assert.True(games["gog:12"].OwnedByAccount);
+        Assert.False(games["steam:11"].OwnedByAccount);
+        Assert.Equal(Path.GetTempPath(), games["steam:11"].InstallPath);
+        source.Library.Clear();
+        StoreScanner.ApplyLibrary(games, source);
+        Assert.False(games.ContainsKey("steam:730"));
+    }
+
+    [Fact]
+    public void IncompleteSteamDownload_IsNotInstalled()
+    {
+        const string manifest = """
+        "appid" "730"
+        "name" "Counter-Strike 2"
+        "installdir" "cs2"
+        "StateFlags" "1026"
+        """;
+        Assert.Null(StoreScanner.ParseAppManifest(manifest, Path.GetTempPath()));
+    }
+
+    [Fact]
     public void ParseLibraryFoldersVdf_ExtractsAllPaths()
     {
         const string sample = """

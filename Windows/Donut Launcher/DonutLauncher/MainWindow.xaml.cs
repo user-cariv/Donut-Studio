@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         _account = new DonutAccountSession(this, "launcher", UpdateManager.CurrentVersion);
         _account.AccountChanged += () => Dispatcher.Invoke(() =>
         {
+            if (!_account.IsSignedIn) _steamFriends.Clear();
             SendStateToWeb();
             if (_account.IsSignedIn) _ = SyncFromCloudAccountAsync();
         });
@@ -201,7 +202,10 @@ public partial class MainWindow : Window
 
     private object BuildHydratePayload(string? navigateTo = null)
     {
-        var games = _state.Games.Select((g, idx) =>
+        // A leftover Steam installation does not grant a license on the active account.
+        var steamLibrary = _state.LinkedSources?.FirstOrDefault(p => p.Store == "steam" && p.Active)?.Library;
+        var games = _state.Games.Where(g => g.Store != GameStore.Steam || steamLibrary == null ||
+            !uint.TryParse(g.StoreId, out _) || steamLibrary.ContainsKey(g.StoreId)).Select((g, idx) =>
         {
             var isSteam = g.Store == GameStore.Steam && long.TryParse(g.StoreId, out _);
             var customArtUrl = !string.IsNullOrWhiteSpace(g.CustomArtworkPath) && File.Exists(g.CustomArtworkPath)
@@ -293,6 +297,8 @@ public partial class MainWindow : Window
             games,
             drives,
             linkedSources,
+            steamFriends = (_state.LinkedSources ?? new()).Where(x => x.Active && x.Store == "steam")
+                .SelectMany(x => _steamFriends.GetValueOrDefault(x.Id) ?? new List<string>()).ToList(),
             detectedSources,
             customFolders,
             region = _state.StoreRegion ?? "",
@@ -363,13 +369,38 @@ public partial class MainWindow : Window
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
                     break;
 
+                case "storeClient":
+                {
+                    var uri = Str("store") switch
+                    {
+                        "steam" => "steam://open/friends",
+                        "epic" => "com.epicgames.launcher://store/library",
+                        "xbox" => "xbox://",
+                        "gog" => "goggalaxy://",
+                        _ => null
+                    };
+                    if (uri != null) Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+                    break;
+                }
+                case "install":
+                {
+                    if (Str("store") == "steam" && uint.TryParse(Str("appId"), out var appId) && appId > 0)
+                        Process.Start(new ProcessStartInfo($"steam://install/{appId}") { UseShellExecute = true });
+                    break;
+                }
                 case "launch":
                 {
                     var game = FindGame(Str("id"));
                     if (game is null) break;
                     try
                     {
+                        var installed = Directory.Exists(game.InstallPath) || File.Exists(game.ExecutablePath);
                         GameAssistant.Launch(game);
+                        if (!installed)
+                        {
+                            PostMessage(new { type = "toast", text = $"Continue in {game.StoreLabel}" });
+                            break;
+                        }
                         game.LastPlayedUtc = DateTime.UtcNow;
                         GameAssistant.SaveState(_state);
                         PostMessage(new { type = "toast", text = $"Launched {game.Title}" });
@@ -699,7 +730,10 @@ public partial class MainWindow : Window
                     PostMessage(new
                     {
                         type = "toast",
-                        text = $"Connected {sync.AccountName} ({label}) · {totalStore} games ({installedStore} installed)"
+                        text = store is "epic" or "xbox"
+                            ? $"{label} connected. Showing {installedStore} local installs only."
+                            : !sync.Complete ? $"{label}: ownership sync incomplete. Try Sync again."
+                            : $"{label}: {totalStore} games ({installedStore} installed)"
                     });
                     break;
                 }
@@ -798,9 +832,8 @@ public partial class MainWindow : Window
                     _state.LinkedSources ??= new List<LinkedStoreProfile>();
                     foreach (var p in _state.LinkedSources.Where(x => x.Store == store))
                         p.Active = string.Equals(p.Id, profileId, StringComparison.OrdinalIgnoreCase);
-                    GameAssistant.SaveState(_state);
+                    await RefreshStoresAsync();
                     _ = SyncToCloudAccountAsync();
-                    SendStateToWeb();
                     break;
                 }
 
@@ -809,6 +842,7 @@ public partial class MainWindow : Window
                     var store = Str("store").Trim().ToLowerInvariant();
                     var profileId = Str("id").Trim();
                     _state.LinkedSources ??= new List<LinkedStoreProfile>();
+                    _steamFriends.Remove(profileId);
                     _state.LinkedSources.RemoveAll(x => string.Equals(x.Id, profileId, StringComparison.OrdinalIgnoreCase));
                     var next = _state.LinkedSources.FirstOrDefault(x => x.Store == store);
                     if (next is not null) next.Active = true;
@@ -870,6 +904,8 @@ public partial class MainWindow : Window
         if (sendToWeb) SendStateToWeb();
     }
 
+    private readonly Dictionary<string, List<string>> _steamFriends = new();
+
     private void MergeSyncedStoreGames(StoreAuthSyncResult sync)
     {
         var byId = _state.Games.ToDictionary(g => g.Id, g => g, StringComparer.OrdinalIgnoreCase);
@@ -894,7 +930,7 @@ public partial class MainWindow : Window
         var profile = _state.LinkedSources.FirstOrDefault(x =>
             x.Store == sync.Store
             && ((!string.IsNullOrEmpty(sync.AccountId) && x.AccountId == sync.AccountId)
-                || x.Name.Equals(sync.AccountName, StringComparison.OrdinalIgnoreCase)));
+                || ((string.IsNullOrEmpty(sync.AccountId) || string.IsNullOrEmpty(x.AccountId)) && x.Name.Equals(sync.AccountName, StringComparison.OrdinalIgnoreCase))));
         if (profile is null)
         {
             profile = new LinkedStoreProfile
@@ -907,6 +943,18 @@ public partial class MainWindow : Window
         profile.Name = sync.AccountName;
         profile.AccountId = sync.AccountId;
         profile.Active = true;
+        if (sync.Store == "steam") _steamFriends[profile.Id] = sync.Friends;
+        if (sync.OwnedIds != null || sync.Complete)
+        {
+            var titles = sync.ImportedGames.GroupBy(g => g.StoreId).ToDictionary(g => g.Key, g => g.First().Title);
+            if (sync.OwnedIds != null)
+            {
+                var current = sync.OwnedIds.ToHashSet();
+                foreach (var g in _state.Games.Where(g => g.Store == GameStore.Steam && current.Contains(g.StoreId)))
+                    titles.TryAdd(g.StoreId, g.Title);
+            }
+            profile.Library = titles;
+        }
         RefreshLinkedProfileTags();
     }
 
