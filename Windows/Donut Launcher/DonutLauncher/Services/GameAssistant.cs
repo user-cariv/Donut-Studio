@@ -37,15 +37,65 @@ public static class GameAssistant
         File.Move(tmp, StateFile, true);
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MEMORYSTATUSEX
+    {
+        public uint dwLength;
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys;
+        public ulong ullAvailPhys;
+        public ulong ullTotalPageFile;
+        public ulong ullAvailPageFile;
+        public ulong ullTotalVirtual;
+        public ulong ullAvailVirtual;
+        public ulong ullAvailExtendedVirtual;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+
     public static HardwareProfile DetectHardware()
     {
-        int memGb = (int)Math.Max(4, Math.Round(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024.0 * 1024.0 * 1024.0)));
+        int memGb = 0;
+        try
+        {
+            var mem = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf<MEMORYSTATUSEX>() };
+            if (GlobalMemoryStatusEx(ref mem) && mem.ullTotalPhys > 0)
+                memGb = (int)Math.Max(4, Math.Round(mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0)));
+        }
+        catch { }
+        if (memGb <= 0)
+            memGb = (int)Math.Max(4, Math.Round(GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / (1024.0 * 1024.0 * 1024.0)));
+
         string gpu = "Windows GPU";
         try
         {
-            using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0000");
-            if (key?.GetValue("DriverDesc") is string desc && !string.IsNullOrWhiteSpace(desc))
-                gpu = desc;
+            using var classKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+            if (classKey is not null)
+            {
+                string bestGpu = "";
+                int bestScore = -1;
+                foreach (var sub in classKey.GetSubKeyNames().Where(n => n.Length == 4 && n.All(char.IsDigit)))
+                {
+                    using var devKey = classKey.OpenSubKey(sub);
+                    if (devKey?.GetValue("DriverDesc") is not string desc || string.IsNullOrWhiteSpace(desc))
+                        continue;
+                    int score = 1;
+                    if (desc.Contains("Basic Display", StringComparison.OrdinalIgnoreCase) || desc.Contains("Remote", StringComparison.OrdinalIgnoreCase))
+                        score = 0;
+                    else if (desc.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) || desc.Contains("GeForce", StringComparison.OrdinalIgnoreCase) || desc.Contains("Radeon RX", StringComparison.OrdinalIgnoreCase) || desc.Contains("Arc ", StringComparison.OrdinalIgnoreCase))
+                        score = 3;
+                    else if (desc.Contains("Radeon", StringComparison.OrdinalIgnoreCase) || desc.Contains("Intel", StringComparison.OrdinalIgnoreCase))
+                        score = 2;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestGpu = desc;
+                    }
+                }
+                if (!string.IsNullOrWhiteSpace(bestGpu)) gpu = bestGpu;
+            }
         }
         catch { }
         bool onBattery = System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Offline;
@@ -173,9 +223,13 @@ public static class GameAssistant
         if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
             throw new FileNotFoundException("Executable was not found on disk.");
 
+        var workingDir = Path.GetDirectoryName(game.ExecutablePath);
+        if (string.IsNullOrWhiteSpace(workingDir) || !Directory.Exists(workingDir))
+            workingDir = game.InstallPath;
+
         var psi = new ProcessStartInfo(game.ExecutablePath, game.LaunchArguments ?? "")
         {
-            WorkingDirectory = Path.GetDirectoryName(game.ExecutablePath) ?? game.InstallPath,
+            WorkingDirectory = string.IsNullOrWhiteSpace(workingDir) ? Environment.CurrentDirectory : workingDir,
             UseShellExecute = true
         };
         var proc = Process.Start(psi);
@@ -183,6 +237,35 @@ public static class GameAssistant
         {
             try { proc.PriorityClass = ProcessPriorityClass.High; } catch { }
         }
+    }
+
+    private static string[] GetDirectXCacheDirs()
+    {
+        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return new[]
+        {
+            Path.Combine(localAppData, "D3DSCache"),
+            Path.Combine(localAppData, "NVIDIA", "DXCache"),
+            Path.Combine(localAppData, "AMD", "DxCache"),
+        };
+    }
+
+    public static long GetDirectXShaderCacheBytes()
+    {
+        long total = 0;
+        foreach (var dir in GetDirectXCacheDirs())
+        {
+            if (!Directory.Exists(dir)) continue;
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
+                {
+                    try { total += new FileInfo(file).Length; } catch { }
+                }
+            }
+            catch { }
+        }
+        return total;
     }
 
     public static List<DriveStorageInfo> InspectDrives(IEnumerable<GameEntry> games)
@@ -202,15 +285,8 @@ public static class GameAssistant
 
     public static long ClearDirectXShaderCache()
     {
-        var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        string[] dirs =
-        {
-            Path.Combine(localAppData, "D3DSCache"),
-            Path.Combine(localAppData, "NVIDIA", "DXCache"),
-            Path.Combine(localAppData, "AMD", "DxCache"),
-        };
         long freed = 0;
-        foreach (var dir in dirs)
+        foreach (var dir in GetDirectXCacheDirs())
         {
             if (!Directory.Exists(dir)) continue;
             foreach (var file in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))

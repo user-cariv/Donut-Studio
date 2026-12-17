@@ -212,18 +212,27 @@ public static class UpdateManager
                 return true;
             }
 
-            onStatus("Starting installer…");
-            using var installer = Process.Start(new ProcessStartInfo
+            onStatus("Installing update & relaunching…");
+            var currentExePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? "";
+            var installerRunner = Path.Combine(tempDir, "run-installer.ps1");
+            var runnerScript = $$"""
+            $ErrorActionPreference = 'SilentlyContinue'
+            $p = Start-Process -FilePath "{{packagePath}}" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART" -Wait -PassThru
+            if ($p -and $p.ExitCode -eq 0 -and (Test-Path -LiteralPath "{{currentExePath}}")) {
+                Start-Process -FilePath "{{currentExePath}}" -ArgumentList "--after-update"
+            }
+            Remove-Item -Path "{{tempDir}}" -Recurse -Force -ErrorAction SilentlyContinue
+            """;
+            File.WriteAllText(installerRunner, runnerScript);
+            var runnerProc = Process.Start(new ProcessStartInfo
             {
-                FileName = packagePath,
-                Arguments = "/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART",
-                UseShellExecute = true
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{installerRunner}\"",
+                UseShellExecute = false,
+                CreateNoWindow = true
             });
-            if (installer is null) return false;
+            if (runnerProc is null) return false;
             launchedUpdater = true;
-            await installer.WaitForExitAsync(cancellationToken);
-            if (installer.ExitCode != 0)
-                throw new InvalidOperationException($"Installer exited with code {installer.ExitCode}.");
             return true;
         }
         finally

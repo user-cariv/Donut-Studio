@@ -186,7 +186,7 @@ public partial class MainWindow : Window
                 sizeGb = g.SizeBytes > 0 ? Math.Round(g.SizeBytes / (1024.0 * 1024.0 * 1024.0), 1) : 0.0,
                 driveIdx = 0,
                 args = g.LaunchArguments ?? "",
-                controller = "Xbox / DualSense",
+                controller = (_state.ControllerNotes is not null && _state.ControllerNotes.TryGetValue(g.Id, out var ctrl) && !string.IsNullOrWhiteSpace(ctrl)) ? ctrl : "Standard XInput",
                 collections = g.Collections,
                 antiCheat = compat == "Verified Multiplayer" ? "EasyAntiCheat / BattlEye" : "None",
                 highPriority = g.HighPriority,
@@ -198,6 +198,7 @@ public partial class MainWindow : Window
             };
         }).ToList();
 
+        var shaderCacheGb = Math.Round(GameAssistant.GetDirectXShaderCacheBytes() / (1024.0 * 1024.0 * 1024.0), 2);
         var drives = GameAssistant.InspectDrives(_state.Games).Select((d, i) => new
         {
             id = i,
@@ -206,7 +207,7 @@ public partial class MainWindow : Window
             freeGb = Math.Round(d.FreeBytes / (1024.0 * 1024.0 * 1024.0), 1),
             totalGb = Math.Round(d.TotalBytes / (1024.0 * 1024.0 * 1024.0), 0),
             gamesGb = Math.Round(d.GamesBytes / (1024.0 * 1024.0 * 1024.0), 1),
-            cacheGb = 0.0
+            cacheGb = i == 0 ? shaderCacheGb : 0.0
         }).ToList();
 
         var linkedSources = (_state.LinkedSources ?? new List<LinkedStoreProfile>())
@@ -340,6 +341,16 @@ public partial class MainWindow : Window
                     break;
                 }
 
+                case "saveController":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game is null) break;
+                    _state.ControllerNotes ??= new Dictionary<string, string>();
+                    _state.ControllerNotes[game.Id] = Str("controller");
+                    GameAssistant.SaveState(_state);
+                    break;
+                }
+
                 case "toggleCollection":
                 {
                     var game = FindGame(Str("id"));
@@ -378,6 +389,13 @@ public partial class MainWindow : Window
                     var msg = issues.Count == 0
                         ? $"{game.Title}: All files, DirectX runtime & free disk space look healthy."
                         : string.Join(" • ", issues.Select(i => $"{i.Title}: {i.Detail}"));
+                    PostMessage(new
+                    {
+                        type = "repairResult",
+                        id = game.Id,
+                        healthy = issues.Count == 0,
+                        issues = issues.Select(i => new { title = i.Title, detail = i.Detail, fixId = i.FixId ?? "", fixLabel = i.FixLabel ?? "" }).ToList()
+                    });
                     PostMessage(new { type = "toast", text = msg });
                     break;
                 }
@@ -398,7 +416,7 @@ public partial class MainWindow : Window
                 {
                     var dlg = new WpfOpenFileDialog
                     {
-                        Filter = "Windows Executables (*.exe)|*.exe|All Files (*.*)|*.*",
+                        Filter = "Windows Games & Shortcuts (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|All Files (*.*)|*.*",
                         Title = "Add a Windows Game or App"
                     };
                     if (dlg.ShowDialog(this) != true) break;

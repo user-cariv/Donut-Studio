@@ -4713,7 +4713,8 @@
         const g=state.games.find(x=>x.id===id);
         if(!g)return;
         if(g.installed){
-          launchGame(g.id);tv.inert=true;modal.querySelector('.btn-accent')?.focus();
+          launchGame(g.id);
+          if(!isWinHost){tv.inert=true;modal.querySelector('.btn-accent')?.focus();}
           return;
         }
         if(!state.downloads.some(d=>d.title===g.title)){
@@ -5054,8 +5055,8 @@
       function activate(){
         const g=games[index];if(!g)return;
         if(!g.installed){exit();openGame(g.id);return}
-        launchGame(g.id);tv.inert=true;
-        modal.querySelector('.btn-accent').focus();
+        launchGame(g.id);
+        if(!isWinHost){tv.inert=true;modal.querySelector('.btn-accent')?.focus();}
       }
       const sheet=document.createElement('dialog');
       sheet.className='tv-sheet';
@@ -5923,7 +5924,7 @@
     state.games.forEach(gameBottle);
     render();
     setTimeout(()=>{
-      if(!updating && state.updateAvailable && tuning.updates && state.nav==='home' && !state.selectedId && !document.getElementById('tool-modal').getClientRects().length)
+      if((!isWinHost || state.account) && !updating && state.updateAvailable && tuning.updates && state.nav==='home' && !state.selectedId && !document.getElementById('tool-modal').getClientRects().length)
         {
           document.getElementById('update-note').hidden=false;
           if(!consolePreferences.updateNotified){
@@ -6009,6 +6010,13 @@
       toast('Saved launch arguments');
     };
 
+    window.gCtrl = function(id, v) {
+      const g = state.games.find(x => x.id === id);
+      if (g) g.controller = v;
+      winPost('saveController', { id, controller: v });
+      toast('Saved controller profile: ' + v);
+    };
+
     window.addTag = function(id) {
       const t = prompt('Collection name:');
       if (!t || !t.trim()) return;
@@ -6022,8 +6030,67 @@
     window.openRepairModal = function(id) {
       const targetId = id || state.games[0]?.id;
       if (isWinHost && targetId) winPost('repair', { id: targetId });
-      if (targetId) openHub(targetId, 2);
-      else toast('Select a game first to run Repair diagnostics');
+      openHub(targetId, 2);
+    };
+
+    const origOpenStorageModal = window.openStorageModal;
+    window.openStorageModal = function() {
+      const drives = state.drives || [];
+      showModal(`
+        <div data-storage-modal="1" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h2 style="margin:0;">Storage Manager</h2>
+          <button class="btn" onclick="closeModal()">Close</button>
+        </div>
+        ${drives.map((d, idx) => `<div class="row"><div><strong>${safeText(d.name)}</strong><div style="font-size:12px;color:var(--muted);">${Number(d.freeGb || 0).toFixed(1)} GB free / ${d.totalGb} GB · DirectX Shader Cache ${Number(d.cacheGb || 0).toFixed(2)} GB</div></div>${idx === 0 ? `<button class="btn" onclick="clearCache(${idx})">Clear Cache</button>` : '<span style="font-size:12px;color:var(--muted);">Games drive</span>'}</div>`).join('') || '<p style="color:var(--muted);">No fixed drives detected.</p>'}
+      `, true);
+    };
+
+    // Windows-native Game Center (safe on 0 games, zero Mac/Bottle copy, real Repair diagnostics)
+    const origOpenHub = window.openHub;
+    window.openHub = function(id, tab = 0) {
+      if (!isWinHost) return origOpenHub(id, tab);
+      const target = id ? state.games.find(g => g.id === id) : state.games[0];
+      hubId = target ? target.id : null;
+      hubIndex = tab;
+      document.getElementById('search-input').value = '';
+      if (tab === 2 && target) winPost('repair', { id: target.id });
+      if (state.nav === 'hub' && !state.selectedId) render();
+      else navigate('hub');
+    };
+
+    const origHubPage = window.hubPage;
+    window.hubPage = function(root) {
+      if (!isWinHost) return origHubPage(root);
+      const g = (hubId && state.games.find(x => x.id === hubId)) || state.games[0] || null;
+      const hw = state.hardware || { gpuName: 'Windows DirectX GPU', memoryGB: 16 };
+      const winTabs = ['Overview', 'Optimizer', 'Repair', 'Compatibility'];
+      if (hubIndex >= winTabs.length || hubIndex < 0) hubIndex = 0;
+
+      if (!g && hubIndex !== 3) {
+        root.innerHTML = `<div class="hub"><header><h1>Game Center</h1><small>Windows</small></header>
+          <div class="empty-msg" style="margin-top:20px;">No installed Windows games found yet. Click <b>↻ Rescan Stores</b> or add a game in <b>My Apps</b> to inspect optimization &amp; repair diagnostics.
+          <div style="margin-top:14px;display:flex;gap:10px;"><button class="btn btn-accent" onclick="rescanStores()">↻ Rescan Stores</button><button class="btn" onclick="openAddModal()">+ Add Game or App</button></div></div></div>`;
+        return;
+      }
+
+      const row = (name, val) => `<div class="row"><span>${name}</span><b>${val}</b></div>`;
+      const box = (name, body) => `<section class="hub-card"><h3>${name}</h3>${body}</section>`;
+      const repair = state.lastRepair && g && state.lastRepair.id === g.id ? state.lastRepair : null;
+      const modes = ['All', 'Verified Multiplayer', 'Playable', 'Partial', 'Cloud Fallback', 'Unsupported'];
+      const panels = [
+        () => box('Windows Launch Checklist', row('Runtime', 'DirectX Native') + row('Game files', g.installed ? 'Installed' : 'Missing') + row('Size', g.sizeGb ? g.sizeGb + ' GB' : 'Installed') + row('Controller', safeText(g.controller || 'Standard XInput')) + row('Anti-Cheat', safeText(g.antiCheat || 'None'))) +
+          box('Hardware & GPU Tuning', row('Detected GPU', safeText(hw.gpuName)) + row('System RAM', hw.memoryGB + ' GB') + row('Power mode', hw.onBattery ? 'Battery Saver' : 'High Performance') + `<p>${safeText(g.optimizerSummary || 'Ready for DirectX native launch.')}</p><button class="btn hub-primary" onclick="optimizeWinGame('${g.id}')">Auto-Optimize</button>`),
+        () => box('Optimizer Controls', `<label class="row">High CPU Priority<input type="checkbox" ${g.highPriority?'checked':''} onchange="setWinOpt('${g.id}','highPriority',this.checked)"></label><label class="row">Prefer Direct .exe Launch<input type="checkbox" ${g.preferDirectLaunch?'checked':''} onchange="setWinOpt('${g.id}','preferDirectLaunch',this.checked)"></label><div style="margin-top:12px;display:flex;gap:8px;"><button class="btn hub-primary" onclick="optimizeWinGame('${g.id}')">Apply Best Settings</button><button class="btn" onclick="navigate('settings')">Global Settings</button></div>`) +
+          box('Performance Targets', row('Frame limit', tuning.cap ? tuning.cap + ' FPS' : 'Unlimited') + row('Render scale', tuning.scale + '%') + row('Upscaling', tuning.upscale)),
+        () => box('Windows Repair Center', (repair ? (repair.healthy ? '<p style="color:var(--green);">All files, Visual C++ runtime, and free disk space look healthy.</p>' : repair.issues.map(i => `<div class="row"><span><strong>${safeText(i.title)}</strong><small style="display:block;color:var(--muted);">${safeText(i.detail)}</small></span></div>`).join('')) : '<p style="color:var(--muted);">Running diagnostics…</p>') + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn hub-primary" onclick="winPost('repair',{id:'${g.id}'})">Re-run Diagnostics</button><button class="btn" onclick="clearCache(0)">Clear Shader Cache</button>${g.installPath ? `<button class="btn" onclick="openWinFolder('${g.id}')">Open Folder</button>` : ''}</div>`) +
+          box('Installation', row('Store', safeText(g.storeLabel)) + row('Path', safeText(g.installPath || g.executablePath || 'Store URI')) + '<button class="btn" onclick="openStorageModal()">Storage Manager</button>'),
+        () => `<section class="hub-card hub-wide"><h3>Windows Game Compatibility</h3><p>Showing verified status across your detected PC library.</p><div class="hub-filter">${modes.map(v => `<button class="btn ${compatFilter === v ? 'hub-primary' : ''}" onclick="compatFilter='${v}';render()">${v}</button>`).join('')}</div>${(state.games.filter(o => compatFilter === 'All' || o.compat === compatFilter).map(o => `<button class="hub-match" onclick="openHub('${o.id}',0)">${o.poster ? `<img src="${o.poster}" alt="" loading="lazy">` : ''}<b>${safeText(o.title)}</b><span>${safeText(o.storeLabel)} · ${safeText(o.antiCheat || 'None')}</span><em data-verdict="${safeText(o.compat)}">${safeText(o.compat)}</em></button>`).join('')) || '<p style="color:var(--muted);margin-top:12px;">No games match this compatibility filter.</p>'}</section>`
+      ];
+
+      root.innerHTML = `<div class="hub"><header><h1>Game Center</h1><small>Windows</small>${g ? `<button class="game-switch" popovertarget="game-list" aria-label="Choose game: ${safeText(g.title)}">${g.poster?`<img src="${g.poster}" alt="">`:''}<span><strong>Choose game</strong>${safeText(g.title)}</span><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div id="game-list" popover onbeforetoggle="if(event.newState==='open'){this.firstElementChild.value='';filterGameList(this.firstElementChild)}" ontoggle="if(event.newState==='open'){positionGameList();this.scrollTop=0;this.firstElementChild.focus()}"><input type="search" placeholder="Search games or stores" aria-label="Filter games" oninput="filterGameList(this)">${state.games.map(o => `<button aria-current="${o===g}" data-game="${o.id}" onclick="openHub(this.dataset.game,hubIndex);document.querySelector('.game-switch').focus({preventScroll:true})">${o.poster?`<img src="${o.poster}" loading="lazy" alt="">`:''}<span>${safeText(o.title)}<em>${safeText(o.storeLabel)}</em></span>${o===g?'✓':''}</button>`).join('')}<p hidden>No games found</p></div>` : ''}</header>
+      ${g ? `<div class="hub-cover">${g.hero?`<img src="${g.hero}" alt="" onerror="this.remove()">`:''}<small>${safeText(g.storeLabel)}</small><h2>${safeText(g.title)}</h2>${g.installed ? `<button class="btn hub-primary" onclick="launchGame('${g.id}')">▶ Play</button>` : ''}</div>` : ''}
+      <nav>${winTabs.map((s, i) => `<button aria-pressed="${hubIndex === i}" onclick="openHub(${g ? `'${g.id}'` : 'null'},${i})">${s}</button>`).join('')}</nav>
+      <div class="hub-grid">${panels[hubIndex]()}</div></div>`;
     };
 
     window.clearCache = function(idx) {
@@ -6546,6 +6613,11 @@
           }
           return;
         }
+        if (msg.type === 'repairResult') {
+          state.lastRepair = { id: msg.id, healthy: !!msg.healthy, issues: Array.isArray(msg.issues) ? msg.issues : [] };
+          if (state.nav === 'hub' && hubIndex === 2) render();
+          return;
+        }
         if (msg.type === 'hydrate') {
           const prevSignedIn = wasSignedIn;
           if (msg.version) state.version = msg.version;
@@ -6598,6 +6670,7 @@
           }
           render();
           syncNavPill();
+          if (document.querySelector('#tool-modal.open [data-storage-modal="1"]')) openStorageModal();
         }
       });
       renderAuthGate();
