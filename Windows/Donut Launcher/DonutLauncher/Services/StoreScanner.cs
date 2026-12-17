@@ -130,6 +130,12 @@ public static class StoreScanner
         }
     }
 
+    private static string SanitizeIdToken(string raw)
+    {
+        var clean = Regex.Replace((raw ?? "").ToLowerInvariant(), @"[^a-z0-9_-]+", "-").Trim('-');
+        return string.IsNullOrEmpty(clean) ? "item" : clean;
+    }
+
     public static GameEntry? ParseAppManifest(string text, string steamAppsDirectory)
     {
         string? Field(string key)
@@ -145,11 +151,16 @@ public static class StoreScanner
         if (name.Contains("Steamworks Common Redistributables", StringComparison.OrdinalIgnoreCase))
             return null;
 
-        var fullInstall = Path.Combine(steamAppsDirectory, "common", installDir);
+        var commonRoot = Path.GetFullPath(Path.Combine(steamAppsDirectory, "common"));
+        var fullInstall = Path.GetFullPath(Path.Combine(commonRoot, installDir));
+        if (!fullInstall.StartsWith(commonRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(fullInstall, commonRoot, StringComparison.OrdinalIgnoreCase))
+            return null;
+
         long.TryParse(Field("SizeOnDisk"), out var sizeBytes);
         return new GameEntry
         {
-            Id = $"steam:{appId}",
+            Id = $"steam:{SanitizeIdToken(appId)}",
             Store = GameStore.Steam,
             StoreId = appId,
             Title = name,
@@ -233,7 +244,7 @@ public static class StoreScanner
 
                     var entry = new GameEntry
                     {
-                        Id = $"gog:{id}",
+                        Id = $"gog:{SanitizeIdToken(id)}",
                         Store = GameStore.GOG,
                         StoreId = id,
                         Title = name,
@@ -272,7 +283,7 @@ public static class StoreScanner
                     if (string.IsNullOrWhiteSpace(exe)) exe = FindLikelyExecutable(dir, name);
                     list.Add(new GameEntry
                     {
-                        Id = $"xbox:{name.ToLowerInvariant().Replace(' ', '-')}",
+                        Id = $"xbox:{SanitizeIdToken(name)}",
                         Store = GameStore.Xbox,
                         StoreId = name,
                         Title = name,

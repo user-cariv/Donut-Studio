@@ -4081,10 +4081,10 @@
               <label class="switch-row">High CPU Priority<input type="checkbox" ${g.highPriority?'checked':''} onchange="setWinOpt('${g.id}','highPriority',this.checked)"></label>
               <label class="switch-row">Prefer Direct .exe Launch<input type="checkbox" ${g.preferDirectLaunch?'checked':''} onchange="setWinOpt('${g.id}','preferDirectLaunch',this.checked)"></label>
               <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
-                <button class="btn btn-green" onclick="optimizeWinGame('${g.id}')">Auto-Optimize</button>
-                <button class="btn" onclick="pickWinArt('${g.id}')">Custom Cover…</button>
-                ${g.installPath?`<button class="btn" onclick="openWinFolder('${g.id}')">Open Folder</button>`:''}
-                ${g.store==='custom'?`<button class="btn" style="color:#fda4af" onclick="removeWinCustom('${g.id}')">Remove</button>`:''}
+                <button class="btn btn-green" onclick="optimizeWinGame('${escAttr(g.id)}')">Auto-Optimize</button>
+                <button class="btn" onclick="pickWinArt('${escAttr(g.id)}')">Custom Cover…</button>
+                ${g.installPath?`<button class="btn" onclick="openWinFolder('${escAttr(g.id)}')">Open Folder</button>`:''}
+                ${g.store==='custom'?`<button class="btn" style="color:#fda4af" onclick="removeWinCustom('${escAttr(g.id)}')">Remove</button>`:''}
               </div>
             </div>
           </div>
@@ -5946,6 +5946,9 @@
 <script>
     /* ========= Windows Native WPF / WebView2 Integration Layer ========= */
     const isWinHost = !!(window.chrome && window.chrome.webview);
+    function escAttr(v) {
+      return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\x60/g,'&#96;');
+    }
     function winPost(type, data = {}) {
       if (isWinHost) {
         try { window.chrome.webview.postMessage({ type, ...data }); } catch (e) { console.error(e); }
@@ -6209,6 +6212,31 @@
       state.account = null;
       toast('Signed out');
       render();
+    };
+
+    const origChooseRegion = window.chooseRegion;
+    window.chooseRegion = function(value, silent = false) {
+      if (!Object.hasOwn(regions, value)) return;
+      region = value;
+      const trig = document.getElementById('region-trigger');
+      if (trig) trig.innerHTML = regionPillMarkup(value);
+      try { localStorage.setItem('donut.storeRegion', value); } catch {}
+      if (!silent) {
+        if (isWinHost) winPost('saveRegion', { region: value });
+        toast('Store region set to ' + regions[value]);
+      }
+    };
+
+    window.linkAllDetectedStores = function() {
+      const detected = (state.detectedSources || []).filter(d => d.installed);
+      if (!detected.length) {
+        toast('No Steam, Epic Games, GOG, or Xbox clients detected on this PC');
+        return;
+      }
+      for (const d of detected) {
+        winPost('linkStoreSource', { store: d.store, name: d.detectedUser || '', openClient: false });
+      }
+      toast('Linked ' + detected.length + ' detected store source' + (detected.length === 1 ? '' : 's'));
     };
 
     window.openAccountModal = function(creating = false) {
@@ -6499,10 +6527,11 @@
           </header>
           <div class="link-sources-banner">
             <div>
-              <strong>${total ? 'Your game sources' : 'Link your game sources'}</strong>
-              <span>${total ? 'Add additional accounts or rescan Steam, Epic Games, GOG &amp; Xbox anytime.' : 'Connect Steam, Epic Games, GOG, or Xbox below so your installed games appear in Donut Launcher.'}</span>
+              <strong>${total ? 'Your linked game sources' : 'Link your game sources'}</strong>
+              <span>${total ? 'Synced to your Donut Studio account &amp; shared across Website, Launcher, Boost, Convert, Island &amp; AdBlocker.' : 'Connect Steam, Epic Games, GOG, or Xbox below to sync with your Donut Studio account.'}</span>
             </div>
             <div class="link-sources-actions">
+              ${(state.detectedSources || []).some(d => d.installed) ? '<button class="btn" onclick="linkAllDetectedStores()">⚡ Link Detected</button>' : ''}
               <button class="btn" onclick="rescanStores()">↻ Rescan Stores</button>
               <button class="btn btn-accent" onclick="navigate('home')">Open Library →</button>
             </div>
@@ -6511,10 +6540,11 @@
             <div class="acct-identity">
               <img class="torus" src="donut-home-logo.svg" alt="Donut Studio logo">
               <div>
-                <span class="acct-kicker">Donut Studio Account</span>
+                <span class="acct-kicker">Donut Studio · Unified Web &amp; App Login</span>
                 <h3>${safeText(state.account?.name || 'Not signed in')}</h3>
                 <span>${safeText(state.account?.email || '')}</span>
               </div>
+              <a class="acct-ghost" href="https://user-cariv.github.io/Donut-Studio/account-settings/" target="_blank" rel="noopener" style="text-decoration:none;">Manage on Website ↗</a>
               <button class="acct-ghost" onclick="signOutAccount()">Sign out</button>
             </div>
           </section>
@@ -6547,8 +6577,8 @@
                   <b>${safeText(profile.name)}</b>
                   <small>${safeText(profile.tag || 'Linked')}</small>
                 </div>
-                ${profile.active ? '<span class="acct-status">Active</span>' : `<button class="acct-ghost" onclick="switchStoreProfile('${key}','${profile.id}')">Switch</button>`}
-                <button aria-label="Unlink source" title="Unlink source" class="acct-unlink" onclick="removeStoreProfile('${key}','${profile.id}')">×</button>
+                ${profile.active ? '<span class="acct-status">Active</span>' : `<button class="acct-ghost" onclick="switchStoreProfile('${escAttr(key)}','${escAttr(profile.id)}')">Switch</button>`}
+                <button aria-label="Unlink source" title="Unlink source" class="acct-unlink" onclick="removeStoreProfile('${escAttr(key)}','${escAttr(profile.id)}')">×</button>
               </div>`).join('') || '<p class="acct-empty">Not linked yet — click + Link to connect</p>'}
             </section>`;
           }).join('')}</div>
@@ -6641,6 +6671,9 @@
           initialHydrated = true;
 
           state.detectedSources = Array.isArray(msg.detectedSources) ? msg.detectedSources : [];
+          if (msg.region && Object.hasOwn(regions, msg.region)) {
+            window.chooseRegion(msg.region, true);
+          }
           if (Array.isArray(msg.linkedSources)) {
             const grouped = { steam: [], epic: [], gog: [], xbox: [] };
             for (const s of msg.linkedSources) {

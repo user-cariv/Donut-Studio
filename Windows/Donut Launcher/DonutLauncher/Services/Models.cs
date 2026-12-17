@@ -85,6 +85,7 @@ public sealed class LauncherState
 {
     public List<GameEntry> Games { get; set; } = new();
     public List<LinkedStoreProfile> LinkedSources { get; set; } = new();
+    public string StoreRegion { get; set; } = "";
     public Dictionary<string, string> ControllerNotes { get; set; } = new();
 }
 

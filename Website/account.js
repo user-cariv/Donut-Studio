@@ -286,7 +286,13 @@
     if (!authUser) return null;
     const email = authUser.email || "";
     const pendingEmail = authUser.new_email && authUser.new_email.toLowerCase() !== email.toLowerCase() ? authUser.new_email : "";
-    return { name: displayName(authUser), username: username(authUser), email, pendingEmail };
+    const launcherSources = Array.isArray(authUser.user_metadata?.launcher_sources)
+      ? authUser.user_metadata.launcher_sources
+      : [];
+    const launcherRegion = typeof authUser.user_metadata?.launcher_region === "string"
+      ? authUser.user_metadata.launcher_region
+      : "";
+    return { name: displayName(authUser), username: username(authUser), email, pendingEmail, launcherSources, launcherRegion };
   };
   const accountLinks = [...document.querySelectorAll("[data-account-link]")];
   const updateTriggers = () => {
@@ -623,6 +629,18 @@
     }
   };
 
+  const updateLauncherSources = async (sources) => {
+    if (!authUser || !supabaseClient) return { ok: false, message: "Sign in first." };
+    const clean = Array.isArray(sources) ? sources : [];
+    const { data, error } = await supabaseClient.auth.updateUser({ data: { launcher_sources: clean } });
+    if (error) return { ok: false, message: "Couldn't update linked sources." };
+    if (data?.user) {
+      authUser = data.user;
+      updateTriggers();
+    }
+    return { ok: true, message: "Updated linked sources.", user: readAccount() };
+  };
+
   window.DonutAccount = {
     getUser: readAccount,
     getUserId: () => authUser?.id || null,
@@ -636,6 +654,7 @@
     updateName,
     updateUsername,
     updateEmail,
+    updateLauncherSources,
     signOut,
     sync: () => syncRemoteUser(true),
   };

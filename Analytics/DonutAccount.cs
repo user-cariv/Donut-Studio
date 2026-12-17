@@ -559,7 +559,9 @@ internal sealed class DonutAccountSession
             Directory.CreateDirectory(SessionDirectory);
             var json = JsonSerializer.Serialize(account);
             var protectedBytes = DpapiProtect(Encoding.UTF8.GetBytes(json));
-            File.WriteAllBytes(SessionFilePath, protectedBytes);
+            var tmpPath = SessionFilePath + ".tmp." + Environment.ProcessId;
+            File.WriteAllBytes(tmpPath, protectedBytes);
+            File.Move(tmpPath, SessionFilePath, true);
             var writeTime = File.GetLastWriteTimeUtc(SessionFilePath);
 
             lock (_sync)
@@ -602,6 +604,68 @@ internal sealed class DonutAccountSession
         }
 
         RaiseAccountChanged();
+    }
+
+    public async Task<JsonElement?> FetchUserMetadataAsync()
+    {
+        StoredAccount? snapshot;
+        lock (_sync) { snapshot = _current; }
+        if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.AccessToken)) return null;
+
+        try
+        {
+            if (snapshot.ExpiresAtUtc > DateTime.MinValue && DateTime.UtcNow >= snapshot.ExpiresAtUtc.AddMinutes(-2))
+            {
+                snapshot = await RefreshSessionInternalAsync(snapshot.RefreshToken).ConfigureAwait(false) ?? snapshot;
+            }
+
+            using var req = new HttpRequestMessage(HttpMethod.Get, SupabaseUrl + "/auth/v1/user");
+            req.Headers.Add("apikey", SupabaseAnonKey);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", snapshot.AccessToken);
+            using var resp = await Http.SendAsync(req).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode && !string.IsNullOrWhiteSpace(snapshot.RefreshToken))
+            {
+                snapshot = await RefreshSessionInternalAsync(snapshot.RefreshToken).ConfigureAwait(false);
+                if (snapshot is null) return null;
+                using var retry = new HttpRequestMessage(HttpMethod.Get, SupabaseUrl + "/auth/v1/user");
+                retry.Headers.Add("apikey", SupabaseAnonKey);
+                retry.Headers.Authorization = new AuthenticationHeaderValue("Bearer", snapshot.AccessToken);
+                using var retryResp = await Http.SendAsync(retry).ConfigureAwait(false);
+                if (!retryResp.IsSuccessStatusCode) return null;
+                var retryBody = await retryResp.Content.ReadAsStringAsync().ConfigureAwait(false);
+                using var retryDoc = JsonDocument.Parse(retryBody);
+                return retryDoc.RootElement.TryGetProperty("user_metadata", out var rMeta) ? rMeta.Clone() : (JsonElement?)null;
+            }
+            if (!resp.IsSuccessStatusCode) return null;
+            var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            using var doc = JsonDocument.Parse(body);
+            return doc.RootElement.TryGetProperty("user_metadata", out var meta) ? meta.Clone() : (JsonElement?)null;
+        }
+        catch { return null; }
+    }
+
+    public async Task<bool> UpdateUserMetadataAsync(object metadataPatch)
+    {
+        StoredAccount? snapshot;
+        lock (_sync) { snapshot = _current; }
+        if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.AccessToken)) return false;
+
+        try
+        {
+            if (snapshot.ExpiresAtUtc > DateTime.MinValue && DateTime.UtcNow >= snapshot.ExpiresAtUtc.AddMinutes(-2))
+            {
+                snapshot = await RefreshSessionInternalAsync(snapshot.RefreshToken).ConfigureAwait(false) ?? snapshot;
+            }
+
+            var json = JsonSerializer.Serialize(new { data = metadataPatch });
+            using var req = new HttpRequestMessage(HttpMethod.Put, SupabaseUrl + "/auth/v1/user");
+            req.Headers.Add("apikey", SupabaseAnonKey);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", snapshot.AccessToken);
+            req.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            using var resp = await Http.SendAsync(req).ConfigureAwait(false);
+            return resp.IsSuccessStatusCode;
+        }
+        catch { return false; }
     }
 
     private void RaiseAccountChanged()

@@ -176,4 +176,30 @@ public sealed class LauncherTests
         }
         """));
     }
+
+    [Fact]
+    public void ParseAppManifest_BlocksPathTraversalAndSanitizesId()
+    {
+        const string traversal = """
+        "AppState"
+        {
+            "appid"         "123'45<script>"
+            "name"          "Safe Game"
+            "installdir"    "..\\..\\Windows\\System32"
+        }
+        """;
+        Assert.Null(StoreScanner.ParseAppManifest(traversal, "D:\\SteamLibrary\\steamapps"));
+
+        const string unsanitizedId = """
+        "AppState"
+        {
+            "appid"         "12345'evil"
+            "name"          "Safe Game"
+            "installdir"    "SafeGame"
+        }
+        """;
+        var parsed = StoreScanner.ParseAppManifest(unsanitizedId, "D:\\SteamLibrary\\steamapps");
+        Assert.NotNull(parsed);
+        Assert.Equal("steam:12345-evil", parsed!.Id);
+    }
 }

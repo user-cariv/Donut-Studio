@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
@@ -30,6 +31,7 @@ public partial class MainWindow : Window
     private readonly WindowsUsage _usage;
     private readonly HardwareProfile _hardware;
     private readonly DispatcherTimer _updateTimer;
+    private FileSystemWatcher? _accountWatcher;
     private UpdateManifest? _pendingUpdate;
     private bool _updatingApp;
     private LauncherState _state;
@@ -64,8 +66,13 @@ public partial class MainWindow : Window
         GameAssistant.SaveState(_state);
 
         _account = new DonutAccountSession(this, "launcher", UpdateManager.CurrentVersion);
-        _account.AccountChanged += () => Dispatcher.Invoke(SendStateToWeb);
+        _account.AccountChanged += () => Dispatcher.Invoke(() =>
+        {
+            SendStateToWeb();
+            if (_account.IsSignedIn) _ = SyncFromCloudAccountAsync();
+        });
         _usage = new WindowsUsage(this, "launcher", GameAssistant.DataDirectory);
+        SetupCrossAppAccountWatcher();
 
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
         _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(userInitiated: false);
@@ -74,8 +81,34 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await InitializeWebViewAsync();
+            if (_account.IsSignedIn) _ = SyncFromCloudAccountAsync();
             _ = CheckForUpdatesAsync(userInitiated: false);
         };
+        Closed += (_, _) => _accountWatcher?.Dispose();
+    }
+
+    private void SetupCrossAppAccountWatcher()
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DonutStudio");
+            Directory.CreateDirectory(dir);
+            _accountWatcher = new FileSystemWatcher(dir, "account.dat")
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.CreationTime,
+                EnableRaisingEvents = true
+            };
+            void Handle() => Dispatcher.BeginInvoke(new Action(async () =>
+            {
+                await Task.Delay(120);
+                _account.ReloadFromDiskIfChanged();
+            }));
+            _accountWatcher.Changed += (_, _) => Handle();
+            _accountWatcher.Created += (_, _) => Handle();
+            _accountWatcher.Deleted += (_, _) => Handle();
+            _accountWatcher.Renamed += (_, _) => Handle();
+        }
+        catch { }
     }
 
     private void ApplyDarkTitleBar()
@@ -104,9 +137,19 @@ public partial class MainWindow : Window
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.IsStatusBarEnabled = false;
         core.Settings.AreDevToolsEnabled = false;
+        core.Settings.AreHostObjectsAllowed = false;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = false;
 
         core.SetVirtualHostNameToFolderMapping("donut.app", webRoot, CoreWebView2HostResourceAccessKind.Allow);
         core.SetVirtualHostNameToFolderMapping("donut.art", GameAssistant.ArtworkDirectory, CoreWebView2HostResourceAccessKind.Allow);
+
+        core.NavigationStarting += (_, args) =>
+        {
+            if (args.Uri.StartsWith("https://donut.app/", StringComparison.OrdinalIgnoreCase))
+                return;
+            args.Cancel = true;
+            OpenSafeHttpsUrl(args.Uri);
+        };
 
         core.WebMessageReceived += OnWebMessageReceived;
         core.NewWindowRequested += (_, args) =>
@@ -226,6 +269,7 @@ public partial class MainWindow : Window
             drives,
             linkedSources,
             detectedSources,
+            region = _state.StoreRegion ?? "",
             hardware = new
             {
                 gpuName = _hardware.GpuName,
@@ -268,6 +312,8 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (!e.Source.StartsWith("https://donut.app/", StringComparison.OrdinalIgnoreCase))
+                return;
             using var doc = JsonDocument.Parse(e.WebMessageAsJson);
             var root = doc.RootElement;
             if (!root.TryGetProperty("type", out var typeProp)) return;
@@ -487,7 +533,9 @@ public partial class MainWindow : Window
                     };
                     if (dlg.ShowDialog(this) != true) break;
                     Directory.CreateDirectory(GameAssistant.ArtworkDirectory);
-                    var dst = Path.Combine(GameAssistant.ArtworkDirectory, $"{game.Id.Replace(':', '_')}{Path.GetExtension(dlg.FileName)}");
+                    var safeFileId = Regex.Replace(game.Id, @"[^a-zA-Z0-9_-]+", "_").Trim('_');
+                    if (string.IsNullOrEmpty(safeFileId)) safeFileId = "game";
+                    var dst = Path.Combine(GameAssistant.ArtworkDirectory, $"{safeFileId}{Path.GetExtension(dlg.FileName)}");
                     File.Copy(dlg.FileName, dst, true);
                     game.CustomArtworkPath = dst;
                     GameAssistant.SaveState(_state);
@@ -592,6 +640,7 @@ public partial class MainWindow : Window
 
                     _state.Games = StoreScanner.ScanAll(_state.Games);
                     GameAssistant.SaveState(_state);
+                    _ = SyncToCloudAccountAsync();
                     SendStateToWeb();
                     PostMessage(new { type = "toast", text = $"Linked {displayName} ({detected?.Label ?? store})" });
                     break;
@@ -605,6 +654,7 @@ public partial class MainWindow : Window
                     foreach (var p in _state.LinkedSources.Where(x => x.Store == store))
                         p.Active = string.Equals(p.Id, profileId, StringComparison.OrdinalIgnoreCase);
                     GameAssistant.SaveState(_state);
+                    _ = SyncToCloudAccountAsync();
                     SendStateToWeb();
                     break;
                 }
@@ -618,8 +668,21 @@ public partial class MainWindow : Window
                     var next = _state.LinkedSources.FirstOrDefault(x => x.Store == store);
                     if (next is not null) next.Active = true;
                     GameAssistant.SaveState(_state);
+                    _ = SyncToCloudAccountAsync();
                     SendStateToWeb();
                     PostMessage(new { type = "toast", text = "Disconnected store source" });
+                    break;
+                }
+
+                case "saveRegion":
+                {
+                    var r = Str("region").Trim().ToLowerInvariant();
+                    if (r.Length == 2 && r.All(char.IsLetter))
+                    {
+                        _state.StoreRegion = r;
+                        GameAssistant.SaveState(_state);
+                        _ = SyncToCloudAccountAsync();
+                    }
                     break;
                 }
 
@@ -648,6 +711,75 @@ public partial class MainWindow : Window
         {
             PostMessage(new { type = "toast", text = ex.Message });
         }
+    }
+
+    private async Task SyncFromCloudAccountAsync()
+    {
+        try
+        {
+            var meta = await _account.FetchUserMetadataAsync();
+            if (meta is not { } m || m.ValueKind != JsonValueKind.Object) return;
+            bool changed = false;
+
+            if (m.TryGetProperty("launcher_sources", out var sourcesEl) && sourcesEl.ValueKind == JsonValueKind.Array)
+            {
+                _state.LinkedSources ??= new List<LinkedStoreProfile>();
+                foreach (var item in sourcesEl.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.Object) continue;
+                    var store = item.TryGetProperty("store", out var st) ? (st.GetString() ?? "").Trim().ToLowerInvariant() : "";
+                    var name = item.TryGetProperty("name", out var nm) ? (nm.GetString() ?? "").Trim() : "";
+                    if (string.IsNullOrEmpty(store) || string.IsNullOrEmpty(name)) continue;
+                    if (!_state.LinkedSources.Any(x => x.Store == store && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        _state.LinkedSources.Add(new LinkedStoreProfile
+                        {
+                            Id = item.TryGetProperty("id", out var idEl) && !string.IsNullOrWhiteSpace(idEl.GetString())
+                                ? idEl.GetString()! : $"{store}_{Guid.NewGuid():N}"[..12],
+                            Store = store,
+                            Name = name,
+                            Tag = item.TryGetProperty("tag", out var tg) ? (tg.GetString() ?? "Synced") : "Synced",
+                            Active = !item.TryGetProperty("active", out var act) || act.ValueKind != JsonValueKind.False
+                        });
+                        changed = true;
+                    }
+                }
+            }
+
+            if (m.TryGetProperty("launcher_region", out var regEl) && regEl.ValueKind == JsonValueKind.String)
+            {
+                var reg = (regEl.GetString() ?? "").Trim().ToLowerInvariant();
+                if (reg.Length == 2 && reg.All(char.IsLetter) && !string.Equals(_state.StoreRegion, reg, StringComparison.OrdinalIgnoreCase))
+                {
+                    _state.StoreRegion = reg;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                GameAssistant.SaveState(_state);
+                SendStateToWeb();
+            }
+        }
+        catch { }
+    }
+
+    private async Task SyncToCloudAccountAsync()
+    {
+        if (!_account.IsSignedIn) return;
+        try
+        {
+            var payload = new Dictionary<string, object?>
+            {
+                ["launcher_sources"] = (_state.LinkedSources ?? new List<LinkedStoreProfile>())
+                    .Select(s => new { id = s.Id, store = s.Store, name = s.Name, tag = s.Tag, active = s.Active })
+                    .ToList(),
+                ["launcher_region"] = _state.StoreRegion ?? ""
+            };
+            await _account.UpdateUserMetadataAsync(payload);
+        }
+        catch { }
     }
 
     private void SetConsoleFullscreen(bool active)

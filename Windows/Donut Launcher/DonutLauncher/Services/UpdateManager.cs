@@ -191,22 +191,29 @@ public static class UpdateManager
                 if (string.IsNullOrWhiteSpace(currentExe)) return false;
                 var appDir = Path.GetDirectoryName(currentExe)!;
                 var scriptPath = Path.Combine(tempDir, "apply-update.ps1");
-                var pid = Process.GetCurrentProcess().Id;
-                var psScript = $$"""
+                var pid = Process.GetCurrentProcess().Id.ToString();
+                const string psScript = """
                 $ErrorActionPreference = 'Stop'
-                while (Get-Process -Id {{pid}} -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 300 }
-                Copy-Item -Path "{{extractDir}}\*" -Destination "{{appDir}}" -Recurse -Force
-                Start-Process -FilePath "{{currentExe}}" -ArgumentList "--after-update"
-                Remove-Item -Path "{{tempDir}}" -Recurse -Force -ErrorAction SilentlyContinue
+                $targetPid = [int]$env:DONUT_UPD_PID
+                while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 300 }
+                Copy-Item -LiteralPath (Join-Path $env:DONUT_UPD_EXTRACT '*') -Destination $env:DONUT_UPD_APPDIR -Recurse -Force
+                Start-Process -FilePath $env:DONUT_UPD_EXE -ArgumentList '--after-update'
+                Remove-Item -LiteralPath $env:DONUT_UPD_TEMP -Recurse -Force -ErrorAction SilentlyContinue
                 """;
                 File.WriteAllText(scriptPath, psScript);
-                Process.Start(new ProcessStartInfo
+                var psiZip = new ProcessStartInfo
                 {
                     FileName = "powershell.exe",
                     Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
                     UseShellExecute = false,
                     CreateNoWindow = true
-                });
+                };
+                psiZip.Environment["DONUT_UPD_PID"] = pid;
+                psiZip.Environment["DONUT_UPD_EXTRACT"] = extractDir;
+                psiZip.Environment["DONUT_UPD_APPDIR"] = appDir;
+                psiZip.Environment["DONUT_UPD_EXE"] = currentExe;
+                psiZip.Environment["DONUT_UPD_TEMP"] = tempDir;
+                Process.Start(psiZip);
                 launchedUpdater = true;
                 System.Windows.Application.Current?.Dispatcher.Invoke(() => System.Windows.Application.Current.Shutdown());
                 return true;
@@ -215,22 +222,26 @@ public static class UpdateManager
             onStatus("Installing update & relaunching…");
             var currentExePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? "";
             var installerRunner = Path.Combine(tempDir, "run-installer.ps1");
-            var runnerScript = $$"""
+            const string runnerScript = """
             $ErrorActionPreference = 'SilentlyContinue'
-            $p = Start-Process -FilePath "{{packagePath}}" -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART" -Wait -PassThru
-            if ($p -and $p.ExitCode -eq 0 -and (Test-Path -LiteralPath "{{currentExePath}}")) {
-                Start-Process -FilePath "{{currentExePath}}" -ArgumentList "--after-update"
+            $p = Start-Process -FilePath $env:DONUT_UPD_PKG -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART' -Wait -PassThru
+            if ($p -and $p.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($env:DONUT_UPD_EXE) -and (Test-Path -LiteralPath $env:DONUT_UPD_EXE)) {
+                Start-Process -FilePath $env:DONUT_UPD_EXE -ArgumentList '--after-update'
             }
-            Remove-Item -Path "{{tempDir}}" -Recurse -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $env:DONUT_UPD_TEMP -Recurse -Force -ErrorAction SilentlyContinue
             """;
             File.WriteAllText(installerRunner, runnerScript);
-            var runnerProc = Process.Start(new ProcessStartInfo
+            var psiExe = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
                 Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{installerRunner}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true
-            });
+            };
+            psiExe.Environment["DONUT_UPD_PKG"] = packagePath;
+            psiExe.Environment["DONUT_UPD_EXE"] = currentExePath;
+            psiExe.Environment["DONUT_UPD_TEMP"] = tempDir;
+            var runnerProc = Process.Start(psiExe);
             if (runnerProc is null) return false;
             launchedUpdater = true;
             return true;
