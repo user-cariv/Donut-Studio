@@ -120,3 +120,5 @@
   .hub-nav > nav { justify-content:center; column-gap:0; }
   .hub-nav nav a { flex:0 0 33.333%; justify-content:center; }
 }
+
+.launcher-install-note { margin: 16px 0 0; font-size: 14px; line-height: 1.55; color: inherit; opacity: .85; }

@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co https://open.er-api.com; upgrade-insecure-requests">
   <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
-  <meta name="description" content="One library for Steam, Epic Games, Xbox and GOG. Coming soon for Windows and macOS.">
+  <meta name="description" content="One library for Steam, Epic Games, Xbox and GOG. Download for Apple silicon Macs with macOS 26.4 or later.">
   <title>Donut Launcher &mdash; Your games. One launcher.</title>
   <link rel="icon" type="image/png" sizes="192x192" href="donut-launcher-bookmark.png?v=1">
   <link rel="shortcut icon" type="image/png" href="donut-launcher-bookmark.png?v=1">
@@ -47,13 +47,13 @@
           <p class="hub-eyebrow launcher-name"><span class="hub-status-dot" aria-hidden="true"></span>Donut Launcher</p>
           <h1 id="launcher-title">Your games.<br><em>One launcher.</em></h1>
           <p class="launcher-copy">Find games from Steam, Epic Games, Xbox and GOG in one library. Pick an installed game to play or shop for your next one without opening each store app.</p>
-          <a class="hub-button" href="#downloads">Get Donut Launcher <span aria-hidden="true">&darr;</span></a>
+          <a class="hub-button" href="#downloads">Get Donut Launcher for Mac <span aria-hidden="true">&darr;</span></a>
         </div>
         <img class="launcher-preview" src="launcher-thumbnail.webp?v=2" width="1600" height="900" alt="Donut Launcher connects game libraries to a single Play button on Mac.">
       </section>
       <section id="platforms" class="launcher-platforms" aria-labelledby="platform-title">
-        <p class="launcher-kicker">In development</p>
-        <h2 id="platform-title">How you&rsquo;ll play</h2>
+        <p class="launcher-kicker">Platforms</p>
+        <h2 id="platform-title">How you play</h2>
         <div class="launcher-columns">
           <article>
             <h3><img src="windows-11-mark.svg" width="24" height="24" alt="">Windows</h3>
@@ -106,12 +106,15 @@
             <span class="product-download-platform"><strong>Windows</strong><small>PC game library and store search</small></span>
             <span class="product-download-status">Coming soon</span>
           </li>
-          <li class="product-download-row product-download-unavailable">
+          <li>
+            <a class="product-download-row" href="Donut-Launcher-macOS.dmg" download>
             <span class="product-download-icon product-download-icon-mac" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.9 12.7c0-2.2 1.8-3.3 1.9-3.4-1-.1-2.2-1.1-3.7-1.1-1.5 0-2.7.9-3.4.9-.7 0-1.7-.9-2.9-.9-1.5 0-2.9.9-3.7 2.2-1.6 2.7-.4 6.8 1.1 9 .8 1.1 1.6 2.3 2.8 2.3 1.1 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-.1 2.8-1.3.9-1.3 1.3-2.5 1.3-2.6 0 0-2.2-.8-2.2-3.1Zm-2.4-6c.7-.9 1.1-2.1 1-3.3-1 .1-2.2.7-2.9 1.6-.6.7-1.1 1.9-1 3.1 1.1.1 2.2-.5 2.9-1.4Z"/></svg></span>
-            <span class="product-download-platform"><strong>macOS</strong><small>Mac games and compatible Windows titles</small></span>
-            <span class="product-download-status">Coming soon</span>
+            <span class="product-download-platform"><strong>Download for macOS</strong><small>Apple silicon &middot; macOS 26.4 or later &middot; DMG</small></span>
+            <span class="product-download-arrow" aria-hidden="true">&#8595;</span>
+            </a>
           </li>
         </ul>
+        <p class="launcher-install-note">This build uses ad hoc signing. Apple has not notarized it, so macOS may block it from opening. Sign in to Donut Studio and link a game store to unlock your library.</p>
       </div>
     </section>
   </main>

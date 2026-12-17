@@ -305,7 +305,7 @@
       case "launcher":
         return {
           topic: "launcher",
-          text: "Donut Launcher is in development for Windows and macOS. Browse Steam, Epic Games, Xbox and GOG together. On Mac, compatible Windows games will run through Wine and supported Xbox games will open in Xbox Cloud Gaming.",
+          text: "Donut Launcher is available for Apple silicon Macs running macOS 26.4 or later. Browse Steam, Epic Games, Xbox and GOG together. On Mac, compatible Windows games will run through Wine and supported Xbox games will open in Xbox Cloud Gaming.",
           actions: [{ label: "Explore Launcher", route: "launcher/", fallback: "launcher.html" }]
         };
       case "boost":
@@ -447,7 +447,7 @@
     if (/\b(compare|all\s*apps|other\s*apps|overview|lineup|collection|list\s*(of\s*)?apps|which\s*app|recommend|student)\b/.test(words) && !/\bsupported\s*apps\b/.test(words)) {
       return {
         topic: "home",
-        text: "Here is the Donut Studio lineup:\n- Donut Converts: Local file converter (JPG, PNG, PDF, WEBP, TIFF, HEIC) for Windows & macOS\n- Donut Island: Compact Dynamic Island notifications, media & calendar (Windows & notched MacBooks)\n- Donut Boosts: Combine Wi-Fi + USB-tethered phone speeds for faster downloads\n- Donut AdBlocker: Block banner ads, pop-ups, and trackers locally\n- Donut Attendance: Student attendance goal tracker with Timetable AI & cloud sync\n- Donut Launcher: Game library and store search for Windows and macOS (in development)",
+        text: "Here is the Donut Studio lineup:\n- Donut Converts: Local file converter (JPG, PNG, PDF, WEBP, TIFF, HEIC) for Windows & macOS\n- Donut Island: Compact Dynamic Island notifications, media & calendar (Windows & notched MacBooks)\n- Donut Boosts: Combine Wi-Fi + USB-tethered phone speeds for faster downloads\n- Donut AdBlocker: Block banner ads, pop-ups, and trackers locally\n- Donut Attendance: Student attendance goal tracker with Timetable AI & cloud sync\n- Donut Launcher: Game library and store search for macOS",
         actions: [
           { label: "Donut Converts", route: "convert/", fallback: "convert.html" },
           { label: "Donut Island", route: "island/", fallback: "island.html" },
