@@ -1,8 +1,8 @@
 {
-    "latestVersion":  "1.0.1",
-    "releaseDate":  "2026-12-18",
-    "releaseNotes":  "Windows 11 window controls stay visible on smaller screens. Hover over Maximize for Snap Layouts, or press Win+Z. Improved side-by-side layout.",
-    "downloadUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.1/Install%20Donut%20Launcher.exe",
-    "installerSha256":  ""
+    "latestVersion": "1.0.2",
+    "releaseDate": "2026-12-18",
+    "releaseNotes": "Real in-app Steam, GOG, Epic, and Xbox sign-in & library import, multi-drive and custom folder scanning (Z:\\Games), Xbox GameSave filter fix, and Windows 11 support.",
+    "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.2/Install%20Donut%20Launcher.exe",
+    "installerSha256": ""
 }

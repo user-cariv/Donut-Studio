@@ -38,6 +38,7 @@ public sealed class GameEntry
     public bool PreferDirectLaunch { get; set; }
     public DateTime? LastPlayedUtc { get; set; }
     public double PlaySeconds { get; set; }
+    public bool OwnedByAccount { get; set; }
     public List<string> Collections { get; set; } = new();
 
     [JsonIgnore]
@@ -52,7 +53,7 @@ public sealed class GameEntry
 
     [JsonIgnore]
     public string Subtitle => string.IsNullOrWhiteSpace(InstallPath)
-        ? $"{StoreLabel} • Cloud / Remote"
+        ? $"{StoreLabel} • {(OwnedByAccount ? "Owned in account" : "Cloud / Remote")}"
         : $"{StoreLabel} • {FormatSize(SizeBytes)}";
 
     public static string FormatSize(long bytes)
@@ -69,6 +70,7 @@ public sealed class LinkedStoreProfile
 {
     public string Id { get; set; } = "";
     public string Store { get; set; } = "";
+    public string AccountId { get; set; } = "";
     public string Name { get; set; } = "";
     public string Tag { get; set; } = "Synced";
     public bool Active { get; set; } = true;
@@ -85,6 +87,7 @@ public sealed class LauncherState
 {
     public List<GameEntry> Games { get; set; } = new();
     public List<LinkedStoreProfile> LinkedSources { get; set; } = new();
+    public List<string> CustomFolders { get; set; } = new();
     public string StoreRegion { get; set; } = "";
     public Dictionary<string, string> ControllerNotes { get; set; } = new();
 }

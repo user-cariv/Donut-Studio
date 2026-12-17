@@ -216,4 +216,83 @@ public sealed class LauncherTests
         Assert.Equal("epic:evil-app-script", epicParsed!.Id);
         Assert.DoesNotContain("System32", epicParsed.ExecutablePath, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void ParseAppManifest_ResolvesCoLocatedSubfolderAndSkipsInvalidXboxGameSave()
+    {
+        var tempRoot = Path.Combine(Path.GetTempPath(), "donut-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var gameFolder = Path.Combine(tempRoot, "Games", "Steam", "Detroit Become Human");
+            var innerDir = Path.Combine(gameFolder, "Detroit Become Human");
+            Directory.CreateDirectory(innerDir);
+            File.WriteAllText(Path.Combine(innerDir, "DetroitBecomeHuman.exe"), "");
+
+            const string acf = """
+            "AppState"
+            {
+                "appid"         "1222140"
+                "name"          "Detroit: Become Human"
+                "installdir"    "Detroit Become Human"
+                "SizeOnDisk"    "63077578235"
+            }
+            """;
+            var parsed = StoreScanner.ParseAppManifest(acf, gameFolder);
+            Assert.NotNull(parsed);
+            Assert.Equal(innerDir, parsed!.InstallPath);
+            Assert.EndsWith("DetroitBecomeHuman.exe", parsed.ExecutablePath, StringComparison.OrdinalIgnoreCase);
+
+            var xboxRoot = Path.Combine(tempRoot, "XboxGames");
+            var saveDir = Path.Combine(xboxRoot, "GameSave", "pgs");
+            Directory.CreateDirectory(saveDir);
+            Assert.False(StoreScanner.IsValidXboxGameDirectory(Path.Combine(xboxRoot, "GameSave")));
+
+            var realXboxDir = Path.Combine(xboxRoot, "Forza Horizon 5", "Content");
+            Directory.CreateDirectory(realXboxDir);
+            File.WriteAllText(Path.Combine(realXboxDir, "gamelaunchhelper.exe"), "");
+            Assert.True(StoreScanner.IsValidXboxGameDirectory(Path.Combine(xboxRoot, "Forza Horizon 5")));
+        }
+        finally
+        {
+            try { Directory.Delete(tempRoot, true); } catch { }
+        }
+    }
+
+    [Fact]
+    public void ScanAll_PreservesAccountOwnedGamesOnlyWhileLinked()
+    {
+        var existing = new[]
+        {
+            new GameEntry
+            {
+                Id = "steam:1091500",
+                Store = GameStore.Steam,
+                StoreId = "1091500",
+                Title = "Cyberpunk 2077",
+                InstallPath = Path.Combine(Path.GetTempPath(), "missing-cyberpunk-dir"),
+                OwnedByAccount = true,
+                Favorite = true
+            },
+            new GameEntry
+            {
+                Id = "xbox:gamesave",
+                Store = GameStore.Xbox,
+                StoreId = "GameSave",
+                Title = "GameSave",
+                OwnedByAccount = false
+            }
+        };
+
+        var linkedSteam = new[] { new LinkedStoreProfile { Id = "s1", Store = "steam", Name = "toji", Active = true } };
+        var kept = StoreScanner.ScanAll(existing, null, linkedSteam);
+
+        var cyber = Assert.Single(kept, g => g.Id == "steam:1091500");
+        Assert.True(cyber.Favorite);
+        Assert.True(cyber.OwnedByAccount);
+        Assert.Equal("", cyber.InstallPath);
+        Assert.DoesNotContain(kept, g => g.Id == "xbox:gamesave");
+
+        var unlinked = StoreScanner.ScanAll(kept, null, Array.Empty<LinkedStoreProfile>());
+        Assert.DoesNotContain(unlinked, g => g.Id == "steam:1091500");
+    }
 }

@@ -74,8 +74,6 @@ public partial class MainWindow : Window
 
         _hardware = GameAssistant.DetectHardware();
         _state = GameAssistant.LoadState();
-        _state.Games = StoreScanner.ScanAll(_state.Games);
-        GameAssistant.SaveState(_state);
 
         _account = new DonutAccountSession(this, "launcher", UpdateManager.CurrentVersion);
         _account.AccountChanged += () => Dispatcher.Invoke(() =>
@@ -93,6 +91,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             await InitializeWebViewAsync();
+            await RefreshStoresAsync();
             if (_account.IsSignedIn) _ = SyncFromCloudAccountAsync();
             _ = CheckForUpdatesAsync(userInitiated: false);
         };
@@ -261,6 +260,7 @@ public partial class MainWindow : Window
                 installPath = g.InstallPath ?? "",
                 executablePath = g.ExecutablePath ?? "",
                 playSeconds = g.PlaySeconds,
+                ownedByAccount = g.OwnedByAccount,
                 optimizerSummary = opt.Summary
             };
         }).ToList();
@@ -283,6 +283,7 @@ public partial class MainWindow : Window
         var detectedSources = StoreScanner.DetectInstalledSources(_state.Games)
             .Select(d => new { store = d.Store, label = d.Label, installed = d.ClientInstalled, detectedUser = d.DetectedUser, gameCount = d.GameCount })
             .ToList();
+        var customFolders = (_state.CustomFolders ?? new List<string>()).ToList();
 
         return new
         {
@@ -293,6 +294,7 @@ public partial class MainWindow : Window
             drives,
             linkedSources,
             detectedSources,
+            customFolders,
             region = _state.StoreRegion ?? "",
             hardware = new
             {
@@ -357,9 +359,7 @@ public partial class MainWindow : Window
                     break;
 
                 case "scanStores":
-                    _state.Games = StoreScanner.ScanAll(_state.Games);
-                    GameAssistant.SaveState(_state);
-                    SendStateToWeb();
+                    await RefreshStoresAsync();
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
                     break;
 
@@ -664,6 +664,74 @@ public partial class MainWindow : Window
                     PostMessage(new { type = "toast", text = "Signed out of Donut Studio" });
                     break;
 
+                case "signInStoreSource":
+                {
+                    var store = Str("store").Trim().ToLowerInvariant();
+                    if (string.IsNullOrEmpty(store)) break;
+                    var label = store switch
+                    {
+                        "steam" => "Steam",
+                        "epic" => "Epic Games",
+                        "gog" => "GOG",
+                        "xbox" => "Xbox",
+                        _ => store
+                    };
+                    var authDlg = new StoreAuthWindow(store, label) { Owner = this };
+                    if (authDlg.ShowDialog() != true || authDlg.Result is not { } sync)
+                    {
+                        PostMessage(new { type = "toast", text = $"{label} sign-in cancelled." });
+                        break;
+                    }
+
+                    MergeSyncedStoreGames(sync);
+                    await RefreshStoresAsync();
+                    _ = SyncToCloudAccountAsync();
+                    var storeEnum = store switch
+                    {
+                        "steam" => GameStore.Steam,
+                        "epic" => GameStore.Epic,
+                        "gog" => GameStore.GOG,
+                        "xbox" => GameStore.Xbox,
+                        _ => GameStore.Steam
+                    };
+                    var totalStore = _state.Games.Count(g => g.Store == storeEnum);
+                    var installedStore = _state.Games.Count(g => g.Store == storeEnum && !string.IsNullOrWhiteSpace(g.InstallPath));
+                    PostMessage(new
+                    {
+                        type = "toast",
+                        text = $"Connected {sync.AccountName} ({label}) · {totalStore} games ({installedStore} installed)"
+                    });
+                    break;
+                }
+
+                case "addLibraryFolder":
+                {
+                    using var folderDlg = new System.Windows.Forms.FolderBrowserDialog
+                    {
+                        Description = "Select a game library folder (e.g. Z:\\Games or D:\\SteamLibrary)",
+                        UseDescriptionForTitle = true,
+                        ShowNewFolderButton = false
+                    };
+                    if (folderDlg.ShowDialog() != System.Windows.Forms.DialogResult.OK || string.IsNullOrWhiteSpace(folderDlg.SelectedPath))
+                        break;
+                    var full = Path.GetFullPath(folderDlg.SelectedPath.Trim());
+                    _state.CustomFolders ??= new List<string>();
+                    if (!_state.CustomFolders.Contains(full, StringComparer.OrdinalIgnoreCase))
+                        _state.CustomFolders.Add(full);
+                    await RefreshStoresAsync();
+                    PostMessage(new { type = "toast", text = $"Scanned {full} · {_state.Games.Count} titles in library" });
+                    break;
+                }
+
+                case "removeLibraryFolder":
+                {
+                    var folder = Str("folder").Trim();
+                    _state.CustomFolders?.RemoveAll(f => string.Equals(f, folder, StringComparison.OrdinalIgnoreCase));
+                    await RefreshStoresAsync();
+                    PostMessage(new { type = "toast", text = "Removed custom game folder" });
+                    break;
+                }
+
                 case "linkStoreSource":
                 {
                     var store = Str("store").Trim().ToLowerInvariant();
@@ -687,6 +755,7 @@ public partial class MainWindow : Window
                         }
                     }
 
+                    await RefreshStoresAsync(sendToWeb: false);
                     var detected = StoreScanner.DetectInstalledSources(_state.Games).FirstOrDefault(d => d.Store == store);
                     var displayName = !string.IsNullOrWhiteSpace(name)
                         ? name
@@ -701,7 +770,7 @@ public partial class MainWindow : Window
                     if (existing is not null)
                     {
                         existing.Active = true;
-                        existing.Tag = count > 0 ? $"{count} games detected" : "Linked";
+                        existing.Tag = count > 0 ? $"{count} games in library" : "Linked locally";
                     }
                     else
                     {
@@ -710,16 +779,15 @@ public partial class MainWindow : Window
                             Id = $"{store}_{Guid.NewGuid():N}"[..12],
                             Store = store,
                             Name = displayName,
-                            Tag = count > 0 ? $"{count} games detected" : "Linked",
+                            Tag = count > 0 ? $"{count} games in library" : "Linked locally",
                             Active = true
                         });
                     }
 
-                    _state.Games = StoreScanner.ScanAll(_state.Games);
                     GameAssistant.SaveState(_state);
                     _ = SyncToCloudAccountAsync();
                     SendStateToWeb();
-                    PostMessage(new { type = "toast", text = $"Linked {displayName} ({detected?.Label ?? store})" });
+                    PostMessage(new { type = "toast", text = count > 0 ? $"Linked {displayName} · {count} games found" : $"Linked {displayName} — sign in to sync owned cloud games" });
                     break;
                 }
 
@@ -744,9 +812,8 @@ public partial class MainWindow : Window
                     _state.LinkedSources.RemoveAll(x => string.Equals(x.Id, profileId, StringComparison.OrdinalIgnoreCase));
                     var next = _state.LinkedSources.FirstOrDefault(x => x.Store == store);
                     if (next is not null) next.Active = true;
-                    GameAssistant.SaveState(_state);
+                    await RefreshStoresAsync();
                     _ = SyncToCloudAccountAsync();
-                    SendStateToWeb();
                     PostMessage(new { type = "toast", text = "Disconnected store source" });
                     break;
                 }
@@ -787,6 +854,72 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             PostMessage(new { type = "toast", text = ex.Message });
+        }
+    }
+
+    private async Task RefreshStoresAsync(bool sendToWeb = true)
+    {
+        var snapshotGames = _state.Games.ToList();
+        var snapshotFolders = (_state.CustomFolders ?? new List<string>()).ToList();
+        var snapshotSources = (_state.LinkedSources ?? new List<LinkedStoreProfile>()).ToList();
+
+        var scanned = await Task.Run(() => StoreScanner.ScanAll(snapshotGames, snapshotFolders, snapshotSources));
+        _state.Games = scanned;
+        RefreshLinkedProfileTags();
+        GameAssistant.SaveState(_state);
+        if (sendToWeb) SendStateToWeb();
+    }
+
+    private void MergeSyncedStoreGames(StoreAuthSyncResult sync)
+    {
+        var byId = _state.Games.ToDictionary(g => g.Id, g => g, StringComparer.OrdinalIgnoreCase);
+        foreach (var imp in sync.ImportedGames)
+        {
+            if (byId.TryGetValue(imp.Id, out var existing))
+            {
+                existing.OwnedByAccount = true;
+                existing.PlaySeconds = Math.Max(existing.PlaySeconds, imp.PlaySeconds);
+                if (string.IsNullOrWhiteSpace(existing.Title)) existing.Title = imp.Title;
+            }
+            else
+            {
+                _state.Games.Add(imp);
+                byId[imp.Id] = imp;
+            }
+        }
+
+        _state.LinkedSources ??= new List<LinkedStoreProfile>();
+        foreach (var p in _state.LinkedSources.Where(x => x.Store == sync.Store)) p.Active = false;
+
+        var profile = _state.LinkedSources.FirstOrDefault(x =>
+            x.Store == sync.Store
+            && ((!string.IsNullOrEmpty(sync.AccountId) && x.AccountId == sync.AccountId)
+                || x.Name.Equals(sync.AccountName, StringComparison.OrdinalIgnoreCase)));
+        if (profile is null)
+        {
+            profile = new LinkedStoreProfile
+            {
+                Id = $"{sync.Store}_{Guid.NewGuid():N}"[..12],
+                Store = sync.Store
+            };
+            _state.LinkedSources.Add(profile);
+        }
+        profile.Name = sync.AccountName;
+        profile.AccountId = sync.AccountId;
+        profile.Active = true;
+        RefreshLinkedProfileTags();
+    }
+
+    private void RefreshLinkedProfileTags()
+    {
+        if (_state.LinkedSources is null) return;
+        foreach (var p in _state.LinkedSources)
+        {
+            var total = _state.Games.Count(g => StoreScanner.StoreKeyOf(g.Store) == p.Store);
+            var owned = _state.Games.Count(g => StoreScanner.StoreKeyOf(g.Store) == p.Store && g.OwnedByAccount);
+            p.Tag = total > 0
+                ? (owned > 0 ? $"{total} games synced" : $"{total} installed games")
+                : (!string.IsNullOrEmpty(p.AccountId) ? "Signed in" : "Local link · Sign in to sync");
         }
     }
 

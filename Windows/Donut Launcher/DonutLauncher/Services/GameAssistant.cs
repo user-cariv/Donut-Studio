@@ -241,14 +241,28 @@ public static class GameAssistant
 
         if (!game.PreferDirectLaunch && game.Store == GameStore.Steam && long.TryParse(game.StoreId, out var steamAppId))
         {
-            Process.Start(new ProcessStartInfo($"steam://rungameid/{steamAppId}") { UseShellExecute = true });
+            var isInstalled = (!string.IsNullOrWhiteSpace(game.InstallPath) && Directory.Exists(game.InstallPath))
+                || (!string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath));
+            var steamUri = isInstalled ? $"steam://rungameid/{steamAppId}" : $"steam://install/{steamAppId}";
+            Process.Start(new ProcessStartInfo(steamUri) { UseShellExecute = true });
             return;
         }
         if (!game.PreferDirectLaunch && game.Store == GameStore.Epic && !string.IsNullOrWhiteSpace(game.StoreId)
             && Regex.IsMatch(game.StoreId, @"^[a-zA-Z0-9._:-]+$"))
         {
-            var uri = $"com.epicgames.launcher://apps/{Uri.EscapeDataString(game.StoreId)}?action=launch&silent=true";
+            var isInstalled = (!string.IsNullOrWhiteSpace(game.InstallPath) && Directory.Exists(game.InstallPath))
+                || (!string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath));
+            var action = isInstalled ? "launch&silent=true" : "install";
+            var uri = $"com.epicgames.launcher://apps/{Uri.EscapeDataString(game.StoreId)}?action={action}";
             Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+            return;
+        }
+        if (game.Store == GameStore.GOG && string.IsNullOrWhiteSpace(game.ExecutablePath))
+        {
+            var gogUri = long.TryParse(game.StoreId, out var gogId)
+                ? $"goggalaxy://openGameView/{gogId}"
+                : "https://www.gog.com/en/account";
+            Process.Start(new ProcessStartInfo(gogUri) { UseShellExecute = true });
             return;
         }
         if (game.Store == GameStore.Xbox && string.IsNullOrWhiteSpace(game.ExecutablePath))

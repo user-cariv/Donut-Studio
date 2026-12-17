@@ -4061,7 +4061,7 @@
             <h1>${m?`<img src="${g.hero.replace('library_hero.jpg','logo.png')}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
             ${m?safeText(m.developer)+' &nbsp; · &nbsp; ':''}${g.storeLabel} &nbsp; · &nbsp; Windows &nbsp; · &nbsp; ${safeText(m?.genre||g.compat)}
             <div class="film-actions">
-              ${g.installed?`<button class="primary" onclick="launchGame('${g.id}')">▶ &nbsp; Play</button>`:''}
+              ${g.installed?`<button class="primary" onclick="launchGame('${g.id}')">▶ &nbsp; Play</button>`:(g.ownedByAccount?`<button class="primary" onclick="launchGame('${g.id}')">↓ &nbsp; Install via ${safeText(g.storeLabel)}</button>`:'')}
               <div class="buy-offer"></div>
               <button onclick="openHub('${g.id}')">Game Ready</button>
               <button aria-pressed="${g.favorite}" onclick="toggleFav('${g.id}',this)">${g.favorite?'★ Favorited':'☆ Add to favorites'}</button>
@@ -5968,10 +5968,22 @@
     function rescanStores() {
       if (isWinHost) {
         winPost('scanStores');
-        toast('Scanning Steam, Epic Games, GOG & Xbox…');
+        toast('Scanning Steam, Epic Games, GOG, Xbox & game folders…');
       } else {
         toast('Rescanned libraries');
       }
+    }
+
+    function addWinLibraryFolder() {
+      if (isWinHost) winPost('addLibraryFolder');
+    }
+
+    function removeWinLibraryFolder(folder) {
+      if (isWinHost) winPost('removeLibraryFolder', { folder });
+    }
+
+    function signInWinStore(store) {
+      if (isWinHost) winPost('signInStoreSource', { store });
     }
 
     function setWinOpt(id, key, value) {
@@ -6274,19 +6286,22 @@
       const suggested = det?.detectedUser || '';
       showModal(`<div class="auth-sheet">
         <button type="button" class="auth-close" aria-label="Close" onclick="closeModal()">×</button>
-        <h2 style="margin:0 0 6px;">Link ${safeText(label)}</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Connect your ${safeText(label)} account so Donut Launcher scans and launches your installed ${safeText(label)} games.</p>
-        <div class="auth-field">
-          <label for="sp-user">${safeText(label)} Profile / Username</label>
-          <input id="sp-user" class="input" placeholder="e.g. your_gamertag" value="${safeText(suggested)}"/>
-        </div>
-        <label class="switch-row" style="margin:12px 0 16px;">Open ${safeText(label)} desktop app to sign in<input id="sp-open-client" type="checkbox" checked></label>
-        <div style="display:flex;justify-content:flex-end;gap:8px;">
-          <button class="btn" onclick="closeModal()">Cancel</button>
-          <button class="btn btn-accent" onclick="doWinLinkStore('${store}')">Link Source</button>
-        </div>
+        <h2 style="margin:0 0 6px;">Connect ${safeText(label)}</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Sign in to your ${safeText(label)} account to import all owned &amp; installed games directly into Donut Launcher.</p>
+        <button type="button" class="auth-submit" style="margin-bottom:14px;" onclick="closeModal();signInWinStore('${escAttr(store)}')">Sign in to ${safeText(label)} &amp; Sync Games</button>
+        <details style="margin-top:4px;color:var(--muted);font-size:12.5px;">
+          <summary style="cursor:pointer;margin-bottom:10px;">Or link a local PC profile manually</summary>
+          <div class="auth-field">
+            <label for="sp-user">${safeText(label)} Profile / Username</label>
+            <input id="sp-user" class="input" placeholder="e.g. your_gamertag" value="${safeText(suggested)}"/>
+          </div>
+          <label class="switch-row" style="margin:12px 0 14px;">Open ${safeText(label)} desktop app<input id="sp-open-client" type="checkbox"></label>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn" onclick="closeModal()">Cancel</button>
+            <button type="button" class="btn btn-accent" onclick="doWinLinkStore('${escAttr(store)}')">Save Local Link</button>
+          </div>
+        </details>
       </div>`);
-      requestAnimationFrame(() => document.getElementById('sp-user')?.focus());
     };
 
     window.doWinLinkStore = function(store) {
@@ -6503,11 +6518,14 @@
           ${homeBanner()}
           <div class="section-head">
             <h2>${myGames.length ? 'Your Windows Library (' + myGames.length + ')' : 'Your Windows Library'}</h2>
-            <button type="button" class="custom-head-add" onclick="rescanStores()">↻ Rescan Stores</button>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" class="custom-head-add" onclick="addWinLibraryFolder()">+ Scan Folder…</button>
+              <button type="button" class="custom-head-add" onclick="rescanStores()">↻ Rescan Stores</button>
+            </div>
           </div>
           ${myGames.length
             ? `<div class="poster-row">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>`
-            : `<div class="empty-msg" style="margin-bottom:24px;">No installed Steam, Epic, GOG, or Xbox games found yet. Click <b>↻ Rescan Stores</b> or add any <code>.exe</code> in <b>My Apps</b>.</div>`}
+            : `<div class="empty-msg" style="margin-bottom:24px;">No Steam, Epic, GOG, or Xbox games synced yet. Sign into a store account or add a game drive folder (like <code>Z:\\Games</code>).<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;"><button type="button" class="btn btn-accent" onclick="signInWinStore('steam')">Sign in to Steam</button><button type="button" class="btn" onclick="addWinLibraryFolder()">+ Scan Folder…</button><button type="button" class="btn" onclick="navigate('accounts')">Accounts &amp; Sources</button></div></div>`}
           <div class="section-head"><h2>Discover on PC</h2></div>
           <div class="poster-row">${catalogGames.slice(0, 8).map((g, i) => `<div class="poster-card" style="animation-delay:${Math.min(i*16,80)}ms" onclick="openWinCatalogGame('${g.id}')"><div class="poster-img-wrap" style="background:${g.color};"><img src="${g.poster}" alt="${safeText(g.title)}" onerror="this.style.display='none'"/></div><div class="poster-title">${safeText(g.title)}</div></div>`).join('')}</div>
           <footer class="studio-footer">
@@ -6551,6 +6569,7 @@
               <span>${total ? 'Synced to your Donut Studio account &amp; shared across Website, Launcher, Boost, Convert, Island &amp; AdBlocker.' : 'Connect Steam, Epic Games, GOG, or Xbox below to sync with your Donut Studio account.'}</span>
             </div>
             <div class="link-sources-actions">
+              <button class="btn" onclick="addWinLibraryFolder()">+ Scan Folder…</button>
               ${(state.detectedSources || []).some(d => d.installed) ? '<button class="btn" onclick="linkAllDetectedStores()">⚡ Link Detected</button>' : ''}
               <button class="btn" onclick="rescanStores()">↻ Rescan Stores</button>
               <button class="btn btn-accent" onclick="navigate('home')">Open Library →</button>
@@ -6597,11 +6616,13 @@
                   <b>${safeText(profile.name)}</b>
                   <small>${safeText(profile.tag || 'Linked')}</small>
                 </div>
+                <button class="acct-ghost" onclick="signInWinStore('${escAttr(key)}')">↻ Sync</button>
                 ${profile.active ? '<span class="acct-status">Active</span>' : `<button class="acct-ghost" onclick="switchStoreProfile('${escAttr(key)}','${escAttr(profile.id)}')">Switch</button>`}
                 <button aria-label="Unlink source" title="Unlink source" class="acct-unlink" onclick="removeStoreProfile('${escAttr(key)}','${escAttr(profile.id)}')">×</button>
-              </div>`).join('') || '<p class="acct-empty">Not linked yet — click + Link to connect</p>'}
+              </div>`).join('') || `<p class="acct-empty">Not connected yet — <button type="button" class="acct-ghost" style="padding:3px 9px;font-size:11.5px;" onclick="signInWinStore('${escAttr(key)}')">Sign in to ${safeText(label)}</button></p>`}
             </section>`;
           }).join('')}</div>
+          ${(state.customFolders && state.customFolders.length) ? `<div class="acct-section-label" style="margin-top:20px;">Scanned Library Folders</div><div class="acct-card" style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;">${state.customFolders.map(f => `<div class="acct-person" style="margin:0;"><div class="acct-person-meta"><b>${safeText(f)}</b><small>Custom library folder</small></div><button class="acct-unlink" aria-label="Remove folder" onclick="removeWinLibraryFolder('${escAttr(f)}')">×</button></div>`).join('')}</div>` : ''}
         </div>`;
         return;
       }
@@ -6691,6 +6712,7 @@
           initialHydrated = true;
 
           state.detectedSources = Array.isArray(msg.detectedSources) ? msg.detectedSources : [];
+          state.customFolders = Array.isArray(msg.customFolders) ? msg.customFolders : [];
           if (msg.region && Object.hasOwn(regions, msg.region)) {
             window.chooseRegion(msg.region, true);
           }
