@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.0",
-    "releaseDate": "2026-12-17",
-    "releaseNotes": "Initial Donut Launcher for Windows release with Apple-glass WebView2 UI, Steam/Epic/GOG/Xbox scanning, Donut Studio account sign-in & source linking, Console Mode, and in-app updates.",
-    "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.0/Install%20Donut%20Launcher.exe",
-    "installerSha256": ""
+    "latestVersion":  "1.0.1",
+    "releaseDate":  "2026-12-18",
+    "releaseNotes":  "Windows 11 window controls stay visible on smaller screens. Hover over Maximize for Snap Layouts, or press Win+Z. Improved side-by-side layout.",
+    "downloadUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
+    "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.1/Install%20Donut%20Launcher.exe",
+    "installerSha256":  ""
 }

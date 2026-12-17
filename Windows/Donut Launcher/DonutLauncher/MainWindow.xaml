@@ -4,7 +4,7 @@
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="Donut Launcher"
         Width="1320" Height="800"
-        MinWidth="960" MinHeight="620"
+        MinWidth="480" MinHeight="340" WindowStyle="SingleBorderWindow" ResizeMode="CanResize"
         Background="#0D121D"
         Foreground="#F6F1EC"
         WindowStartupLocation="CenterScreen">

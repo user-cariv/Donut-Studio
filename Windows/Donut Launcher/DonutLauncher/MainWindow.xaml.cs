@@ -58,7 +58,19 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => ApplyDarkTitleBar();
+        SourceInitialized += (_, _) =>
+        {
+            // Size the outer frame in WPF units, excluding the taskbar on this monitor.
+            var hwnd = new WindowInteropHelper(this).Handle;
+            var work = System.Windows.Forms.Screen.FromHandle(hwnd).WorkingArea;
+            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+            Width = Math.Min(Width, work.Width / dpi.DpiScaleX - 24);
+            Height = Math.Min(Height, work.Height / dpi.DpiScaleY - 24);
+            // CenterScreen calculated the original position before the frame was resized.
+            Left = (work.Left + (work.Width - Width * dpi.DpiScaleX) / 2) / dpi.DpiScaleX;
+            Top = (work.Top + (work.Height - Height * dpi.DpiScaleY) / 2) / dpi.DpiScaleY;
+            ApplyDarkTitleBar();
+        };
 
         _hardware = GameAssistant.DetectHardware();
         _state = GameAssistant.LoadState();
@@ -118,6 +130,11 @@ public partial class MainWindow : Window
             var hwnd = new WindowInteropHelper(this).Handle;
             if (hwnd == IntPtr.Zero) return;
             int dark = 1;
+            // Windows 11 DWMWA_CAPTION_COLOR uses COLORREF (BGR).
+            const int captionColorAttribute = 35;
+            int caption = 0x281B14;
+            if (!SystemParameters.HighContrast)
+                _ = DwmSetWindowAttribute(hwnd, captionColorAttribute, ref caption, sizeof(int));
             _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
         }
         catch { }
