@@ -376,10 +376,15 @@
       user: readAccount(),
     };
   };
+  // Normal pages share donut-auth. The admin console keeps its MFA session in memory.
   const signOut = async (options = {}) => {
     if (!supabaseClient) return { ok: false, message: "Sign-out is unavailable." };
-    const { error } = await supabaseClient.auth.signOut({ scope: "global" });
+    const userId = authUser?.id;
+    const { error } = await supabaseClient.auth.signOut({ scope: "local" });
     if (error) return { ok: false, message: error.message || "Couldn’t sign out. Try again." };
+    if (userId && !options.fromTab) {
+      try { localStorage.setItem("donut-web-signout", JSON.stringify({ userId, at: Date.now() })); } catch {}
+    }
     const shouldRedirectToSettings = options?.redirect !== false && settingsPage;
     if (shouldRedirectToSettings && (location.pathname !== settingsUrl.pathname || location.search || location.hash)) {
       location.replace(settingsUrl);
@@ -426,14 +431,17 @@
     if (!force && now - lastRemoteSyncAt < 2000) return readAccount();
     if (remoteSyncPromise) return remoteSyncPromise;
     lastRemoteSyncAt = now;
+    const owner = authUser.id;
     remoteSyncPromise = (async () => {
       try {
         let { data, error } = await supabaseClient.auth.getUser();
+        if (authUser?.id !== owner) return readAccount();
         const authInvalid = (err) => Boolean(err && err.name !== "AuthRetryableFetchError" && (err.status === 400 || err.status === 401 || err.status === 403));
         if (error && (error.status === 401 || error.status === 403) && !refreshingSession) {
           refreshingSession = true;
           try {
             const refreshed = await supabaseClient.auth.refreshSession();
+            if (authUser?.id !== owner) return readAccount();
             if (!refreshed.error && refreshed.data?.user) {
               ({ data, error } = await supabaseClient.auth.getUser());
             } else if (authInvalid(refreshed.error)) {
@@ -455,7 +463,7 @@
           resetProfile();
           return null;
         }
-        if (error || !data?.user) return readAccount();
+        if (error || !data?.user || authUser?.id !== owner || data.user.id !== owner) return readAccount();
         const remoteUser = data.user;
         if (!authUser || remoteUser.id !== authUser.id || userProfileSignature(remoteUser) !== userProfileSignature(authUser)) {
           authUser = remoteUser;
@@ -848,10 +856,8 @@
     });
     window.addEventListener("focus", () => { syncRemoteUser(); if (authUser?.id) loadPreferences(authUser.id); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncRemoteUser(); if (authUser?.id) loadPreferences(authUser.id); } });
-    window.addEventListener("pageshow", (event) => { if (event.persisted) { syncRemoteUser(true); if (authUser?.id) loadPreferences(authUser.id); } });
     setInterval(() => { if (!document.hidden && authUser) syncRemoteUser(); }, 20000);
-    window.addEventListener("storage", (event) => {
-      if (event.key !== "donut-auth") return;
+    function reconcileWebsiteSession() {
       supabaseClient.auth.getSession().then(({ data }) => {
         const nextUser = data?.session?.user || null;
         if (!nextUser && authUser) {
@@ -870,6 +876,16 @@
         }
         if (nextUser) syncRemoteUser(true);
       }).catch(() => {});
+    }
+    window.addEventListener("pageshow", event => { if (event.persisted) reconcileWebsiteSession(); });
+    window.addEventListener("storage", event => {
+      if (event.key === "donut-auth" || event.key === null) reconcileWebsiteSession();
+      if (event.key === "donut-web-signout" && authUser) {
+        try {
+          const notice = JSON.parse(event.newValue);
+          if (notice?.admin && notice.userId === authUser.id) void signOut({ fromTab: true, redirect: false });
+        } catch {}
+      }
     });
     if (authNotice) {
       open();

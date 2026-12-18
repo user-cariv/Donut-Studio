@@ -8,6 +8,15 @@ namespace DonutLauncher.Tests;
 
 public sealed class LauncherTests
 {
+    [Fact]
+    public void AccountSessionFilesAreIndependentPerProduct()
+    {
+        var products = new[] { "convert", "island", "boost", "ad-blocker", "launcher" };
+        var files = products.Select(product => Donut.Analytics.DonutAccountSession.SessionFileFor(product)).ToArray();
+        Assert.Equal(products.Length, files.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.All(files, file => Assert.NotEqual("account.dat", Path.GetFileName(file)));
+    }
+
     [Theory]
     [InlineData("Roblox Player", "Roblox")]
     [InlineData("RobloxPlayerBeta.exe", "Roblox")]

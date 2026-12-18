@@ -62,7 +62,9 @@ internal sealed class DonutAccountSession
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "DonutStudio");
 
-    private static readonly string SessionFilePath = Path.Combine(SessionDirectory, "account.dat");
+    // Each product must obtain its own refresh token. Never copy the legacy shared session.
+    internal string SessionFilePath { get; }
+    internal static string SessionFileFor(string product) => Path.Combine(SessionDirectory, $"account-{product}.dat");
 
     private readonly string _product;
     private readonly string _appVersion;
@@ -76,6 +78,7 @@ internal sealed class DonutAccountSession
     public DonutAccountSession(WpfWindow? window, string product, string? appVersion = null)
     {
         _product = product;
+        SessionFilePath = SessionFileFor(product);
         _appVersion = string.IsNullOrWhiteSpace(appVersion)
             ? typeof(DonutAccountSession).Assembly.GetName().Version?.ToString(3) ?? "1.0.0"
             : appVersion.Trim();
@@ -343,15 +346,14 @@ internal sealed class DonutAccountSession
         lock (_sync)
         {
             token = _current?.AccessToken;
+            ClearSession();
         }
-
-        ClearSession();
 
         if (!string.IsNullOrWhiteSpace(token))
         {
             try
             {
-                using var req = new HttpRequestMessage(HttpMethod.Post, SupabaseUrl + "/auth/v1/logout");
+                using var req = new HttpRequestMessage(HttpMethod.Post, SupabaseUrl + "/auth/v1/logout?scope=local");
                 req.Headers.Add("apikey", SupabaseAnonKey);
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
                 using var _ = await Http.SendAsync(req).ConfigureAwait(false);
@@ -460,7 +462,10 @@ internal sealed class DonutAccountSession
             {
                 if ((int)resp.StatusCode is 400 or 401)
                 {
-                    ClearSession();
+                    lock (_sync)
+                    {
+                        if (_current?.RefreshToken == refreshToken) ClearSession();
+                    }
                 }
 
                 return null;
@@ -473,8 +478,13 @@ internal sealed class DonutAccountSession
                 return null;
             }
 
-            SaveSession(updated);
-            return updated;
+            lock (_sync)
+            {
+                // A refresh may finish after sign-out or a switch to a different account.
+                if (_current?.RefreshToken != refreshToken) return null;
+                SaveSession(updated);
+                return updated;
+            }
         }
         catch
         {
@@ -1069,7 +1079,7 @@ internal sealed class DonutAccountDialog : WpfWindow
         });
         titleStack.Children.Add(new WpfTextBlock
         {
-            Text = "Synced across Donut Studio web & Windows apps",
+            Text = "Signing out affects only this app.",
             FontSize = 11.5,
             Foreground = _mutedBrush
         });

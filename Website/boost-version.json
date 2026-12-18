@@ -1,8 +1,8 @@
 {
-    "latestVersion":  "1.4.0",
+    "latestVersion":  "1.4.1",
     "minRequiredVersion":  "1.0.0",
     "releaseDate":  "2026-12-16",
-    "releaseNotes":  "Donut Boost now shares version 1.4.0 with Blocker, Convert and Island on Windows and macOS.",
+    "releaseNotes": "Sign out of this app independently. Website tabs stay in sync. Please sign in once after updating.",
     "downloadUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
     "buildSource":  "1d763c2e356ac553156fc79bfc183e507a42c315.d1777d82c4e974c393f9bcc50147ac302a29e59c",

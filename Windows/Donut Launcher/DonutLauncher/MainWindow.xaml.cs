@@ -102,7 +102,7 @@ public partial class MainWindow : Window
             }
         });
         _usage = new WindowsUsage(this, "launcher", GameAssistant.DataDirectory);
-        SetupCrossAppAccountWatcher();
+        SetupAccountWatcher();
 
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromHours(6) };
         _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(userInitiated: false);
@@ -162,13 +162,13 @@ public partial class MainWindow : Window
         };
     }
 
-    private void SetupCrossAppAccountWatcher()
+    private void SetupAccountWatcher()
     {
         try
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DonutStudio");
             Directory.CreateDirectory(dir);
-            _accountWatcher = new FileSystemWatcher(dir, "account.dat")
+            _accountWatcher = new FileSystemWatcher(dir, Path.GetFileName(_account.SessionFilePath))
             {
                 NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.CreationTime,
                 EnableRaisingEvents = true

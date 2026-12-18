@@ -354,7 +354,20 @@
     }
   }));
   byId('cancel-admin-login').addEventListener('click', () => signOut());
-  document.querySelectorAll('[data-signout]').forEach(item => item.addEventListener('click', () => signOut()));
+  document.querySelectorAll('[data-signout]').forEach(item => item.addEventListener('click', async () => {
+    const userId = (await client.auth.getSession()).data.session?.user?.id;
+    if (userId) {
+      try { localStorage.setItem('donut-web-signout', JSON.stringify({ userId, admin: true, at: Date.now() })); } catch {}
+    }
+    await signOut();
+  }));
+  window.addEventListener('storage', async event => {
+    if (!client || event.key !== 'donut-web-signout' || !event.newValue) return;
+    let notice;
+    try { notice = JSON.parse(event.newValue); } catch { return; }
+    const session = (await client.auth.getSession()).data.session;
+    if (session && notice?.userId === session.user.id) await signOut();
+  });
 
   function go(route) {
     if (location.hash.slice(1) === route) renderRoute();

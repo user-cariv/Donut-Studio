@@ -62,7 +62,7 @@ final class DonutAccountStore: ObservableObject {
 
     nonisolated static func currentMenuLabel() -> String {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        let url = appSupport.appendingPathComponent("DonutStudio", isDirectory: true).appendingPathComponent("account.json")
+        let url = appSupport.appendingPathComponent("DonutStudio", isDirectory: true).appendingPathComponent("account-ad-blocker.json")
         guard let data = try? Data(contentsOf: url),
               let session = try? JSONDecoder().decode(DonutAccountData.self, from: data),
               !session.accessToken.isEmpty else {
@@ -73,7 +73,7 @@ final class DonutAccountStore: ObservableObject {
 
     private static var sessionFileURL: URL {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        return appSupport.appendingPathComponent("DonutStudio", isDirectory: true).appendingPathComponent("account.json")
+        return appSupport.appendingPathComponent("DonutStudio", isDirectory: true).appendingPathComponent("account-ad-blocker.json")
     }
 
     private init(product: String) {
@@ -190,7 +190,10 @@ final class DonutAccountStore: ObservableObject {
         let token = session?.accessToken
         saveToDisk(nil)
         if let token, !token.isEmpty {
-            var req = URLRequest(url: Self.supabaseURL.appendingPathComponent("auth/v1/logout"), timeoutInterval: 8)
+            var components = URLComponents(url: Self.supabaseURL.appendingPathComponent("auth/v1/logout"), resolvingAgainstBaseURL: false)!
+            components.queryItems = [URLQueryItem(name: "scope", value: "local")]
+            guard let url = components.url else { return }
+            var req = URLRequest(url: url, timeoutInterval: 8)
             req.httpMethod = "POST"
             req.setValue(Self.anonKey, forHTTPHeaderField: "apikey")
             req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
@@ -242,6 +245,7 @@ final class DonutAccountStore: ObservableObject {
         var comps = URLComponents(url: Self.supabaseURL.appendingPathComponent("auth/v1/token"), resolvingAgainstBaseURL: false)!
         comps.queryItems = [URLQueryItem(name: "grant_type", value: "refresh_token")]
         guard let (data, status) = try? await postJSON(url: comps.url!, body: body) else { return nil }
+        guard session?.refreshToken == existing.refreshToken else { return nil }
         if status == 400 || status == 401 {
             saveToDisk(nil)
             return nil
@@ -334,7 +338,7 @@ struct DonutAccountSheetView: View {
                     Text(store.isSignedIn ? "Donut Studio Account" : (creating ? "Create Donut Studio Account" : "Sign in to Donut Studio"))
                         .font(.headline)
                     Text(store.isSignedIn
-                         ? "Synced across Donut Studio Website & all macOS apps"
+                         ? "Signing out affects only this app."
                          : "Use the same email & password as Donut Studio website")
                         .font(.caption)
                         .foregroundStyle(Color.secondary)
