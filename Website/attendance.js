@@ -2,7 +2,7 @@
 'use strict';
 if(window.navigator.standalone===true)document.documentElement.classList.add('ios-standalone');
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  navigator.serviceWorker.register('./attendance-sw.js?v=31',{scope:'./attendance/'}).catch(function(){});
+  navigator.serviceWorker.register('./attendance-sw.js?v=32',{scope:'./attendance/'}).catch(function(){});
 }
 var deferredInstallPrompt=null,installDismissed=false;
 var desktopMedia=window.matchMedia?window.matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)'):null;
@@ -320,7 +320,7 @@ function validAttendanceRecords(records,strict){
   }
   return Object.fromEntries(Object.entries(records).filter(function(entry){
     var key=entry[0],status=entry[1];
-    var validKey=/^\d{4}-\d{2}-\d{2}(?:[TX](?:[01]\d|2[0-3]):[0-5]\d)?$/.test(key);
+    var validKey=/^\d{4}-\d{2}-\d{2}(?:[TX](?:[01]\d|2[0-3]):[0-5]\d(?:-(?:[01]\d|2[0-3]):[0-5]\d)?)?$/.test(key);
     if(validKey){
       var day=key.slice(0,10),date=new Date(day+'T00:00:00Z');
       validKey=Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===day;
@@ -1368,7 +1368,7 @@ function openExtraClass(){
     '<div class="extra-card">'+
       '<div class="extra-row extra-sub-row"><span class="extra-sub-head"><span class="dot" id="extra-sub-dot" style="background:'+initColor+'"></span>Subject</span>'+
       '<div class="extra-select-wrap"><select name="subject" aria-label="Subject">'+options+'<option value="new">New subject…</option></select>'+chev2+'</div></div>'+
-      '<div class="extra-row extra-sub-row" id="extra-new-row"><label class="extra-sub-head" for="extra-new-name">Subject name</label><input id="extra-new-name" class="extra-name-input" name="titleText" required maxlength="80" placeholder="e.g. Computer Networks"></div>'+
+      '<div class="extra-row extra-sub-row" id="extra-new-row"><label class="extra-sub-head" for="extra-new-name">Subject name</label><input id="extra-new-name" class="extra-name-input" name="titleText" required maxlength="60" placeholder="e.g. Computer Networks"></div>'+
     '</div>'+
     '<div class="extra-card">'+
       '<input type="hidden" name="day" value="'+today+'">'+
@@ -1576,7 +1576,7 @@ function openExtraClass(){
     var error=form.querySelector('[role="alert"]');
     var subject=S.subjects[fields.subject.value];
     if(!subject){
-      var name=fields.titleText.value.trim();
+      var name=fields.titleText.value.trim().slice(0,60);
       if(!name){error.textContent='Enter a subject name.';return}
       subject=S.subjects.find(function(s){return s.name.toLowerCase()===name.toLowerCase()});
       if(!subject){

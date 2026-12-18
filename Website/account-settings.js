@@ -85,38 +85,6 @@
         }
       }
     }
-    const sourcesHost = document.getElementById("account-linked-sources");
-    if (sourcesHost) {
-      sourcesHost.replaceChildren();
-      const sources = Array.isArray(user?.launcherSources) ? user.launcherSources : [];
-      if (!sources.length) {
-        const empty = document.createElement("p");
-        empty.className = "account-settings-help";
-        empty.textContent = "Signed in across Donut Studio web and all desktop apps. Link Steam, Epic, GOG, or Xbox in Donut Launcher to see them synced here.";
-        sourcesHost.append(empty);
-      } else {
-        for (const item of sources) {
-          const row = document.createElement("div");
-          row.className = "account-inline-row";
-          row.style.justifyContent = "space-between";
-          row.style.padding = "8px 0";
-          const label = document.createElement("span");
-          label.textContent = `${String(item.store || "").toUpperCase()} · ${item.name || "Linked"}${item.tag ? " (" + item.tag + ")" : ""}`;
-          const btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "account-inline-btn";
-          btn.textContent = "Unlink";
-          btn.onclick = async () => {
-            btn.disabled = true;
-            const remaining = sources.filter((x) => x.id !== item.id);
-            await api.updateLauncherSources(remaining);
-            render();
-          };
-          row.append(label, btn);
-          sourcesHost.append(row);
-        }
-      }
-    }
   }
 
   async function submit(button, message, action) {
