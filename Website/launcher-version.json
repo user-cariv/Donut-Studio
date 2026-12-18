@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.6",
+    "latestVersion": "1.0.7",
     "releaseDate": "2026-12-18",
-    "releaseNotes": "Live Steam and GOG Shop with pagination and full storefront links. Includes the launcher UI in the app, separates unverified Steam files from owned games, and fixes store sign-in windows. Epic and Xbox still use local installs.",
+    "releaseNotes": "After an in-app update, choose Relaunch now to open Donut Launcher or Later to keep it closed.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.6/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.7/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

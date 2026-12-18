@@ -219,7 +219,7 @@ public static class UpdateManager
                 return true;
             }
 
-            onStatus("Installing update & relaunching…");
+            onStatus("Installing update. Choose Relaunch now or Later when it finishes.");
             var currentExePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? "";
             var installerRunner = Path.Combine(tempDir, "run-installer.ps1");
             const string runnerScript = """

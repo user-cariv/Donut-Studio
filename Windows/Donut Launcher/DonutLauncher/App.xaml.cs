@@ -19,5 +19,19 @@ public partial class App : System.Windows.Application
         }
 
         base.OnStartup(e);
+        if (Array.Exists(e.Args, arg => arg == "--after-update"))
+        {
+            // Closing the prompt must not shut down the dispatcher before the main window opens.
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (new RelaunchWindow().ShowDialog() != true)
+            {
+                Shutdown();
+                return;
+            }
+        }
+
+        MainWindow = new MainWindow();
+        ShutdownMode = ShutdownMode.OnLastWindowClose;
+        MainWindow.Show();
     }
 }

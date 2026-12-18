@@ -1132,7 +1132,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                PostMessage(new { type = "updateProgress", pct = 100, stage = "Installing update & relaunching…" });
+                PostMessage(new { type = "updateProgress", pct = 100, stage = "Installing update. Choose Relaunch now or Later when it finishes." });
             }
         }
         catch (Exception ex)
