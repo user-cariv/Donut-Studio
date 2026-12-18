@@ -413,4 +413,16 @@ public sealed class LauncherTests
         var unlinked = StoreScanner.ScanAll(kept, null, Array.Empty<LinkedStoreProfile>());
         Assert.DoesNotContain(unlinked, g => g.Id == "steam:1091500");
     }
+
+    [Fact]
+    public void StoreOffers_ResolveCurrency_FallsBackSafely()
+    {
+        var (inCountry, inCurrency) = StoreOffers.ResolveCurrency("in");
+        Assert.Equal("IN", inCountry);
+        Assert.Equal("INR", inCurrency);
+
+        var (fallbackCountry, fallbackCurrency) = StoreOffers.ResolveCurrency("zz");
+        Assert.Equal("US", fallbackCountry);
+        Assert.Equal("USD", fallbackCurrency);
+    }
 }

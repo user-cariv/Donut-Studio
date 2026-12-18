@@ -1247,7 +1247,7 @@
     #tv nav button{position:relative;z-index:1;border:0;border-radius:999px;background:transparent;backdrop-filter:none;color:rgba(255,255,255,.58);padding:8px 18px;font:600 15.5px/1.1 system-ui;letter-spacing:-.015em;transition:color .2s ease,transform .2s cubic-bezier(.22,1.15,.36,1)}
     #tv nav button:hover{color:rgba(255,255,255,.92);background:transparent;box-shadow:none}
     #tv nav button[aria-pressed=true]{color:#fff;background:transparent}
-    #tv nav button:focus-visible{outline:none;box-shadow:0 0 0 2px rgba(255,255,255,.65)}
+    #tv nav button:is(:focus,:focus-visible){outline:none;color:#fff;background:rgba(255,255,255,.16);box-shadow:0 0 0 2.5px #fff,0 0 18px rgba(120,190,255,.55)}
     .tv-right{margin-left:auto;gap:14px}
     #tv button{border:0;border-radius:999px;background:rgba(255,255,255,.11);backdrop-filter:blur(18px);color:white;cursor:pointer;font:600 14px system-ui;padding:10px 18px;transition:transform .26s cubic-bezier(.22,1.16,.36,1),background .2s ease,box-shadow .24s ease}
     #tv .tv-buttons{gap:12px}
@@ -1256,6 +1256,7 @@
     #tv .tv-circle{width:50px;display:grid;place-items:center;letter-spacing:1px}
     #tv .tv-buttons button:is(:focus,:hover){background:#f5f6fa;color:#101420;transform:scale(1.035)}
     #tv button:focus-visible{outline:2.5px solid #fff;outline-offset:3px}
+    #tv .tv-right :is(.tv-search,.tv-tool,.tv-pad,.tv-exit):is(:focus,:focus-visible){outline:none;background:rgba(255,255,255,.26);color:#fff;box-shadow:0 0 0 2.5px #fff,0 0 18px rgba(120,190,255,.55);transform:scale(1.08)}
     #tv time{font-weight:500;font-size:17px;letter-spacing:.2px;color:rgba(255,255,255,.9);font-variant-numeric:tabular-nums}
     #tv .tv-exit{display:inline-flex;align-items:center;gap:8px;padding:8px 15px 8px 11px;font:600 13px system-ui;letter-spacing:.1px;color:rgba(255,255,255,.92);background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));backdrop-filter:blur(22px) saturate(150%);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 24px rgba(0,0,0,.35)}
     #tv .tv-exit svg{width:15px;height:15px;opacity:.9;transition:transform .24s cubic-bezier(.22,1.15,.36,1)}
@@ -5235,7 +5236,11 @@
         const activePad = pad;
         const kind = detectPadKind(activePad);
         const label = padDisplayName(activePad, kind);
-        const left = `<span class="tv-input" data-kind="${kind}">${safeText(label)}</span><span><i class="kbd-btn">${kind==="kbd"?"M":kind==="ps5"?"R3":"RS"}</i>Search</span>`+(tab>=2?"":`<span><i class="kbd-btn">${kind==="kbd"?"X":kind==="ps5"?"Options":kind==="xbox"?"Menu":kind==="nintendo"?"+":"Start"}</i>Options</span>`);
+        const left = `<span class="tv-input" data-kind="${kind}">${safeText(label)}</span>`
+          + `<span><i class="kbd-btn">${kind==="kbd"?"↑":"↑ Top"}</i>Top Bar</span>`
+          + `<span><i class="kbd-btn">${kind==="kbd"?"M":kind==="ps5"?"R3":"RS"}</i>Search</span>`
+          + `<span><i class="kbd-btn">${kind==="kbd"?"S":kind==="ps5"?"L3":"LS"}</i>Settings</span>`
+          + (kind==="kbd" ? `<span><i class="kbd-btn">N</i>Alerts</span>` : (tab>=2?"":`<span><i class="kbd-btn">${kind==="ps5"?"Options":kind==="xbox"?"Menu":kind==="nintendo"?"+":"Start"}</i>Options</span>`));
         const pAct = tab === 2 ? 'Select' : tab === 3 ? 'Start / Pause' : tab === 1 ? 'Play / Download' : 'Select / Play';
         if (kind === 'ps5') {
           foot.innerHTML = left
@@ -5706,8 +5711,11 @@
             const list=Array.from(find('.tv-friends').querySelectorAll('button,[tabindex]'));
             return focusOn(list[list.indexOf(current)+dir] || tabs[2]);
           }
-          if(current.closest('header')&& !horizontal)return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?find('.tv-friends button')||tabs[2]:find('.tv-downloads button')||tabs[3]);
-          if(rail.contains(current))return horizontal?select(index+dir):focusOn(dir<0?tabs[0]:play);
+          if(current.closest('header')&& !horizontal){
+            if(command==='up')return current.closest('nav')?focusOn(find('.tv-search')):null;
+            return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?find('.tv-friends button')||tabs[2]:find('.tv-downloads button')||tabs[3]);
+          }
+          if(rail.contains(current))return horizontal?select(index+dir):focusOn(dir<0?tabs[tab]:play);
           const actions=buttons.filter(b=>b.closest('.tv-buttons,.tv-activities'));
           if(actions.includes(current)){
             if(horizontal)return cycle(actions);
@@ -6814,11 +6822,22 @@
         const myGames = state.games.filter(g=>!g.localOnly);
         if(!myGames.length){
           const linked=Object.values(state.storeProfiles||{}).some(list=>list.length);
+          const localSteam=Number(state.localSteamDetected||0);
+          const needsVerify=localSteam>0&&!state.steamVerified;
+          const title=needsVerify
+            ? `${localSteam} local Steam ${localSteam===1?'game':'games'} found`
+            : linked?'Bring your games into Donut':'Link your gaming accounts';
+          const copy=needsVerify
+            ? 'Sign in to your Steam account so Donut Launcher can verify license ownership and show your Steam games.'
+            : linked?'Sync a linked account or connect another store to see your games here.':'Connect Steam, Epic Games, GOG or Xbox to see your games here.';
           root.innerHTML=`<section class="link-library" aria-labelledby="library-title">
             <div class="store-icons" aria-hidden="true">${['steam','epic','gog','xbox'].map(store=>'<span>'+storeMark({store})+'</span>').join('')}</div>
-            <h1 id="library-title">${linked?'Bring your games into Donut':'Link your gaming accounts'}</h1>
-            <p>${linked?'Sync a linked account or connect another store to see your games here.':'Connect Steam, Epic Games, GOG or Xbox to see your games here.'}</p>
-            <button type="button" onclick="openGameAccounts()">Link Now</button>
+            <h1 id="library-title">${title}</h1>
+            <p>${copy}</p>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              ${needsVerify?`<button type="button" onclick="signInWinStore('steam')">Verify Steam Account</button>`:`<button type="button" onclick="openGameAccounts()">Link Now</button>`}
+              ${needsVerify?`<button type="button" class="btn" onclick="openGameAccounts()">All Accounts</button>`:''}
+            </div>
           </section>`;
           return;
         }
@@ -7078,6 +7097,7 @@
           }
 
           state.steamVerified=!!msg.steamVerified;
+          state.localSteamDetected=Number(msg.localSteamDetected||0);
           state.steamFriends=state.account ? msg.steamFriends || [] : [];
           const friendPanel=document.querySelector('#tool-modal.open .social-body');
           if(friendPanel) friendPanel.innerHTML=socialContent();

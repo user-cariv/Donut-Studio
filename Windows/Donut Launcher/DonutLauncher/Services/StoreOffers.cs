@@ -44,11 +44,17 @@ internal static class StoreOffers
     static async Task<JsonNode> Get(string url, CancellationToken ct) =>
         JsonNode.Parse(await Http.GetStringAsync(url, ct))!;
 
+    internal static (string Country, string Currency) ResolveCurrency(string? country)
+    {
+        var cc = Regex.IsMatch(country ?? "", "^[a-zA-Z]{2}$") ? country!.ToUpperInvariant() : "US";
+        try { return (cc, new RegionInfo(cc).ISOCurrencySymbol); }
+        catch (ArgumentException) { return ("US", "USD"); }
+    }
+
     internal static async Task<Result> LoadAsync(string store, string id, string title, string country, CancellationToken ct)
     {
         if (!Regex.IsMatch(country,"^[a-zA-Z]{2}$") || title.Length is 0 or > 200) throw new ArgumentException();
-        var cc = country.ToUpperInvariant();
-        var currency = new RegionInfo(cc).ISOCurrencySymbol;
+        var (cc, currency) = ResolveCurrency(country);
         var q = Uri.EscapeDataString(title.Replace("®","").Replace("™",""));
         var steamId = "";
         var failed = new System.Collections.Concurrent.ConcurrentBag<string>();

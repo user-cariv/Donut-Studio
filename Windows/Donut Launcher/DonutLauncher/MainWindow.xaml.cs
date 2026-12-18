@@ -303,6 +303,11 @@ public partial class MainWindow : Window
             .Select(d => new { store = d.Store, label = d.Label, installed = d.ClientInstalled, detectedUser = d.DetectedUser, gameCount = d.GameCount })
             .ToList();
         var customFolders = (_state.CustomFolders ?? new List<string>()).ToList();
+        var localSteamDetected = steamLibrary == null
+            ? _state.Games.Count(g => g.Store == GameStore.Steam
+                && ((!string.IsNullOrWhiteSpace(g.InstallPath) && Directory.Exists(g.InstallPath))
+                    || (!string.IsNullOrWhiteSpace(g.ExecutablePath) && File.Exists(g.ExecutablePath))))
+            : 0;
 
         return new
         {
@@ -312,6 +317,7 @@ public partial class MainWindow : Window
             games,
             drives,
             steamVerified = steamLibrary != null,
+            localSteamDetected,
             linkedSources,
             steamFriends = (_state.LinkedSources ?? new()).Where(x => x.Active && x.Store == "steam")
                 .SelectMany(x => _steamFriends.GetValueOrDefault(x.Id) ?? new List<string>()).ToList(),
