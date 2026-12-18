@@ -706,7 +706,7 @@ public partial class MainWindow : Window
                     var res = await _account.SignInAsync(Str("email"), Str("password"));
                     PostMessage(new { type = "authResult", ok = res.Success, pending = res.NeedsConfirmation, message = res.Message });
                     if (res.Success && _account.IsSignedIn)
-                        SendStateToWeb("accounts");
+                        SendStateToWeb("home");
                     break;
                 }
 
@@ -715,7 +715,7 @@ public partial class MainWindow : Window
                     var res = await _account.SignUpAsync(Str("fullName"), Str("email"), Str("password"));
                     PostMessage(new { type = "authResult", ok = res.Success, pending = res.NeedsConfirmation, message = res.Message });
                     if (res.Success && _account.IsSignedIn)
-                        SendStateToWeb("accounts");
+                        SendStateToWeb("home");
                     break;
                 }
 

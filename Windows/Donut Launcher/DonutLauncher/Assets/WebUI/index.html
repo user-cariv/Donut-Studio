@@ -1993,6 +1993,15 @@
     @media(max-width:850px){.store-paths{grid-template-columns:repeat(2,minmax(0,1fr))}}
     .window .windows-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(175px,100%),1fr));gap:24px 16px;align-items:start;padding:8px 0 24px}
     .windows-library .poster-card{min-width:0;width:100%}
+    .link-library{display:grid;justify-items:center;align-content:center;min-height:clamp(300px,66vh,680px);padding:26px 16px;text-align:center;background:radial-gradient(ellipse 48% 55% at 50% 35%,#32598b33,transparent)}
+    .link-library .store-icons{display:flex;gap:10px;margin-bottom:24px}
+    .link-library .store-icons span{display:grid;place-items:center;width:clamp(45px,5vw,64px);aspect-ratio:1;border-radius:24%;background:linear-gradient(150deg,#ffffff1c,#ffffff05);border:1px solid #ffffff20;box-shadow:0 6px 16px #05091329}
+    .link-library .store-icons svg{width:58%;height:58%}
+    .link-library h1{font:600 clamp(24px,3vw,38px)/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.04em}
+    .link-library p{max-width:420px;font-size:16px;line-height:1.5;color:#bdc9db;margin:12px 0 24px}
+    .link-library button{padding:13px 36px;border:0;border-radius:99px;background:#087cea;color:white;font:600 15px "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 24px #007aff33}
+    .link-library button:hover{background:#228cff}
+    .link-library button:focus-visible{outline:2px solid white;outline-offset:4px}
   </style>
 </head>
 <body>
@@ -6519,6 +6528,13 @@
       }
       shopTimer=setTimeout(()=>{queue.push(['steam',1],['gog',1]);next()},q?420:0);
     }
+    function openGameAccounts(){
+      navigate('accounts');
+      const stores=document.querySelector('.acct-stores');
+      stores?.querySelector('button')?.focus({preventScroll:true});
+      stores?.previousElementSibling?.scrollIntoView({block:'start'});
+    }
+
     function getHomeFeaturedList() {
       const eligible=state.games.filter(g=>!g.localOnly);
       const realInstalled=eligible.filter(g=>g.installed);
@@ -6602,6 +6618,16 @@
         document.getElementById('update-now').hidden = !state.updateAvailable;
         document.getElementById('menu-upd-chip').style.display = state.updateAvailable ? 'inline-block' : 'none';
         const myGames = state.games.filter(g=>!g.localOnly);
+        if(!myGames.length){
+          const linked=Object.values(state.storeProfiles||{}).some(list=>list.length);
+          root.innerHTML=`<section class="link-library" aria-labelledby="library-title">
+            <div class="store-icons" aria-hidden="true">${['steam','epic','gog','xbox'].map(store=>'<span>'+storeMark({store})+'</span>').join('')}</div>
+            <h1 id="library-title">${linked?'Bring your games into Donut':'Link your gaming accounts'}</h1>
+            <p>${linked?'Sync a linked account or connect another store to see your games here.':'Connect Steam, Epic Games, GOG or Xbox to see your games here.'}</p>
+            <button type="button" onclick="openGameAccounts()">Link Now</button>
+          </section>`;
+          return;
+        }
         root.innerHTML = `
           ${myGames.length ? homeBanner() : ''}
           <div class="section-head">
@@ -6618,9 +6644,7 @@
             <button class="sync-link" onclick="winPost('storeClient',{store:'xbox'})">Xbox &nearr;</button>
             <small class="source-note">Epic and Xbox show installed games here.</small>
           </div>
-          ${myGames.length
-            ? `<div class="windows-library">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>`
-            : `<div class="empty-msg" style="margin-bottom:24px;">${state.steamVerified?'Steam returned an empty library.':'Choose Sync Steam above to import your All Games list, including free games.'}</div>`}
+          <div class="windows-library">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>
           <footer class="studio-footer">
             <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener"><img src="https://donut.assets/donut-home-logo.svg" alt="">Donut Studio™</a>
             <span>Donut Launcher for Windows is a product of Donut Studio.</span>
@@ -6840,7 +6864,7 @@
             if(restore)tvFriends.querySelector('button')?.focus();
           }
           if (Array.isArray(msg.games)) {
-            state.games = msg.games.map(g => {
+            state.games = msg.games.filter(g=>!g.localOnly).map(g => {
               const cat = g.store==='steam' && winCatalog.find(c => c.appId !== '0' && c.appId === g.appId);
               return {
                 ...g,
@@ -6851,10 +6875,12 @@
           }
 
           renderAuthGate();
-          if (state.account && (msg.navigateTo === 'accounts' || signedInTransition)) {
-            state.nav = 'accounts';
+          if (state.account && (signedInTransition || ['home','accounts'].includes(msg.navigateTo))) {
+            state.nav = signedInTransition ? 'home' : msg.navigateTo;
             state.selectedId = null;
-            document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === 'accounts'));
+            document.getElementById('search-input').value='';
+            document.getElementById('main-scroll').scrollTop=0;
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === state.nav));
           }
           render();
           syncNavPill();
