@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.20",
+    "latestVersion": "1.0.21",
     "releaseDate": "2026-12-18",
-    "releaseNotes": "Fixed missing cover art across search & shop cards and 007 cover/banner framing, added Apple-smooth Shop Games tab transitions with multi-store availability badges, and launched cross-platform Donut Friends & Chat across macOS and Windows.",
+    "releaseNotes": "Improved Friends privacy, scrolling and chat, clearer update progress, and a relaunch prompt after installation.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.20/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.21/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

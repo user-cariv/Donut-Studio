@@ -292,6 +292,10 @@ public sealed class LauncherTests
         Assert.True(UpdateManager.IsVersionNewer(manifest!.LatestVersion, "1.0.0"));
         Assert.False(UpdateManager.IsVersionNewer("1.0.0", "1.2.0"));
         Assert.False(UpdateManager.IsTrustedDownloadUrl("http://evil.example/a.exe"));
+        Assert.True(UpdateManager.IsTrustedDownloadUrl("https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.21/Install%20Donut%20Launcher.exe"));
+        Assert.False(UpdateManager.IsTrustedDownloadUrl("https://github.com/user-cariv/other/file.exe"));
+        Assert.False(UpdateManager.IsTrustedDownloadUrl("https://user-cariv.github.io/Donut-Studio/other.exe"));
+        Assert.False(UpdateManager.IsTrustedDownloadUrl("https://user-cariv.github.io:444/Donut-Studio/Install%20Donut%20Launcher.exe"));
         Assert.Null(UpdateManager.ParseManifest("""
         {
           "latestVersion": "1.2.0",

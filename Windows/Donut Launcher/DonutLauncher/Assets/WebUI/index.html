@@ -2080,6 +2080,14 @@
     .search-pop-fallback{font-size:10px;padding:2px 4px}
     .catalog-stores-text{color:#9db2cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
     .catalog-store-sep{opacity:.55;margin:0 3px}
+    #tool-modal-box:has(.social),#tv .tv-social-empty,.social-names,.df-list,.df-chat-log{
+      overflow-x:hidden;overflow-y:auto;color-scheme:dark;scrollbar-width:thin;scrollbar-color:#41516a #101724;
+    }
+    :is(#tool-modal-box:has(.social),#tv .tv-social-empty,.social-names,.df-list,.df-chat-log):hover{scrollbar-color:#617693 #101724}
+    .df-wrap,.df-wrap>*{min-width:0;overflow-wrap:anywhere}
+    .df-row,.df-add-row,.df-compose{flex-wrap:wrap}
+    .df-list>*,.df-chat-log>*{flex-shrink:0}
+    body.updating #update-now,body.updating #update-note{display:none!important}
     .df-wrap{display:flex;flex-direction:column;gap:12px}
     .df-header-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
     .df-me{display:flex;align-items:center;gap:9px;min-width:0}
@@ -4625,6 +4633,7 @@
 
     // Modal openers
     function showModal(html, wide = false) {
+      if (state.updating && document.getElementById('upd-stage')?.getAttribute('role')==='status') return;
       friendsToggle.setAttribute('aria-expanded','false');
       const box = document.getElementById('tool-modal-box');
       box.className = wide ? 'modal wide' : 'modal';
@@ -4632,6 +4641,7 @@
       document.getElementById('tool-modal').classList.add('open');
     }
     function closeModal() {
+      if (state.updating) return;
       if(sessionId){
         clearInterval(sessionTimer);
         const g=state.games.find(o=>o.id===sessionId);
@@ -6135,7 +6145,7 @@
       closeModal(); toast(`Added ${title} to My Games`,'library'); render();
     }
 
-    const donutSocialState = {
+    function newSocialState() { return {
       ok: true,
       schemaReady: true,
       error: '',
@@ -6146,7 +6156,8 @@
       searchQuery: '',
       activeChatId: '',
       messagesByFriend: {}
-    };
+    }; }
+    let donutSocialState = newSocialState();
     function dfPlatformBadge(p) {
       const k = (p || '').toLowerCase();
       if (k === 'macos') return '<span class="df-plat macos">macOS</span>';
@@ -6155,6 +6166,7 @@
     }
     window.dfSearchInput = function(val) {
       donutSocialState.searchQuery = val || '';
+      donutSocialState.request = crypto.randomUUID();
       clearTimeout(window._dfSearchTimer);
       if (val.trim().length < 2) {
         donutSocialState.searchResults = [];
@@ -6162,7 +6174,7 @@
         return;
       }
       window._dfSearchTimer = setTimeout(() => {
-        winPost('donutFriendsSearch', { query: val.trim(), request: String(Date.now()) });
+        winPost('donutFriendsSearch', { query: val.trim(), request: donutSocialState.request });
       }, 280);
     };
     window.dfAddFriend = function(target) {
@@ -6170,6 +6182,8 @@
       const val = (target || inp?.value || donutSocialState.searchQuery || '').trim();
       if (!val) { toast('Enter a Donut username or email.'); return; }
       winPost('donutFriendsAdd', { target: val });
+      clearTimeout(window._dfSearchTimer);
+      donutSocialState.request = '';
       donutSocialState.searchQuery = '';
       donutSocialState.searchResults = [];
       if (inp) inp.value = '';
@@ -6180,10 +6194,7 @@
     window.dfOpenChat = function(userId) {
       donutSocialState.activeChatId = userId || '';
       refreshOpenFriendsPanels();
-      if (userId) {
-        winPost('donutFriendsPolling', { active: true, friendId: userId });
-        winPost('donutFriendsMessages', { friendId: userId });
-      }
+      winPost('donutFriendsPolling', { active: true, friendId: userId || '' });
     };
     window.dfSendMsg = function(e, friendId) {
       if (e) e.preventDefault();
@@ -6198,23 +6209,29 @@
       winPost('donutFriendsSend', { friendId, body });
     };
     function refreshOpenFriendsPanels() {
-      const fp = document.querySelector('#tool-modal.open .social-body');
-      if (fp) {
-        const activeId = document.activeElement?.id;
-        const val = document.activeElement?.value;
-        fp.innerHTML = socialContent(false);
-        const log = fp.querySelector('.df-chat-log');
-        if (log) log.scrollTop = log.scrollHeight;
-        if (activeId) { const el = document.getElementById(activeId); if (el) { el.focus(); if (typeof val === 'string' && el.value !== val) el.value = val; } }
+      function refresh(panel, consoleMode) {
+        if (!panel) return;
+        const active = panel.contains(document.activeElement) ? document.activeElement : null;
+        const oldLog = panel.querySelector('.df-chat-log');
+        const sameChat = oldLog && oldLog.dataset.friend === donutSocialState.activeChatId;
+        const atBottom = !sameChat || oldLog.scrollHeight - oldLog.scrollTop - oldLog.clientHeight < 12;
+        const draft = sameChat ? panel.querySelector('.df-compose input')?.value : '';
+        const positions = Array.from(panel.querySelectorAll('.df-list'), list => list.scrollTop);
+        panel.innerHTML = socialContent(consoleMode);
+        panel.querySelectorAll('.df-list').forEach((list,i) => list.scrollTop = positions[i] || 0);
+        const log = panel.querySelector('.df-chat-log');
+        if (log) {
+          log.scrollTop = atBottom ? log.scrollHeight : oldLog.scrollTop;
+          if (draft) panel.querySelector('.df-compose input').value = draft;
+        }
+        if (active?.id) {
+          const input = document.getElementById(active.id);
+          input?.focus({preventScroll:true});
+          if (input && active.selectionStart != null) input.setSelectionRange(active.selectionStart,active.selectionEnd);
+        }
       }
-      const tvf = document.querySelector('#tv .tv-friends:not([hidden]) .tv-social-empty');
-      if (tvf) {
-        const activeId = document.activeElement?.id;
-        tvf.innerHTML = socialContent(true);
-        const log = tvf.querySelector('.df-chat-log');
-        if (log) log.scrollTop = log.scrollHeight;
-        if (activeId) document.getElementById(activeId)?.focus();
-      }
+      refresh(document.querySelector('#tool-modal.open .social-body'), false);
+      refresh(document.querySelector('#tv .tv-friends:not([hidden]) .tv-social-empty'), true);
     }
     function socialContent(consoleMode=false){
       const names=state.steamFriends || [];
@@ -6238,17 +6255,16 @@
             </div>
             <button type="button" class="df-btn" onclick="winPost('donutFriendsLoad')">Sync ↻</button>
           </div>
-          ${!donutSocialState.schemaReady?`<div class="df-note">Enable the Donut Friends table in Supabase (<code>supabase/migrations/20261218100000_donut_friends.sql</code>) via <code>supabase db push</code> to activate live cross-platform requests &amp; chat.</div>`:''}
           <form class="df-add-row" onsubmit="event.preventDefault();dfAddFriend()">
             <input id="${addInputId}" value="${escAttr(donutSocialState.searchQuery)}" oninput="dfSearchInput(this.value)" placeholder="Add friend by Donut email or username…" />
             <button type="submit" class="df-btn primary">+ Add</button>
           </form>
           ${donutSocialState.searchResults.length?`<div class="df-list">${donutSocialState.searchResults.map(u=>`
             <div class="df-row">
-              <span class="df-dot ${u.isOnline?'':'off'}"></span>
+
               <div class="df-row-info">
                 <div class="df-row-top"><b>${safeText(u.displayName||u.username)}</b>${dfPlatformBadge(u.platform)}</div>
-                <div class="df-row-sub">@${safeText(u.username)} · ${u.currentGame?('Playing '+safeText(u.currentGame)):(u.isOnline?'Online':'Offline')}</div>
+                <div class="df-row-sub">@${safeText(u.username)}</div>
               </div>
               <button type="button" class="df-btn primary" onclick="dfAddFriend('${escAttr(u.userId)}')">Send Request</button>
             </div>`).join('')}</div>`:''}
@@ -6271,11 +6287,11 @@
                 ${dfPlatformBadge(activeFriend.platform)}
                 <small style="margin-left:auto;color:#94a3b8">${activeFriend.currentGame?('Playing '+safeText(activeFriend.currentGame)):(activeFriend.isOnline?'Online':'Offline')}</small>
               </div>
-              <div class="df-chat-log">
+              <div class="df-chat-log" data-friend="${escAttr(activeFriend.userId)}">
                 ${msgs.length?msgs.map(m=>`<div class="df-msg ${m.senderId===myId||m.senderId==='me'?'me':''}">${safeText(m.body)}<small>${m.createdAt?displayTime(new Date(m.createdAt)):''}</small></div>`).join(''):'<div class="df-note" style="text-align:center">Say hello across Windows &amp; macOS!</div>'}
               </div>
               <form class="df-compose" onsubmit="dfSendMsg(event,'${escAttr(activeFriend.userId)}')">
-                <input id="${chatInputId}" placeholder="Message ${escAttr(activeFriend.displayName||activeFriend.username)}…" autocomplete="off" />
+                <input id="${chatInputId}" maxlength="1000" placeholder="Message ${escAttr(activeFriend.displayName||activeFriend.username)}…" autocomplete="off" />
                 <button type="submit" class="df-btn primary">Send</button>
               </form>
             </div>
@@ -6913,21 +6929,23 @@
         openUpdateModal();
         return;
       }
-      const go = document.getElementById('upd-go');
-      const later = document.getElementById('upd-later');
-      const track = document.getElementById('upd-track');
-      const stage = document.getElementById('upd-stage');
-      if (go) go.disabled = true;
-      if (later) later.disabled = true;
-      if (track) track.hidden = false;
-      if (stage) stage.textContent = 'Starting Donut Launcher update…';
+      if (state.updating) return;
+      state.updating = true;
+      document.body.classList.add('updating');
+      document.getElementById('update-note').hidden = true;
+      showModal(`
+        <h2>Updating Donut Launcher&hellip;</h2>
+        <div id="upd-stage" role="status">Starting update&hellip;</div>
+        <div class="upd-track"><div class="upd-fill" id="upd-fill"></div></div>
+      `);
       winPost('installUpdate');
     };
 
     window.openUpdateModal = function() {
+      if (state.updating) return;
       document.getElementById('update-note').hidden = true;
-      if (isWinHost) winPost('checkUpdates');
       if (!state.updateAvailable) {
+        if (isWinHost) winPost('checkUpdates');
         showModal(`
           <h2 style="margin:0 0 8px;">Donut Launcher v${safeText(state.version)}</h2>
           <p id="upd-check-msg" style="color:var(--muted);font-size:13px;">Checking Donut Studio servers for updates… You're currently on v${safeText(state.version)}.</p>
@@ -7699,21 +7717,22 @@
           if (note && msg.message) note.textContent = msg.message;
           return;
         }
+        if (msg.type === 'updateCheckFailed') {
+          const check = document.getElementById('upd-check-msg');
+          if (check) check.textContent = 'Could not check for updates. Please try again.';
+          return;
+        }
         if (msg.type === 'updateProgress') {
           const stage = document.getElementById('upd-stage');
-          const track = document.getElementById('upd-track');
           const fill = document.getElementById('upd-fill');
-          const go = document.getElementById('upd-go');
-          const later = document.getElementById('upd-later');
-          const topBtn = document.getElementById('update-now');
-          if (track) track.hidden = false;
           if (stage && msg.stage) stage.textContent = msg.stage;
           if (fill && typeof msg.pct === 'number') fill.style.width = msg.pct + '%';
-          if (topBtn) topBtn.querySelector('span').textContent = msg.pct >= 100 ? 'Installing…' : `Updating ${msg.pct}%`;
           if (msg.error) {
-            if (go) go.disabled = false;
-            if (later) later.disabled = false;
-            if (topBtn) topBtn.querySelector('span').textContent = 'Update Now';
+            state.updating = false;
+            document.body.classList.remove('updating');
+            openUpdateModal();
+            const error = document.getElementById('upd-stage');
+            if (error) error.textContent = msg.stage || 'Update failed. Please try again.';
           }
           return;
         }
@@ -7767,6 +7786,8 @@
           });
           return;
         }
+        if (['donutFriendsState','donutFriendsSearchResult','donutChatMessages'].includes(msg.type)
+            && (!msg.ownerId || msg.ownerId !== state.account?.userId)) return;
         if(msg.type==='donutFriendsState'){
           donutSocialState.ok=!!msg.ok;
           donutSocialState.schemaReady=msg.schemaReady!==false;
@@ -7778,6 +7799,7 @@
           return;
         }
         if(msg.type==='donutFriendsSearchResult'){
+          if(msg.request!==donutSocialState.request) return;
           donutSocialState.schemaReady=msg.schemaReady!==false;
           donutSocialState.searchResults=Array.isArray(msg.results)?msg.results:[];
           refreshOpenFriendsPanels();
@@ -7804,6 +7826,14 @@
           if (msg.version) state.version = msg.version;
           if (msg.hardware) state.hardware = msg.hardware;
           if (Array.isArray(msg.drives) && msg.drives.length) state.drives = msg.drives;
+          const nextOwner = msg.account?.signedIn ? msg.account.userId : '';
+          if (donutSocialState.ownerId !== nextOwner) {
+            clearTimeout(window._dfSearchTimer);
+            document.querySelectorAll('.social-body,.tv-social-empty').forEach(panel => panel.replaceChildren());
+            donutSocialState = newSocialState();
+            donutSocialState.ownerId = nextOwner;
+            if (document.querySelector('#tool-modal.open .social-body')) winPost('donutFriendsPolling',{active:!!nextOwner,friendId:''});
+          }
           state.account = msg.account?.signedIn ? { userId: msg.account.userId || '', name: msg.account.name, email: msg.account.email } : null;
           const signedInTransition = initialHydrated && !prevSignedIn && !!state.account;
           wasSignedIn = !!state.account;
@@ -7850,14 +7880,7 @@
           state.steamVerified=!!msg.steamVerified;
           state.localSteamDetected=Number(msg.localSteamDetected||0);
           state.steamFriends=state.account ? msg.steamFriends || [] : [];
-          const friendPanel=document.querySelector('#tool-modal.open .social-body');
-          if(friendPanel) friendPanel.innerHTML=socialContent();
-          const tvFriends=document.querySelector('#tv .tv-friends:not([hidden]) .tv-social-empty');
-          if(tvFriends){
-            const restore=tvFriends.contains(document.activeElement);
-            tvFriends.innerHTML=socialContent(true);
-            if(restore)tvFriends.querySelector('button')?.focus();
-          }
+          refreshOpenFriendsPanels();
           if (Array.isArray(msg.games)) {
             state.games = msg.games.filter(g=>!g.localOnly).map(g => {
               const cat = g.store==='steam' && winCatalog.find(c => c.appId !== '0' && c.appId === g.appId);

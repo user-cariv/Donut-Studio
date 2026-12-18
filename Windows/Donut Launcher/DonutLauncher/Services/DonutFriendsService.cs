@@ -68,7 +68,7 @@ internal static class DonutFriendsService
         if (!ok)
         {
             var missing = IsSchemaMissing(status, body);
-            return new(false, !missing, missing ? "Donut Friends backend migration (20261218100000_donut_friends.sql) needs to be applied on Supabase." : ExtractError(body, "Could not load Donut Friends."), new(), new(), new());
+            return new(false, !missing, missing ? "Friends is temporarily unavailable. Please try again later." : ExtractError(body, "Could not load Donut Friends."), new(), new(), new());
         }
         return ParseBundle(body);
     }
@@ -123,7 +123,7 @@ internal static class DonutFriendsService
         if (!ok)
         {
             var missing = IsSchemaMissing(status, body);
-            return (false, !missing, missing ? "Donut Friends database migration pending." : ExtractError(body, "Search failed."), new());
+            return (false, !missing, missing ? "Friends is temporarily unavailable. Please try again later." : ExtractError(body, "Search failed."), new());
         }
         var results = new List<FriendProfile>();
         try
@@ -155,7 +155,7 @@ internal static class DonutFriendsService
         var (ok, status, body) = await account.CallSupabaseAsync(HttpMethod.Post, "/rest/v1/rpc/send_donut_friend_request", new { p_target_query = targetQuery.Trim() });
         if (!ok)
         {
-            if (IsSchemaMissing(status, body)) return (false, "Donut Friends database migration pending on Supabase.");
+            if (IsSchemaMissing(status, body)) return (false, "Friends is temporarily unavailable. Please try again later.");
             return (false, ExtractError(body, "Could not add friend."));
         }
         try

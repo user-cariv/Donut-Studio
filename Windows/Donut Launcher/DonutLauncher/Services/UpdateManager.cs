@@ -44,7 +44,7 @@ public static class UpdateManager
     public const string ManifestUrl = ReleaseBaseUrl + "/launcher-version.json";
     private const long MaxInstallerBytes = 256L * 1024 * 1024;
 
-    private static readonly HttpClient Http = new(new SocketsHttpHandler { AllowAutoRedirect = true })
+    private static readonly HttpClient Http = new(new SocketsHttpHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromSeconds(30)
     };
@@ -92,17 +92,11 @@ public static class UpdateManager
             return false;
         if (!string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
             return false;
-        if (string.Equals(uri.Host, "user-cariv.github.io", StringComparison.OrdinalIgnoreCase)
-            && uri.AbsolutePath.StartsWith("/Donut-Studio/", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-        if (string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase)
-            && uri.AbsolutePath.StartsWith("/user-cariv/", StringComparison.OrdinalIgnoreCase))
-        {
-            return true;
-        }
-        return false;
+        if (!uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0
+            || !string.Equals(uri.Host, "user-cariv.github.io", StringComparison.OrdinalIgnoreCase))
+            return false;
+        return System.Text.RegularExpressions.Regex.IsMatch(uri.AbsolutePath,
+            @"^/Donut-Studio/(?:updates/launcher/[0-9]+\.[0-9]+\.[0-9]+/)?(?:Install%20Donut%20Launcher\.exe|DonutLauncher-update\.zip)$");
     }
 
     public static UpdateManifest? ParseManifest(string json)
@@ -156,7 +150,7 @@ public static class UpdateManager
             .Where(IsTrustedDownloadUrl)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
-        if (candidates.Length == 0 || !IsValidSha256(manifest.InstallerSha256))
+        if (!IsVersionNewer(manifest.LatestVersion, CurrentVersion) || candidates.Length == 0 || !IsValidSha256(manifest.InstallerSha256))
             return false;
 
         bool isZip = false;
@@ -190,7 +184,13 @@ public static class UpdateManager
             {
                 onStatus("Extracting update…");
                 var extractDir = Path.Combine(tempDir, "staged");
-                ZipFile.ExtractToDirectory(packagePath, extractDir, overwriteFiles: true);
+                using (var archive = ZipFile.OpenRead(packagePath))
+                {
+                    if (archive.Entries.Count > 5000 || archive.Entries.Sum(entry => entry.Length) > 4 * MaxInstallerBytes
+                        || archive.GetEntry("DonutLauncher.exe") is null)
+                        throw new InvalidDataException("Invalid launcher archive.");
+                    archive.ExtractToDirectory(extractDir);
+                }
                 var currentExe = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName;
                 if (string.IsNullOrWhiteSpace(currentExe)) return false;
                 var appDir = Path.GetDirectoryName(currentExe)!;
@@ -198,16 +198,22 @@ public static class UpdateManager
                 var pid = Process.GetCurrentProcess().Id.ToString();
                 const string psScript = """
                 $ErrorActionPreference = 'Stop'
-                $targetPid = [int]$env:DONUT_UPD_PID
-                while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 300 }
-                Copy-Item -LiteralPath (Join-Path $env:DONUT_UPD_EXTRACT '*') -Destination $env:DONUT_UPD_APPDIR -Recurse -Force
-                Start-Process -FilePath $env:DONUT_UPD_EXE -ArgumentList '--after-update'
-                Remove-Item -LiteralPath $env:DONUT_UPD_TEMP -Recurse -Force -ErrorAction SilentlyContinue
+                try {
+                    $targetPid = [int]$env:DONUT_UPD_PID
+                    while (Get-Process -Id $targetPid -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 300 }
+                    Get-ChildItem -LiteralPath $env:DONUT_UPD_EXTRACT -Force | Copy-Item -Destination $env:DONUT_UPD_APPDIR -Recurse -Force
+                    Start-Process -FilePath $env:DONUT_UPD_EXE -ArgumentList '--after-update'
+                } catch {
+                    Add-Type -AssemblyName PresentationFramework
+                    [System.Windows.MessageBox]::Show('The update did not finish. Open Donut Launcher and try again.', 'Donut Launcher') | Out-Null
+                } finally {
+                    Remove-Item -LiteralPath $env:DONUT_UPD_TEMP -Recurse -Force -ErrorAction SilentlyContinue
+                }
                 """;
                 File.WriteAllText(scriptPath, psScript);
                 var psiZip = new ProcessStartInfo
                 {
-                    FileName = "powershell.exe",
+                    FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                     Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"",
                     UseShellExecute = false,
                     CreateNoWindow = true
@@ -217,37 +223,47 @@ public static class UpdateManager
                 psiZip.Environment["DONUT_UPD_APPDIR"] = appDir;
                 psiZip.Environment["DONUT_UPD_EXE"] = currentExe;
                 psiZip.Environment["DONUT_UPD_TEMP"] = tempDir;
-                Process.Start(psiZip);
+                if (Process.Start(psiZip) is null) return false;
                 launchedUpdater = true;
                 System.Windows.Application.Current?.Dispatcher.Invoke(() => System.Windows.Application.Current.Shutdown());
                 return true;
             }
 
-            onStatus("Installing update. Choose Relaunch now or Later when it finishes.");
+            onStatus("Installing update...");
             var currentExePath = Environment.ProcessPath ?? Process.GetCurrentProcess().MainModule?.FileName ?? "";
             var installerRunner = Path.Combine(tempDir, "run-installer.ps1");
             const string runnerScript = """
-            $ErrorActionPreference = 'SilentlyContinue'
-            $p = Start-Process -FilePath $env:DONUT_UPD_PKG -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART' -Wait -PassThru
-            if ($p -and $p.ExitCode -eq 0 -and -not [string]::IsNullOrWhiteSpace($env:DONUT_UPD_EXE) -and (Test-Path -LiteralPath $env:DONUT_UPD_EXE)) {
-                Start-Process -FilePath $env:DONUT_UPD_EXE -ArgumentList '--after-update'
+            $ErrorActionPreference = 'Stop'
+            try {
+                Wait-Process -Id ([int]$env:DONUT_UPD_PID) -ErrorAction SilentlyContinue
+                $p = Start-Process -FilePath $env:DONUT_UPD_PKG -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /CLOSEAPPLICATIONS /NORESTART' -Wait -PassThru
+                if (!$p -or $p.ExitCode -ne 0) { throw 'Installer failed' }
+                if ( -not [string]::IsNullOrWhiteSpace($env:DONUT_UPD_EXE) -and (Test-Path -LiteralPath $env:DONUT_UPD_EXE)) {
+                    Start-Process -FilePath $env:DONUT_UPD_EXE -ArgumentList '--after-update'
+                }
+            } catch {
+                Add-Type -AssemblyName PresentationFramework
+                [System.Windows.MessageBox]::Show('The update did not finish. Open Donut Launcher and try again.', 'Donut Launcher') | Out-Null
+            } finally {
+                Remove-Item -LiteralPath $env:DONUT_UPD_TEMP -Recurse -Force -ErrorAction SilentlyContinue
             }
-            Remove-Item -LiteralPath $env:DONUT_UPD_TEMP -Recurse -Force -ErrorAction SilentlyContinue
             """;
             File.WriteAllText(installerRunner, runnerScript);
             var psiExe = new ProcessStartInfo
             {
-                FileName = "powershell.exe",
+                FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                 Arguments = $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{installerRunner}\"",
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
+            psiExe.Environment["DONUT_UPD_PID"] = Environment.ProcessId.ToString();
             psiExe.Environment["DONUT_UPD_PKG"] = packagePath;
             psiExe.Environment["DONUT_UPD_EXE"] = currentExePath;
             psiExe.Environment["DONUT_UPD_TEMP"] = tempDir;
             var runnerProc = Process.Start(psiExe);
             if (runnerProc is null) return false;
             launchedUpdater = true;
+            System.Windows.Application.Current?.Dispatcher.Invoke(() => System.Windows.Application.Current.Shutdown());
             return true;
         }
         finally
@@ -268,6 +284,9 @@ public static class UpdateManager
         CancellationToken token)
     {
         onStatus("Downloading update…");
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+        timeout.CancelAfter(TimeSpan.FromMinutes(10));
+        token = timeout.Token;
         using var response = await Http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, token);
         response.EnsureSuccessStatusCode();
         var total = response.Content.Headers.ContentLength ?? 0;
@@ -302,7 +321,7 @@ public static class UpdateManager
             }
         }
 
-        onStatus("Verifying SHA-256 signature…");
+        onStatus("Verifying SHA-256 checksum…");
         var actual = Convert.ToHexString(hash.GetHashAndReset());
         if (!string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Update SHA-256 verification failed.");

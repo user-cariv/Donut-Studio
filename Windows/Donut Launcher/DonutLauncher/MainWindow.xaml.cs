@@ -609,9 +609,10 @@ public partial class MainWindow : Window
                 }
                 case "donutFriendsSearch":
                 {
+                    var ownerId = _account.UserId;
                     var request = Str("request");
                     var res = await DonutFriendsService.SearchUsersAsync(_account, Str("query"));
-                    PostMessage(new { type = "donutFriendsSearchResult", request, ok = res.Ok, schemaReady = res.SchemaReady, error = res.Error, results = res.Results });
+                    PostMessage(new { type = "donutFriendsSearchResult", ownerId, request, ok = res.Ok, schemaReady = res.SchemaReady, error = res.Error, results = res.Results });
                     break;
                 }
                 case "donutFriendsAdd":
@@ -1403,7 +1404,12 @@ public partial class MainWindow : Window
     {
         var previousVersion = _pendingUpdate?.LatestVersion;
         var (hasUpdate, manifest) = await UpdateManager.CheckForUpdatesAsync();
-        if (hasUpdate && manifest is not null)
+        if (manifest is null)
+        {
+            if (userInitiated) PostMessage(new { type = "updateCheckFailed" });
+            return;
+        }
+        if (hasUpdate)
         {
             _pendingUpdate = manifest;
             if (userInitiated || !string.Equals(previousVersion, manifest.LatestVersion, StringComparison.OrdinalIgnoreCase))
@@ -1424,14 +1430,20 @@ public partial class MainWindow : Window
 
     private async Task InstallPendingUpdateAsync()
     {
-        if (_pendingUpdate is null || _updatingApp) return;
+        if (_updatingApp) return;
+        var pending = _pendingUpdate;
+        if (pending is null)
+        {
+            PostMessage(new { type = "updateProgress", pct = 0, stage = "Check for updates again.", error = true });
+            return;
+        }
         _updatingApp = true;
         try
         {
-            PostMessage(new { type = "updateProgress", pct = 10, stage = $"Downloading Donut Launcher v{_pendingUpdate.LatestVersion}…" });
+            PostMessage(new { type = "updateProgress", pct = 10, stage = $"Downloading Donut Launcher v{pending.LatestVersion}…" });
             var ok = await UpdateManager.DownloadAndInstallUpdateAsync(
-                _pendingUpdate,
-                (pct, _, _) => PostMessage(new { type = "updateProgress", pct, stage = $"Downloading Donut Launcher v{_pendingUpdate.LatestVersion}… {pct}%" }),
+                pending,
+                (pct, _, _) => PostMessage(new { type = "updateProgress", pct, stage = $"Downloading Donut Launcher v{pending.LatestVersion}… {pct}%" }),
                 status => PostMessage(new { type = "updateProgress", pct = 95, stage = status }));
             if (!ok)
             {
@@ -1439,7 +1451,7 @@ public partial class MainWindow : Window
             }
             else
             {
-                PostMessage(new { type = "updateProgress", pct = 100, stage = "Installing update. Choose Relaunch now or Later when it finishes." });
+                PostMessage(new { type = "updateProgress", pct = 100, stage = "Installing update..." });
             }
         }
         catch (Exception ex)
@@ -1475,10 +1487,11 @@ public partial class MainWindow : Window
 
     private async Task PushDonutFriendsBundleAsync()
     {
+        var ownerId = _account.UserId;
         var bundle = await DonutFriendsService.LoadBundleAsync(_account);
         PostMessage(new
         {
-            type = "donutFriendsState",
+            type = "donutFriendsState", ownerId,
             ok = bundle.Ok,
             schemaReady = bundle.SchemaReady,
             error = bundle.Error,
@@ -1491,7 +1504,8 @@ public partial class MainWindow : Window
     private async Task PushDonutChatMessagesAsync(string friendUserId)
     {
         if (string.IsNullOrEmpty(friendUserId)) return;
+        var ownerId = _account.UserId;
         var (ok, error, messages) = await DonutFriendsService.LoadMessagesAsync(_account, friendUserId);
-        PostMessage(new { type = "donutChatMessages", friendId = friendUserId, ok, error, messages });
+        PostMessage(new { type = "donutChatMessages", ownerId, friendId = friendUserId, ok, error, messages });
     }
 }

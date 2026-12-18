@@ -50,9 +50,9 @@ revoke all on public.donut_profiles from public, anon, authenticated;
 revoke all on public.donut_friendships from public, anon, authenticated;
 revoke all on public.donut_friend_messages from public, anon, authenticated;
 
-grant select, insert, update on public.donut_profiles to authenticated;
-grant select, insert, update, delete on public.donut_friendships to authenticated;
-grant select, insert, update on public.donut_friend_messages to authenticated;
+
+grant select, update(status, updated_at), delete on public.donut_friendships to authenticated;
+grant select, insert(sender_id, recipient_id, body) on public.donut_friend_messages to authenticated;
 
 drop policy if exists donut_profiles_select_visible on public.donut_profiles;
 create policy donut_profiles_select_visible on public.donut_profiles
@@ -77,9 +77,14 @@ create policy donut_profiles_write_own on public.donut_profiles
 
 drop policy if exists donut_friendships_own on public.donut_friendships;
 create policy donut_friendships_own on public.donut_friendships
-    for all to authenticated
-    using ((select auth.uid()) in (requester_id, addressee_id))
-    with check ((select auth.uid()) = requester_id or (select auth.uid()) = addressee_id);
+    for select to authenticated using ((select auth.uid()) in (requester_id, addressee_id));
+drop policy if exists donut_friendships_remove on public.donut_friendships;
+create policy donut_friendships_remove on public.donut_friendships
+    for delete to authenticated using ((select auth.uid()) in (requester_id, addressee_id));
+drop policy if exists donut_friendships_accept on public.donut_friendships;
+create policy donut_friendships_accept on public.donut_friendships
+    for update to authenticated using ((select auth.uid()) = addressee_id and status = 'pending')
+    with check ((select auth.uid()) = addressee_id and status = 'accepted');
 
 drop policy if exists donut_friend_messages_read_own on public.donut_friend_messages;
 create policy donut_friend_messages_read_own on public.donut_friend_messages
@@ -117,7 +122,7 @@ create or replace function public.upsert_donut_presence(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, pg_temp
 as $$
 declare
     v_uid uuid := auth.uid();
@@ -173,7 +178,7 @@ returns table (
 )
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, pg_temp
 as $$
 declare
     v_uid uuid := auth.uid();
@@ -182,7 +187,7 @@ begin
     if v_uid is null then
         raise exception 'Not authenticated';
     end if;
-    if char_length(v_q) < 2 then
+    if char_length(v_q) not between 2 and 320 then
         return;
     end if;
 
@@ -192,8 +197,8 @@ begin
         left(coalesce(nullif(p.username, ''), nullif(u.raw_user_meta_data->>'username', ''), split_part(lower(coalesce(u.email, '')), '@', 1)), 48) as username,
         left(coalesce(nullif(p.display_name, ''), nullif(u.raw_user_meta_data->>'full_name', ''), nullif(u.raw_user_meta_data->>'name', ''), split_part(coalesce(u.email, ''), '@', 1)), 80) as display_name,
         coalesce(p.platform, 'web') as platform,
-        coalesce(p.is_online and p.last_seen > now() - interval '3 minutes', false) as is_online,
-        coalesce(p.current_game, '') as current_game
+        false as is_online,
+        ''::text as current_game
     from auth.users u
     left join public.donut_profiles p on p.user_id = u.id
     where u.id <> v_uid
@@ -201,10 +206,6 @@ begin
         lower(coalesce(u.email, '')) = v_q
         or lower(coalesce(p.username, '')) = v_q
         or lower(coalesce(u.raw_user_meta_data->>'username', '')) = v_q
-        or (char_length(v_q) >= 3 and (
-            lower(coalesce(p.username, '')) like v_q || '%'
-            or lower(coalesce(p.display_name, '')) like '%' || v_q || '%'
-        ))
       )
     order by
         (lower(coalesce(u.email, '')) = v_q or lower(coalesce(p.username, '')) = v_q) desc,
@@ -217,7 +218,7 @@ create or replace function public.send_donut_friend_request(p_target_query text)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, pg_temp
 as $$
 declare
     v_uid uuid := auth.uid();
@@ -228,7 +229,7 @@ begin
     if v_uid is null then
         raise exception 'Not authenticated';
     end if;
-    if v_q = '' then
+    if char_length(v_q) not between 2 and 320 then
         raise exception 'Enter a Donut username or email.';
     end if;
 
@@ -242,18 +243,20 @@ begin
         or lower(coalesce(p.username, '')) = v_q
         or lower(coalesce(u.raw_user_meta_data->>'username', '')) = v_q
       )
-    order by coalesce(p.last_seen, u.created_at) desc
+    order by (u.id::text = v_q) desc, (lower(u.email) = v_q) desc nulls last, u.id
     limit 1;
 
     if v_target is null then
         raise exception 'No Donut Studio account found for "%".', p_target_query;
     end if;
 
+    -- Serialize simultaneous and reciprocal requests for the same pair.
+    perform pg_advisory_xact_lock(hashtextextended(least(v_uid, v_target)::text || greatest(v_uid, v_target)::text, 0));
     select * into v_existing
     from public.donut_friendships
     where (requester_id = v_uid and addressee_id = v_target)
        or (requester_id = v_target and addressee_id = v_uid)
-    limit 1;
+    limit 1 for update;
 
     if found then
         if v_existing.status = 'accepted' then
@@ -280,7 +283,7 @@ create or replace function public.get_donut_friends_bundle()
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth
+set search_path = pg_catalog, pg_temp
 as $$
 declare
     v_uid uuid := auth.uid();
@@ -292,7 +295,7 @@ begin
         raise exception 'Not authenticated';
     end if;
 
-    select coalesce(jsonb_agg(row_to_json(t) order by t.is_online desc, t.display_name asc), '[]'::jsonb)
+    select coalesce(jsonb_agg(row_to_json(t) order by t."isOnline" desc, t."displayName" asc), '[]'::jsonb)
     into v_friends
     from (
         select
@@ -367,7 +370,7 @@ create or replace function public.get_donut_friend_messages(p_friend_id uuid, p_
 returns jsonb
 language plpgsql
 security definer
-set search_path = public
+set search_path = pg_catalog, pg_temp
 as $$
 declare
     v_uid uuid := auth.uid();
@@ -377,13 +380,21 @@ begin
         raise exception 'Not authenticated';
     end if;
 
+    if not exists (
+        select 1 from public.donut_friendships f where f.status = 'accepted'
+        and ((f.requester_id = v_uid and f.addressee_id = p_friend_id)
+          or (f.addressee_id = v_uid and f.requester_id = p_friend_id))
+    ) then
+        return v_rows;
+    end if;
+
     update public.donut_friend_messages
        set read_at = now()
      where recipient_id = v_uid
        and sender_id = p_friend_id
        and read_at is null;
 
-    select coalesce(jsonb_agg(row_to_json(m) order by m.created_at asc), '[]'::jsonb)
+    select coalesce(jsonb_agg(row_to_json(m) order by m."createdAt" asc), '[]'::jsonb)
     into v_rows
     from (
         select id, sender_id as "senderId", recipient_id as "recipientId", body, created_at as "createdAt"
