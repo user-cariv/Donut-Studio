@@ -943,7 +943,8 @@
     .cinema button:hover,.cinema a:hover{filter:brightness(1.23);background-color:#ffffff20}
     .film-back{border:0;background:none;color:white;font-size:15px;padding:5px 8px}
     .film-head{display:flex;gap:24px;margin:22px 0;align-items:center;text-shadow:0 2px 8px #000}
-    .film-cover{width:clamp(120px,12vw,182px);aspect-ratio:2/3;border-radius:13px;object-fit:cover;box-shadow:0 9px 25px #0008}
+    .film-cover{width:clamp(120px,12vw,182px);aspect-ratio:2/3;border-radius:13px;object-fit:cover;box-shadow:0 9px 25px #0008;background:#141e30;transition:width .24s ease,aspect-ratio .24s ease}
+    .film-cover.is-wide{width:clamp(190px,22vw,280px);aspect-ratio:16/9}
     .film-info{flex:1;min-width:0;color:#e0e5ec;font-size:13px}
     .film-info h1{font-size:clamp(24px,3vw,48px);margin:10px 0;color:white;letter-spacing:-1px}
     .film-info h1 img{display:block;width:min(310px,100%);height:clamp(60px,6vw,100px);object-fit:contain;object-position:left}
@@ -2066,10 +2067,57 @@
     .shop-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
     .shop-top-left{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
     .live-shop h1{font-size:28px;letter-spacing:-0.8px;margin:0}
-    .shop-tabs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);padding:4px;border-radius:999px}
-    .shop-tabs button{border:0;background:transparent;color:rgba(226,232,240,.68);font:600 12.5px/1 system-ui;padding:7px 13px;border-radius:999px;cursor:pointer;transition:background .16s,color .16s}
-    .shop-tabs button:hover{color:#fff;background:rgba(255,255,255,.08)}
-    .shop-tabs button[aria-pressed="true"]{background:rgba(255,255,255,.15);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+    .shop-tabs{position:relative;isolation:isolate;display:flex;align-items:center;gap:4px;flex-wrap:wrap;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);padding:4px;border-radius:999px}
+    .shop-nav-thumb{position:absolute;left:0;top:4px;height:calc(100% - 8px);border-radius:999px;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 14px rgba(0,0,0,.22);z-index:0;pointer-events:none;transition:transform .38s cubic-bezier(.22,1,.36,1),width .38s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+    .shop-tabs button{position:relative;z-index:1;border:0;background:transparent;color:rgba(226,232,240,.68);font:600 12.5px/1 system-ui;padding:7px 14px;border-radius:999px;cursor:pointer;transition:color .22s ease,transform .18s ease}
+    .shop-tabs button:hover{color:#fff}
+    .shop-tabs button[aria-pressed="true"]{color:#fff}
+    .shop-stage{will-change:transform,opacity}
+    .catalog-card-media{position:relative;width:100%;aspect-ratio:16/9;background:#1b2538;overflow:hidden}
+    .catalog-card-fallback,.search-pop-fallback{display:grid;place-items:center;width:100%;height:100%;padding:8px;text-align:center;font:650 12px/1.2 system-ui;color:#dbeafe;background:linear-gradient(135deg,#1d3557,#0f172a)}
+    .search-pop-thumb{position:relative;width:52px;height:30px;border-radius:7px;overflow:hidden;background:#1b2537;flex:0 0 auto}
+    .search-pop-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+    .search-pop-fallback{font-size:10px;padding:2px 4px}
+    .catalog-stores-text{color:#9db2cd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+    .catalog-store-sep{opacity:.55;margin:0 3px}
+    .df-wrap{display:flex;flex-direction:column;gap:12px}
+    .df-header-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+    .df-me{display:flex;align-items:center;gap:9px;min-width:0}
+    .df-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80;flex:0 0 auto}
+    .df-dot.off{background:#64748b;box-shadow:none}
+    .df-me-meta{min-width:0}
+    .df-me-meta b{display:block;font-size:13px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .df-me-meta small{display:block;font-size:11px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .df-add-row{display:flex;gap:7px;align-items:center}
+    .df-add-row input{flex:1;min-width:0;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(8,14,26,.65);color:#fff;font-size:12.5px;outline:none}
+    .df-add-row input:focus{border-color:#68b9ff}
+    .df-btn{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.09);color:#f1f5f9;border-radius:999px;padding:7px 12px;font:600 11.5px system-ui;cursor:pointer;white-space:nowrap}
+    .df-btn.primary{background:#087cea;border-color:#2994ff;color:#fff}
+    .df-btn.good{background:rgba(34,197,94,.2);border-color:rgba(74,222,128,.45);color:#86efac}
+    .df-btn.bad{background:rgba(244,63,94,.16);border-color:rgba(251,113,133,.35);color:#fda4af}
+    .df-list{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto;scrollbar-width:thin}
+    #tv .df-list{max-height:none}
+    .df-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:13px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);transition:background .16s,border-color .16s}
+    .df-row:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.2)}
+    .df-row-info{flex:1;min-width:0}
+    .df-row-top{display:flex;align-items:center;gap:6px}
+    .df-row-top b{font-size:13px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .df-plat{font-size:10px;font-weight:700;padding:2px 6px;border-radius:999px;background:rgba(148,163,184,.18);color:#cbd5e1;text-transform:uppercase;letter-spacing:.04em}
+    .df-plat.macos{background:rgba(167,139,250,.2);color:#ddd6fe}
+    .df-plat.windows{background:rgba(56,189,248,.18);color:#bae6fd}
+    .df-row-sub{font-size:11.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+    .df-unread{background:#ef4444;color:#fff;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:999px}
+    .df-chat{display:flex;flex-direction:column;gap:8px;border-radius:14px;background:rgba(7,13,25,.72);border:1px solid rgba(255,255,255,.12);padding:10px}
+    .df-chat-head{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid rgba(255,255,255,.08)}
+    .df-chat-log{display:flex;flex-direction:column;gap:6px;height:180px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+    #tv .df-chat-log{height:240px}
+    .df-msg{max-width:82%;padding:8px 11px;border-radius:13px;font-size:12.5px;line-height:1.35;background:rgba(255,255,255,.09);color:#f1f5f9;align-self:flex-start;overflow-wrap:anywhere}
+    .df-msg.me{background:#087cea;color:#fff;align-self:flex-end}
+    .df-msg small{display:block;font-size:10px;opacity:.7;margin-top:3px}
+    .df-compose{display:flex;gap:7px}
+    .df-compose input{flex:1;min-width:0;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:12.5px;outline:none}
+    .df-note{font-size:11.5px;color:#94a3b8;line-height:1.45;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+    .df-divider{height:1px;background:rgba(255,255,255,.08);margin:2px 0}
     .shop-spotlight{display:grid;grid-template-columns:minmax(0,1fr) 265px;gap:14px;margin-bottom:18px}
     .shop-hero-card{position:relative;min-height:330px;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:#152033;display:flex;align-items:flex-end;cursor:pointer}
     .shop-hero-card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 28%;transition:transform .5s ease}
@@ -2101,7 +2149,7 @@
     .store-paths a:hover,.catalog-grid a:hover{background:#ffffff14;border-color:rgba(255,255,255,.22);transform:translateY(-2px)}
     .catalog-pages h2{font-weight:650;margin:26px 0 12px;font-size:19px;display:flex;align-items:center;justify-content:space-between}
     .catalog-grid a{flex-direction:column;gap:0;border-radius:15px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09)}
-    .catalog-card-media{position:relative;width:100%;aspect-ratio:16/9;background:#1b2538;overflow:hidden}
+    .catalog-card-media-removed{display:none}
     .catalog-card-media img{width:100%;height:100%;object-fit:cover;display:block}
     .catalog-card-info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px}
     .catalog-card-title{font-size:13.5px;font-weight:600;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4418,9 +4466,9 @@
         });
         const shots=media?.shots||[];
         const heroUrl = media?.hero || shots[0] || media?.header || media?.poster || '';
-        const coverUrl = media?.poster || media?.header || shots[0] || '';
+        const coverUrl = media?.cover || media?.poster || media?.header || shots[0] || '';
         if (heroUrl) {
-          g.hero = g.customArt || g.hero || heroUrl;
+          g.hero = g.customArt || heroUrl;
           let vista = article.querySelector('.vista');
           if (!vista) {
             vista = document.createElement('img');
@@ -4428,17 +4476,20 @@
             vista.alt = '';
             article.prepend(vista);
           }
-          if (vista.hidden || !vista.getAttribute('src') || vista.naturalWidth === 0) {
+          const desiredHero = g.customArt || heroUrl;
+          if (vista.hidden || !vista.getAttribute('src') || vista.naturalWidth === 0 || (!g.customArt && vista.src !== desiredHero)) {
             vista.hidden = false;
-            vista.src = g.customArt || heroUrl;
+            vista.src = desiredHero;
           }
         }
         if (coverUrl) {
-          g.poster = g.customArt || g.poster || coverUrl;
+          g.poster = g.customArt || coverUrl;
           const coverImg = article.querySelector('.film-cover');
-          if (coverImg && (coverImg.hidden || coverImg.naturalWidth === 0)) {
+          const desiredCover = g.customArt || coverUrl;
+          if (coverImg && (coverImg.hidden || coverImg.naturalWidth === 0 || (!g.customArt && coverImg.src !== desiredCover))) {
             coverImg.hidden = false;
-            coverImg.src = g.customArt || coverUrl;
+            coverImg.classList.remove('is-wide');
+            coverImg.src = desiredCover;
           }
         }
         const frames=media?.trailer?[media.poster||media.header||shots[0]||heroUrl||g.hero,...shots]:shots;
@@ -4473,7 +4524,7 @@
         ${g.hero?`<img class="vista" src="${escAttr(g.hero)}" alt="" onerror="onArtError(this,'hero','${escAttr(g.id)}','${escAttr(g.appId)}','${escAttr(g.store)}')">`:''}
         <button class="film-back" onclick="closeDetail()">‹ &nbsp; Back</button>
         <div class="film-head">
-          ${g.customArt||g.poster?`<img class="film-cover" src="${escAttr(g.customArt||g.poster)}" style="background:${g.color}" alt="" onerror="onArtError(this,'poster','${escAttr(g.id)}','${escAttr(g.appId)}','${escAttr(g.store)}')">`:''}
+          ${g.customArt||g.poster?`<img class="film-cover" src="${escAttr(g.customArt||g.poster)}" style="background:${g.color}" alt="" onload="this.classList.toggle('is-wide', this.naturalWidth > this.naturalHeight * 1.18)" onerror="onArtError(this,'poster','${escAttr(g.id)}','${escAttr(g.appId)}','${escAttr(g.store)}')">`:''}
           <div class="film-info">
             ${g.shopping?'Shop Games':'Library'} &nbsp; › &nbsp; ${title}
             <h1>${m?`<img src="${g.hero.replace('library_hero.jpg','logo.png')}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
@@ -4595,6 +4646,7 @@
       if(friendsToggle.getAttribute('aria-expanded')==='true'){
         friendsToggle.setAttribute('aria-expanded','false');
         friendsToggle.focus({preventScroll:true});
+        winPost('donutFriendsPolling',{active:false});
       }
       document.getElementById('tool-modal').classList.remove('open');
       const tv=document.getElementById('tv');
@@ -5465,6 +5517,7 @@
         renderConsoleFooter(activePad);
         const social=find('.tv-friends');
         social.hidden=tab!==2;
+        if(isWinHost) winPost('donutFriendsPolling',{active:tab===2,friendId:donutSocialState.activeChatId||''});
         if(tab===2){
           shelf.hidden=stage.hidden=libPane.hidden=dlPane.hidden=true;
           backdrop(null);
@@ -6082,15 +6135,174 @@
       closeModal(); toast(`Added ${title} to My Games`,'library'); render();
     }
 
+    const donutSocialState = {
+      ok: true,
+      schemaReady: true,
+      error: '',
+      friends: [],
+      incoming: [],
+      outgoing: [],
+      searchResults: [],
+      searchQuery: '',
+      activeChatId: '',
+      messagesByFriend: {}
+    };
+    function dfPlatformBadge(p) {
+      const k = (p || '').toLowerCase();
+      if (k === 'macos') return '<span class="df-plat macos">macOS</span>';
+      if (k === 'windows') return '<span class="df-plat windows">Windows</span>';
+      return '<span class="df-plat">Web</span>';
+    }
+    window.dfSearchInput = function(val) {
+      donutSocialState.searchQuery = val || '';
+      clearTimeout(window._dfSearchTimer);
+      if (val.trim().length < 2) {
+        donutSocialState.searchResults = [];
+        refreshOpenFriendsPanels();
+        return;
+      }
+      window._dfSearchTimer = setTimeout(() => {
+        winPost('donutFriendsSearch', { query: val.trim(), request: String(Date.now()) });
+      }, 280);
+    };
+    window.dfAddFriend = function(target) {
+      const inp = document.getElementById('df-add-input') || document.getElementById('tv-df-add-input');
+      const val = (target || inp?.value || donutSocialState.searchQuery || '').trim();
+      if (!val) { toast('Enter a Donut username or email.'); return; }
+      winPost('donutFriendsAdd', { target: val });
+      donutSocialState.searchQuery = '';
+      donutSocialState.searchResults = [];
+      if (inp) inp.value = '';
+    };
+    window.dfRespond = function(friendshipId, accept) {
+      winPost('donutFriendsRespond', { friendshipId, accept: !!accept });
+    };
+    window.dfOpenChat = function(userId) {
+      donutSocialState.activeChatId = userId || '';
+      refreshOpenFriendsPanels();
+      if (userId) {
+        winPost('donutFriendsPolling', { active: true, friendId: userId });
+        winPost('donutFriendsMessages', { friendId: userId });
+      }
+    };
+    window.dfSendMsg = function(e, friendId) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('df-chat-input') || document.getElementById('tv-df-chat-input');
+      const body = (inp?.value || '').trim();
+      if (!body || !friendId) return;
+      inp.value = '';
+      const list = donutSocialState.messagesByFriend[friendId] || [];
+      list.push({ senderId: state.account?.userId || 'me', recipientId: friendId, body, createdAt: new Date().toISOString() });
+      donutSocialState.messagesByFriend[friendId] = list;
+      refreshOpenFriendsPanels();
+      winPost('donutFriendsSend', { friendId, body });
+    };
+    function refreshOpenFriendsPanels() {
+      const fp = document.querySelector('#tool-modal.open .social-body');
+      if (fp) {
+        const activeId = document.activeElement?.id;
+        const val = document.activeElement?.value;
+        fp.innerHTML = socialContent(false);
+        const log = fp.querySelector('.df-chat-log');
+        if (log) log.scrollTop = log.scrollHeight;
+        if (activeId) { const el = document.getElementById(activeId); if (el) { el.focus(); if (typeof val === 'string' && el.value !== val) el.value = val; } }
+      }
+      const tvf = document.querySelector('#tv .tv-friends:not([hidden]) .tv-social-empty');
+      if (tvf) {
+        const activeId = document.activeElement?.id;
+        tvf.innerHTML = socialContent(true);
+        const log = tvf.querySelector('.df-chat-log');
+        if (log) log.scrollTop = log.scrollHeight;
+        if (activeId) document.getElementById(activeId)?.focus();
+      }
+    }
     function socialContent(consoleMode=false){
       const names=state.steamFriends || [];
-      return `<strong>${names.length?'Steam friends ('+names.length+')':'Friends'}</strong>
-        <p class="source-note">${names.length?'Names from your last Steam sync.':'Sync Steam to load available friends.'} Open Epic or Xbox for their friends lists.</p>
+      const meName=state.account?.name||'Donut User';
+      const meEmail=state.account?.email||'';
+      const addInputId=consoleMode?'tv-df-add-input':'df-add-input';
+      const chatInputId=consoleMode?'tv-df-chat-input':'df-chat-input';
+      const activeFriend=donutSocialState.friends.find(f=>f.userId===donutSocialState.activeChatId);
+      const msgs=activeFriend?(donutSocialState.messagesByFriend[activeFriend.userId]||[]):[];
+      const myId=state.account?.userId||'';
+
+      let donutSection='';
+      if(!state.account){
+        donutSection=`<div class="df-note">Sign in with your Donut Studio account to add friends and chat across macOS &amp; Windows.</div>`;
+      } else {
+        donutSection=`
+          <div class="df-header-bar">
+            <div class="df-me">
+              <span class="df-dot"></span>
+              <div class="df-me-meta"><b>${safeText(meName)} · Donut Friends</b><small>Windows &amp; macOS cross-platform · ${safeText(meEmail)}</small></div>
+            </div>
+            <button type="button" class="df-btn" onclick="winPost('donutFriendsLoad')">Sync ↻</button>
+          </div>
+          ${!donutSocialState.schemaReady?`<div class="df-note">Enable the Donut Friends table in Supabase (<code>supabase/migrations/20261218100000_donut_friends.sql</code>) via <code>supabase db push</code> to activate live cross-platform requests &amp; chat.</div>`:''}
+          <form class="df-add-row" onsubmit="event.preventDefault();dfAddFriend()">
+            <input id="${addInputId}" value="${escAttr(donutSocialState.searchQuery)}" oninput="dfSearchInput(this.value)" placeholder="Add friend by Donut email or username…" />
+            <button type="submit" class="df-btn primary">+ Add</button>
+          </form>
+          ${donutSocialState.searchResults.length?`<div class="df-list">${donutSocialState.searchResults.map(u=>`
+            <div class="df-row">
+              <span class="df-dot ${u.isOnline?'':'off'}"></span>
+              <div class="df-row-info">
+                <div class="df-row-top"><b>${safeText(u.displayName||u.username)}</b>${dfPlatformBadge(u.platform)}</div>
+                <div class="df-row-sub">@${safeText(u.username)} · ${u.currentGame?('Playing '+safeText(u.currentGame)):(u.isOnline?'Online':'Offline')}</div>
+              </div>
+              <button type="button" class="df-btn primary" onclick="dfAddFriend('${escAttr(u.userId)}')">Send Request</button>
+            </div>`).join('')}</div>`:''}
+          ${donutSocialState.incoming.length?`<div class="df-list">${donutSocialState.incoming.map(r=>`
+            <div class="df-row">
+              <span class="df-dot"></span>
+              <div class="df-row-info">
+                <div class="df-row-top"><b>${safeText(r.displayName||r.username)}</b>${dfPlatformBadge(r.platform)}</div>
+                <div class="df-row-sub">Wants to be Donut Friends (@${safeText(r.username)})</div>
+              </div>
+              <button type="button" class="df-btn good" onclick="dfRespond('${escAttr(r.friendshipId)}',true)">Accept</button>
+              <button type="button" class="df-btn bad" onclick="dfRespond('${escAttr(r.friendshipId)}',false)">Decline</button>
+            </div>`).join('')}</div>`:''}
+          ${activeFriend?`
+            <div class="df-chat">
+              <div class="df-chat-head">
+                <button type="button" class="df-btn" onclick="dfOpenChat('')">‹ Back</button>
+                <span class="df-dot ${activeFriend.isOnline?'':'off'}"></span>
+                <b style="font-size:13px">${safeText(activeFriend.displayName||activeFriend.username)}</b>
+                ${dfPlatformBadge(activeFriend.platform)}
+                <small style="margin-left:auto;color:#94a3b8">${activeFriend.currentGame?('Playing '+safeText(activeFriend.currentGame)):(activeFriend.isOnline?'Online':'Offline')}</small>
+              </div>
+              <div class="df-chat-log">
+                ${msgs.length?msgs.map(m=>`<div class="df-msg ${m.senderId===myId||m.senderId==='me'?'me':''}">${safeText(m.body)}<small>${m.createdAt?displayTime(new Date(m.createdAt)):''}</small></div>`).join(''):'<div class="df-note" style="text-align:center">Say hello across Windows &amp; macOS!</div>'}
+              </div>
+              <form class="df-compose" onsubmit="dfSendMsg(event,'${escAttr(activeFriend.userId)}')">
+                <input id="${chatInputId}" placeholder="Message ${escAttr(activeFriend.displayName||activeFriend.username)}…" autocomplete="off" />
+                <button type="submit" class="df-btn primary">Send</button>
+              </form>
+            </div>
+          `:donutSocialState.friends.length?`
+            <div class="df-list">${donutSocialState.friends.map(f=>`
+              <div class="df-row">
+                <span class="df-dot ${f.isOnline?'':'off'}"></span>
+                <div class="df-row-info">
+                  <div class="df-row-top"><b>${safeText(f.displayName||f.username)}</b>${dfPlatformBadge(f.platform)}${f.unreadCount?`<span class="df-unread">${f.unreadCount}</span>`:''}</div>
+                  <div class="df-row-sub">${f.lastMessage?safeText(f.lastMessage):(f.currentGame?('Playing '+safeText(f.currentGame)):(f.isOnline?'Online on Donut Launcher':'Offline'))}</div>
+                </div>
+                <button type="button" class="df-btn primary" onclick="dfOpenChat('${escAttr(f.userId)}')">Chat</button>
+              </div>`).join('')}</div>
+          `:`<div class="df-note">No Donut Friends added yet. Enter a friend's Donut Studio email or username above to add them across macOS or Windows!</div>`}
+          ${donutSocialState.outgoing.length?`<div class="df-note">Pending sent requests: ${donutSocialState.outgoing.map(o=>safeText(o.displayName||o.username)).join(', ')}</div>`:''}
+        `;
+      }
+
+      return `<div class="df-wrap">${donutSection}
+        <div class="df-divider"></div>
+        <strong>${names.length?'Steam &amp; Store Friends ('+names.length+')':'Store Friends'}</strong>
         <div class="source-links">
           <button onclick="signInWinStore('steam')">Sync Steam</button>
           ${['steam','epic','xbox'].map(key=>`<button onclick="winPost('storeClient',{store:'${key}'})">${storeMark({store:key})} ${shopStores[key]} &nearr;</button>`).join('')}
         </div>
-        <div class="social-names">${names.map(name=>`<div${consoleMode?' tabindex="0"':''}>${safeText(name)}</div>`).join('')}</div>`;
+        ${names.length?`<div class="social-names">${names.map(name=>`<div${consoleMode?' tabindex="0"':''}>${safeText(name)}</div>`).join('')}</div>`:''}
+      </div>`;
     }
     const friendsToggle=document.getElementById('friends-toggle');
     function positionFriends(){
@@ -6123,6 +6335,7 @@
           ${socialContent()}
         </div></section>`);
       friendsToggle.setAttribute('aria-expanded','true');
+      winPost('donutFriendsPolling',{active:true,friendId:donutSocialState.activeChatId||''});
       document.querySelector('.social-close').focus({preventScroll:true});
     }
     document.addEventListener('keydown',e=>{
@@ -6816,6 +7029,40 @@
 
     let shopSequence=0,shopTimer,shopMode='Discover',shopHeroIdx=0,shopSpotTimer=0;
     let shopSelection=null;
+    const shopPageCache=new Map();
+    const resolvedStoresByKey=new Map();
+    function shopTitleKey(title){
+      return String(title||'').replace(/[®™©]/g,'').trim().toLowerCase()
+        .replace(/\s*(?:[-–:]\s*)?(?:standard|complete|game of the year|goty|definitive|enhanced)\s*edition$/i,'')
+        .replace(/[^\p{L}\p{N}]/gu,'');
+    }
+    function formatStoresList(title,primaryStore){
+      const key=shopTitleKey(title);
+      const cached=key?resolvedStoresByKey.get(key):null;
+      const order=['steam','epic','gog','xbox'];
+      const list=Array.isArray(cached)&&cached.length
+        ? order.filter(s=>cached.includes(s)||s===primaryStore)
+        : [primaryStore];
+      return list.map(s=>shopStores[s]||s).join(' · ');
+    }
+    window.onShopThumbError=function(img,appId,fallbackUrl){
+      if(!img)return;
+      if(fallbackUrl&&!img.dataset.fbUsed&&img.src!==fallbackUrl){
+        img.dataset.fbUsed='1';img.src=fallbackUrl;return;
+      }
+      if(appId&&!img.dataset.hdrUsed){
+        img.dataset.hdrUsed='1';
+        img.src=`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;
+        return;
+      }
+      img.style.display='none';
+      const fb=img.nextElementSibling;
+      if(fb)fb.hidden=false;
+    };
+    function shopThumbHTML(title,imgUrl,fallbackUrl,appId,wrapClass,fbClass){
+      const initials=safeText(String(title||'Game').slice(0,26));
+      return `<div class="${wrapClass}">${imgUrl?`<img src="${escAttr(imgUrl)}" alt="" loading="lazy" onerror="onShopThumbError(this,'${escAttr(appId||'')}','${escAttr(fallbackUrl||'')}')">`:''}<div class="${fbClass}" ${imgUrl?'hidden':''}>${initials}</div></div>`;
+    }
     let searchPopTimer=0,searchPopSeq=0,searchPopIdx=-1,searchPopResults=[];
     function closeSearchPop(){
       const pop=document.getElementById('search-pop');
@@ -6843,12 +7090,17 @@
             const appId=st==='steam'?it.url.match(/\/app\/(\d+)/)?.[1]:it.url.match(/\/game\/([\w-]+)/)?.[1];
             if(!appId||seen.has(`${st}:${appId}`))continue;
             seen.add(`${st}:${appId}`);
-            storeMatches.push({store:st,name:it.name,image:it.image,url:it.url,price:it.price||'',discount:it.discount||''});
+            storeMatches.push({
+              store:st,appId,name:it.name,
+              image:it.image||it.fallbackImage||'',fallbackImage:it.fallbackImage||'',
+              poster:it.poster||'',hero:it.hero||'',
+              url:it.url,price:it.price||'',discount:it.discount||''
+            });
           }
         }
       }
       searchPopResults=[
-        ...localMatches.map(g=>({localId:g.id,store:g.store,name:g.title,image:g.customArt||g.poster||(g.store==='steam'?steamArtChain(g.appId,'poster')[2]:''),price:g.installed?'Installed':'In Library'})),
+        ...localMatches.map(g=>({localId:g.id,store:g.store,appId:g.appId,name:g.title,image:g.customArt||g.poster||(g.store==='steam'?steamArtChain(g.appId,'poster')[2]:''),fallbackImage:g.hero||'',price:g.installed?'Installed':'In Library'})),
         ...storeMatches.slice(0,7)
       ];
       if(!searchPopResults.length){
@@ -6862,15 +7114,15 @@
         parts.push('<div class="search-pop-head">Your Library</div>');
         for(const g of localMatches){
           const r=searchPopResults[idx];
-          parts.push(`<button type="button" class="search-pop-row${idx===searchPopIdx?' is-active':''}" data-pick="${idx}" role="option">${r.image?`<img src="${escAttr(r.image)}" alt="" onerror="this.style.visibility='hidden'">`:''}<span class="search-pop-meta"><b>${safeText(g.title)}</b><small>${safeText(g.storeLabel)}</small></span><span class="search-pop-price">${safeText(r.price)}</span></button>`);
+          parts.push(`<button type="button" class="search-pop-row${idx===searchPopIdx?' is-active':''}" data-pick="${idx}" role="option">${shopThumbHTML(g.title,r.image,r.fallbackImage,g.store==='steam'?g.appId:'','search-pop-thumb','search-pop-fallback')}<span class="search-pop-meta"><b>${safeText(g.title)}</b><small>${safeText(g.storeLabel)}</small></span><span class="search-pop-price">${safeText(r.price)}</span></button>`);
           idx++;
         }
       }
       if(storeMatches.length){
         parts.push('<div class="search-pop-head">Shop Stores · Compare Prices</div>');
         for(const m of storeMatches.slice(0,7)){
-          const r=searchPopResults[idx];
-          parts.push(`<button type="button" class="search-pop-row${idx===searchPopIdx?' is-active':''}" data-pick="${idx}" role="option">${m.image?`<img src="${escAttr(m.image)}" alt="" onerror="this.style.visibility='hidden'">`:''}<span class="search-pop-meta"><b>${safeText(m.name)}</b><small>${safeText(shopStores[m.store]||m.store)}</small></span>${m.price?`<span class="search-pop-price">${m.discount?safeText(m.discount)+' · ':''}${safeText(m.price)}</span>`:'<span class="search-pop-price">View</span>'}</button>`);
+          const storeTxt=formatStoresList(m.name,m.store);
+          parts.push(`<button type="button" class="search-pop-row${idx===searchPopIdx?' is-active':''}" data-pick="${idx}" role="option">${shopThumbHTML(m.name,m.image,m.fallbackImage,m.store==='steam'?m.appId:'','search-pop-thumb','search-pop-fallback')}<span class="search-pop-meta"><b>${safeText(m.name)}</b><small data-store-title="${escAttr(shopTitleKey(m.name))}" data-primary-store="${escAttr(m.store)}">${safeText(storeTxt)}</small></span>${m.price?`<span class="search-pop-price">${m.discount?safeText(m.discount)+' · ':''}${safeText(m.price)}</span>`:'<span class="search-pop-price">View</span>'}</button>`);
           idx++;
         }
       }
@@ -6915,11 +7167,12 @@
       if(!id)return;
       const owned=state.games.find(x=>x.store===store&&String(x.appId)===id&&!x.localOnly);
       const cdn='https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+id+'/';
-      const image=escAttr(item.image||'');
+      const image=item.image||item.fallbackImage||'';
+      const poster=item.poster||(steam?cdn+'library_600x900_2x.jpg':image);
+      const hero=item.hero||(steam?cdn+'library_hero.jpg':image);
       shopSelection=owned?{...owned,shopping:true}:{id:'shop:'+store+':'+id,appId:id,title:item.name,store,
-        shopping:true,listing:true,storeLabel:shopStores[store],compat:'PC',engineWin:'Windows',
-        poster:steam?cdn+'library_600x900_2x.jpg':image,hero:steam?cdn+'library_hero.jpg':image,
-        customArt:steam?'':image,color:'#182437',collections:[]};
+        shopping:true,listing:true,storeLabel:formatStoresList(item.name,store),compat:'PC',engineWin:'Windows',
+        poster,hero,customArt:'',color:'#182437',collections:[]};
       openGame(shopSelection.id);
     }
     function compareStores(article,g){
@@ -6961,8 +7214,8 @@
       const queue=root.querySelector('.shop-queue');
       if(!hero)return;
       const appId=item.url?.match(/\/app\/(\d+)/)?.[1]||'';
-      const imgUrl=appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/library_hero.jpg`:(item.image||'');
-      const fallbackUrl=appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`:'';
+      const imgUrl=item.hero||(appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/library_hero.jpg`:(item.image||''));
+      const fallbackUrl=item.image||item.fallbackImage||(appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`:'');
       hero.innerHTML=`
         ${imgUrl?`<img src="${escAttr(imgUrl)}" alt="" onerror="if(this.src!=='${escAttr(fallbackUrl)}' && '${escAttr(fallbackUrl)}'){this.src='${escAttr(fallbackUrl)}'}else{this.style.display='none'}">`:''}
         <div class="shop-hero-scrim"></div>
@@ -6985,7 +7238,16 @@
         shopSpotTimer=setTimeout(()=>{if(hero.isConnected&&state.nav==='shop'&&!state.selectedId)setShopHero(root,items,shopHeroIdx+1)},5500);
       }
     }
-    function liveShop(root,q){
+    function syncShopTabThumb(tabsEl){
+      if(!tabsEl)return;
+      const thumb=tabsEl.querySelector('.shop-nav-thumb');
+      const active=tabsEl.querySelector('button[aria-pressed="true"]');
+      if(!thumb||!active){if(thumb)thumb.style.opacity='0';return;}
+      thumb.style.opacity='1';
+      thumb.style.width=active.offsetWidth+'px';
+      thumb.style.transform=`translateX(${active.offsetLeft}px)`;
+    }
+    function liveShop(root,q,tabDir=0){
       clearTimeout(rotationTimer);
       clearTimeout(shopTimer);
       clearTimeout(shopSpotTimer);
@@ -6997,32 +7259,66 @@
         xbox:q?'https://www.xbox.com/en-US/search?q='+term:'https://www.xbox.com/en-US/games/all-games'};
       const tabs=['Discover','Browse','Free to Play','Special Offers','Platforms'];
       if(!tabs.includes(shopMode))shopMode='Discover';
-      root.innerHTML=`<section class="live-shop">
-        <div class="shop-top">
-          <div class="shop-top-left">
-            <h1>Shop Games</h1>
-            <nav class="shop-tabs" aria-label="Shop categories">
-              ${tabs.map(t=>`<button type="button" aria-pressed="${shopMode===t}" data-shop-tab="${t}">${t}</button>`).join('')}
-            </nav>
+
+      let shell=root.querySelector('section.live-shop');
+      if(!shell){
+        root.innerHTML=`<section class="live-shop">
+          <div class="shop-top">
+            <div class="shop-top-left">
+              <h1>Shop Games</h1>
+              <nav class="shop-tabs" aria-label="Shop categories">
+                <div class="shop-nav-thumb" aria-hidden="true"></div>
+                ${tabs.map(t=>`<button type="button" aria-pressed="${shopMode===t}" data-shop-tab="${t}">${t}</button>`).join('')}
+              </nav>
+            </div>
+            <button type="button" class="sync-link" onclick="navigate('accounts')" style="font-size:12.5px;padding:7px 13px;">${safeText(regions[region]||'United States')} &middot; Prices &rsaquo;</button>
           </div>
-          <button type="button" class="sync-link" onclick="navigate('accounts')" style="font-size:12.5px;padding:7px 13px;">${safeText(regions[region]||'United States')} &middot; Prices &rsaquo;</button>
-        </div>
-        ${shopMode==='Discover'&&!q?`<div class="shop-spotlight"><div class="shop-hero-card" id="shop-hero-card"><div class="shop-hero-body"><h2>Loading Spotlight…</h2></div></div><div class="shop-queue"></div></div>`:''}
+          <div class="shop-stage"></div>
+        </section>`;
+        shell=root.querySelector('section.live-shop');
+        shell.querySelectorAll('[data-shop-tab]').forEach(btn=>{
+          btn.onclick=()=>{
+            const nextTab=btn.dataset.shopTab;
+            if(nextTab===shopMode)return;
+            const dir=tabs.indexOf(nextTab)>=tabs.indexOf(shopMode)?1:-1;
+            shopMode=nextTab;
+            liveShop(root,q,dir);
+          };
+        });
+      }else{
+        shell.querySelectorAll('[data-shop-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shopTab===shopMode)));
+      }
+      requestAnimationFrame(()=>syncShopTabThumb(shell.querySelector('.shop-tabs')));
+
+      const stage=shell.querySelector('.shop-stage');
+      stage.innerHTML=`
+        ${shopMode==='Discover'&&!q?`<div class="shop-spotlight"><div class="shop-hero-card" id="shop-hero-card"><div class="shop-hero-body"><h2>Featured PC Games</h2></div></div><div class="shop-queue"></div></div>`:''}
         <div class="store-paths"></div>
         <div class="catalog-pages"></div>
-      </section>`;
-      root.querySelectorAll('[data-shop-tab]').forEach(btn=>{
-        btn.onclick=()=>{shopMode=btn.dataset.shopTab;liveShop(root,q);};
-      });
+      `;
+      if(tabDir!==0&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&stage.animate){
+        stage.getAnimations().forEach(a=>a.cancel());
+        stage.animate([
+          {opacity:.18,transform:`translateX(${tabDir*16}px) scale(.993)`},
+          {opacity:1,transform:'none'}
+        ],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+      }
       for(const key of ['steam','gog','epic','xbox']){
         const link=document.createElement('a');
         link.target='_blank';link.rel='noopener';link.href=urls[key];
-        if(key==='steam'&&shopMode==='Discover')link.className='is-selected';
-        link.innerHTML=storeMark({store:key})+'<span>'+shopStores[key]+'<small>'+(q?'Search store':'Full catalog')+' &nearr;</small></span>';
-        root.querySelector('.store-paths').append(link);
+        if((shopMode==='Platforms')||(key==='steam'&&shopMode==='Discover'))link.className='is-selected';
+        link.innerHTML=storeMark({store:key})+'<span>'+shopStores[key]+'<small>'+(shopMode==='Platforms'?'Browse full PC catalog':(q?'Search store':'Full catalog'))+' &nearr;</small></span>';
+        stage.querySelector('.store-paths').append(link);
       }
-      const container=root.querySelector('.catalog-pages');
+      const container=stage.querySelector('.catalog-pages');
       container.dataset.uid=uid;
+      if(shopMode==='Platforms'){
+        container.innerHTML=`<div class="card-box" style="margin-top:8px">
+          <h3>Multi-Store Price Comparison</h3>
+          <p class="cc-tip">Select any PC store above to explore its full storefront, or click any game in Discover &amp; Browse to compare live regional prices across Steam, Epic Games, GOG, and Xbox in ${safeText(regions[region]||'your region')}.</p>
+        </div>`;
+        return;
+      }
       for(const key of ['steam','gog']){
         const section=document.createElement('section');
         section.dataset.store=key;
@@ -7033,71 +7329,92 @@
       const filterParam=shopMode==='Free to Play'?'free':shopMode==='Special Offers'?'specials':'all';
       let running=false;
       const queue=[];
+      function renderCatalogResponse(store,page,msg){
+        const section=container.querySelector('[data-store="'+store+'"]');
+        if(!section)return;
+        const button=section.querySelector('button');
+        const items=msg.catalog?.items || [];
+        if(store==='steam'&&page===1&&shopMode==='Discover'&&!q&&items.length){
+          const spotlightList=items.slice(0,5).map(x=>({...x,_store:'steam'}));
+          const qBox=stage.querySelector('.shop-queue');
+          if(qBox){
+            qBox.innerHTML=spotlightList.map((it,i)=>{
+              const appId=it.url?.match(/\/app\/(\d+)/)?.[1]||'';
+              const img=it.image||it.fallbackImage||(appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`:'');
+              return `<button type="button" class="shop-q-item" aria-pressed="${i===0}">
+                ${img?`<img src="${escAttr(img)}" alt="" onerror="if('${escAttr(it.fallbackImage||'')}'&&this.src!=='${escAttr(it.fallbackImage||'')}'){this.src='${escAttr(it.fallbackImage||'')}'}else{this.style.visibility='hidden'}">`:''}
+                <span>${safeText(it.name)}<small>${safeText(it.price||'Steam')}</small></span>
+              </button>`;
+            }).join('');
+            qBox.querySelectorAll('.shop-q-item').forEach((b,i)=>{
+              b.onclick=()=>{if(i===shopHeroIdx)showListing('steam',spotlightList[i]);else setShopHero(stage,spotlightList,i);};
+            });
+            setShopHero(stage,spotlightList,0);
+          }
+        }
+        for(const item of items){
+          const card=document.createElement('a');
+          card.href='#game';card.onclick=e=>{e.preventDefault();showListing(store,item)};
+          const media=document.createElement('div');media.className='catalog-card-media';
+          const appId=store==='steam'?(item.url.match(/\/app\/(\d+)/)?.[1]||''):'';
+          const imgSrc=item.image||item.fallbackImage||'';
+          if(imgSrc){
+            const art=new Image();art.loading='lazy';art.alt='';
+            art.onerror=()=>onShopThumbError(art,appId,item.fallbackImage||'');
+            art.src=imgSrc;
+            media.append(art);
+          }
+          const fb=document.createElement('div');fb.className='catalog-card-fallback';fb.textContent=item.name;
+          if(imgSrc)fb.hidden=true;
+          media.append(fb);
+
+          const info=document.createElement('div');info.className='catalog-card-info';
+          const name=document.createElement('div');name.className='catalog-card-title';name.textContent=item.name;
+          const foot=document.createElement('div');foot.className='catalog-card-foot';
+          const st=document.createElement('span');
+          st.className='catalog-stores-text';
+          st.dataset.storeTitle=shopTitleKey(item.name);
+          st.dataset.primaryStore=store;
+          st.textContent=formatStoresList(item.name,store);
+          st.title=st.textContent;
+          foot.append(st);
+          if(item.discount){
+            const d=document.createElement('span');d.className='catalog-disc';d.textContent=item.discount;
+            foot.append(d);
+          }
+          if(item.price){
+            const p=document.createElement('span');p.className='catalog-price';p.textContent=item.price;
+            foot.append(p);
+          }
+          info.append(name,foot);
+          card.append(media,info);
+          section.querySelector('.catalog-grid').append(card);
+        }
+        button.disabled=false;
+        button.hidden=!msg.failed&&!msg.catalog?.more&&items.length>0;
+        button.textContent=msg.failed?'Could not load '+shopStores[store]+' · Retry':msg.catalog?.more?'Show more':'No results · Open store ↗';
+        button.onclick=()=>{
+          if(!msg.failed&&!msg.catalog?.more){window.open(urls[store],'_blank');return}
+          button.disabled=true;button.textContent='Loading...';
+          queue.push([store,msg.failed?page:page+1]);next();
+        };
+      }
       function next(){
         if(running||!queue.length||!container.isConnected)return;
         running=true;
         const [store,page]=queue.shift();
+        const cacheKey=`${store}|${filterParam}|${region}|${q}|${page}`;
+        const hit=shopPageCache.get(cacheKey);
+        if(hit&&Date.now()-hit.at<300000){
+          renderCatalogResponse(store,page,hit.msg);
+          running=false;next();
+          return;
+        }
         const request=uid+'-'+store+'-'+page+'-'+Date.now();
         container.receive=msg=>{
           if(!container.isConnected||msg.request!==request)return;
-          const section=container.querySelector('[data-store="'+store+'"]');
-          const button=section.querySelector('button');
-          const items=msg.catalog?.items || [];
-          if(store==='steam'&&page===1&&shopMode==='Discover'&&!q&&items.length){
-            const spotlightList=items.slice(0,5).map(x=>({...x,_store:'steam'}));
-            const qBox=root.querySelector('.shop-queue');
-            if(qBox){
-              qBox.innerHTML=spotlightList.map((it,i)=>{
-                const appId=it.url?.match(/\/app\/(\d+)/)?.[1]||'';
-                const img=it.image||(appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/capsule_616x353.jpg`:'');
-                return `<button type="button" class="shop-q-item" aria-pressed="${i===0}">
-                  ${img?`<img src="${escAttr(img)}" alt="" onerror="this.style.visibility='hidden'">`:''}
-                  <span>${safeText(it.name)}<small>${safeText(it.price||'Steam')}</small></span>
-                </button>`;
-              }).join('');
-              qBox.querySelectorAll('.shop-q-item').forEach((b,i)=>{
-                b.onclick=()=>{if(i===shopHeroIdx)showListing('steam',spotlightList[i]);else setShopHero(root,spotlightList,i);};
-              });
-              setShopHero(root,spotlightList,0);
-            }
-          }
-          for(const item of items){
-            const card=document.createElement('a');
-            card.href='#game';card.onclick=e=>{e.preventDefault();showListing(store,item)};
-            const media=document.createElement('div');media.className='catalog-card-media';
-            const art=new Image();art.loading='lazy';art.alt='';
-            const appId=store==='steam'?(item.url.match(/\/app\/(\d+)/)?.[1]||''):'';
-            art.onerror=()=>{
-              if(appId&&!art.dataset.hdrFallback){art.dataset.hdrFallback='1';art.src=`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`;return;}
-              art.style.visibility='hidden';
-            };
-            if(item.image)art.src=item.image;
-            media.append(art);
-            const info=document.createElement('div');info.className='catalog-card-info';
-            const name=document.createElement('div');name.className='catalog-card-title';name.textContent=item.name;
-            const foot=document.createElement('div');foot.className='catalog-card-foot';
-            const st=document.createElement('span');st.style.color='var(--muted)';st.textContent=shopStores[store];
-            foot.append(st);
-            if(item.discount){
-              const d=document.createElement('span');d.className='catalog-disc';d.textContent=item.discount;
-              foot.append(d);
-            }
-            if(item.price){
-              const p=document.createElement('span');p.className='catalog-price';p.textContent=item.price;
-              foot.append(p);
-            }
-            info.append(name,foot);
-            card.append(media,info);
-            section.querySelector('.catalog-grid').append(card);
-          }
-          button.disabled=false;
-          button.hidden=!msg.failed&&!msg.catalog?.more&&items.length>0;
-          button.textContent=msg.failed?'Could not load '+shopStores[store]+' · Retry':msg.catalog?.more?'Show more':'No results · Open store ↗';
-          button.onclick=()=>{
-            if(!msg.failed&&!msg.catalog?.more){window.open(urls[store],'_blank');return}
-            button.disabled=true;button.textContent='Loading...';
-            queue.push([store,msg.failed?page:page+1]);next();
-          };
+          if(!msg.failed&&msg.catalog?.items)shopPageCache.set(cacheKey,{at:Date.now(),msg});
+          renderCatalogResponse(store,page,msg);
           running=false;next();
         };
         winPost('browseShop',{request,store,query:q,page:String(page),country:region,filter:filterParam});
@@ -7432,6 +7749,45 @@
           if(inp&&inp.value.trim().length>=2)renderSearchPop(inp.value,msg);
           return;
         }
+        if(msg.type==='shopStoresResolved'){
+          const map=msg.storesByTitle||{};
+          for(const [title,stores] of Object.entries(map)){
+            const key=shopTitleKey(title);
+            if(key&&Array.isArray(stores)&&stores.length)resolvedStoresByKey.set(key,stores);
+          }
+          document.querySelectorAll('[data-store-title]').forEach(el=>{
+            const k=el.dataset.storeTitle;
+            const stores=resolvedStoresByKey.get(k);
+            if(!stores||!stores.length)return;
+            const primary=el.dataset.primaryStore||'steam';
+            const merged=['steam','epic','gog','xbox'].filter(s=>stores.includes(s)||s===primary);
+            const label=merged.map(s=>shopStores[s]||s).join(' · ');
+            el.textContent=label;
+            el.title=label;
+          });
+          return;
+        }
+        if(msg.type==='donutFriendsState'){
+          donutSocialState.ok=!!msg.ok;
+          donutSocialState.schemaReady=msg.schemaReady!==false;
+          donutSocialState.error=msg.error||'';
+          donutSocialState.friends=Array.isArray(msg.friends)?msg.friends:[];
+          donutSocialState.incoming=Array.isArray(msg.incoming)?msg.incoming:[];
+          donutSocialState.outgoing=Array.isArray(msg.outgoing)?msg.outgoing:[];
+          refreshOpenFriendsPanels();
+          return;
+        }
+        if(msg.type==='donutFriendsSearchResult'){
+          donutSocialState.schemaReady=msg.schemaReady!==false;
+          donutSocialState.searchResults=Array.isArray(msg.results)?msg.results:[];
+          refreshOpenFriendsPanels();
+          return;
+        }
+        if(msg.type==='donutChatMessages'){
+          if(msg.friendId)donutSocialState.messagesByFriend[msg.friendId]=Array.isArray(msg.messages)?msg.messages:[];
+          refreshOpenFriendsPanels();
+          return;
+        }
         if(msg.type==='storeOffers'){
           document.querySelector('.cinema')?.receiveOffers?.(msg);return;
         }
@@ -7448,7 +7804,7 @@
           if (msg.version) state.version = msg.version;
           if (msg.hardware) state.hardware = msg.hardware;
           if (Array.isArray(msg.drives) && msg.drives.length) state.drives = msg.drives;
-          state.account = msg.account?.signedIn ? { name: msg.account.name, email: msg.account.email } : null;
+          state.account = msg.account?.signedIn ? { userId: msg.account.userId || '', name: msg.account.name, email: msg.account.email } : null;
           const signedInTransition = initialHydrated && !prevSignedIn && !!state.account;
           wasSignedIn = !!state.account;
           initialHydrated = true;

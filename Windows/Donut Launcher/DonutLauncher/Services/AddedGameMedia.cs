@@ -48,9 +48,17 @@ internal static class AddedGameMedia
                     SteamDetails.Media? gallery = null;
                     try
                     {
+                        var browseTask = SteamAssetBrowser.FetchAsync(new[] { id }, CancellationToken.None);
                         var appJson = await Client.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={id}&l=english&cc=us");
+                        var browse = await browseTask;
+                        browse.TryGetValue(id, out var ast);
                         gallery = SteamDetails.ParseMedia(id, appJson);
-                        if (gallery is not null)
+                        if (ast is not null)
+                        {
+                            if (!string.IsNullOrEmpty(ast.Poster)) steamPoster = ast.Poster;
+                            if (!string.IsNullOrEmpty(ast.Hero)) steamHero = ast.Hero;
+                        }
+                        else if (gallery is not null)
                         {
                             if (!string.IsNullOrEmpty(gallery.Header)) steamPoster = gallery.Header;
                             if (!string.IsNullOrEmpty(gallery.Hero)) steamHero = gallery.Hero;

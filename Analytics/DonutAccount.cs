@@ -106,6 +106,17 @@ internal sealed class DonutAccountSession
         }
     }
 
+    public string UserId
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _current?.UserId ?? string.Empty;
+            }
+        }
+    }
+
     public string Email
     {
         get
@@ -666,6 +677,55 @@ internal sealed class DonutAccountSession
             return resp.IsSuccessStatusCode;
         }
         catch { return false; }
+    }
+
+    public async Task<(bool Ok, int StatusCode, string Body)> CallSupabaseAsync(HttpMethod method, string relativeUrl, object? jsonBody = null)
+    {
+        StoredAccount? snapshot;
+        lock (_sync) { snapshot = _current; }
+        if (snapshot is null || string.IsNullOrWhiteSpace(snapshot.AccessToken))
+        {
+            return (false, 401, "{\"message\":\"Sign in to your Donut Studio account first.\"}");
+        }
+
+        async Task<(int Status, string Body)> SendOnce(string token)
+        {
+            using var req = new HttpRequestMessage(method, SupabaseUrl + relativeUrl);
+            req.Headers.Add("apikey", SupabaseAnonKey);
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            if (method != HttpMethod.Get && method != HttpMethod.Delete)
+            {
+                var payload = jsonBody is null ? "{}" : JsonSerializer.Serialize(jsonBody);
+                req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+                req.Headers.TryAddWithoutValidation("Prefer", "return=representation");
+            }
+            using var resp = await Http.SendAsync(req).ConfigureAwait(false);
+            var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
+            return ((int)resp.StatusCode, body);
+        }
+
+        try
+        {
+            if (snapshot.ExpiresAtUtc > DateTime.MinValue && DateTime.UtcNow >= snapshot.ExpiresAtUtc.AddMinutes(-2))
+            {
+                snapshot = await RefreshSessionInternalAsync(snapshot.RefreshToken).ConfigureAwait(false) ?? snapshot;
+            }
+
+            var (status, body) = await SendOnce(snapshot.AccessToken).ConfigureAwait(false);
+            if (status == 401 && !string.IsNullOrWhiteSpace(snapshot.RefreshToken))
+            {
+                var refreshed = await RefreshSessionInternalAsync(snapshot.RefreshToken).ConfigureAwait(false);
+                if (refreshed is not null)
+                {
+                    (status, body) = await SendOnce(refreshed.AccessToken).ConfigureAwait(false);
+                }
+            }
+            return (status is >= 200 and < 300, status, body);
+        }
+        catch (Exception ex)
+        {
+            return (false, 0, JsonSerializer.Serialize(new { message = ex.Message }));
+        }
     }
 
     private void RaiseAccountChanged()

@@ -44,6 +44,11 @@ public partial class MainWindow : Window
     private System.Threading.CancellationTokenSource? _offerRequest;
     private System.Threading.CancellationTokenSource? _catalogRequest;
     private System.Threading.CancellationTokenSource? _quickSearchRequest;
+    private System.Threading.CancellationTokenSource? _storeAvailRequest;
+    private readonly DispatcherTimer _friendsPollTimer;
+    private bool _friendsPollActive;
+    private string _activeChatFriendId = "";
+    private string _activePresenceGame = "";
     private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
     private WindowState _savedWindowState = WindowState.Normal;
     private ResizeMode _savedResizeMode = ResizeMode.CanResize;
@@ -85,11 +90,16 @@ public partial class MainWindow : Window
         _state = GameAssistant.LoadState();
 
         _account = new DonutAccountSession(this, "launcher", UpdateManager.CurrentVersion);
-        _account.AccountChanged += () => Dispatcher.Invoke(() =>
+            _account.AccountChanged += () => Dispatcher.Invoke(() =>
         {
             if (!_account.IsSignedIn) _steamFriends.Clear();
             SendStateToWeb();
-            if (_account.IsSignedIn) _ = SyncFromCloudAccountAsync();
+            if (_account.IsSignedIn)
+            {
+                _ = SyncFromCloudAccountAsync();
+                _ = DonutFriendsService.UpsertPresenceAsync(_account, _activePresenceGame, true);
+                _ = PushDonutFriendsBundleAsync();
+            }
         });
         _usage = new WindowsUsage(this, "launcher", GameAssistant.DataDirectory);
         SetupCrossAppAccountWatcher();
@@ -98,10 +108,21 @@ public partial class MainWindow : Window
         _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(userInitiated: false);
         _updateTimer.Start();
 
+        _friendsPollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
+        _friendsPollTimer.Tick += async (_, _) =>
+        {
+            if (!_friendsPollActive || !_account.IsSignedIn) return;
+            await PushDonutFriendsBundleAsync();
+            if (!string.IsNullOrEmpty(_activeChatFriendId))
+                await PushDonutChatMessagesAsync(_activeChatFriendId);
+        };
+
         _controllerMonitor.OverlayTriggered += () => Dispatcher.BeginInvoke(ToggleQuickOverlay);
         _controllerMonitor.OverlayNavigate += cmd => Dispatcher.BeginInvoke(() => _quickOverlay?.HandleNav(cmd));
         _sessionTracker.SessionEnded += (game, seconds, closedByUser) => Dispatcher.BeginInvoke(() =>
         {
+            _activePresenceGame = "";
+            if (_account.IsSignedIn) _ = DonutFriendsService.UpsertPresenceAsync(_account, "", true);
             game.PlaySeconds += seconds;
             GameAssistant.SaveState(_state);
             SendStateToWeb();
@@ -123,11 +144,18 @@ public partial class MainWindow : Window
         {
             await InitializeWebViewAsync();
             await RefreshStoresAsync();
-            if (_account.IsSignedIn) _ = SyncFromCloudAccountAsync();
+            if (_account.IsSignedIn)
+            {
+                _ = SyncFromCloudAccountAsync();
+                _ = DonutFriendsService.UpsertPresenceAsync(_account, _activePresenceGame, true);
+                _ = PushDonutFriendsBundleAsync();
+            }
             _ = CheckForUpdatesAsync(userInitiated: false);
         };
         Closed += (_, _) =>
         {
+            _friendsPollTimer.Stop();
+            if (_account.IsSignedIn) _ = DonutFriendsService.UpsertPresenceAsync(_account, "", false);
             _accountWatcher?.Dispose();
             _controllerMonitor.Dispose();
             _sessionTracker.Dispose();
@@ -363,8 +391,8 @@ public partial class MainWindow : Window
                 onBattery = _hardware.IsLaptopOrBattery
             },
             account = _account.IsSignedIn
-                ? new { signedIn = true, name = _account.DisplayName, email = _account.Email }
-                : new { signedIn = false, name = "", email = "" },
+                ? new { signedIn = true, userId = _account.UserId, name = _account.DisplayName, email = _account.Email }
+                : new { signedIn = false, userId = "", name = "", email = "" },
             update = _pendingUpdate is not null
                 ? new
                 {
@@ -476,6 +504,8 @@ public partial class MainWindow : Window
                 case "browseShop":
                 {
                     var request = Str("request");
+                    var store = Str("store");
+                    var country = Str("country");
                     _catalogRequest?.Cancel();
                     using var current = new System.Threading.CancellationTokenSource();
                     _catalogRequest = current;
@@ -483,16 +513,37 @@ public partial class MainWindow : Window
                     {
                         var filter = Str("filter");
                         if (string.IsNullOrEmpty(filter)) filter = "all";
-                        var catalog = await ShopCatalog.LoadAsync(Str("store"), Str("query"),
-                            int.TryParse(Str("page"), out var page) ? page : 1, Str("country"), filter, current.Token);
+                        var catalog = await ShopCatalog.LoadAsync(store, Str("query"),
+                            int.TryParse(Str("page"), out var page) ? page : 1, country, filter, current.Token);
                         if (!current.IsCancellationRequested)
+                        {
                             PostMessage(new { type = "shopPage", request, catalog });
+                            var pairs = catalog.Items.Select(x => (store, x.Name)).ToList();
+                            _ = ResolveShopStoresInBackgroundAsync(pairs, country);
+                        }
                     }
                     catch (Exception)
                     {
                         if (!current.IsCancellationRequested) PostMessage(new { type = "shopPage", request, failed = true });
                     }
                     finally { if (_catalogRequest == current) _catalogRequest = null; }
+                    break;
+                }
+                case "resolveShopStores":
+                {
+                    var country = Str("country");
+                    if (string.IsNullOrWhiteSpace(country)) country = StoreOffers.Country(_state.StoreRegion);
+                    if (root.TryGetProperty("items", out var arr) && arr.ValueKind == JsonValueKind.Array)
+                    {
+                        var pairs = new List<(string PrimaryStore, string Title)>();
+                        foreach (var el in arr.EnumerateArray())
+                        {
+                            var st = el.TryGetProperty("store", out var sEl) ? (sEl.GetString() ?? "steam") : "steam";
+                            var nm = el.TryGetProperty("name", out var nEl) ? (nEl.GetString() ?? "") : "";
+                            if (!string.IsNullOrWhiteSpace(nm)) pairs.Add((st, nm));
+                        }
+                        if (pairs.Count > 0) _ = ResolveShopStoresInBackgroundAsync(pairs, country);
+                    }
                     break;
                 }
                 case "quickSearch":
@@ -516,17 +567,81 @@ public partial class MainWindow : Window
                         await Task.WhenAll(steamTask, gogTask);
                         if (!current.IsCancellationRequested)
                         {
+                            var sTop = steamTask.Result.Take(6).ToList();
+                            var gTop = gogTask.Result.Take(4).ToList();
                             PostMessage(new
                             {
                                 type = "quickSearchResult",
                                 request,
-                                steamItems = steamTask.Result.Take(6).ToList(),
-                                gogItems = gogTask.Result.Take(4).ToList()
+                                steamItems = sTop,
+                                gogItems = gTop
                             });
+                            var pairs = sTop.Select(x => ("steam", x.Name)).Concat(gTop.Select(x => ("gog", x.Name))).ToList();
+                            _ = ResolveShopStoresInBackgroundAsync(pairs, cc);
                         }
                     }
                     catch { }
                     finally { if (_quickSearchRequest == current) _quickSearchRequest = null; }
+                    break;
+                }
+                case "donutFriendsPolling":
+                {
+                    _friendsPollActive = Bool("active");
+                    _activeChatFriendId = Str("friendId");
+                    if (_friendsPollActive)
+                    {
+                        if (!_friendsPollTimer.IsEnabled) _friendsPollTimer.Start();
+                        await PushDonutFriendsBundleAsync();
+                        if (!string.IsNullOrEmpty(_activeChatFriendId))
+                            await PushDonutChatMessagesAsync(_activeChatFriendId);
+                    }
+                    else
+                    {
+                        _friendsPollTimer.Stop();
+                    }
+                    break;
+                }
+                case "donutFriendsLoad":
+                {
+                    await DonutFriendsService.UpsertPresenceAsync(_account, _activePresenceGame, true);
+                    await PushDonutFriendsBundleAsync();
+                    break;
+                }
+                case "donutFriendsSearch":
+                {
+                    var request = Str("request");
+                    var res = await DonutFriendsService.SearchUsersAsync(_account, Str("query"));
+                    PostMessage(new { type = "donutFriendsSearchResult", request, ok = res.Ok, schemaReady = res.SchemaReady, error = res.Error, results = res.Results });
+                    break;
+                }
+                case "donutFriendsAdd":
+                {
+                    var target = Str("target");
+                    var (ok, message) = await DonutFriendsService.SendFriendRequestAsync(_account, target);
+                    PostMessage(new { type = "toast", text = message });
+                    if (ok) await PushDonutFriendsBundleAsync();
+                    break;
+                }
+                case "donutFriendsRespond":
+                {
+                    var (ok, message) = await DonutFriendsService.RespondRequestAsync(_account, Str("friendshipId"), Bool("accept"));
+                    PostMessage(new { type = "toast", text = message });
+                    if (ok) await PushDonutFriendsBundleAsync();
+                    break;
+                }
+                case "donutFriendsMessages":
+                {
+                    _activeChatFriendId = Str("friendId");
+                    await PushDonutChatMessagesAsync(_activeChatFriendId);
+                    await PushDonutFriendsBundleAsync();
+                    break;
+                }
+                case "donutFriendsSend":
+                {
+                    var fid = Str("friendId");
+                    var (ok, error) = await DonutFriendsService.SendMessageAsync(_account, fid, Str("body"));
+                    if (ok) await PushDonutChatMessagesAsync(fid);
+                    else if (!string.IsNullOrEmpty(error)) PostMessage(new { type = "toast", text = error });
                     break;
                 }
                 case "storeClient":
@@ -565,6 +680,8 @@ public partial class MainWindow : Window
                         game.LastPlayedUtc = DateTime.UtcNow;
                         GameAssistant.SaveState(_state);
                         _lastLaunchedFromConsole = fromConsole;
+                        _activePresenceGame = game.Title;
+                        if (_account.IsSignedIn) _ = DonutFriendsService.UpsertPresenceAsync(_account, game.Title, true);
                         _sessionTracker.StartSession(game, fromConsole, launchedProc);
                         PostMessage(new
                         {
@@ -1333,5 +1450,48 @@ public partial class MainWindow : Window
         {
             _updatingApp = false;
         }
+    }
+
+    private async Task ResolveShopStoresInBackgroundAsync(List<(string PrimaryStore, string Title)> pairs, string country)
+    {
+        if (pairs.Count == 0) return;
+        _storeAvailRequest?.Cancel();
+        using var cts = new System.Threading.CancellationTokenSource();
+        _storeAvailRequest = cts;
+        try
+        {
+            var resolved = await StoreAvailability.ResolveBatchAsync(pairs, country, cts.Token);
+            if (!cts.IsCancellationRequested && resolved.Count > 0)
+            {
+                PostMessage(new { type = "shopStoresResolved", storesByTitle = resolved });
+            }
+        }
+        catch { }
+        finally
+        {
+            if (_storeAvailRequest == cts) _storeAvailRequest = null;
+        }
+    }
+
+    private async Task PushDonutFriendsBundleAsync()
+    {
+        var bundle = await DonutFriendsService.LoadBundleAsync(_account);
+        PostMessage(new
+        {
+            type = "donutFriendsState",
+            ok = bundle.Ok,
+            schemaReady = bundle.SchemaReady,
+            error = bundle.Error,
+            friends = bundle.Friends,
+            incoming = bundle.Incoming,
+            outgoing = bundle.Outgoing
+        });
+    }
+
+    private async Task PushDonutChatMessagesAsync(string friendUserId)
+    {
+        if (string.IsNullOrEmpty(friendUserId)) return;
+        var (ok, error, messages) = await DonutFriendsService.LoadMessagesAsync(_account, friendUserId);
+        PostMessage(new { type = "donutChatMessages", friendId = friendUserId, ok, error, messages });
     }
 }

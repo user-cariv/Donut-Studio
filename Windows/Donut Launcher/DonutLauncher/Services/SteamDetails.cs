@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
@@ -12,7 +12,7 @@ namespace DonutLauncher.Services;
 
 public static class SteamDetails
 {
-    public sealed record Media(string Trailer, string Poster, string[] Shots, string Description, string Price, string Hero = "", string Header = "");
+    public sealed record Media(string Trailer, string Poster, string[] Shots, string Description, string Price, string Hero = "", string Header = "", string Cover = "");
     public sealed record Rating(int Percent, int Count, string Label, bool English);
     public sealed record Suggestion(uint Id, string Name, string Image, string Price);
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 6000000 };
@@ -31,28 +31,62 @@ public static class SteamDetails
             Read($"recommended/morelike/app/{id}/?l=english&cc={cc}"));
         token.ThrowIfCancellationRequested();
         var media = ParseMedia(id, pages[0]);
-        if (media is not null && (string.IsNullOrEmpty(media.Trailer) || media.Shots.Length == 0 || string.IsNullOrEmpty(media.Hero)))
+
+        var browseIds = new List<uint> { id };
+        var fallbackId = TryExtractBaseGameId(id, pages[0]);
+        if (fallbackId == 0)
+            fallbackId = await TryFindBaseAppIdAsync(id, pages[0], cc, token);
+        if (fallbackId > 0 && fallbackId != id) browseIds.Add(fallbackId);
+
+        var browseTask = SteamAssetBrowser.FetchAsync(browseIds, token);
+        string baseJson = "";
+        if (fallbackId > 0 && fallbackId != id && media is not null
+            && (string.IsNullOrEmpty(media.Trailer) || media.Shots.Length == 0 || string.IsNullOrEmpty(media.Hero)))
         {
-            var fallbackId = TryExtractBaseGameId(id, pages[0]);
-            if (fallbackId == 0)
-                fallbackId = await TryFindBaseAppIdAsync(id, pages[0], cc, token);
-            if (fallbackId > 0 && fallbackId != id)
+            baseJson = await Read($"api/appdetails?appids={fallbackId}&l=english&cc={cc}");
+        }
+        var browseAssets = await browseTask;
+
+        if (media is not null)
+        {
+            var baseMedia = !string.IsNullOrEmpty(baseJson) ? ParseMedia(fallbackId, baseJson) : null;
+            browseAssets.TryGetValue(id, out var selfAst);
+            browseAssets.TryGetValue(fallbackId, out var baseAst);
+
+            string Best(params string?[] choices) => choices.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s)) ?? "";
+            string PreferLibraryPortrait(params string?[] choices) =>
+                choices.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s) && s.Contains("library_600x900", StringComparison.OrdinalIgnoreCase) || (!string.IsNullOrWhiteSpace(s) && s.Contains("library_capsule", StringComparison.OrdinalIgnoreCase)))
+                ?? Best(choices);
+
+            var cleanCover = PreferLibraryPortrait(
+                selfAst?.Poster,
+                baseAst?.Poster,
+                media.Header,
+                baseMedia?.Header,
+                media.Poster,
+                media.Shots.FirstOrDefault());
+
+            var cleanHero = Best(
+                selfAst?.Hero is { Length: > 0 } h1 && h1.Contains("library_hero", StringComparison.OrdinalIgnoreCase) ? h1 : null,
+                baseAst?.Hero is { Length: > 0 } h2 && h2.Contains("library_hero", StringComparison.OrdinalIgnoreCase) ? h2 : null,
+                media.Shots.FirstOrDefault(),
+                baseMedia?.Shots.FirstOrDefault(),
+                selfAst?.Hero,
+                baseAst?.Hero,
+                media.Hero,
+                baseMedia?.Hero,
+                media.Header);
+
+            media = media with
             {
-                var baseJson = await Read($"api/appdetails?appids={fallbackId}&l=english&cc={cc}");
-                var baseMedia = ParseMedia(fallbackId, baseJson);
-                if (baseMedia is not null)
-                {
-                    media = media with
-                    {
-                        Trailer = !string.IsNullOrEmpty(media.Trailer) ? media.Trailer : baseMedia.Trailer,
-                        Poster = !string.IsNullOrEmpty(media.Poster) ? media.Poster : baseMedia.Poster,
-                        Hero = !string.IsNullOrEmpty(media.Hero) ? media.Hero : baseMedia.Hero,
-                        Header = !string.IsNullOrEmpty(media.Header) ? media.Header : baseMedia.Header,
-                        Shots = media.Shots.Length > 0 ? media.Shots : baseMedia.Shots,
-                        Description = !string.IsNullOrWhiteSpace(media.Description) ? media.Description : baseMedia.Description
-                    };
-                }
-            }
+                Trailer = Best(media.Trailer, baseMedia?.Trailer),
+                Poster = Best(media.Poster, baseMedia?.Poster, media.Header, baseMedia?.Header),
+                Hero = cleanHero,
+                Header = Best(selfAst?.Header, media.Header, baseAst?.Header, baseMedia?.Header),
+                Cover = cleanCover,
+                Shots = media.Shots.Length > 0 ? media.Shots : (baseMedia?.Shots ?? Array.Empty<string>()),
+                Description = !string.IsNullOrWhiteSpace(media.Description) ? media.Description : (baseMedia?.Description ?? "")
+            };
         }
         return new { media, rating = ParseRating(pages[1]), related = ParseRelated(id, pages[2]) };
     }

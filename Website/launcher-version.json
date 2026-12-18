@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.19",
+    "latestVersion": "1.0.20",
     "releaseDate": "2026-12-18",
-    "releaseNotes": "Fixed PS5 DualSense RawInput struct & Bluetooth 10-byte reports so the PS button / L1+R1+Options opens Donut's topmost PS5 Quick Menu over Steam/PC games to close them and return straight to Console Mode.",
+    "releaseNotes": "Fixed missing cover art across search & shop cards and 007 cover/banner framing, added Apple-smooth Shop Games tab transitions with multi-store availability badges, and launched cross-platform Donut Friends & Chat across macOS and Windows.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.19/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.20/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

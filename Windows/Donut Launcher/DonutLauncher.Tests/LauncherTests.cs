@@ -497,4 +497,73 @@ public sealed class LauncherTests
         Assert.False(closed);
         Assert.Contains("No active", message, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void SteamAssetBrowser_And_ShopCatalog_ResolveHashedAssets_WithoutBlanks()
+    {
+        var browseJson = """
+        {
+          "response": {
+            "store_items": [
+              {
+                "id": 3768760,
+                "assets": {
+                  "asset_url_format": "steam/apps/3768760/${FILENAME}?t=1",
+                  "library_capsule": "1159a696d257cbeb3f4479be3466cfba2ae938a0/library_600x900.jpg",
+                  "library_hero": "136e92ac58ef98f53885421391c0f1c08c899cdf/library_hero.jpg",
+                  "main_capsule": "aad446acbf1a98a8454c0477e67b3b1e663c4f90/capsule_616x353_alt_assets_6.jpg",
+                  "header": "02b4d5a10e71ab41ed0258064800f9414852e90d/header_alt_assets_6.jpg"
+                }
+              }
+            ]
+          }
+        }
+        """;
+        var parsed = SteamAssetBrowser.ParseItems(browseJson);
+        Assert.Single(parsed);
+        Assert.Contains("1159a696d257cbeb3f4479be3466cfba2ae938a0/library_600x900.jpg", parsed[0].Poster);
+        Assert.Contains("136e92ac58ef98f53885421391c0f1c08c899cdf/library_hero.jpg", parsed[0].Hero);
+        Assert.Contains("capsule_616x353_alt_assets_6.jpg", parsed[0].Card);
+
+        var htmlJson = """
+        {
+          "total_count": 1,
+          "results_html": "<a href=\"https://store.steampowered.com/app/3240220/\" data-ds-appid=\"3240220\"><img src=\"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3240220/a318bd9affe8eee32984b18794b273c256e9b2d6/capsule_231x87.jpg\"><span class=\"title\">Grand Theft Auto V Enhanced</span><div class=\"discount_final_price\">$29.99</div></a>"
+        }
+        """;
+        var page = ShopCatalog.Parse("steam", htmlJson, 1);
+        Assert.Single(page.Items);
+        Assert.Contains("a318bd9affe8eee32984b18794b273c256e9b2d6/capsule_231x87.jpg", page.Items[0].Image);
+        Assert.Equal(page.Items[0].Image, page.Items[0].FallbackImage);
+    }
+
+    [Fact]
+    public void StoreAvailability_And_DonutFriends_ParseCrossPlatformPayloads()
+    {
+        Assert.Equal("cyberpunk2077", StoreAvailability.TitleKey("Cyberpunk 2077®"));
+        Assert.Equal(
+            StoreAvailability.TitleKey("The Witcher 3: Wild Hunt"),
+            StoreAvailability.TitleKey("The Witcher 3: Wild Hunt - Complete Edition"));
+
+        var bundleJson = """
+        {
+          "schemaReady": true,
+          "friends": [
+            { "userId": "11111111-1111-1111-1111-111111111111", "username": "ariv", "displayName": "Ariv", "platform": "macos", "isOnline": true, "currentGame": "Cyberpunk 2077", "unreadCount": 2, "lastMessage": "Ready?" }
+          ],
+          "incoming": [],
+          "outgoing": []
+        }
+        """;
+        var bundle = DonutFriendsService.ParseBundle(bundleJson);
+        Assert.True(bundle.Ok);
+        Assert.Single(bundle.Friends);
+        Assert.Equal("macos", bundle.Friends[0].Platform);
+        Assert.Equal(2, bundle.Friends[0].UnreadCount);
+
+        var msgs = DonutFriendsService.ParseMessages("[{\"id\":\"m1\",\"senderId\":\"u1\",\"recipientId\":\"u2\",\"body\":\"Hey on Mac!\",\"createdAt\":\"2026-12-18T09:00:00Z\"}]");
+        Assert.Single(msgs);
+        Assert.Equal("Hey on Mac!", msgs[0].Body);
+        Assert.True(DonutFriendsService.IsSchemaMissing(404, ""));
+    }
 }
