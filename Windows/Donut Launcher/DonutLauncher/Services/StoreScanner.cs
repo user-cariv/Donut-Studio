@@ -39,11 +39,16 @@ public static class StoreScanner
         foreach (var item in ScanCustomGameFolders(folders))
             if (!installedPaths.Contains(item.InstallPath.TrimEnd(Path.DirectorySeparatorChar))) found[item.Id] = item;
 
-        var activeStores = linkedSources?
-            .Where(s => s.Active)
+        var profiles = linkedSources?.Where(p => p.Active).ToList();
+        var activeStores = profiles?
             .Select(s => s.Store.Trim().ToLowerInvariant())
             .Where(s => !string.IsNullOrEmpty(s))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var libraries = profiles?.Where(p => p.Library != null).ToList();
+        var syncedStores = libraries?.Select(p => p.Store).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        bool KeepOwnership(GameStore store) => profiles == null ||
+            (store is GameStore.Epic or GameStore.Xbox ? syncedStores! : activeStores!).Contains(StoreKeyOf(store));
 
         // Preserve custom games, account-owned library titles, and user metadata.
         foreach (var old in previous.Values)
@@ -63,7 +68,7 @@ public static class StoreScanner
                 fresh.CustomArtworkPath = old.CustomArtworkPath;
                 fresh.LastPlayedUtc = old.LastPlayedUtc;
                 fresh.PlaySeconds = Math.Max(fresh.PlaySeconds, old.PlaySeconds);
-                fresh.OwnedByAccount = fresh.OwnedByAccount || old.OwnedByAccount;
+                fresh.OwnedByAccount = KeepOwnership(old.Store) && old.OwnedByAccount;
                 fresh.Collections = new List<string>(old.Collections);
                 if (!string.IsNullOrWhiteSpace(old.ExecutablePath) && File.Exists(old.ExecutablePath))
                     fresh.ExecutablePath = old.ExecutablePath;
@@ -72,9 +77,7 @@ public static class StoreScanner
 
             if (old.OwnedByAccount)
             {
-                var storeKey = StoreKeyOf(old.Store);
-                if (activeStores is not null && !activeStores.Contains(storeKey))
-                    continue;
+                if (!KeepOwnership(old.Store)) continue;
 
                 // Keep account-owned game in library as cloud / uninstalled if no longer on disk.
                 var cloudCopy = new GameEntry
@@ -100,8 +103,8 @@ public static class StoreScanner
             }
         }
 
-        if (linkedSources != null)
-            foreach (var source in linkedSources.Where(p => p.Active && p.Library != null))
+        if (libraries != null)
+            foreach (var source in libraries)
                 ApplyLibrary(found, source);
 
         return found.Values
@@ -112,27 +115,57 @@ public static class StoreScanner
 
     public static void ApplyLibrary(Dictionary<string, GameEntry> games, LinkedStoreProfile profile)
     {
-        if (profile.Library == null || profile.Store is not ("steam" or "gog")) return;
-        var store = profile.Store == "steam" ? GameStore.Steam : GameStore.GOG;
-        foreach (var game in games.Values.Where(g => g.Store == store).ToList())
+        if (profile.Library == null) return;
+        var store = profile.Store switch
         {
-            if (profile.Library.ContainsKey(game.StoreId))
-                game.OwnedByAccount = true;
-            else
-            {
-                // Never delete local files or treat play history as proof of ownership.
-                game.OwnedByAccount = false;
-                if (!Directory.Exists(game.InstallPath) && !File.Exists(game.ExecutablePath))
-                    games.Remove(game.Id);
-            }
-        }
+            "steam" => GameStore.Steam, "epic" => GameStore.Epic,
+            "xbox" => GameStore.Xbox, "gog" => GameStore.GOG, _ => GameStore.Custom
+        };
+        if (store == GameStore.Custom) return;
+        var remaining = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (key, title) in profile.Library)
         {
-            if (!long.TryParse(key, out _) || string.IsNullOrWhiteSpace(title)) continue;
-            var id = $"{profile.Store}:{key}";
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 300) continue;
+            if (store is GameStore.Steam or GameStore.GOG
+                ? !ulong.TryParse(key, out var id) || id == 0
+                : !Regex.IsMatch(key, @"^[A-Za-z0-9_-]{1,128}$")) continue;
+            remaining[key] = title;
+        }
+
+        // Local Epic app names and Xbox folder names can differ from purchase IDs.
+        var byTitle = remaining.GroupBy(pair => TitleKey(pair.Value))
+            .Where(group => group.Key.Length > 0 && group.Count() == 1)
+            .ToDictionary(group => group.Key, group => group.First().Key);
+        var candidates = games.Values.Where(g => g.Store == store)
+            .OrderByDescending(Installed).ToList();
+        foreach (var game in candidates)
+        {
+            var key = game.StoreId;
+            if (!remaining.ContainsKey(key) && Installed(game) && store is GameStore.Epic or GameStore.Xbox)
+                key = byTitle.GetValueOrDefault(TitleKey(game.Title), "");
+            if (remaining.Remove(key, out var title))
+            {
+                game.OwnedByAccount = true;
+                if (!Installed(game)) game.Title = title;
+            }
+            else
+            {
+                game.OwnedByAccount = false;
+                if (!Installed(game)) games.Remove(game.Id);
+            }
+        }
+        foreach (var (key, title) in remaining)
+        {
+            var id = $"{profile.Store}:{SanitizeIdToken(key)}";
             games.TryAdd(id, new GameEntry { Id = id, Title = title, Store = store, StoreId = key, OwnedByAccount = true });
         }
     }
+
+    internal static bool Installed(GameEntry game) =>
+        Directory.Exists(game.InstallPath) || File.Exists(game.ExecutablePath);
+
+    internal static string TitleKey(string title) =>
+        Regex.Replace(title.ToUpperInvariant(), @"[^\p{L}\p{N}]+", "");
 
     public static string StoreKeyOf(GameStore store) => store switch
     {
@@ -181,7 +214,7 @@ public static class StoreScanner
 
     public static List<DetectedStoreClient> DetectInstalledSources(IEnumerable<GameEntry> games)
     {
-        var byStore = games.GroupBy(g => g.Store).ToDictionary(grp => grp.Key, grp => grp.Count());
+        var byStore = games.Where(Installed).GroupBy(g => g.Store).ToDictionary(grp => grp.Key, grp => grp.Count());
         int CountOf(GameStore s) => byStore.TryGetValue(s, out var c) ? c : 0;
 
         var steamPath = GetSteamInstallPath();

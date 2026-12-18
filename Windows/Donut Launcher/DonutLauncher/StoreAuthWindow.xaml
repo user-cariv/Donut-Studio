@@ -25,6 +25,9 @@
                     <TextBlock x:Name="StatusText" TextWrapping="Wrap" Text="Sign in below — your owned library syncs automatically once signed in." FontSize="12" Foreground="#9BA8BE" Margin="0,2,0,0"/>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button x:Name="EpicFileButton" Visibility="Collapsed" Click="OnEpicFile" Content="Import JSON" ToolTip="Open a Legendary list-games --json export" Padding="10,7" Margin="0,0,8,0" Foreground="White" Background="#243345" BorderThickness="0"/>
+                <Button x:Name="XboxButton" Visibility="Collapsed" Click="OnReadXbox" Content="Read Xbox app" Padding="10,7" Margin="0,0,8,0" Foreground="White" Background="#243345" BorderThickness="0"/>
+                <Button x:Name="ListButton" Visibility="Collapsed" Click="OnManualList" Content="Paste list" Padding="10,7" Margin="0,0,8,0" Foreground="White" Background="#243345" BorderThickness="0"/>
                 <Button Click="Retry" Content="Retry" Padding="10,7" Foreground="White" Background="#243345" BorderThickness="0"/>
                 <Button x:Name="SyncNowButton" Grid.Column="1" Content="Import Owned Games" Click="OnSyncNowClick"
                         Padding="14,7" Margin="10,0,8,0" Background="#3B82F6" Foreground="#FFFFFF"
@@ -36,5 +39,30 @@
             </Grid>
         </Border>
         <wv2:WebView2 x:Name="AuthWebView" Grid.Row="1"/>
+        <Grid x:Name="Review" Grid.RowSpan="2" Visibility="Collapsed" Background="#0B0F17">
+            <Grid Margin="32" MaxWidth="760">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock x:Name="ReviewTitle" FontSize="23" FontWeight="SemiBold"/>
+                <TextBlock Grid.Row="1" x:Name="ReviewHelp" Foreground="#B0C3DC" Margin="0,10,0,16" TextWrapping="Wrap"/>
+                <StackPanel Grid.Row="2">
+                    <TextBlock Text="Store profile name" Margin="0,0,0,5"/>
+                    <TextBox x:Name="ProfileName" MaxLength="80" Padding="10" Foreground="White" Background="#152131" BorderBrush="#33475E" CaretBrush="White"/>
+                    <TextBlock Text="Owned games, one title per line" Margin="0,15,0,6"/>
+                </StackPanel>
+                <TextBox Grid.Row="3" x:Name="ReviewGames" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                         TextWrapping="Wrap" FontSize="14" Padding="12" Foreground="White" Background="#152131" BorderBrush="#33475E" CaretBrush="White"/>
+                <DockPanel Grid.Row="4" Margin="0,16,0,0">
+                    <Button DockPanel.Dock="Right" Click="OnImportList" Content="Save games" Padding="18,9" Background="#326BD6" Foreground="White" BorderThickness="0"/>
+                    <Button DockPanel.Dock="Right" Click="OnBack" Content="Back" Padding="16,9" Margin="0,0,10,0" Background="#233249" Foreground="White" BorderThickness="0"/>
+                    <CheckBox x:Name="ReplaceList" VerticalAlignment="Center" Foreground="#D2E1F3" Content="Replace the saved list for this profile"/>
+                </DockPanel>
+            </Grid>
+        </Grid>
     </Grid>
 </Window>

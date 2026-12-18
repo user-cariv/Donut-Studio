@@ -253,6 +253,8 @@ public static class GameAssistant
         {
             var isInstalled = (!string.IsNullOrWhiteSpace(game.InstallPath) && Directory.Exists(game.InstallPath))
                 || (!string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath));
+            if (!isInstalled && game.StoreId.StartsWith("purchase-", StringComparison.Ordinal))
+                return Process.Start(new ProcessStartInfo("com.epicgames.launcher://store/library") { UseShellExecute = true });
             var action = isInstalled ? "launch&silent=true" : "install";
             var uri = $"com.epicgames.launcher://apps/{Uri.EscapeDataString(game.StoreId)}?action={action}";
             return Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
@@ -267,7 +269,10 @@ public static class GameAssistant
         if (game.Store == GameStore.Xbox && string.IsNullOrWhiteSpace(game.ExecutablePath))
         {
             var q = Uri.EscapeDataString(game.Title);
-            return Process.Start(new ProcessStartInfo($"https://www.xbox.com/en-US/play/search?q={q}") { UseShellExecute = true });
+            var target = Regex.IsMatch(game.StoreId, "^[A-Z0-9]{12}$")
+                ? $"ms-windows-store://pdp/?ProductId={game.StoreId}"
+                : $"https://www.xbox.com/en-US/search/results?q={q}";
+            return Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
         if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !Path.IsPathRooted(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
             throw new FileNotFoundException("Executable was not found on disk.");

@@ -3471,8 +3471,10 @@
           return;
         }
         root.innerHTML = `
-          <div class="section-head"><h2>${label} (${list.length})</h2></div>
-          ${list.length ? `<div class="poster-row">${list.map((g, i) => posterHTML(g, i)).join('')}</div>`
+          <div class="section-head"><h2>${label} (${list.length})</h2>
+            ${isWinHost && ['epic','steam','xbox','gog'].includes(state.nav) ? `<button class="custom-head-add" onclick="signInWinStore('${state.nav}')">Sync ${shopStores[state.nav]}</button>` : ''}
+          </div>
+          ${list.length ? `<div class="windows-library">${list.map((g, i) => posterHTML(g, i)).join('')}</div>`
             : `<p style="color:var(--muted);">No games in ${label} yet.</p>`}
         `;
         return;
@@ -6859,10 +6861,12 @@
         toast('No Steam, Epic Games, GOG, or Xbox clients detected on this PC');
         return;
       }
-      for (const d of detected) {
+      const unlinked = detected.filter(d => !state.storeProfiles?.[d.store]?.length);
+      if (!unlinked.length) { toast('Detected stores are already linked. Use Sync to refresh games.'); return; }
+      for (const d of unlinked) {
         winPost('linkStoreSource', { store: d.store, name: d.detectedUser || '', openClient: false });
       }
-      toast('Linked ' + detected.length + ' detected store source' + (detected.length === 1 ? '' : 's'));
+      toast('Linked ' + unlinked.length + ' detected store source' + (unlinked.length === 1 ? '' : 's'));
     };
 
     window.openAccountModal = function(creating = false) {
@@ -6881,7 +6885,7 @@
       showModal(`<div class="auth-sheet">
         <button type="button" class="auth-close" aria-label="Close" onclick="closeModal()">×</button>
         <h2 style="margin:0 0 6px;">Connect ${safeText(label)}</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Sign in to your ${safeText(label)} account to import all owned &amp; installed games directly into Donut Launcher.</p>
+        <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">${['epic','xbox'].includes(store)?'Sign in to review game purchases and add any missing titles. Game lists stay on this PC.':'Sign in to import your owned games, including those not installed.'}</p>
         <button type="button" class="auth-submit" style="margin-bottom:14px;" onclick="closeModal();signInWinStore('${handlerArg(store)}')">Sign in to ${safeText(label)} &amp; Sync Games</button>
         <details style="margin-top:4px;color:var(--muted);font-size:12.5px;">
           <summary style="cursor:pointer;margin-bottom:10px;">Or link a local PC profile manually</summary>
@@ -7558,10 +7562,7 @@
           </div>
           <div class="source-sync">
             <button class="sync-link" onclick="navigate('accounts')">Accounts &amp; Sources</button>
-            ${['steam','gog'].map(k=>`<button class="sync-link" onclick="signInWinStore('${k}')">Sync ${shopStores[k]}</button>`).join('')}
-            <button class="sync-link" onclick="winPost('storeClient',{store:'epic'})">Epic Games &nearr;</button>
-            <button class="sync-link" onclick="winPost('storeClient',{store:'xbox'})">Xbox &nearr;</button>
-            <small class="source-note">Epic and Xbox show installed games here.</small>
+            ${['steam','epic','xbox','gog'].map(k=>`<button class="sync-link" onclick="signInWinStore('${k}')">Sync ${shopStores[k]}</button>`).join('')}
           </div>
           <div class="windows-library">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>
           <footer class="studio-footer">
@@ -7601,7 +7602,7 @@
           <div class="link-sources-banner">
             <div>
               <strong>${total ? 'Your linked game sources' : 'Link your game sources'}</strong>
-              <span>${total ? 'Synced to your Donut Studio account &amp; shared across Website, Launcher, Boost, Convert, Island &amp; AdBlocker.' : 'Connect Steam, Epic Games, GOG, or Xbox below to sync with your Donut Studio account.'}</span>
+              <span>${total ? 'Profile names sync to Donut Studio. Sync each store on this PC to load its library.' : 'Connect Steam, Epic Games, GOG, or Xbox below to sync with your Donut Studio account.'}</span>
             </div>
             <div class="link-sources-actions">
               <button class="btn" onclick="addWinLibraryFolder()">+ Scan Folder…</button>

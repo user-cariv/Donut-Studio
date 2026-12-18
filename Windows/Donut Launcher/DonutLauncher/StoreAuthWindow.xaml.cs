@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -42,15 +43,21 @@ public partial class StoreAuthWindow : Window
         _label = label;
         InitializeComponent();
 
-        if (_store is "epic" or "xbox") SyncNowButton.Content = "Connect account";
+        if (_store is "epic" or "xbox")
+        {
+            SyncNowButton.Content = "Read purchases";
+            ListButton.Visibility = Visibility.Visible;
+        }
+        if (_store == "epic") EpicFileButton.Visibility = Visibility.Visible;
+        if (_store == "xbox") XboxButton.Visibility = Visibility.Visible;
         Title = $"Sign in to {_label}";
         HeaderTitle.Text = $"Connect {_label} Account";
         StatusText.Text = _store switch
         {
             "steam" => "Sign in to sync Steam licenses and friend names. Friend names stay in this session.",
             "gog" => "Sign in on GOG to import all owned GOG games.",
-            "epic" => "Connect your Epic profile. Only local game installs are scanned.",
-            "xbox" => "Connect your Xbox profile. Only local game installs are scanned.",
+            "epic" => "Sign in to Epic Games, then select Read purchases.",
+            "xbox" => "Sign in to Microsoft and show all available orders, then select Read purchases.",
             _ => "Sign in below — your library syncs automatically once signed in."
         };
 
@@ -81,8 +88,8 @@ public partial class StoreAuthWindow : Window
     {
         "steam" => "https://steamcommunity.com/my/games/?tab=all&l=english",
         "gog" => "https://auth.gog.com/auth?client_id=46899977096215655&redirect_uri=https%3A%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient&response_type=code&layout=client2",
-        "epic" => "https://www.epicgames.com/id/login?lang=en-US&redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Faccount%2Fpersonal",
-        "xbox" => "https://www.xbox.com/en-US/play",
+        "epic" => "https://accounts.epicgames.com/account/transactions",
+        "xbox" => "https://account.microsoft.com/billing/orders?lang=en-US",
         _ => "https://steamcommunity.com/login/home/?goto=my%2Fgames%3Ftab%3Dall"
     };
 
@@ -130,7 +137,8 @@ public partial class StoreAuthWindow : Window
                 {
                     "steam" => "Sign in to sync Steam licenses and friend names.",
                     "gog" => "Sign in to sync your GOG library.",
-                    _ => "Connect your profile. Game detection uses local installs only."
+                    "xbox" => "Select All available dates in Microsoft order history, then Read purchases.",
+                    _ => "Sign in, then select Read purchases to review your games."
                 };
                 try { await TryAutoExtractAsync(core.Source ?? ""); }
                 catch (Exception ex) { if (!_completed) StatusText.Text = $"Select Retry. {ex.Message}"; }
@@ -158,9 +166,6 @@ public partial class StoreAuthWindow : Window
                            || currentUrl.Contains("/profiles/", StringComparison.OrdinalIgnoreCase)),
             "gog" => currentUrl.Contains("embed.gog.com/", StringComparison.OrdinalIgnoreCase)
                      && !currentUrl.Contains("auth.gog.com/", StringComparison.OrdinalIgnoreCase),
-            "epic" => currentUrl.Contains("epicgames.com/account", StringComparison.OrdinalIgnoreCase),
-            "xbox" => currentUrl.Contains("xbox.com/", StringComparison.OrdinalIgnoreCase)
-                      && !currentUrl.Contains("login.live.com", StringComparison.OrdinalIgnoreCase),
             _ => false
         };
 
@@ -197,7 +202,7 @@ public partial class StoreAuthWindow : Window
     {
         if (_extracting || _completed || AuthWebView.CoreWebView2 is null) return;
         _extracting = true;
-        SyncNowButton.IsEnabled = false;
+        XboxButton.IsEnabled = ListButton.IsEnabled = SyncNowButton.IsEnabled = false;
         StatusText.Text = $"Reading your {_label} account and owned games…";
 
         try
@@ -210,8 +215,8 @@ public partial class StoreAuthWindow : Window
                 {
                     "steam" => page.Host == "steamcommunity.com" && page.AbsolutePath.Contains("/games"),
                     "gog" => page.Host == "embed.gog.com",
-                    "epic" => page.Host == "www.epicgames.com" && page.AbsolutePath.StartsWith("/account"),
-                    "xbox" => page.Host is "www.xbox.com" or "play.xbox.com",
+                    "epic" => (page.Host is "www.epicgames.com" or "accounts.epicgames.com") && page.AbsolutePath.StartsWith("/account"),
+                    "xbox" => page.Host == "account.microsoft.com" && page.AbsolutePath.StartsWith("/billing/orders"),
                     _ => false
                 }))
             {
@@ -250,6 +255,23 @@ public partial class StoreAuthWindow : Window
 
             var accountName = root.TryGetProperty("name", out var nm) ? (nm.GetString() ?? "").Trim() : "";
             var accountId = root.TryGetProperty("accountId", out var idEl) ? (idEl.GetString() ?? "").Trim() : "";
+            if (_store is "epic" or "xbox")
+            {
+                var purchases = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var item in root.GetProperty("games").EnumerateArray())
+                {
+                    var title = item.GetProperty("title").GetString()?.Trim();
+                    if (string.IsNullOrEmpty(title) || title.Any(char.IsControl)) continue;
+                    purchases[title] = item.TryGetProperty("id", out var product) ? product.ToString() : "";
+                }
+                ShowReview(accountName, purchases, root.TryGetProperty("finished", out var done) && done.ValueKind == JsonValueKind.True);
+                return;
+            }
+            if (_store == "steam" && !root.TryGetProperty("ownedIds", out _))
+            {
+                StatusText.Text = "Could not verify Steam ownership. Sign in to the Steam Store and retry. Your saved library is unchanged.";
+                return;
+            }
             var games = new List<GameEntry>();
 
             if (root.TryGetProperty("games", out var gamesEl) && gamesEl.ValueKind == JsonValueKind.Array)
@@ -308,7 +330,7 @@ public partial class StoreAuthWindow : Window
         finally
         {
             _extracting = false;
-            if (!_completed) SyncNowButton.IsEnabled = true;
+            if (!_completed) XboxButton.IsEnabled = ListButton.IsEnabled = SyncNowButton.IsEnabled = true;
         }
     }
 
@@ -328,7 +350,8 @@ public partial class StoreAuthWindow : Window
               const rows=new Map();
               let expected=null;
               const start=window.scrollY;
-              for(let attempt=0;attempt<65;attempt++){
+              let lastSize=0, idle=0;
+              for(let attempt=0;attempt<480;attempt++){
                 const count=document.body.innerText.match(/All Games\s*\(([\d,. ]+)\)/i);
                 if(count)expected=Number(count[1].replace(/\D/g,''));
                 for(const img of document.querySelectorAll('a[href*="/app/"] img[src*="/apps/"]')){
@@ -340,14 +363,14 @@ public partial class StoreAuthWindow : Window
                   if(title)rows.set(id,{id,title});
                 }
                 if(expected!==null && rows.size===expected)break;
-                if(attempt>12 && expected===null)break;
-                if(expected>rows.size)window.scrollBy(0,Math.max(280,innerHeight*.7));
-                await new Promise(resolve=>setTimeout(resolve,250));
+                idle = rows.size===lastSize ? idle+1 : 0;
+                lastSize=rows.size;
+                if((expected===null && attempt>20) || (idle>32 && window.scrollY+innerHeight>=document.documentElement.scrollHeight-2))break;
+                if(expected>rows.size)window.scrollBy(0,Math.max(280,innerHeight*.8));
+                await new Promise(resolve=>setTimeout(resolve,180));
               }
               window.scrollTo(0,start);
-              if(expected!==null){
-                if(rows.size!==expected)
-                  return JSON.stringify({error:'Steam loaded '+rows.size+' of '+expected+' games. Wait for the full list, then retry.'});
+              if(expected!==null && rows.size===expected){
                 const profileLink=[...document.links].find(a=>a.origin===location.origin &&
                   cleanPath(a.href)===profilePath && a.innerText.trim());
                 res.name=profileLink?.innerText.trim() || 'Steam';
@@ -358,6 +381,8 @@ public partial class StoreAuthWindow : Window
                 res.ownedIds=[...rows.keys()];
               }
               if(!res.complete){
+              res.games=[...rows.values()];
+              if (profilePath.startsWith('/profiles/')) res.accountId=profilePath.split('/')[2];
               const cfgEl = document.getElementById('gameslist_config');
               const personaEl = document.querySelector('#account_pulldown, .persona_name, .profile_small_header_name a');
               const rawName = (personaEl && personaEl.textContent || (typeof g_strPersonaName === 'string' ? g_strPersonaName : '') || '').trim();
@@ -453,7 +478,7 @@ public partial class StoreAuthWindow : Window
                 else if(id!=='228980') missing.push(id);
               }
               // Look up missing free licenses without treating DLC as games.
-              const deadline=Date.now()+24000;
+              const deadline=Date.now()+90000;
               let incomplete=false;
               async function resolve(){
                 while(missing.length && Date.now()<deadline){
@@ -517,42 +542,244 @@ public partial class StoreAuthWindow : Window
         return await ReadResultAsync(webView, script);
     }
 
-    private static async Task<string?> ExtractEpicAsync(CoreWebView2 webView)
+    private readonly Dictionary<string,string> _productIds = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static Dictionary<string,string> EpicExport(string json)
     {
-        const string script = """
-            (async () => {
-              const res = { signedIn: false, name: '', accountId: '', games: [] };
-              if (!location.href.includes('/id/login')) {
-                const nameEl = document.querySelector('[data-testid="user-name"], #user-display-name, input[name="displayName"], .account-display-name');
-                const val = (nameEl && (nameEl.value || nameEl.textContent) || '').trim();
-                if (val && !/^sign in$/i.test(val)) {
-                  res.signedIn = true;
-                  res.name = val;
-                }
-              }
-              return JSON.stringify(res);
-            })();
-            """;
-        return await ReadResultAsync(webView, script);
+        using var document = JsonDocument.Parse(json);
+        var result = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        if (document.RootElement.ValueKind != JsonValueKind.Array) return result;
+        // Legendary's list-games --json contains base games at the top level and nested DLC.
+        foreach (var row in document.RootElement.EnumerateArray())
+        {
+            if (row.ValueKind != JsonValueKind.Object ||
+                !row.TryGetProperty("app_title", out var name) || name.ValueKind != JsonValueKind.String ||
+                !row.TryGetProperty("app_name", out var id) || id.ValueKind != JsonValueKind.String) continue;
+            var title = name.GetString()?.Trim();
+            if (string.IsNullOrWhiteSpace(title) || title.Length > 300 || title.Any(char.IsControl)) continue;
+            result[title] = id.GetString() ?? "";
+        }
+        return result;
     }
 
-    private static async Task<string?> ExtractXboxAsync(CoreWebView2 webView)
+    private async void OnEpicFile(object sender, RoutedEventArgs e)
+    {
+        if (_completed || _extracting) return;
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Open a Legendary list-games --json export",
+            Filter = "Epic library export (*.json)|*.json"
+        };
+        if (dialog.ShowDialog(this) != true) return;
+        try
+        {
+            _extracting = true;
+            if (new FileInfo(dialog.FileName).Length > 100 * 1024 * 1024)
+                throw new InvalidDataException("Library file is larger than 100 MB.");
+            var path = dialog.FileName;
+            var games = await Task.Run(() => EpicExport(File.ReadAllText(path)));
+            if (_completed) return;
+            if (games.Count == 0) throw new InvalidDataException("No games found. Choose a Legendary list-games --json export.");
+            ShowReview("", games, true);
+            ReviewHelp.Text = $"Found {games.Count} games in the Epic library export. Enter your Epic profile name to save them.";
+        }
+        catch (Exception ex)
+        {
+            StatusText.Text = ex is InvalidDataException ? ex.Message : "Could not open the library. Choose a Legendary list-games --json export.";
+        }
+        finally { _extracting = false; }
+    }
+
+    private async void OnReadXbox(object sender, RoutedEventArgs e)
+    {
+        if (_completed || _extracting) return;
+        XboxButton.IsEnabled = ListButton.IsEnabled = SyncNowButton.IsEnabled = false;
+        _extracting = true;
+        StatusText.Text = "Reading the Xbox Owned view...";
+        try
+        {
+            var games = await Task.Run(XboxLibrary.ReadVisible).WaitAsync(TimeSpan.FromSeconds(15));
+            if (_completed) return;
+            ShowReview("", games, false);
+            ReviewHelp.Text = $"Found {games.Count} Xbox games in the current view. For a long library, scroll in Xbox and repeat with the same profile name to merge additional games.";
+        }
+        catch (Exception ex)
+        {
+            if (!_completed) StatusText.Text = ex is InvalidOperationException ? ex.Message : XboxLibrary.Instructions;
+        }
+        finally
+        {
+            _extracting = false;
+            if (!_completed) XboxButton.IsEnabled = ListButton.IsEnabled = SyncNowButton.IsEnabled = true;
+        }
+    }
+
+    private void OnManualList(object sender, RoutedEventArgs e)
+    {
+        if (!_extracting) ShowReview("", new(), false);
+    }
+
+    private void ShowReview(string name, Dictionary<string,string> titles, bool finished)
+    {
+        _productIds.Clear();
+        foreach (var pair in titles) _productIds[pair.Key] = pair.Value;
+        ProfileName.Text = name.Contains('@') ? "" : name;
+        ReviewTitle.Text = $"Review {_label} games";
+        ReviewHelp.Text = (titles.Count == 0 ? "Paste the titles from your owned library." :
+            $"{titles.Count} purchase titles found. Remove add-ons, returned items and other purchases. " +
+            (!finished ? "The order history may be incomplete." : "")) +
+            " Add any missing games. Use the same profile name to merge with your saved games.";
+        ReviewGames.Text = string.Join(Environment.NewLine, titles.Keys.OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase));
+        ReplaceList.IsChecked = false;
+        AuthWebView.Visibility = Visibility.Collapsed;
+        Review.Visibility = Visibility.Visible;
+        if (ProfileName.Text.Length == 0) ProfileName.Focus(); else ReviewGames.Focus();
+    }
+
+    private void OnBack(object sender, RoutedEventArgs e)
+    {
+        Review.Visibility = Visibility.Collapsed;
+        AuthWebView.Visibility = Visibility.Visible;
+    }
+
+    internal static List<GameEntry> ReviewedGames(string store, string list, Dictionary<string,string> ids)
+    {
+        var games = new List<GameEntry>();
+        foreach (var title in list.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (title.Length > 300 || title.Any(char.IsControl)) continue;
+            var key = ids.GetValueOrDefault(title, "");
+            if (store == "xbox" ? !Regex.IsMatch(key, "^[A-Z0-9]{12}$") : !Regex.IsMatch(key, "^[a-zA-Z0-9_-]{1,128}$"))
+            {
+                var bytes = System.Text.Encoding.UTF8.GetBytes(title.Normalize().ToUpperInvariant());
+                key = "purchase-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))[..24].ToLowerInvariant();
+            }
+            games.Add(new GameEntry
+            {
+                Id = $"{store}:{key.ToLowerInvariant()}", StoreId = key, Title = title,
+                Store = store == "epic" ? GameStore.Epic : GameStore.Xbox, OwnedByAccount = true
+            });
+        }
+        return games;
+    }
+
+    private void OnImportList(object sender, RoutedEventArgs e)
+    {
+        var name = ProfileName.Text.Trim();
+        var games = ReviewedGames(_store, ReviewGames.Text, _productIds);
+        if (name.Length == 0 || games.Count == 0)
+        {
+            ReviewHelp.Text = "Enter a profile name and at least one game title.";
+            return;
+        }
+        Result = new StoreAuthSyncResult
+        {
+            Store = _store, AccountName = name, ImportedGames = games,
+            Complete = ReplaceList.IsChecked == true
+        };
+        _completed = true;
+        DialogResult = true;
+    }
+
+    private static Task<string?> ExtractEpicAsync(CoreWebView2 webView)
     {
         const string script = """
             (async () => {
-              const res = { signedIn: false, name: '', accountId: '', games: [] };
-              if (!location.href.includes('login.live.com')) {
-                const tagEl = document.querySelector('[data-testid="gamertag"], #mectrl_currentAccount_primary, .gamertag');
-                const val = (tagEl && tagEl.textContent || '').trim();
-                if (val && !val.toLowerCase().includes('sign in')) {
-                  res.signedIn = true;
-                  res.name = val;
+              if (!['https://accounts.epicgames.com','https://www.epicgames.com'].includes(location.origin)) return null;
+              const field = document.querySelector('input[name="displayName"],[data-testid="user-name"],#user-display-name,.account-display-name');
+              const name = (field?.value || field?.textContent || '').trim();
+              const seen = new Set(), games = [], revoked = new Set();
+              let next = '', finished = false;
+              const end = Date.now()+95000;
+              do {
+                if (seen.has(next) || Date.now() > end) break;
+                seen.add(next);
+                const url = new URL('/account/v2/payment/ajaxGetOrderHistory',location.origin);
+                url.search = new URLSearchParams({sortBy:'DATE',sortDir:'DESC',locale:'en-US',nextPageToken:next});
+                let data;
+                try {
+                  const response = await fetch(url,{credentials:'same-origin',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)});
+                  if (!response.ok) break;
+                  data = await response.json();
+                } catch { break; }
+                if (!Array.isArray(data?.orders)) break;
+                for (const order of data.orders) {
+                  const status = String(order.orderStatus || order.status || '').toUpperCase();
+                  if (/REFUND|CHARGE.?BACK|REVOK/.test(order.orderType || status)) {
+                    if (order.originalOrderId) revoked.add(order.originalOrderId);
+                    continue;
+                  }
+                  if (/CANCEL|FAIL|DECLIN|PENDING|REFUND|REVOK/.test(status) || order.refunded || order.isRefunded) continue;
+                  if (!Array.isArray(order.items)) continue;
+                  for (const item of order.items) {
+                    const title = String(item.description || item.title || '').trim();
+                    if (!title || title.length > 300 || item.refunded || item.isRefunded ||
+                        /REFUND|REVOK|CANCEL/i.test(item.status || '') ||
+                        /^(DLC|ADD_ON|CURRENCY|SUBSCRIPTION|CONSUMABLE|UNREAL_ENGINE)$/i.test(item.offerType || item.type || '') ||
+                        /^(ue|ue-marketplace|fn)$/i.test(item.namespace || '')) continue;
+                    games.push({title,order:order.orderId});
+                  }
+                }
+                next = data.nextPageToken || '';
+                finished = !next;
+              } while (next);
+              const titles = [...new Set(games.filter(g=>!revoked.has(g.order)).map(g=>g.title))];
+              if (!titles.length) return JSON.stringify({error:'No Epic purchases found. Check your sign-in and retry, or paste your owned games.'});
+              return JSON.stringify({signedIn:true,name,finished,games:titles.map(title=>({title}))});
+            })()
+            """;
+        return ReadResultAsync(webView, script);
+    }
+
+    private static Task<string?> ExtractXboxAsync(CoreWebView2 webView)
+    {
+        const string script = """
+            (async () => {
+              if (location.origin !== 'https://account.microsoft.com' || !location.pathname.startsWith('/billing/orders')) return null;
+              const name = document.querySelector('#mectrl_currentAccount_primary,[data-testid="gamertag"]')?.textContent.trim() || '';
+              const games = new Map();
+              const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
+              const end = Date.now()+90000;
+              const rejected = /refund|cancelled|canceled|returned|declined|pending|chargeback|gifted|payment failed/i;
+              function collect(){
+                for (const row of document.querySelectorAll('a[href], [data-product-id]')) {
+                  let id = row.getAttribute('data-product-id') || '';
+                  if (row.href) {
+                    const url = new URL(row.href,location.href);
+                    if (!/(^|\.)(xbox|microsoft)\.com$/i.test(url.hostname)) continue;
+                    id ||= url.pathname.match(/\/([A-Z0-9]{12})\/?$/i)?.[1] || url.searchParams.get('productId') || '';
+                  }
+                  if (!/^[A-Z0-9]{12}$/i.test(id)) continue;
+                  let card = row.parentElement;
+                  for (let i=0;card && i<10;i++,card=card.parentElement) {
+                    const text = card.innerText || '';
+                    if (rejected.test(text)) break;
+                    if (!/\b(completed|redeemed|purchased|fulfilled|owned|delivered)\b/i.test(text)) continue;
+                    const title = (row.innerText || row.querySelector('img')?.alt || row.getAttribute('aria-label') || '').trim().split('\n')[0];
+                    if(title && title.length<=300 && !/game pass|subscription|gift card|microsoft 365|order details|^view product|^buy again/i.test(title))
+                      games.set(id.toUpperCase(), title);
+                    break;
+                  }
                 }
               }
-              return JSON.stringify(res);
-            })();
+              let previous = '';
+              for(let i=0;Date.now()<end;i++){
+                collect();
+                const more = [...document.querySelectorAll('button,[role="button"]')].find(b =>
+                  !b.disabled && b.getClientRects().length && /^(show|load|view) more( orders)?$/i.test(b.innerText.trim()));
+                if(!more) break;
+                const signature = document.body.innerText;
+                if(signature===previous) break;
+                previous=signature;
+                more.click();
+                await wait(1200);
+              }
+              if(!games.size) return JSON.stringify({error:'No completed Xbox purchases found. Choose All available dates and retry, or paste your Xbox Owned list.'});
+              return JSON.stringify({signedIn:true,name,games:[...games].map(([id,title])=>({id,title}))});
+            })()
             """;
-        return await ReadResultAsync(webView, script);
+        return ReadResultAsync(webView, script);
     }
 
     // WebView2 serializes the immediate result, not a JavaScript Promise.
@@ -561,7 +788,7 @@ public partial class StoreAuthWindow : Window
         var key = "__donut" + Guid.NewGuid().ToString("N");
         var page = view.Source;
         await view.ExecuteScriptAsync($"window.{key}=null;Promise.resolve({script.Trim().TrimEnd(';')}).then(x=>window.{key}=x,()=>window.{key}='');void 0");
-        for (var i = 0; i < 300 && view.Source == page; i++)
+        for (var i = 0; i < 850 && view.Source == page; i++)
         {
             await Task.Delay(150);
             var value = await view.ExecuteScriptAsync($"window.{key}");

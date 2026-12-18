@@ -1012,18 +1012,14 @@ public partial class MainWindow : Window
                         "xbox" => GameStore.Xbox,
                         _ => GameStore.Steam
                     };
-                    var currentIds = sync.OwnedIds?.ToHashSet();
-                    var visible = _state.Games.Where(g => g.Store == storeEnum &&
-                        (currentIds == null || currentIds.Contains(g.StoreId))).ToList();
-                    var totalStore = visible.Count;
-                    var installedStore = visible.Count(g => Directory.Exists(g.InstallPath) || File.Exists(g.ExecutablePath));
+                    var visible = _state.Games.Where(g => g.Store == storeEnum && g.OwnedByAccount).ToList();
+                    var installedStore = visible.Count(StoreScanner.Installed);
                     PostMessage(new
                     {
                         type = "toast",
-                        text = store is "epic" or "xbox"
-                            ? $"{label} connected. Showing {installedStore} local installs only."
-                            : !sync.Complete ? $"{label}: ownership sync incomplete. Try Sync again."
-                            : $"{label}: {totalStore} games ({installedStore} installed)"
+                        text = !sync.Complete && store is not ("epic" or "xbox")
+                            ? $"{label}: {visible.Count} games. Sync incomplete, retry to load the rest."
+                            : $"{label}: {visible.Count} games ({installedStore} installed)"
                     });
                     break;
                 }
@@ -1108,9 +1104,8 @@ public partial class MainWindow : Window
                         });
                     }
 
-                    GameAssistant.SaveState(_state);
+                    await RefreshStoresAsync();
                     _ = SyncToCloudAccountAsync();
-                    SendStateToWeb();
                     PostMessage(new { type = "toast", text = count > 0 ? $"Linked {displayName} · {count} games found" : $"Linked {displayName} — sign in to sync owned cloud games" });
                     break;
                 }
@@ -1135,7 +1130,7 @@ public partial class MainWindow : Window
                     _steamFriends.Remove(profileId);
                     _state.LinkedSources.RemoveAll(x => string.Equals(x.Id, profileId, StringComparison.OrdinalIgnoreCase));
                     var next = _state.LinkedSources.FirstOrDefault(x => x.Store == store);
-                    if (next is not null) next.Active = true;
+                    if (next is not null && !_state.LinkedSources.Any(x => x.Store == store && x.Active)) next.Active = true;
                     await RefreshStoresAsync();
                     _ = SyncToCloudAccountAsync();
                     PostMessage(new { type = "toast", text = "Disconnected store source" });
@@ -1184,13 +1179,17 @@ public partial class MainWindow : Window
         }
     }
 
+    private int _scanGeneration;
+
     private async Task RefreshStoresAsync(bool sendToWeb = true)
     {
+        var generation = ++_scanGeneration;
         var snapshotGames = _state.Games.ToList();
         var snapshotFolders = (_state.CustomFolders ?? new List<string>()).ToList();
         var snapshotSources = (_state.LinkedSources ?? new List<LinkedStoreProfile>()).ToList();
 
         var scanned = await Task.Run(() => StoreScanner.ScanAll(snapshotGames, snapshotFolders, snapshotSources));
+        if (generation != _scanGeneration) return;
         _state.Games = scanned;
         RefreshLinkedProfileTags();
         GameAssistant.SaveState(_state);
@@ -1237,18 +1236,34 @@ public partial class MainWindow : Window
         profile.AccountId = sync.AccountId;
         profile.Active = true;
         if (sync.Store == "steam") _steamFriends[profile.Id] = sync.Friends;
-        if (sync.OwnedIds != null || sync.Complete)
-        {
-            var titles = sync.ImportedGames.GroupBy(g => g.StoreId).ToDictionary(g => g.Key, g => g.First().Title);
-            if (sync.OwnedIds != null)
-            {
-                var current = sync.OwnedIds.ToHashSet();
-                foreach (var g in _state.Games.Where(g => g.Store == GameStore.Steam && current.Contains(g.StoreId)))
-                    titles.TryAdd(g.StoreId, g.Title);
-            }
-            profile.Library = titles;
-        }
+        UpdateLibrary(profile, sync);
         RefreshLinkedProfileTags();
+    }
+
+    internal static void UpdateLibrary(LinkedStoreProfile profile, StoreAuthSyncResult sync)
+    {
+        if (!sync.Complete && sync.ImportedGames.Count == 0) return;
+        var titles = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!sync.Complete && profile.Library != null)
+        {
+            var owned = sync.OwnedIds?.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var (key, title) in profile.Library)
+                if (owned == null || owned.Contains(key)) titles[key] = title;
+        }
+        var byTitle = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (key, title) in titles) byTitle[title] = key;
+        foreach (var game in sync.ImportedGames)
+        {
+            if (sync.Store is "epic" or "xbox" && byTitle.TryGetValue(game.Title, out var previous)
+                && previous != game.StoreId)
+            {
+                if (game.StoreId.StartsWith("purchase-", StringComparison.Ordinal)) continue;
+                titles.Remove(previous);
+            }
+            titles[game.StoreId] = game.Title;
+            byTitle[game.Title] = game.StoreId;
+        }
+        profile.Library = titles;
     }
 
     private void RefreshLinkedProfileTags()
@@ -1261,11 +1276,8 @@ public partial class MainWindow : Window
                 p.Tag = $"{p.Library.Count} games synced";
                 continue;
             }
-            var total = _state.Games.Count(g => StoreScanner.StoreKeyOf(g.Store) == p.Store);
-            var owned = _state.Games.Count(g => StoreScanner.StoreKeyOf(g.Store) == p.Store && g.OwnedByAccount);
-            p.Tag = total > 0
-                ? (owned > 0 ? $"{total} games synced" : $"{total} installed games")
-                : (!string.IsNullOrEmpty(p.AccountId) ? "Signed in" : "Local link · Sign in to sync");
+            var count = _state.Games.Count(g => StoreScanner.StoreKeyOf(g.Store) == p.Store && StoreScanner.Installed(g));
+            p.Tag = count > 0 ? $"{count} installed locally" : "Sync to load owned games";
         }
     }
 
@@ -1295,7 +1307,8 @@ public partial class MainWindow : Window
                             Store = store,
                             Name = name,
                             Tag = item.TryGetProperty("tag", out var tg) ? (tg.GetString() ?? "Synced") : "Synced",
-                            Active = !item.TryGetProperty("active", out var act) || act.ValueKind != JsonValueKind.False
+                            Active = !_state.LinkedSources.Any(p => p.Store == store && p.Active) &&
+                                (!item.TryGetProperty("active", out var act) || act.ValueKind != JsonValueKind.False)
                         });
                         changed = true;
                     }

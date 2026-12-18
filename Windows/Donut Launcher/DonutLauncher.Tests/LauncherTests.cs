@@ -8,6 +8,83 @@ namespace DonutLauncher.Tests;
 
 public sealed class LauncherTests
 {
+    [Theory]
+    [InlineData("xbox", GameStore.Xbox)]
+    [InlineData("epic", GameStore.Epic)]
+    public void ReviewedLibrarySurvivesRescanAndMergesLocalInstalls(string store, GameStore kind)
+    {
+        var list = StoreAuthWindow.ReviewedGames(store, "Game One\r\nGame Two\nGAME ONE\n\n", new() { ["Game Two"] = "9ABCDEFGHIJK" });
+        Assert.Equal(2, list.Count);
+        var profile = new LinkedStoreProfile { Store = store };
+        MainWindow.UpdateLibrary(profile, new StoreAuthSyncResult { Store = store, ImportedGames = list });
+        var installed = new GameEntry { Id = store + ":local", StoreId = "LocalApp", Title = "Game One?", Store = kind,
+            InstallPath = Path.GetTempPath(), Favorite = true };
+        var games = list.ToDictionary(g => g.Id);
+        games.Add(installed.Id, installed);
+        StoreScanner.ApplyLibrary(games, profile);
+        Assert.Equal(2, games.Count);
+        Assert.True(installed.OwnedByAccount && installed.Favorite);
+        var other = Assert.Single(games.Values, g => !StoreScanner.Installed(g));
+        Assert.Equal("Game Two", other.Title);
+        Assert.True(other.OwnedByAccount);
+        if (store == "xbox") Assert.Equal("9ABCDEFGHIJK", other.StoreId);
+        var saved = System.Text.Json.JsonSerializer.Serialize(profile);
+        var loaded = System.Text.Json.JsonSerializer.Deserialize<LinkedStoreProfile>(saved)!;
+        games.Clear();
+        StoreScanner.ApplyLibrary(games, loaded);
+        Assert.Equal(2, games.Count);
+        StoreScanner.ApplyLibrary(games, new LinkedStoreProfile { Store = store, Library = new() { ["new-game"] = "Game Three" } });
+        Assert.Equal("Game Three", Assert.Single(games.Values).Title);
+    }
+
+    [Theory]
+    [InlineData("PdpTile-steam:1677740", null)]
+    [InlineData("PdpTile-epic:GameName", null)]
+    [InlineData("PdpTile-9abcdefghijk", "9ABCDEFGHIJK")]
+    [InlineData("NavItem_Button", null)]
+    public void XboxLibraryIgnoresExternalStoresAndNonGameControls(string value, string? expected)
+        => Assert.Equal(expected, XboxLibrary.ProductId(value));
+
+    [Fact]
+    public void EpicLibraryExportKeepsLaunchIdsWithoutImportingDlc()
+    {
+        var source = StoreAuthWindow.EpicExport("""
+        [{"app_name":"RealEpicAppId","app_title":"Game Title","dlcs":[{"app_name":"bonus","app_title":"Bonus"}]}]
+        """);
+        var game = Assert.Single(StoreAuthWindow.ReviewedGames("epic", "Game Title", source));
+        Assert.Single(source);
+        Assert.Equal("RealEpicAppId", game.StoreId);
+        Assert.Equal("epic:realepicappid", game.Id);
+    }
+
+    [Fact]
+    public void PartialImportsKeepEarlierPurchasesAndFullImportsReplaceThem()
+    {
+        var profile = new LinkedStoreProfile { Store = "xbox", Library = new() { ["9ABCDEFGHIJK"] = "Original" } };
+        var games = StoreAuthWindow.ReviewedGames("xbox", "Original\nAnother", new());
+        MainWindow.UpdateLibrary(profile, new StoreAuthSyncResult { Store = "xbox", ImportedGames = games });
+        Assert.Equal(2, profile.Library.Count);
+        Assert.True(profile.Library.ContainsKey("9ABCDEFGHIJK"));
+        MainWindow.UpdateLibrary(profile, new StoreAuthSyncResult { Store = "xbox" });
+        Assert.Equal(2, profile.Library.Count);
+        MainWindow.UpdateLibrary(profile, new StoreAuthSyncResult { Store = "xbox", ImportedGames = new() { games[1] }, Complete = true });
+        Assert.Equal("Another", Assert.Single(profile.Library).Value);
+    }
+
+    [Fact]
+    public void IncompleteSteamLookupKeepsPreviouslyResolvedOwnedLicensesOnly()
+    {
+        var profile = new LinkedStoreProfile { Store = "steam", Library = new() { ["10"] = "Old", ["11"] = "Refund" } };
+        MainWindow.UpdateLibrary(profile, new StoreAuthSyncResult
+        {
+            Store = "steam", OwnedIds = new() { "10", "12" },
+            ImportedGames = new() { new GameEntry { StoreId = "12", Title = "New" } }
+        });
+        Assert.Equal("Old", profile.Library["10"]);
+        Assert.Equal("New", profile.Library["12"]);
+        Assert.False(profile.Library.ContainsKey("11"));
+    }
+
     [Fact]
     public void AccountSessionFilesAreIndependentPerProduct()
     {
