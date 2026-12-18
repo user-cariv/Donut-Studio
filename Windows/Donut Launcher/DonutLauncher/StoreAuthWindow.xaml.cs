@@ -140,7 +140,7 @@ public partial class StoreAuthWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Could not initialize sign-in browser: {ex.Message}";
+            if (!_completed) StatusText.Text = $"Could not initialize sign-in browser: {ex.Message}";
         }
         finally { _initializing = false; }
     }
@@ -303,7 +303,7 @@ public partial class StoreAuthWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"Could not read {_label} library yet: {ex.Message}";
+            if (!_completed) StatusText.Text = $"Could not read {_label} library yet: {ex.Message}";
         }
         finally
         {

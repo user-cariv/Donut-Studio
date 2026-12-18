@@ -159,28 +159,32 @@ public static class UpdateManager
         if (candidates.Length == 0 || !IsValidSha256(manifest.InstallerSha256))
             return false;
 
-        bool isZip = candidates[0].EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        bool isZip = false;
         var tempDir = Path.Combine(Path.GetTempPath(), "DonutLauncher_Update", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(tempDir);
-        var packagePath = Path.Combine(tempDir, isZip ? "DonutLauncher-update.zip" : "Install Donut Launcher.exe");
+        string packagePath = Path.Combine(tempDir, "Install Donut Launcher.exe");
 
         bool launchedUpdater = false;
         try
         {
-            bool downloaded = false;
+            string? downloadedUrl = null;
             foreach (var url in candidates)
             {
+                var candidateZip = url.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+                var candidatePath = Path.Combine(tempDir, candidateZip ? "DonutLauncher-update.zip" : "Install Donut Launcher.exe");
                 try
                 {
-                    await DownloadVerifiedFileAsync(url, packagePath, manifest.InstallerSha256, onProgress, onStatus, cancellationToken);
-                    downloaded = true;
+                    await DownloadVerifiedFileAsync(url, candidatePath, manifest.InstallerSha256, onProgress, onStatus, cancellationToken);
+                    downloadedUrl = url;
+                    isZip = candidateZip;
+                    packagePath = candidatePath;
                     break;
                 }
                 catch when (!cancellationToken.IsCancellationRequested && url != candidates.Last())
                 {
                 }
             }
-            if (!downloaded) return false;
+            if (downloadedUrl is null) return false;
 
             if (isZip)
             {

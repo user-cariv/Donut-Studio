@@ -45,8 +45,10 @@ public sealed class GameSessionTracker : IDisposable
     private static extern bool CloseHandle(IntPtr hObject);
 
     private readonly DispatcherTimer _pollTimer;
+    private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private ActiveGameSession? _current;
     private bool _sawRunningProcess;
+    private bool _checkingRunning;
 
     public ActiveGameSession? Current => _current;
     public event Action<GameEntry, double, bool>? SessionEnded;
@@ -59,6 +61,7 @@ public sealed class GameSessionTracker : IDisposable
 
     public void StartSession(GameEntry game, bool fromConsole, Process? launchedProcess)
     {
+        ClearSession();
         int? pid = null;
         if (launchedProcess is not null)
         {
@@ -80,34 +83,51 @@ public sealed class GameSessionTracker : IDisposable
         _pollTimer.Stop();
         _current = null;
         _sawRunningProcess = false;
+        _checkingRunning = false;
     }
 
-    private void CheckRunningState()
+    private async void CheckRunningState()
     {
-        if (_current is null)
+        var session = _current;
+        if (session is null)
         {
             _pollTimer.Stop();
             return;
         }
-
-        var elapsed = (DateTime.UtcNow - _current.StartedUtc).TotalSeconds;
-        var running = FindMatchingProcesses(_current).Count > 0 || IsSteamAppRunning(_current.Game);
-
-        if (running)
+        if (_checkingRunning) return;
+        _checkingRunning = true;
+        try
         {
-            _sawRunningProcess = true;
-            return;
+            var running = await Task.Run(() =>
+            {
+                var procs = FindMatchingProcesses(session);
+                var count = procs.Count;
+                foreach (var p in procs) { try { p.Dispose(); } catch { } }
+                return count > 0 || IsSteamAppRunning(session.Game);
+            });
+            if (_current != session) return;
+
+            var elapsed = (DateTime.UtcNow - session.StartedUtc).TotalSeconds;
+            if (running)
+            {
+                _sawRunningProcess = true;
+                return;
+            }
+
+            // Wait past brief launcher/anti-cheat handoff before treating absence as exit.
+            if (_sawRunningProcess && elapsed >= 4.0)
+            {
+                CompleteSession(closedByUser: false);
+            }
+            else if (!_sawRunningProcess && elapsed > 180.0)
+            {
+                // Store didn't launch an identifiable process within 3 min; stop polling quietly.
+                ClearSession();
+            }
         }
-
-        // Wait past brief launcher/anti-cheat handoff before treating absence as exit.
-        if (_sawRunningProcess && elapsed >= 4.0)
+        finally
         {
-            CompleteSession(closedByUser: false);
-        }
-        else if (!_sawRunningProcess && elapsed > 180.0)
-        {
-            // Store didn't launch an identifiable process within 3 min; stop polling quietly.
-            ClearSession();
+            _checkingRunning = false;
         }
     }
 
@@ -167,9 +187,19 @@ public sealed class GameSessionTracker : IDisposable
             }
         }
 
-        if (anyBlocked && FindMatchingProcesses(session).Count > 0)
+        var stillRunning = await Task.Run(() =>
         {
-            return (false, $"{session.Game.Title} uses protected anti-cheat or elevated permissions — please quit it from inside the game.");
+            var remaining = FindMatchingProcesses(session);
+            var count = remaining.Count;
+            foreach (var p in remaining) { try { p.Dispose(); } catch { } }
+            return count > 0 || IsSteamAppRunning(session.Game);
+        });
+
+        if (stillRunning)
+        {
+            return (false, anyBlocked
+                ? $"{session.Game.Title} uses protected anti-cheat or elevated permissions — please quit it from inside the game."
+                : $"{session.Game.Title} is still running in {session.Game.StoreLabel} — please exit it from the game's quit menu.");
         }
 
         CompleteSession(closedByUser: true);

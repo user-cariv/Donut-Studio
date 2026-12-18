@@ -455,5 +455,25 @@ public sealed class LauncherTests
             "steam",
             @"Z:\Games\Steam\Detroit Become Human",
             @"Z:\Games\Steam\Detroit Become Human\DetroitBecomeHuman.exe"));
+
+        var btReport = new byte[14];
+        btReport[0] = 0x31;
+        btReport[9] = 0x46;  // D-Pad down-left (6) + Circle (0x40)
+        btReport[10] = 0x20; // Options (0x20)
+        btReport[11] = 0x01; // PS Button (0x01)
+        Assert.True(GameAssistant.TryParseDualSenseReport(btReport, out var bt));
+        Assert.True(bt.PsButton);
+        Assert.True(bt.Circle);
+        Assert.True(bt.Left);
+        Assert.True(bt.Options);
+    }
+
+    [Fact]
+    public async System.Threading.Tasks.Task CloseActiveGameAsync_WithNoSession_ReturnsFalse()
+    {
+        using var tracker = new GameSessionTracker();
+        var (closed, message) = await tracker.CloseActiveGameAsync();
+        Assert.False(closed);
+        Assert.Contains("No active", message, StringComparison.OrdinalIgnoreCase);
     }
 }

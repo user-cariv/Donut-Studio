@@ -20,8 +20,10 @@ public partial class QuickOverlayWindow : Window
     private readonly WpfButton[] _buttons;
     private readonly Func<Task<(bool Closed, string Message)>> _onCloseGame;
     private readonly Action _onReturnConsole;
+    private readonly string _idleMeta;
     private int _selectedIndex = 1; // Default highlight on Close Game for instant PS5-style exit
     private bool _busy;
+    private bool _closed;
 
     public QuickOverlayWindow(ActiveGameSession session, Func<Task<(bool Closed, string Message)>> onCloseGame, Action onReturnConsole)
     {
@@ -29,9 +31,11 @@ public partial class QuickOverlayWindow : Window
         _onCloseGame = onCloseGame;
         _onReturnConsole = onReturnConsole;
         _buttons = new[] { ResumeBtn, CloseGameBtn, ConsoleBtn };
+        Closed += (_, _) => _closed = true;
 
         GameTitleText.Text = session.Game.Title;
-        SessionMetaText.Text = $"{session.Game.StoreLabel} · Running on Windows";
+        _idleMeta = $"{session.Game.StoreLabel} · Running on Windows";
+        SessionMetaText.Text = _idleMeta;
         var mins = Math.Max(0, (int)Math.Floor((DateTime.UtcNow - session.StartedUtc).TotalMinutes));
         ElapsedText.Text = mins < 1 ? "Just started" : $"{mins}m played";
 
@@ -118,6 +122,7 @@ public partial class QuickOverlayWindow : Window
         SessionMetaText.Text = "Closing game and returning to Console Mode…";
 
         var (closed, message) = await _onCloseGame();
+        if (_closed) return;
         if (closed)
         {
             Close();
@@ -126,7 +131,7 @@ public partial class QuickOverlayWindow : Window
 
         _busy = false;
         foreach (var b in _buttons) b.IsEnabled = true;
-        SessionMetaText.Text = "Running on Windows";
+        SessionMetaText.Text = _idleMeta;
         FeedbackText.Text = message;
         FeedbackText.Visibility = Visibility.Visible;
         ApplySelection();

@@ -32,7 +32,9 @@ public static class StoreScanner
         foreach (var item in ScanEpic(folders)) found[item.Id] = item;
         foreach (var item in ScanGog(folders)) found[item.Id] = item;
         foreach (var item in ScanXbox(folders)) found[item.Id] = item;
-        var installedPaths = found.Values.Select(g => g.InstallPath.TrimEnd(Path.DirectorySeparatorChar))
+        var installedPaths = found.Values
+            .Where(g => !string.IsNullOrWhiteSpace(g.InstallPath))
+            .Select(g => g.InstallPath.TrimEnd(Path.DirectorySeparatorChar))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var item in ScanCustomGameFolders(folders))
             if (!installedPaths.Contains(item.InstallPath.TrimEnd(Path.DirectorySeparatorChar))) found[item.Id] = item;
@@ -250,13 +252,21 @@ public static class StoreScanner
 
             foreach (var lib in libs)
             {
-                var appsDir = Path.Combine(lib, "steamapps");
-                if (!Directory.Exists(appsDir)) continue;
-                foreach (var acf in Directory.EnumerateFiles(appsDir, "appmanifest_*.acf"))
+                try
                 {
-                    var parsed = ParseAppManifest(File.ReadAllText(acf), appsDir);
-                    if (parsed is not null) byId[parsed.Id] = parsed;
+                    var appsDir = Path.Combine(lib, "steamapps");
+                    if (!Directory.Exists(appsDir)) continue;
+                    foreach (var acf in Directory.EnumerateFiles(appsDir, "appmanifest_*.acf"))
+                    {
+                        try
+                        {
+                            var parsed = ParseAppManifest(File.ReadAllText(acf), appsDir);
+                            if (parsed is not null) byId[parsed.Id] = parsed;
+                        }
+                        catch { }
+                    }
                 }
+                catch { }
             }
 
             // Also inspect <Drive>:\Games\Steam and any custom folders (per-game ACF or installed executables).
@@ -294,43 +304,59 @@ public static class StoreScanner
 
             foreach (var steamDir in extraSteamRoots)
             {
-                foreach (var acf in Directory.EnumerateFiles(steamDir, "appmanifest_*.acf"))
+                try
                 {
-                    var parsed = ParseAppManifest(File.ReadAllText(acf), steamDir);
-                    if (parsed is not null) byId[parsed.Id] = parsed;
-                }
-
-                foreach (var subDir in Directory.EnumerateDirectories(steamDir))
-                {
-                    var subAcfs = Directory.EnumerateFiles(subDir, "appmanifest_*.acf", SearchOption.TopDirectoryOnly).ToList();
-                    if (subAcfs.Count > 0)
+                    foreach (var acf in Directory.EnumerateFiles(steamDir, "appmanifest_*.acf"))
                     {
-                        foreach (var acf in subAcfs)
+                        try
                         {
-                            var parsed = ParseAppManifest(File.ReadAllText(acf), subDir);
+                            var parsed = ParseAppManifest(File.ReadAllText(acf), steamDir);
                             if (parsed is not null) byId[parsed.Id] = parsed;
                         }
-                        continue;
+                        catch { }
                     }
 
-                    var title = Path.GetFileName(subDir);
-                    if (string.IsNullOrWhiteSpace(title)) continue;
-                    var exe = FindLikelyExecutable(subDir, title);
-                    if (string.IsNullOrWhiteSpace(exe)) continue;
-                    var id = $"steam:{SanitizeIdToken(title)}";
-                    if (!byId.ContainsKey(id))
+                    foreach (var subDir in Directory.EnumerateDirectories(steamDir))
                     {
-                        byId[id] = new GameEntry
+                        try
                         {
-                            Id = id,
-                            Store = GameStore.Steam,
-                            StoreId = title,
-                            Title = title,
-                            InstallPath = subDir,
-                            ExecutablePath = exe,
-                        };
+                            var subAcfs = Directory.EnumerateFiles(subDir, "appmanifest_*.acf", SearchOption.TopDirectoryOnly).ToList();
+                            if (subAcfs.Count > 0)
+                            {
+                                foreach (var acf in subAcfs)
+                                {
+                                    try
+                                    {
+                                        var parsed = ParseAppManifest(File.ReadAllText(acf), subDir);
+                                        if (parsed is not null) byId[parsed.Id] = parsed;
+                                    }
+                                    catch { }
+                                }
+                                continue;
+                            }
+
+                            var title = Path.GetFileName(subDir);
+                            if (string.IsNullOrWhiteSpace(title)) continue;
+                            var exe = FindLikelyExecutable(subDir, title);
+                            if (string.IsNullOrWhiteSpace(exe)) continue;
+                            var id = $"steam:{SanitizeIdToken(title)}";
+                            if (!byId.ContainsKey(id))
+                            {
+                                byId[id] = new GameEntry
+                                {
+                                    Id = id,
+                                    Store = GameStore.Steam,
+                                    StoreId = title,
+                                    Title = title,
+                                    InstallPath = subDir,
+                                    ExecutablePath = exe,
+                                };
+                            }
+                        }
+                        catch { }
                     }
                 }
+                catch { }
             }
         }
         catch { }
@@ -635,27 +661,35 @@ public static class StoreScanner
 
             foreach (var xboxGames in xboxRoots)
             {
-                foreach (var dir in Directory.EnumerateDirectories(xboxGames))
+                try
                 {
-                    if (!IsValidXboxGameDirectory(dir)) continue;
-                    var name = Path.GetFileName(dir);
-                    var contentDir = Path.Combine(dir, "Content");
-                    var helperExe = Path.Combine(contentDir, "gamelaunchhelper.exe");
-                    var exe = File.Exists(helperExe)
-                        ? helperExe
-                        : FindLikelyExecutable(contentDir, name);
-                    if (string.IsNullOrWhiteSpace(exe)) exe = FindLikelyExecutable(dir, name);
-                    var id = $"xbox:{SanitizeIdToken(name)}";
-                    byId[id] = new GameEntry
+                    foreach (var dir in Directory.EnumerateDirectories(xboxGames))
                     {
-                        Id = id,
-                        Store = GameStore.Xbox,
-                        StoreId = name,
-                        Title = name,
-                        InstallPath = dir,
-                        ExecutablePath = exe,
-                    };
+                        try
+                        {
+                            if (!IsValidXboxGameDirectory(dir)) continue;
+                            var name = Path.GetFileName(dir);
+                            var contentDir = Path.Combine(dir, "Content");
+                            var helperExe = Path.Combine(contentDir, "gamelaunchhelper.exe");
+                            var exe = File.Exists(helperExe)
+                                ? helperExe
+                                : FindLikelyExecutable(contentDir, name);
+                            if (string.IsNullOrWhiteSpace(exe)) exe = FindLikelyExecutable(dir, name);
+                            var id = $"xbox:{SanitizeIdToken(name)}";
+                            byId[id] = new GameEntry
+                            {
+                                Id = id,
+                                Store = GameStore.Xbox,
+                                StoreId = name,
+                                Title = name,
+                                InstallPath = dir,
+                                ExecutablePath = exe,
+                            };
+                        }
+                        catch { }
+                    }
                 }
+                catch { }
             }
         }
         catch { }
@@ -683,25 +717,33 @@ public static class StoreScanner
             string[] reservedStoreNames = { "Steam", "Epic Games", "GOG", "Xbox", "XboxGames", "steamapps" };
             foreach (var dir in roots)
             {
-                foreach (var sub in Directory.EnumerateDirectories(dir))
+                try
                 {
-                    var name = Path.GetFileName(sub);
-                    if (string.IsNullOrWhiteSpace(name) || IgnoredXboxFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || reservedStoreNames.Contains(name, StringComparer.OrdinalIgnoreCase))
-                        continue;
-                    if (Directory.EnumerateFiles(sub, "appmanifest_*.acf", SearchOption.TopDirectoryOnly).Any())
-                        continue;
-                    var exe = FindLikelyExecutable(sub, name);
-                    if (string.IsNullOrWhiteSpace(exe)) continue;
-                    list.Add(new GameEntry
+                    foreach (var sub in Directory.EnumerateDirectories(dir))
                     {
-                        Id = $"custom:{SanitizeIdToken(name)}",
-                        Store = GameStore.Custom,
-                        StoreId = name,
-                        Title = name,
-                        InstallPath = sub,
-                        ExecutablePath = exe,
-                    });
+                        try
+                        {
+                            var name = Path.GetFileName(sub);
+                            if (string.IsNullOrWhiteSpace(name) || IgnoredXboxFolders.Contains(name, StringComparer.OrdinalIgnoreCase) || reservedStoreNames.Contains(name, StringComparer.OrdinalIgnoreCase))
+                                continue;
+                            if (Directory.EnumerateFiles(sub, "appmanifest_*.acf", SearchOption.TopDirectoryOnly).Any())
+                                continue;
+                            var exe = FindLikelyExecutable(sub, name);
+                            if (string.IsNullOrWhiteSpace(exe)) continue;
+                            list.Add(new GameEntry
+                            {
+                                Id = $"custom:{SanitizeIdToken(name)}",
+                                Store = GameStore.Custom,
+                                StoreId = name,
+                                Title = name,
+                                InstallPath = sub,
+                                ExecutablePath = exe,
+                            });
+                        }
+                        catch { }
+                    }
                 }
+                catch { }
             }
         }
         catch { }

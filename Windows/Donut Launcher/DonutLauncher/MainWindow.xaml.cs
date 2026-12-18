@@ -310,7 +310,7 @@ public partial class MainWindow : Window
                 executablePath = g.ExecutablePath ?? "",
                 playSeconds = g.PlaySeconds,
                 ownedByAccount = isSteam ? steamLibrary?.ContainsKey(g.StoreId) == true : g.OwnedByAccount,
-                localOnly = g.Store == GameStore.Steam && (!isSteam || steamLibrary == null),
+                localOnly = g.Store == GameStore.Steam && (steamLibrary == null || (isSteam && !steamLibrary.ContainsKey(g.StoreId))),
                 optimizerSummary = opt.Summary
             };
         }).ToList();
@@ -519,7 +519,7 @@ public partial class MainWindow : Window
                     {
                         var fromConsole = Bool("fromConsole");
                         var installed = Directory.Exists(game.InstallPath) || File.Exists(game.ExecutablePath);
-                        var launchedProc = GameAssistant.LaunchAndTrack(game);
+                        using var launchedProc = GameAssistant.LaunchAndTrack(game);
                         if (!installed)
                         {
                             PostMessage(new { type = "toast", text = $"Continue in {game.StoreLabel}" });
@@ -1211,12 +1211,13 @@ public partial class MainWindow : Window
     private void RestoreConsoleModeToFront(string? toastText = null)
     {
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        SetConsoleFullscreen(true);
         Show();
+        SetConsoleFullscreen(true);
         Topmost = true;
         Activate();
         Topmost = false;
         Focus();
+        LauncherWebView.Focus();
         PostMessage(new { type = "ensureConsoleMode", toast = toastText });
     }
 
@@ -1230,6 +1231,8 @@ public partial class MainWindow : Window
                 _savedWindowState = WindowState;
                 _savedResizeMode = ResizeMode;
             }
+            if (WindowState == WindowState.Maximized && WindowStyle != WindowStyle.None)
+                WindowState = WindowState.Normal;
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             WindowState = WindowState.Maximized;
@@ -1244,18 +1247,22 @@ public partial class MainWindow : Window
 
     private async Task CheckForUpdatesAsync(bool userInitiated)
     {
+        var previousVersion = _pendingUpdate?.LatestVersion;
         var (hasUpdate, manifest) = await UpdateManager.CheckForUpdatesAsync();
         if (hasUpdate && manifest is not null)
         {
             _pendingUpdate = manifest;
-            SendStateToWeb();
+            if (userInitiated || !string.Equals(previousVersion, manifest.LatestVersion, StringComparison.OrdinalIgnoreCase))
+                SendStateToWeb();
             if (userInitiated)
                 PostMessage(new { type = "toast", text = $"Update v{manifest.LatestVersion} is available." });
         }
         else
         {
+            bool hadPending = _pendingUpdate is not null;
             _pendingUpdate = null;
-            SendStateToWeb();
+            if (userInitiated || hadPending)
+                SendStateToWeb();
             if (userInitiated)
                 PostMessage(new { type = "toast", text = $"Donut Launcher v{UpdateManager.CurrentVersion} is up to date." });
         }

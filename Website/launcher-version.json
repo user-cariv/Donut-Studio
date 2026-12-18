@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.15",
+    "latestVersion": "1.0.16",
     "releaseDate": "2026-12-18",
-    "releaseNotes": "PS5/Xbox In-Game Quick Menu (press PS/Xbox Guide or L1+R1+Options) with Close Game that automatically returns you straight back to Console Mode.",
+    "releaseNotes": "Stability & sync fixes: preserves Steam folder games, prevents video/settings flicker during background scans, smooths Console Mode focus return, and fixes collection tag removal.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.15/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.16/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
