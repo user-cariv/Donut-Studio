@@ -6203,7 +6203,7 @@
       const g = state.games.find(x => x.id === id);
       if (!g) return;
       if (isWinHost) {
-        winPost('launch', { id });
+        winPost('launch', { id, fromConsole: !!document.getElementById('tv') });
         return;
       }
       const t = { ...tuning, ...effectiveTargets() };
@@ -7018,6 +7018,16 @@
             if (later) later.disabled = false;
             if (topBtn) topBtn.querySelector('span').textContent = 'Update Now';
           }
+          return;
+        }
+        if (msg.type === 'ensureConsoleMode') {
+          if (!document.getElementById('tv') && state.games.some(x => !x.localOnly)) {
+            openConsoleModal(true);
+          } else if (document.getElementById('tv')) {
+            const sel = document.querySelector('#tv .tv-rail button[aria-current="true"], #tv nav button[aria-pressed="true"]');
+            if (sel) sel.focus({ preventScroll: true });
+          }
+          if (msg.toast) toast(msg.toast);
           return;
         }
         if (msg.type === 'repairResult') {

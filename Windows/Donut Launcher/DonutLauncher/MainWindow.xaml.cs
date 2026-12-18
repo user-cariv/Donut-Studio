@@ -31,6 +31,10 @@ public partial class MainWindow : Window
     private readonly WindowsUsage _usage;
     private readonly HardwareProfile _hardware;
     private readonly DispatcherTimer _updateTimer;
+    private readonly ControllerMonitor _controllerMonitor = new();
+    private readonly GameSessionTracker _sessionTracker = new();
+    private QuickOverlayWindow? _quickOverlay;
+    private bool _lastLaunchedFromConsole;
     private FileSystemWatcher? _accountWatcher;
     private UpdateManifest? _pendingUpdate;
     private bool _updatingApp;
@@ -73,6 +77,7 @@ public partial class MainWindow : Window
             Left = (work.Left + (work.Width - Width * dpi.DpiScaleX) / 2) / dpi.DpiScaleX;
             Top = (work.Top + (work.Height - Height * dpi.DpiScaleY) / 2) / dpi.DpiScaleY;
             ApplyDarkTitleBar();
+            _controllerMonitor.Attach(this);
         };
 
         _hardware = GameAssistant.DetectHardware();
@@ -92,6 +97,27 @@ public partial class MainWindow : Window
         _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(userInitiated: false);
         _updateTimer.Start();
 
+        _controllerMonitor.OverlayTriggered += () => Dispatcher.BeginInvoke(ToggleQuickOverlay);
+        _controllerMonitor.OverlayNavigate += cmd => Dispatcher.BeginInvoke(() => _quickOverlay?.HandleNav(cmd));
+        _sessionTracker.SessionEnded += (game, seconds, closedByUser) => Dispatcher.BeginInvoke(() =>
+        {
+            game.PlaySeconds += seconds;
+            GameAssistant.SaveState(_state);
+            SendStateToWeb();
+            if (_quickOverlay is not null)
+            {
+                try { _quickOverlay.Close(); } catch { }
+                _quickOverlay = null;
+            }
+            if (closedByUser || _lastLaunchedFromConsole)
+            {
+                _lastLaunchedFromConsole = false;
+                RestoreConsoleModeToFront(closedByUser
+                    ? $"Closed {game.Title} · Returned to Console Mode"
+                    : $"{game.Title} closed · Returned to Console Mode");
+            }
+        });
+
         Loaded += async (_, _) =>
         {
             await InitializeWebViewAsync();
@@ -99,7 +125,12 @@ public partial class MainWindow : Window
             if (_account.IsSignedIn) _ = SyncFromCloudAccountAsync();
             _ = CheckForUpdatesAsync(userInitiated: false);
         };
-        Closed += (_, _) => _accountWatcher?.Dispose();
+        Closed += (_, _) =>
+        {
+            _accountWatcher?.Dispose();
+            _controllerMonitor.Dispose();
+            _sessionTracker.Dispose();
+        };
     }
 
     private void SetupCrossAppAccountWatcher()
@@ -486,8 +517,9 @@ public partial class MainWindow : Window
                     if (game is null) break;
                     try
                     {
+                        var fromConsole = Bool("fromConsole");
                         var installed = Directory.Exists(game.InstallPath) || File.Exists(game.ExecutablePath);
-                        GameAssistant.Launch(game);
+                        var launchedProc = GameAssistant.LaunchAndTrack(game);
                         if (!installed)
                         {
                             PostMessage(new { type = "toast", text = $"Continue in {game.StoreLabel}" });
@@ -495,7 +527,15 @@ public partial class MainWindow : Window
                         }
                         game.LastPlayedUtc = DateTime.UtcNow;
                         GameAssistant.SaveState(_state);
-                        PostMessage(new { type = "toast", text = $"Launched {game.Title}" });
+                        _lastLaunchedFromConsole = fromConsole;
+                        _sessionTracker.StartSession(game, fromConsole, launchedProc);
+                        PostMessage(new
+                        {
+                            type = "toast",
+                            text = fromConsole
+                                ? $"Launched {game.Title} · Press PS / Xbox button or L1+R1+Options for Quick Menu"
+                                : $"Launched {game.Title}"
+                        });
                     }
                     catch (Exception ex)
                     {
@@ -1143,13 +1183,53 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private void ToggleQuickOverlay()
+    {
+        if (_quickOverlay is not null)
+        {
+            try { _quickOverlay.Close(); } catch { }
+            _quickOverlay = null;
+            return;
+        }
+        var session = _sessionTracker.Current;
+        if (session is null) return;
+
+        var overlay = new QuickOverlayWindow(
+            session,
+            () => _sessionTracker.CloseActiveGameAsync(),
+            () => RestoreConsoleModeToFront());
+        _quickOverlay = overlay;
+        _controllerMonitor.OverlayVisible = true;
+        overlay.Closed += (_, _) =>
+        {
+            _controllerMonitor.OverlayVisible = false;
+            if (_quickOverlay == overlay) _quickOverlay = null;
+        };
+        overlay.Show();
+    }
+
+    private void RestoreConsoleModeToFront(string? toastText = null)
+    {
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        SetConsoleFullscreen(true);
+        Show();
+        Topmost = true;
+        Activate();
+        Topmost = false;
+        Focus();
+        PostMessage(new { type = "ensureConsoleMode", toast = toastText });
+    }
+
     private void SetConsoleFullscreen(bool active)
     {
         if (active)
         {
-            _savedWindowStyle = WindowStyle;
-            _savedWindowState = WindowState;
-            _savedResizeMode = ResizeMode;
+            if (WindowStyle != WindowStyle.None)
+            {
+                _savedWindowStyle = WindowStyle;
+                _savedWindowState = WindowState;
+                _savedResizeMode = ResizeMode;
+            }
             WindowStyle = WindowStyle.None;
             ResizeMode = ResizeMode.NoResize;
             WindowState = WindowState.Maximized;

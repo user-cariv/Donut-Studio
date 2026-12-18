@@ -1,0 +1,301 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Threading;
+using Microsoft.Win32;
+
+namespace DonutLauncher.Services;
+
+public sealed class ActiveGameSession
+{
+    public GameEntry Game { get; }
+    public DateTime StartedUtc { get; }
+    public bool FromConsole { get; }
+    public int? PrimaryPid { get; }
+
+    public ActiveGameSession(GameEntry game, bool fromConsole, int? primaryPid)
+    {
+        Game = game;
+        StartedUtc = DateTime.UtcNow;
+        FromConsole = fromConsole;
+        PrimaryPid = primaryPid;
+    }
+}
+
+/// <summary>
+/// Tracks an active game launched from Donut Launcher so PS5/Xbox Quick Menu
+/// can cleanly close the game and restore Console Mode.
+/// </summary>
+public sealed class GameSessionTracker : IDisposable
+{
+    private const uint ProcessQueryLimitedInformation = 0x1000;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool QueryFullProcessImageName(IntPtr hProcess, int dwFlags, StringBuilder lpExeName, ref int lpdwSize);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    private readonly DispatcherTimer _pollTimer;
+    private ActiveGameSession? _current;
+    private bool _sawRunningProcess;
+
+    public ActiveGameSession? Current => _current;
+    public event Action<GameEntry, double, bool>? SessionEnded;
+
+    public GameSessionTracker()
+    {
+        _pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+        _pollTimer.Tick += (_, _) => CheckRunningState();
+    }
+
+    public void StartSession(GameEntry game, bool fromConsole, Process? launchedProcess)
+    {
+        int? pid = null;
+        if (launchedProcess is not null)
+        {
+            try
+            {
+                if (!launchedProcess.HasExited && IsProcessMatch(GetProcessImagePath(launchedProcess.Id), launchedProcess.ProcessName, game.InstallPath, game.ExecutablePath))
+                    pid = launchedProcess.Id;
+            }
+            catch { }
+        }
+
+        _current = new ActiveGameSession(game, fromConsole, pid);
+        _sawRunningProcess = pid.HasValue;
+        _pollTimer.Start();
+    }
+
+    public void ClearSession()
+    {
+        _pollTimer.Stop();
+        _current = null;
+        _sawRunningProcess = false;
+    }
+
+    private void CheckRunningState()
+    {
+        if (_current is null)
+        {
+            _pollTimer.Stop();
+            return;
+        }
+
+        var elapsed = (DateTime.UtcNow - _current.StartedUtc).TotalSeconds;
+        var running = FindMatchingProcesses(_current).Count > 0 || IsSteamAppRunning(_current.Game);
+
+        if (running)
+        {
+            _sawRunningProcess = true;
+            return;
+        }
+
+        // Wait past brief launcher/anti-cheat handoff before treating absence as exit.
+        if (_sawRunningProcess && elapsed >= 4.0)
+        {
+            CompleteSession(closedByUser: false);
+        }
+        else if (!_sawRunningProcess && elapsed > 180.0)
+        {
+            // Store didn't launch an identifiable process within 3 min; stop polling quietly.
+            ClearSession();
+        }
+    }
+
+    private void CompleteSession(bool closedByUser)
+    {
+        if (_current is null) return;
+        var session = _current;
+        var seconds = Math.Max(0, (DateTime.UtcNow - session.StartedUtc).TotalSeconds);
+        ClearSession();
+        SessionEnded?.Invoke(session.Game, seconds, closedByUser);
+    }
+
+    public async Task<(bool Closed, string Message)> CloseActiveGameAsync()
+    {
+        if (_current is null)
+            return (false, "No active game session.");
+
+        var session = _current;
+        var procs = FindMatchingProcesses(session);
+        if (procs.Count == 0 && !IsSteamAppRunning(session.Game))
+        {
+            CompleteSession(closedByUser: true);
+            return (true, $"Returned from {session.Game.Title}.");
+        }
+
+        bool anyBlocked = false;
+        foreach (var p in procs)
+        {
+            try
+            {
+                if (!p.HasExited) p.CloseMainWindow();
+            }
+            catch { }
+        }
+
+        await Task.Delay(900);
+
+        foreach (var p in procs)
+        {
+            try
+            {
+                if (!p.HasExited)
+                    p.Kill(entireProcessTree: true);
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                anyBlocked = true;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                anyBlocked = true;
+            }
+            catch { }
+            finally
+            {
+                try { p.Dispose(); } catch { }
+            }
+        }
+
+        if (anyBlocked && FindMatchingProcesses(session).Count > 0)
+        {
+            return (false, $"{session.Game.Title} uses protected anti-cheat or elevated permissions — please quit it from inside the game.");
+        }
+
+        CompleteSession(closedByUser: true);
+        return (true, $"Closed {session.Game.Title}.");
+    }
+
+    private static bool IsSteamAppRunning(GameEntry game)
+    {
+        if (game.Store != GameStore.Steam || !long.TryParse(game.StoreId, out var appId))
+            return false;
+        try
+        {
+            var val = Registry.GetValue($@"HKEY_CURRENT_USER\Software\Valve\Steam\Apps\{appId}", "Running", 0);
+            return val is int i && i == 1;
+        }
+        catch { return false; }
+    }
+
+    private static List<Process> FindMatchingProcesses(ActiveGameSession session)
+    {
+        var list = new List<Process>();
+        var selfPid = Environment.ProcessId;
+        var seenPids = new HashSet<int>();
+
+        foreach (var p in Process.GetProcesses())
+        {
+            try
+            {
+                if (p.Id == selfPid || p.Id <= 4)
+                {
+                    p.Dispose();
+                    continue;
+                }
+
+                bool match = session.PrimaryPid == p.Id;
+                if (!match)
+                {
+                    var img = GetProcessImagePath(p.Id);
+                    match = IsProcessMatch(img, p.ProcessName, session.Game.InstallPath, session.Game.ExecutablePath);
+                }
+
+                if (match && seenPids.Add(p.Id))
+                    list.Add(p);
+                else
+                    p.Dispose();
+            }
+            catch
+            {
+                try { p.Dispose(); } catch { }
+            }
+        }
+        return list;
+    }
+
+    public static bool IsProcessMatch(string? processPath, string? processName, string? installPath, string? executablePath)
+    {
+        if (!string.IsNullOrWhiteSpace(processPath))
+        {
+            var fullProc = SafeFullPath(processPath);
+            if (!string.IsNullOrWhiteSpace(fullProc))
+            {
+                var procNameOnly = Path.GetFileNameWithoutExtension(fullProc);
+                if (IsIgnoredHelperProcess(procNameOnly)) return false;
+
+                if (!string.IsNullOrWhiteSpace(executablePath))
+                {
+                    var fullExe = SafeFullPath(executablePath);
+                    if (!string.IsNullOrWhiteSpace(fullExe) && string.Equals(fullProc, fullExe, StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+
+                if (!string.IsNullOrWhiteSpace(installPath))
+                {
+                    var root = SafeFullPath(installPath);
+                    if (!string.IsNullOrWhiteSpace(root))
+                    {
+                        var prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                        if (fullProc.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                            return true;
+                    }
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(processName) && !string.IsNullOrWhiteSpace(executablePath))
+        {
+            if (IsIgnoredHelperProcess(processName)) return false;
+            var targetName = Path.GetFileNameWithoutExtension(executablePath);
+            if (!string.IsNullOrWhiteSpace(targetName) && string.Equals(processName, targetName, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsIgnoredHelperProcess(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return true;
+        string[] helpers = { "donutlauncher", "steam", "steamwebhelper", "epicgameslauncher", "goggalaxy", "crashreportclient", "breakpad_server", "unins000" };
+        foreach (var h in helpers)
+            if (name.Contains(h, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
+    }
+
+    private static string SafeFullPath(string path)
+    {
+        try { return Path.GetFullPath(path); }
+        catch { return string.Empty; }
+    }
+
+    private static string? GetProcessImagePath(int pid)
+    {
+        IntPtr handle = OpenProcess(ProcessQueryLimitedInformation, false, pid);
+        if (handle == IntPtr.Zero) return null;
+        try
+        {
+            var sb = new StringBuilder(512);
+            int size = sb.Capacity;
+            return QueryFullProcessImageName(handle, 0, sb, ref size) ? sb.ToString(0, size) : null;
+        }
+        finally
+        {
+            CloseHandle(handle);
+        }
+    }
+
+    public void Dispose() => ClearSession();
+}

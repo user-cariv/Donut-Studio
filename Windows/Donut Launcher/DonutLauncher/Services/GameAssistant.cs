@@ -234,7 +234,9 @@ public static class GameAssistant
         return issues;
     }
 
-    public static void Launch(GameEntry game)
+    public static void Launch(GameEntry game) => _ = LaunchAndTrack(game);
+
+    public static Process? LaunchAndTrack(GameEntry game)
     {
         if (game.HighPriority && !string.IsNullOrWhiteSpace(game.ExecutablePath))
             SetHighPerformanceGpuPreference(game.ExecutablePath);
@@ -244,8 +246,7 @@ public static class GameAssistant
             var isInstalled = (!string.IsNullOrWhiteSpace(game.InstallPath) && Directory.Exists(game.InstallPath))
                 || (!string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath));
             var steamUri = isInstalled ? $"steam://rungameid/{steamAppId}" : $"steam://install/{steamAppId}";
-            Process.Start(new ProcessStartInfo(steamUri) { UseShellExecute = true });
-            return;
+            return Process.Start(new ProcessStartInfo(steamUri) { UseShellExecute = true });
         }
         if (!game.PreferDirectLaunch && game.Store == GameStore.Epic && !string.IsNullOrWhiteSpace(game.StoreId)
             && Regex.IsMatch(game.StoreId, @"^[a-zA-Z0-9._:-]+$"))
@@ -254,22 +255,19 @@ public static class GameAssistant
                 || (!string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath));
             var action = isInstalled ? "launch&silent=true" : "install";
             var uri = $"com.epicgames.launcher://apps/{Uri.EscapeDataString(game.StoreId)}?action={action}";
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
-            return;
+            return Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
         }
         if (game.Store == GameStore.GOG && string.IsNullOrWhiteSpace(game.ExecutablePath))
         {
             var gogUri = long.TryParse(game.StoreId, out var gogId)
                 ? $"goggalaxy://openGameView/{gogId}"
                 : "https://www.gog.com/en/account";
-            Process.Start(new ProcessStartInfo(gogUri) { UseShellExecute = true });
-            return;
+            return Process.Start(new ProcessStartInfo(gogUri) { UseShellExecute = true });
         }
         if (game.Store == GameStore.Xbox && string.IsNullOrWhiteSpace(game.ExecutablePath))
         {
             var q = Uri.EscapeDataString(game.Title);
-            Process.Start(new ProcessStartInfo($"https://www.xbox.com/en-US/play/search?q={q}") { UseShellExecute = true });
-            return;
+            return Process.Start(new ProcessStartInfo($"https://www.xbox.com/en-US/play/search?q={q}") { UseShellExecute = true });
         }
         if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !Path.IsPathRooted(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
             throw new FileNotFoundException("Executable was not found on disk.");
@@ -297,6 +295,7 @@ public static class GameAssistant
         {
             try { proc.PriorityClass = ProcessPriorityClass.High; } catch { }
         }
+        return proc;
     }
 
     private static string[] GetDirectXCacheDirs()
@@ -379,12 +378,87 @@ public static class GameAssistant
     [DllImport("xinput1_4.dll", EntryPoint = "XInputGetState")]
     private static extern uint XInputGetState14(uint dwUserIndex, out XInputState pState);
 
+    // Ordinal 100 returns the Guide/Xbox button bit (0x0400) omitted by XInputGetState.
+    [DllImport("xinput1_4.dll", EntryPoint = "#100")]
+    private static extern uint XInputGetStateEx14(uint dwUserIndex, out XInputState pState);
+
+    public const ushort XInputButtonGuide = 0x0400;
+    public const ushort XInputButtonLeftShoulder = 0x0100;
+    public const ushort XInputButtonRightShoulder = 0x0200;
+    public const ushort XInputButtonStart = 0x0010;
+    public const ushort XInputButtonDpadUp = 0x0001;
+    public const ushort XInputButtonDpadDown = 0x0002;
+    public const ushort XInputButtonDpadLeft = 0x0004;
+    public const ushort XInputButtonDpadRight = 0x0008;
+    public const ushort XInputButtonA = 0x1000;
+    public const ushort XInputButtonB = 0x2000;
+
     public static (bool connected, XInputState state) PollController(uint index = 0)
     {
         try
         {
-            return (XInputGetState14(index, out var st) == 0, st);
+            return (XInputGetStateEx14(index, out var st) == 0, st);
         }
-        catch { return (false, default); }
+        catch
+        {
+            try { return (XInputGetState14(index, out var st) == 0, st); }
+            catch { return (false, default); }
+        }
+    }
+
+    public static bool IsXInputOverlayTrigger(ushort wButtons)
+    {
+        if ((wButtons & XInputButtonGuide) != 0) return true;
+        const ushort combo = XInputButtonLeftShoulder | XInputButtonRightShoulder | XInputButtonStart;
+        return (wButtons & combo) == combo;
+    }
+
+    public readonly record struct DualSenseButtons(
+        bool PsButton,
+        bool Left,
+        bool Right,
+        bool Up,
+        bool Down,
+        bool Cross,
+        bool Circle,
+        bool L1,
+        bool R1,
+        bool Options);
+
+    public static bool TryParseDualSenseReport(ReadOnlySpan<byte> report, out DualSenseButtons buttons)
+    {
+        buttons = default;
+        if (report.Length < 10) return false;
+        byte id = report[0];
+        int baseOffset;
+        if (id == 0x01 && report.Length >= 11)
+            baseOffset = 8; // USB DualSense standard report
+        else if (id == 0x31 && report.Length >= 12)
+            baseOffset = 9; // Bluetooth extended DualSense report
+        else
+            return false;
+
+        byte b0 = report[baseOffset];
+        byte b1 = report[baseOffset + 1];
+        byte b2 = report[baseOffset + 2];
+
+        int dpad = b0 & 0x0F;
+        bool up = dpad is 0 or 1 or 7;
+        bool right = dpad is 1 or 2 or 3;
+        bool down = dpad is 3 or 4 or 5;
+        bool left = dpad is 5 or 6 or 7;
+
+        buttons = new DualSenseButtons(
+            PsButton: (b2 & 0x01) != 0,
+            Left: left,
+            Right: right,
+            Up: up,
+            Down: down,
+            Cross: (b0 & 0x20) != 0,
+            Circle: (b0 & 0x40) != 0,
+            L1: (b1 & 0x01) != 0,
+            R1: (b1 & 0x02) != 0,
+            Options: (b1 & 0x20) != 0);
+        return true;
     }
 }

@@ -425,4 +425,35 @@ public sealed class LauncherTests
         Assert.Equal("US", fallbackCountry);
         Assert.Equal("USD", fallbackCurrency);
     }
+
+    [Fact]
+    public void ControllerAndSessionTracker_DetectPsButtonComboAndMatchingProcess()
+    {
+        var usbReport = new byte[12];
+        usbReport[0] = 0x01;
+        usbReport[8] = 0x22;  // D-Pad right (2) + Cross (0x20)
+        usbReport[9] = 0x23;  // L1 (0x01) + R1 (0x02) + Options (0x20)
+        usbReport[10] = 0x01; // PS Button (0x01)
+        Assert.True(GameAssistant.TryParseDualSenseReport(usbReport, out var usb));
+        Assert.True(usb.PsButton);
+        Assert.True(usb.Right);
+        Assert.True(usb.Cross);
+        Assert.True(usb.L1 && usb.R1 && usb.Options);
+
+        Assert.True(GameAssistant.IsXInputOverlayTrigger(GameAssistant.XInputButtonGuide));
+        Assert.True(GameAssistant.IsXInputOverlayTrigger(
+            GameAssistant.XInputButtonLeftShoulder | GameAssistant.XInputButtonRightShoulder | GameAssistant.XInputButtonStart));
+        Assert.False(GameAssistant.IsXInputOverlayTrigger(GameAssistant.XInputButtonA));
+
+        Assert.True(GameSessionTracker.IsProcessMatch(
+            @"Z:\Games\Steam\Detroit Become Human\Detroit Become Human\DetroitBecomeHuman.exe",
+            "DetroitBecomeHuman",
+            @"Z:\Games\Steam\Detroit Become Human\Detroit Become Human",
+            @"Z:\Games\Steam\Detroit Become Human\Detroit Become Human\DetroitBecomeHuman.exe"));
+        Assert.False(GameSessionTracker.IsProcessMatch(
+            @"C:\Program Files (x86)\Steam\steam.exe",
+            "steam",
+            @"Z:\Games\Steam\Detroit Become Human",
+            @"Z:\Games\Steam\Detroit Become Human\DetroitBecomeHuman.exe"));
+    }
 }
