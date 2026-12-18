@@ -38,11 +38,26 @@ internal static class AddedGameMedia
             if (name!="Roblox")
             {
                 var steam = await Read($"https://store.steampowered.com/api/storesearch/?term={q}&l=english&cc=us");
-                var item = steam?["items"]?.AsArray().FirstOrDefault(x=>x?["type"]?.ToString()=="app" && StoreOffers.Matches(name,x["name"]?.ToString()));
+                var item = steam?["items"]?.AsArray().FirstOrDefault(x=>x?["type"]?.ToString()=="app" && StoreOffers.Matches(name,x["name"]?.ToString()))
+                    ?? steam?["items"]?.AsArray().FirstOrDefault(x => x?["type"]?.ToString() == "app");
                 if (uint.TryParse(item?["id"]?.ToString(),out var id) && id>0)
                 {
                     var prefix=$"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{id}/";
-                    return new(prefix+"library_600x900_2x.jpg",prefix+"library_hero.jpg",id.ToString(),null);
+                    string steamPoster = prefix + "library_600x900_2x.jpg";
+                    string steamHero = prefix + "library_hero.jpg";
+                    SteamDetails.Media? gallery = null;
+                    try
+                    {
+                        var appJson = await Client.GetStringAsync($"https://store.steampowered.com/api/appdetails?appids={id}&l=english&cc=us");
+                        gallery = SteamDetails.ParseMedia(id, appJson);
+                        if (gallery is not null)
+                        {
+                            if (!string.IsNullOrEmpty(gallery.Header)) steamPoster = gallery.Header;
+                            if (!string.IsNullOrEmpty(gallery.Hero)) steamHero = gallery.Hero;
+                        }
+                    }
+                    catch { }
+                    return new(steamPoster, steamHero, id.ToString(), gallery);
                 }
                 var ms = await Read($"https://storeedgefd.dsx.mp.microsoft.com/v9.0/search?market=US&locale=en-US&query={q}&productFamilyNames=Games");
                 product=ms?["Payload"]?["SearchResults"]?.AsArray().FirstOrDefault(x=>StoreOffers.Matches(name,x?["Title"]?.ToString()))?["ProductId"]?.ToString() ?? "";

@@ -77,15 +77,21 @@ public sealed class LauncherTests
     {
         var steam = ShopCatalog.Parse("steam", System.Text.Json.JsonSerializer.Serialize(new {
             total_count = 67,
-            results_html = "<a data-ds-appid=\"444444\"><span class=\"title\">Test &amp; Play</span></a>"
+            results_html = "<a data-ds-appid=\"444444\"><img src=\"https://shared.fastly.steamstatic.com/t.jpg\"><span class=\"title\">Test &amp; Play</span><div class=\"discount_pct\">-50%</div><div class=\"discount_final_price\">$9.99</div></a>"
         }), 1);
         Assert.True(steam.More);
-        Assert.Equal("Test & Play", Assert.Single(steam.Items).Name);
+        var sItem = Assert.Single(steam.Items);
+        Assert.Equal("Test & Play", sItem.Name);
+        Assert.Equal("$9.99", sItem.Price);
+        Assert.Equal("-50%", sItem.Discount);
         var gog = ShopCatalog.Parse("gog", """
-            {"pages":1,"products":[{"slug":"another_game","title":"Another Game"}]}
+            {"pages":1,"products":[{"slug":"another_game","title":"Another Game","price":{"final":"$14.99","discount":"-25%"}}]}
             """, 1);
         Assert.False(gog.More);
-        Assert.Equal("https://www.gog.com/en/game/another_game", Assert.Single(gog.Items).Url);
+        var gItem = Assert.Single(gog.Items);
+        Assert.Equal("https://www.gog.com/en/game/another_game", gItem.Url);
+        Assert.Equal("$14.99", gItem.Price);
+        Assert.Equal("-25%", gItem.Discount);
     }
 
     [Fact]

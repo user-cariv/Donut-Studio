@@ -43,6 +43,7 @@ public partial class MainWindow : Window
     private System.Threading.CancellationTokenSource? _detailsRequest;
     private System.Threading.CancellationTokenSource? _offerRequest;
     private System.Threading.CancellationTokenSource? _catalogRequest;
+    private System.Threading.CancellationTokenSource? _quickSearchRequest;
     private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
     private WindowState _savedWindowState = WindowState.Normal;
     private ResizeMode _savedResizeMode = ResizeMode.CanResize;
@@ -428,7 +429,7 @@ public partial class MainWindow : Window
                 case "addedGameMedia":
                 {
                     var game = FindGame(Str("id"));
-                    if (game?.Store != GameStore.Custom) break;
+                    if (game is null) break;
                     AddedGameMedia.Assets? assets = null;
                     try { assets = await AddedGameMedia.FindAsync(game.Title); }
                     catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
@@ -480,8 +481,10 @@ public partial class MainWindow : Window
                     _catalogRequest = current;
                     try
                     {
+                        var filter = Str("filter");
+                        if (string.IsNullOrEmpty(filter)) filter = "all";
                         var catalog = await ShopCatalog.LoadAsync(Str("store"), Str("query"),
-                            int.TryParse(Str("page"), out var page) ? page : 1, Str("country"), current.Token);
+                            int.TryParse(Str("page"), out var page) ? page : 1, Str("country"), filter, current.Token);
                         if (!current.IsCancellationRequested)
                             PostMessage(new { type = "shopPage", request, catalog });
                     }
@@ -490,6 +493,40 @@ public partial class MainWindow : Window
                         if (!current.IsCancellationRequested) PostMessage(new { type = "shopPage", request, failed = true });
                     }
                     finally { if (_catalogRequest == current) _catalogRequest = null; }
+                    break;
+                }
+                case "quickSearch":
+                {
+                    var request = Str("request");
+                    var q = Str("query").Trim();
+                    var cc = Str("country");
+                    _quickSearchRequest?.Cancel();
+                    if (q.Length < 2) break;
+                    using var current = new System.Threading.CancellationTokenSource();
+                    _quickSearchRequest = current;
+                    try
+                    {
+                        static async Task<List<ShopCatalog.Listing>> FetchStore(string st, string term, string country, System.Threading.CancellationToken ct)
+                        {
+                            try { return (await ShopCatalog.LoadAsync(st, term, 1, country, "all", ct)).Items; }
+                            catch { return new List<ShopCatalog.Listing>(); }
+                        }
+                        var steamTask = FetchStore("steam", q, cc, current.Token);
+                        var gogTask = FetchStore("gog", q, cc, current.Token);
+                        await Task.WhenAll(steamTask, gogTask);
+                        if (!current.IsCancellationRequested)
+                        {
+                            PostMessage(new
+                            {
+                                type = "quickSearchResult",
+                                request,
+                                steamItems = steamTask.Result.Take(6).ToList(),
+                                gogItems = gogTask.Result.Take(4).ToList()
+                            });
+                        }
+                    }
+                    catch { }
+                    finally { if (_quickSearchRequest == current) _quickSearchRequest = null; }
                     break;
                 }
                 case "storeClient":

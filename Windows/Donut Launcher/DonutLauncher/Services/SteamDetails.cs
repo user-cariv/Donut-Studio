@@ -12,7 +12,7 @@ namespace DonutLauncher.Services;
 
 public static class SteamDetails
 {
-    public sealed record Media(string Trailer, string Poster, string[] Shots, string Description, string Price);
+    public sealed record Media(string Trailer, string Poster, string[] Shots, string Description, string Price, string Hero = "", string Header = "");
     public sealed record Rating(int Percent, int Count, string Label, bool English);
     public sealed record Suggestion(uint Id, string Name, string Image, string Price);
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(12), MaxResponseContentBufferSize = 6000000 };
@@ -30,7 +30,75 @@ public static class SteamDetails
             Read($"app/{id}/?l=english&cc={cc}"),
             Read($"recommended/morelike/app/{id}/?l=english&cc={cc}"));
         token.ThrowIfCancellationRequested();
-        return new { media = ParseMedia(id, pages[0]), rating = ParseRating(pages[1]), related = ParseRelated(id, pages[2]) };
+        var media = ParseMedia(id, pages[0]);
+        if (media is not null && (string.IsNullOrEmpty(media.Trailer) || media.Shots.Length == 0 || string.IsNullOrEmpty(media.Hero)))
+        {
+            var fallbackId = TryExtractBaseGameId(id, pages[0]);
+            if (fallbackId == 0)
+                fallbackId = await TryFindBaseAppIdAsync(id, pages[0], cc, token);
+            if (fallbackId > 0 && fallbackId != id)
+            {
+                var baseJson = await Read($"api/appdetails?appids={fallbackId}&l=english&cc={cc}");
+                var baseMedia = ParseMedia(fallbackId, baseJson);
+                if (baseMedia is not null)
+                {
+                    media = media with
+                    {
+                        Trailer = !string.IsNullOrEmpty(media.Trailer) ? media.Trailer : baseMedia.Trailer,
+                        Poster = !string.IsNullOrEmpty(media.Poster) ? media.Poster : baseMedia.Poster,
+                        Hero = !string.IsNullOrEmpty(media.Hero) ? media.Hero : baseMedia.Hero,
+                        Header = !string.IsNullOrEmpty(media.Header) ? media.Header : baseMedia.Header,
+                        Shots = media.Shots.Length > 0 ? media.Shots : baseMedia.Shots,
+                        Description = !string.IsNullOrWhiteSpace(media.Description) ? media.Description : baseMedia.Description
+                    };
+                }
+            }
+        }
+        return new { media, rating = ParseRating(pages[1]), related = ParseRelated(id, pages[2]) };
+    }
+
+    private static uint TryExtractBaseGameId(uint id, string text)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            if (doc.RootElement.TryGetProperty(id.ToString(), out var entry)
+                && entry.TryGetProperty("data", out var data)
+                && data.TryGetProperty("fullgame", out var fullgame)
+                && fullgame.TryGetProperty("appid", out var appEl))
+            {
+                var raw = appEl.ValueKind == JsonValueKind.String ? appEl.GetString() : appEl.ToString();
+                if (uint.TryParse(raw, out var fullId) && fullId > 0) return fullId;
+            }
+        }
+        catch { }
+        return 0;
+    }
+
+    private static async Task<uint> TryFindBaseAppIdAsync(uint id, string text, string cc, CancellationToken token)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(text);
+            if (!doc.RootElement.TryGetProperty(id.ToString(), out var entry)
+                || !entry.TryGetProperty("data", out var data)) return 0;
+            var rawName = Field(data, "name");
+            if (string.IsNullOrWhiteSpace(rawName)) return 0;
+            var cleaned = Regex.Replace(rawName, @"\s*(?::|-)?\s*(?:Free\s+Starter\s+Pack|Starter\s+Pack|Demo|Trial|Prologue|Free\s+Trial)\s*$", "", RegexOptions.IgnoreCase).Trim();
+            if (string.IsNullOrWhiteSpace(cleaned) || cleaned.Equals(rawName, StringComparison.OrdinalIgnoreCase)) return 0;
+            var searchJson = await Client.GetStringAsync($"https://store.steampowered.com/api/storesearch/?term={Uri.EscapeDataString(cleaned)}&cc={cc}&l=english", token);
+            using var sdoc = JsonDocument.Parse(searchJson);
+            if (sdoc.RootElement.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in items.EnumerateArray())
+                {
+                    if (item.TryGetProperty("id", out var idEl) && idEl.TryGetUInt32(out var candId) && candId > 0 && candId != id)
+                        return candId;
+                }
+            }
+        }
+        catch { }
+        return 0;
     }
 
     private static string Field(JsonElement item, string name) =>
@@ -52,7 +120,13 @@ public static class SteamDetails
             if (data.TryGetProperty("screenshots", out var images) && images.ValueKind == JsonValueKind.Array)
                 foreach (var shot in images.EnumerateArray())
                     if (Asset(Field(shot, "path_full")) is {Length: >0} path) shots.Add(path);
-            string trailer = "", poster = Asset(Field(data, "header_image"));
+            string header = Asset(Field(data, "header_image"));
+            string hero = Asset(Field(data, "background_raw"));
+            if (hero == "") hero = Asset(Field(data, "background"));
+            if (hero == "") hero = header;
+            if (hero == "" && shots.Count > 0) hero = shots[0];
+
+            string trailer = "", poster = header;
             if (data.TryGetProperty("movies", out var movies) && movies.ValueKind == JsonValueKind.Array)
                 foreach (var movie in movies.EnumerateArray())
                 {
@@ -62,9 +136,10 @@ public static class SteamDetails
                     if (Asset(Field(movie, "thumbnail")) is {Length: >0} thumb) poster = thumb;
                     break;
                 }
+            if (poster == "" && shots.Count > 0) poster = shots[0];
             string price = data.TryGetProperty("is_free", out var free) && free.ValueKind == JsonValueKind.True
                 ? "Free to play" : data.TryGetProperty("price_overview", out var prices) ? Field(prices,"final_formatted") : "";
-            return new(trailer, poster, shots.ToArray(), WebUtility.HtmlDecode(Field(data, "short_description")), price);
+            return new(trailer, poster, shots.ToArray(), WebUtility.HtmlDecode(Field(data, "short_description")), price, hero, header);
         }
         catch (JsonException) { return null; }
     }
