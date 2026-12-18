@@ -2068,7 +2068,7 @@
           <span class="nav-left"><svg class="nav-ico store-icon store-xbox" aria-hidden="true"></svg><span class="rail-label">Xbox</span></span>
         </button>
         <button class="nav-btn" data-nav="custom" onclick="navigate('custom')">
-          <span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span class="rail-label">My Apps</span></span>
+          <span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg><span class="rail-label">My Games</span></span>
         </button>
 
         <div class="nav-section">MANAGE</div>
@@ -3231,11 +3231,11 @@
           if (state.nav === 'favorites') return g.favorite;
           return g.store === state.nav;
         });
-        const label = state.nav === 'custom' ? 'My Apps' : state.nav.charAt(0).toUpperCase() + state.nav.slice(1);
+        const label = state.nav === 'custom' ? 'My Games' : state.nav.charAt(0).toUpperCase() + state.nav.slice(1);
         if (state.nav === 'custom') {
           root.innerHTML = `
             <div class="section-head">
-              <h2>My Apps (${list.length})</h2>
+              <h2>My Games (${list.length})</h2>
               <button type="button" class="custom-head-add" onclick="openAddModal()"><span>+</span>Add Game</button>
             </div>
             ${list.length
@@ -5196,7 +5196,7 @@
         find('.tv-cur-name').textContent=g.title+(g.favorite?' \u2605':'');
         find('.tv-cur-count').textContent=(index+1)+' / '+games.length;
         find('h1').textContent=g.title;
-        find('.tv-meta').innerHTML=(m?storeMark(g):'')+safeText(g.storeLabel)+' &nbsp; · &nbsp; '+safeText(m?.genre||'My Apps')+(g.installed?' &nbsp; · &nbsp; Installed':'');
+        find('.tv-meta').innerHTML=(m?storeMark(g):'')+safeText(g.storeLabel)+' &nbsp; · &nbsp; '+safeText(m?.genre||'My Games')+(g.installed?' &nbsp; · &nbsp; Installed':'');
         play.textContent=g.installed?'Play':'Install via '+g.storeLabel;
         const eng=find('.tv-act-engine'),sub=find('.tv-act-sub');
         if(eng)eng.textContent=usesBottle(g)?gameBottle(g).graphics:(state.platform==='macos'?g.engineMac:g.engineWin);
@@ -5618,7 +5618,7 @@
             if(tab===0)collection(0,homeGames().indexOf(g));
           }]);
           if(isWinHost){
-            if(g.store==='custom'){entries.push(['Remove from My Apps',()=>{dismiss();removeWinCustom(g.id);exit();}]);}
+            if(g.store==='custom'){entries.push(['Remove from My Games',()=>{dismiss();removeWinCustom(g.id);exit();}]);}
             else if(g.installPath){entries.push(['Open Install Folder',()=>{dismiss();openWinFolder(g.id);}]);}
           }else entries.push(['Uninstall',()=>{
             const cancel=()=>options(g,entries.length-1);
@@ -5886,7 +5886,7 @@
       const eng = document.getElementById('add-eng')?.value || 'Auto (Smart Play)';
       if (!title) return;
       state.games.unshift({
-        id: 'custom:' + Date.now(), appId: '0', title, store: 'custom', storeLabel: 'My Apps',
+        id: 'custom:' + Date.now(), appId: '0', title, store: 'custom', storeLabel: 'My Games',
         hero: '', poster: pendingCustomArt, customArt: pendingCustomArt,
         color: 'linear-gradient(135deg,#0f766e,#1d4ed8,#0f172a)',
         installed: true, favorite: false, compat: 'Playable',
@@ -5898,7 +5898,7 @@
       pendingCustomArt = '';
       pendingAppPath = '';
       gameBottle(state.games[0]);
-      closeModal(); toast(`Added ${title} to My Apps`,'library'); render();
+      closeModal(); toast(`Added ${title} to My Games`,'library'); render();
     }
 
     function socialContent(consoleMode=false){
@@ -6314,7 +6314,7 @@
 
       if (!g && hubIndex !== 3) {
         root.innerHTML = `<div class="hub"><header><h1>Game Center</h1><small>Windows</small></header>
-          <div class="empty-msg" style="margin-top:20px;">No installed Windows games found yet. Click <b>↻ Rescan Stores</b> or add a game in <b>My Apps</b> to inspect optimization &amp; repair diagnostics.
+          <div class="empty-msg" style="margin-top:20px;">No installed Windows games found yet. Click <b>↻ Rescan Stores</b> or add a game in <b>My Games</b> to inspect optimization &amp; repair diagnostics.
           <div style="margin-top:14px;display:flex;gap:10px;"><button class="btn btn-accent" onclick="rescanStores()">↻ Rescan Stores</button><button class="btn" onclick="openAddModal()">+ Add Game</button></div></div></div>`;
         return;
       }

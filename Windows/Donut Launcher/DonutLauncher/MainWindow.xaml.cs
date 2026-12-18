@@ -714,7 +714,7 @@ public partial class MainWindow : Window
                     _state.Games.Insert(0, entry);
                     GameAssistant.SaveState(_state);
                     SendStateToWeb();
-                    PostMessage(new { type = "toast", text = $"Added {title} to My Apps" });
+                    PostMessage(new { type = "toast", text = $"Added {title} to My Games" });
                     break;
                 }
 
@@ -726,7 +726,7 @@ public partial class MainWindow : Window
                     _state.ControllerNotes?.Remove(game.Id);
                     GameAssistant.SaveState(_state);
                     SendStateToWeb();
-                    PostMessage(new { type = "toast", text = $"Removed {game.Title} from My Apps" });
+                    PostMessage(new { type = "toast", text = $"Removed {game.Title} from My Games" });
                     break;
                 }
 
@@ -758,7 +758,7 @@ public partial class MainWindow : Window
                     _state.Games.Insert(0, entry);
                     GameAssistant.SaveState(_state);
                     SendStateToWeb();
-                    PostMessage(new { type = "toast", text = $"Added {title} to My Apps" });
+                    PostMessage(new { type = "toast", text = $"Added {title} to My Games" });
                     break;
                 }
 

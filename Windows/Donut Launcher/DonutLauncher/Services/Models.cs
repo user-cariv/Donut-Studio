@@ -48,7 +48,7 @@ public sealed class GameEntry
         GameStore.Epic => "Epic Games",
         GameStore.GOG => "GOG",
         GameStore.Xbox => "Xbox / Game Pass",
-        _ => "My Apps"
+        _ => "My Games"
     };
 
     [JsonIgnore]
