@@ -54,7 +54,7 @@ public sealed class ControllerMonitor : IDisposable
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct RID_DEVICE_INFO_HID
+    internal struct RID_DEVICE_INFO_HID
     {
         public uint dwVendorId;
         public uint dwProductId;
@@ -63,12 +63,12 @@ public sealed class ControllerMonitor : IDisposable
         public ushort usUsage;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct RID_DEVICE_INFO
+    [StructLayout(LayoutKind.Explicit, Size = 32)]
+    internal struct RID_DEVICE_INFO
     {
-        public uint cbSize;
-        public uint dwType;
-        public RID_DEVICE_INFO_HID hid;
+        [FieldOffset(0)] public uint cbSize;
+        [FieldOffset(4)] public uint dwType;
+        [FieldOffset(8)] public RID_DEVICE_INFO_HID hid;
     }
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -203,31 +203,38 @@ public sealed class ControllerMonitor : IDisposable
             int hidOffset = (int)headerSize;
             if (dwSize < hidOffset + Marshal.SizeOf<RAWHID>()) return;
             var rawHid = Marshal.PtrToStructure<RAWHID>(IntPtr.Add(buffer, hidOffset));
+            int count = (int)Math.Clamp(rawHid.dwCount, 1, 8);
+            int sizeHid = (int)rawHid.dwSizeHid;
+            if (sizeHid <= 0 || sizeHid > 256) return;
             int dataOffset = hidOffset + Marshal.SizeOf<RAWHID>();
-            int dataLen = (int)Math.Min(rawHid.dwSizeHid, dwSize - dataOffset);
-            if (dataLen <= 0 || dataLen > 256) return;
+            if (dataOffset + sizeHid > dwSize) return;
 
-            byte[] report = new byte[dataLen];
-            Marshal.Copy(IntPtr.Add(buffer, dataOffset), report, 0, dataLen);
-
-            if (!GameAssistant.TryParseDualSenseReport(report, out var ds))
-                return;
-
-            bool psPressed = ds.PsButton && !_lastDualSense.PsButton;
-            bool comboNow = ds.L1 && ds.R1 && ds.Options;
-            bool comboPrev = _lastDualSense.L1 && _lastDualSense.R1 && _lastDualSense.Options;
-            if (psPressed || (comboNow && !comboPrev))
-                RaiseTriggerDebounced();
-
-            if (OverlayVisible)
+            for (int r = 0; r < count; r++)
             {
-                if (ds.Left && !_lastDualSense.Left) OverlayNavigate?.Invoke(OverlayNavCommand.Left);
-                if (ds.Right && !_lastDualSense.Right) OverlayNavigate?.Invoke(OverlayNavCommand.Right);
-                if (ds.Cross && !_lastDualSense.Cross) OverlayNavigate?.Invoke(OverlayNavCommand.Select);
-                if (ds.Circle && !_lastDualSense.Circle) OverlayNavigate?.Invoke(OverlayNavCommand.Back);
-            }
+                int packetOffset = dataOffset + r * sizeHid;
+                if (packetOffset + sizeHid > dwSize) break;
+                byte[] report = new byte[sizeHid];
+                Marshal.Copy(IntPtr.Add(buffer, packetOffset), report, 0, sizeHid);
 
-            _lastDualSense = ds;
+                if (!GameAssistant.TryParseDualSenseReport(report, out var ds))
+                    continue;
+
+                bool psPressed = ds.PsButton && !_lastDualSense.PsButton;
+                bool comboNow = ds.L1 && ds.R1 && ds.Options;
+                bool comboPrev = _lastDualSense.L1 && _lastDualSense.R1 && _lastDualSense.Options;
+                if (psPressed || (comboNow && !comboPrev))
+                    RaiseTriggerDebounced();
+
+                if (OverlayVisible)
+                {
+                    if (ds.Left && !_lastDualSense.Left) OverlayNavigate?.Invoke(OverlayNavCommand.Left);
+                    if (ds.Right && !_lastDualSense.Right) OverlayNavigate?.Invoke(OverlayNavCommand.Right);
+                    if (ds.Cross && !_lastDualSense.Cross) OverlayNavigate?.Invoke(OverlayNavCommand.Select);
+                    if (ds.Circle && !_lastDualSense.Circle) OverlayNavigate?.Invoke(OverlayNavCommand.Back);
+                }
+
+                _lastDualSense = ds;
+            }
         }
         catch { }
         finally

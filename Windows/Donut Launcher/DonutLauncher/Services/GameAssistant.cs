@@ -431,22 +431,42 @@ public static class GameAssistant
         if (report.Length < 10) return false;
         byte id = report[0];
         int baseOffset;
-        if (id == 0x01 && report.Length >= 11)
+        int stickXOffset;
+        if (id == 0x01 && report.Length == 10)
+        {
+            baseOffset = 5; // Bluetooth DualSense basic HID report (10 bytes)
+            stickXOffset = 1;
+        }
+        else if (id == 0x01 && report.Length >= 11)
+        {
             baseOffset = 8; // USB DualSense standard report
+            stickXOffset = 1;
+        }
         else if (id == 0x31 && report.Length >= 12)
-            baseOffset = 9; // Bluetooth extended DualSense report
+        {
+            baseOffset = 9; // Bluetooth DualSense extended report
+            stickXOffset = 2;
+        }
+        else if (id == 0x11 && report.Length >= 11)
+        {
+            baseOffset = 7; // Bluetooth DualShock 4 extended report
+            stickXOffset = 3;
+        }
         else
+        {
             return false;
+        }
 
         byte b0 = report[baseOffset];
         byte b1 = report[baseOffset + 1];
         byte b2 = report[baseOffset + 2];
+        byte lx = report[stickXOffset];
 
         int dpad = b0 & 0x0F;
         bool up = dpad is 0 or 1 or 7;
-        bool right = dpad is 1 or 2 or 3;
+        bool right = dpad is 1 or 2 or 3 || lx > 200;
         bool down = dpad is 3 or 4 or 5;
-        bool left = dpad is 5 or 6 or 7;
+        bool left = dpad is 5 or 6 or 7 || lx < 56;
 
         buttons = new DualSenseButtons(
             PsButton: (b2 & 0x01) != 0,

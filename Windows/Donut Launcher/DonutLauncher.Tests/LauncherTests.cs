@@ -472,6 +472,21 @@ public sealed class LauncherTests
         Assert.True(bt.Circle);
         Assert.True(bt.Left);
         Assert.True(bt.Options);
+
+        // DualSense Bluetooth basic 10-byte report (e.g. direct Windows BT without extended mode)
+        var btBasic = new byte[10];
+        btBasic[0] = 0x01;
+        btBasic[1] = 128;  // neutral stick X
+        btBasic[5] = 0x28; // Cross (0x20) + neutral d-pad (8)
+        btBasic[6] = 0x23; // L1 + R1 + Options
+        btBasic[7] = 0x01; // PS Button (0x01)
+        Assert.True(GameAssistant.TryParseDualSenseReport(btBasic, out var bt10));
+        Assert.True(bt10.PsButton);
+        Assert.True(bt10.Cross);
+        Assert.True(bt10.L1 && bt10.R1 && bt10.Options);
+
+        // Win32 RID_DEVICE_INFO must match 32-byte native union size on x64
+        Assert.Equal(32, System.Runtime.InteropServices.Marshal.SizeOf<ControllerMonitor.RID_DEVICE_INFO>());
     }
 
     [Fact]

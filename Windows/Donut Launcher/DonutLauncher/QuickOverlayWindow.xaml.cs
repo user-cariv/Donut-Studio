@@ -1,9 +1,11 @@
 #nullable enable
 using System;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using DonutLauncher.Services;
 using WpfBrush = System.Windows.Media.Brush;
@@ -17,6 +19,31 @@ namespace DonutLauncher;
 
 public partial class QuickOverlayWindow : Window
 {
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetCurrentThreadId();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    private static readonly IntPtr HwndTopmost = new(-1);
+    private const uint SwpNomove = 0x0002;
+    private const uint SwpNosize = 0x0001;
+    private const uint SwpShowwindow = 0x0040;
+
     private readonly WpfButton[] _buttons;
     private readonly Func<Task<(bool Closed, string Message)>> _onCloseGame;
     private readonly Action _onReturnConsole;
@@ -42,10 +69,37 @@ public partial class QuickOverlayWindow : Window
         Loaded += (_, _) =>
         {
             PositionBottomCenter();
+            ForceTopmostForeground();
             ApplySelection();
-            Activate();
-            Focus();
         };
+    }
+
+    private void ForceTopmostForeground()
+    {
+        try
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd == IntPtr.Zero) return;
+            var fg = GetForegroundWindow();
+            uint fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out _) : 0;
+            uint myThread = GetCurrentThreadId();
+            bool attached = fgThread != 0 && fgThread != myThread && AttachThreadInput(myThread, fgThread, true);
+            try
+            {
+                SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNomove | SwpNosize | SwpShowwindow);
+                SetForegroundWindow(hwnd);
+                Activate();
+                Focus();
+            }
+            finally
+            {
+                if (attached) AttachThreadInput(myThread, fgThread, false);
+            }
+        }
+        catch
+        {
+            try { Activate(); Focus(); } catch { }
+        }
     }
 
     private void PositionBottomCenter()
