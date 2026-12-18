@@ -4259,21 +4259,16 @@
           thumb.append(image);
           if(trailer){const badge=document.createElement('span');badge.textContent='▶ Trailer';thumb.append(badge)}
           strip.append(thumb);
-          function select(start){
+          function select(){
             stopStream();
             for(const tab of strip.children)tab.setAttribute('aria-pressed',String(tab===thumb));
             const photo=new Image();photo.src=src;photo.alt=label;
             photo.onerror=()=>{photo.onerror=null;photo.src=g.hero||g.poster};
             stage.replaceChildren(photo);
-            if(trailer){
-              const watch=document.createElement('button');watch.className='watch';watch.textContent='▶ Watch trailer';
-              stage.append(watch);
-              watch.onclick=()=>playFilm(watch,id,{trailer:media.trailer,thumb:src});
-              if(start)watch.click();
-            }
+            if(trailer)playFilm(photo,id,{trailer:media.trailer,thumb:src});
           }
-          thumb.onclick=()=>select(true);
-          if(!index)select(false);
+          thumb.onclick=select;
+          if(!index)select();
         });
         strip.firstChild.setAttribute('aria-pressed','true');
         const copy=document.createElement('p');copy.className='film-copy';copy.textContent=media.description;gallery.append(copy);
@@ -6762,6 +6757,7 @@
 
     const origRender = window.render;
     window.render = function() {
+      stopStream();
       const root = document.getElementById('main-scroll');
       const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
       const dlPill = document.getElementById('dl-pill');
