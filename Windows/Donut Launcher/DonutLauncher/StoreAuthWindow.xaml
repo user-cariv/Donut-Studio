@@ -22,11 +22,14 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock x:Name="HeaderTitle" Text="Connect Store Account" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FB"/>
-                    <TextBlock x:Name="StatusText" Text="Sign in below — your owned library syncs automatically once signed in." FontSize="12" Foreground="#9BA8BE" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="StatusText" TextWrapping="Wrap" Text="Sign in below — your owned library syncs automatically once signed in." FontSize="12" Foreground="#9BA8BE" Margin="0,2,0,0"/>
                 </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Click="Retry" Content="Retry" Padding="10,7" Foreground="White" Background="#243345" BorderThickness="0"/>
                 <Button x:Name="SyncNowButton" Grid.Column="1" Content="Import Owned Games" Click="OnSyncNowClick"
                         Padding="14,7" Margin="10,0,8,0" Background="#3B82F6" Foreground="#FFFFFF"
                         BorderThickness="0" FontWeight="SemiBold" Cursor="Hand"/>
+                </StackPanel>
                 <Button Grid.Column="2" Content="Cancel" Click="OnCancelClick"
                         Padding="12,7" Background="#1F2937" Foreground="#E5E7EB"
                         BorderBrush="#374151" BorderThickness="1" Cursor="Hand"/>

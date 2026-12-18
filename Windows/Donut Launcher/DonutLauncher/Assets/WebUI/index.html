@@ -1976,6 +1976,21 @@
     .source-note{color:#b4c2d6;font:400 13px/1.55 "Segoe UI",sans-serif}
     .source-sync{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:4px 0 16px}
     .source-sync button{font-size:12px;padding:7px 12px}
+    .live-shop{padding-bottom:48px}
+    .live-shop h1{font-size:30px;letter-spacing:-1px}
+    .store-paths,.catalog-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr));margin:16px 0}
+    .store-paths{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .live-shop a{color:inherit;text-decoration:none;display:flex;gap:10px;min-width:0;transition:background .2s}
+    .store-paths a{align-items:center;padding:18px;border-radius:18px;background:linear-gradient(145deg,#ffffff12,#ffffff06);border:1px solid #ffffff16;font-weight:600}
+    .store-paths small{display:block;color:#b5c4da;font-weight:400;margin-top:4px}
+    .store-paths svg{width:32px;height:32px}
+    .store-paths a:hover,.catalog-grid a:hover{background:#ffffff16}
+    .catalog-pages h2{font-weight:600;margin-top:30px;font-size:22px}
+    .catalog-grid a{flex-direction:column;padding-bottom:8px;border-radius:14px;overflow:hidden}
+    .catalog-grid img{width:100%;aspect-ratio:2.25;object-fit:cover;background:#202b3d}
+    .catalog-grid span{padding:0 6px;font-weight:600;overflow-wrap:anywhere}
+    .catalog-pages button[hidden]{display:none}
+    @media(max-width:850px){.store-paths{grid-template-columns:repeat(2,minmax(0,1fr))}}
   </style>
 </head>
 <body>
@@ -1984,7 +1999,7 @@
     <!-- Frosted Glass Sidebar matching screenshot -->
     <aside class="sidebar">
       <div class="brand">
-        <img src="LauncherMark.png"
+        <img src="https://donut.assets/LauncherMark.png"
              alt="Donut Launcher"
              onerror="this.style.display='none'" />
         <div class="brand-title">DONUT<br/>LAUNCHER</div>
@@ -2116,7 +2131,7 @@
   <!-- Power Modals (Compatibility, Storage, Repair, Account, Updates, Console, Play) -->
   <aside hidden id="update-note" role="status">
     <div class="update-copy">
-      <img src="LauncherMark.png" alt="">
+      <img src="https://donut.assets/LauncherMark.png" alt="">
       <div style="flex:1"><small>Donut Launcher <span>Windows</span></small><h3>Update available</h3></div>
     </div>
     <p>Version 1.1.0 adds a Game Center shortcut and a faster way to search your library.</p>
@@ -2613,7 +2628,7 @@
               : `<div class="poster-fallback" style="display:grid; background:${g.color};">${safeText(g.title)}</div>`}
           </div>
           <div class="poster-title">${safeText(g.title)}</div>
-          <div class="game-source">${g.store==='custom'?'':storeMark(g)} ${safeText(g.storeLabel)} &middot; ${g.installed?'Installed':'Install'}</div>
+          <div class="game-source">${g.store==='custom'?'':storeMark(g)} ${safeText(g.storeLabel)} &middot; ${g.localOnly?'Local files · Sync to verify':g.installed?'Installed':'Install'}</div>
         </div>`;
     }
 
@@ -3165,7 +3180,7 @@
               <div class="poster-row">${ids.map(byApp).map(posterHTML).join('')}</div>
             </section>`).join('')}
           <footer class="studio-footer">
-            <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener"><img src="donut-home-logo.svg" alt="">Donut Studio™</a>
+            <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener"><img src="https://donut.assets/donut-home-logo.svg" alt="">Donut Studio™</a>
             <span>Donut Launcher is a product of Donut Studio.</span>
             <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener">Visit Donut Studio ↗</a>
             <a class="donut-footer-youtube" href="https://www.youtube.com/@Meet_Donut" target="_blank" rel="noopener noreferrer" aria-label="Visit Donut Studio on YouTube"><svg viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M23.5 2.8a3 3 0 0 0-2.1-2.1C19.5.2 12 .2 12 .2S4.5.2 2.6.7A3 3 0 0 0 .5 2.8 31 31 0 0 0 0 9s0 3.8.5 6.2a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 9s0-3.8-.5-6.2ZM9.6 12.8V5.2L16 9l-6.4 3.8Z"/></svg>YouTube</a>
@@ -3269,7 +3284,7 @@
           </header>
           <section class="acct-card">
             <div class="acct-identity">
-              <img class="torus" src="donut-home-logo.svg" alt="Donut Studio logo">
+              <img class="torus" src="https://donut.assets/donut-home-logo.svg" alt="Donut Studio logo">
               <div>
                 <span class="acct-kicker">Donut Studio</span>
                 <h3>${safeText(state.account?.name || 'Your Donut account')}</h3>
@@ -4277,7 +4292,7 @@
       showModal(`<div class="auth-sheet">
         <button type="button" class="auth-close" aria-label="Close" onclick="closeModal()">×</button>
         <div class="auth-hero">
-          <img src="donut-home-logo.svg" alt="Donut Studio logo">
+          <img src="https://donut.assets/donut-home-logo.svg" alt="Donut Studio logo">
           <h2>${creating ? 'Create Donut Account' : 'Sign in to Donut Studio'}</h2>
           <p>Use your Donut Studio website email &amp; password</p>
         </div>
@@ -4763,6 +4778,7 @@
         ];
         const items=state.games.filter(g=>{
           if(!g.title.toUpperCase().includes(query))return false;
+          if(g.localOnly)return false;
           if(libFilter==='installed')return g.installed;
           if(libFilter==='favorite')return g.favorite;
           if(['steam','epic','gog','xbox'].includes(libFilter))return g.store===libFilter;
@@ -5483,7 +5499,7 @@
       function homeGames(){
         const pins=data.pinned||[];
         const rank=g=>pins.includes(g.id)?pins.indexOf(g.id):pins.length;
-        return state.games.filter(g=>g.installed).sort((a,b)=>rank(a)-rank(b));
+        return state.games.filter(g=>g.installed&&!g.localOnly).sort((a,b)=>rank(a)-rank(b));
       }
       function currentGame(){
         return tab===0?games[index]:tab===1?state.games.find(g=>String(g.id)===document.activeElement.dataset.game):null;
@@ -6174,7 +6190,7 @@
 
       gate.innerHTML = `<div class="auth-sheet">
         <div class="auth-hero">
-          <img src="donut-home-logo.svg" alt="Donut Studio logo">
+          <img src="https://donut.assets/donut-home-logo.svg" alt="Donut Studio logo">
           <h2>${gateCreating ? 'Create Donut Account' : 'Sign in to Donut Studio'}</h2>
           <p>Use your Donut Studio website email &amp; password</p>
         </div>
@@ -6441,14 +6457,75 @@
       startMeter();
     };
 
+    let shopSequence=0,shopTimer;
+    function liveShop(root,q){
+      clearTimeout(rotationTimer);
+      clearTimeout(shopTimer);
+      root.dataset.page='shop';
+      const uid=String(++shopSequence), term=encodeURIComponent(q);
+      const urls={steam:'https://store.steampowered.com/search/?term='+term,
+        gog:'https://www.gog.com/en/games?query='+term,
+        epic:'https://store.epicgames.com/en-US/browse?q='+term,
+        xbox:q?'https://www.xbox.com/en-US/search?q='+term:'https://www.xbox.com/en-US/games/all-games'};
+      root.innerHTML='<section class="live-shop"><h1>Shop Games</h1><div class="store-paths"></div><div class="catalog-pages"></div></section>';
+      for(const key of ['steam','gog','epic','xbox']){
+        const link=document.createElement('a');
+        link.target='_blank';link.rel='noopener';link.href=urls[key];
+        link.innerHTML=storeMark({store:key})+'<span>'+shopStores[key]+'<small>'+(q?'Search store':'Full catalog')+' &nearr;</small></span>';
+        root.querySelector('.store-paths').append(link);
+      }
+      const container=root.querySelector('.catalog-pages');
+      container.dataset.uid=uid;
+      for(const key of ['steam','gog']){
+        const section=document.createElement('section');
+        section.dataset.store=key;
+        section.innerHTML='<h2>'+shopStores[key]+'</h2><div class="catalog-grid"></div><button class="sync-link" disabled>Loading...</button>';
+        container.append(section);
+      }
+      // One batch at a time, so changing the search cancels an obsolete request.
+      let running=false;
+      const queue=[];
+      function next(){
+        if(running||!queue.length||!container.isConnected)return;
+        running=true;
+        const [store,page]=queue.shift();
+        const request=uid+'-'+store+'-'+page+'-'+Date.now();
+        container.receive=msg=>{
+          if(!container.isConnected||msg.request!==request)return;
+          const section=container.querySelector('[data-store="'+store+'"]');
+          const button=section.querySelector('button');
+          const items=msg.catalog?.items || [];
+          for(const item of items){
+            const card=document.createElement('a');
+            card.href=item.url;card.target='_blank';card.rel='noopener';
+            const art=new Image();art.loading='lazy';art.alt='';art.onerror=()=>art.style.visibility='hidden';
+            if(item.image)art.src=item.image;
+            const name=document.createElement('span');name.textContent=item.name;
+            card.append(art,name);section.querySelector('.catalog-grid').append(card);
+          }
+          button.disabled=false;
+          button.hidden=!msg.failed&&!msg.catalog?.more&&items.length>0;
+          button.textContent=msg.failed?'Could not load '+shopStores[store]+' · Retry':msg.catalog?.more?'Show more':'No results · Open store ↗';
+          button.onclick=()=>{
+            if(!msg.failed&&!msg.catalog?.more){window.open(urls[store],'_blank');return}
+            button.disabled=true;button.textContent='Loading...';
+            queue.push([store,msg.failed?page:page+1]);next();
+          };
+          running=false;next();
+        };
+        winPost('browseShop',{request,store,query:q,page:String(page),country:region});
+      }
+      shopTimer=setTimeout(()=>{queue.push(['steam',1],['gog',1]);next()},q?420:0);
+    }
     function getHomeFeaturedList() {
-      const realInstalled = state.games.filter(g => g.installed);
-      const source = realInstalled.length ? realInstalled : state.games.length ? state.games : winCatalog.slice(0, 6);
+      const eligible=state.games.filter(g=>!g.localOnly);
+      const realInstalled=eligible.filter(g=>g.installed);
+      const source=realInstalled.length ? realInstalled : eligible;
       return source.slice(0, 6);
     }
     window.homeGame = function(index) {
       const list = getHomeFeaturedList();
-      return list[index % list.length] || winCatalog[0];
+      return list[index % list.length];
     };
     window.showHomeSlide = function(index) {
       const banner = document.getElementById('home-feature');
@@ -6522,10 +6599,9 @@
         document.getElementById('more-dot').classList.toggle('show', state.updateAvailable && tuning.updates);
         document.getElementById('update-now').hidden = !state.updateAvailable;
         document.getElementById('menu-upd-chip').style.display = state.updateAvailable ? 'inline-block' : 'none';
-        const myGames = state.games.slice();
-        const catalogGames = winCatalog.filter(c => !myGames.some(m => m.store==='steam' && m.appId === c.appId && c.appId !== '0'));
+        const myGames = state.games.filter(g=>!g.localOnly);
         root.innerHTML = `
-          ${homeBanner()}
+          ${myGames.length ? homeBanner() : ''}
           <div class="section-head">
             <h2>${myGames.length ? 'Your Windows Library (' + myGames.length + ')' : 'Your Windows Library'}</h2>
             <div style="display:flex;gap:8px;align-items:center;">
@@ -6542,18 +6618,15 @@
           </div>
           ${myGames.length
             ? `<div class="poster-row">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>`
-            : `<div class="empty-msg" style="margin-bottom:24px;">No Steam, Epic, GOG, or Xbox games synced yet. Sign into a store account or add a game drive folder (like <code>Z:\\Games</code>).<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;"><button type="button" class="btn btn-accent" onclick="signInWinStore('steam')">Sign in to Steam</button><button type="button" class="btn" onclick="addWinLibraryFolder()">+ Scan Folder…</button><button type="button" class="btn" onclick="navigate('accounts')">Accounts &amp; Sources</button></div></div>`}
-          <div class="section-head"><h2>Discover on PC</h2></div>
-          <div class="poster-row">${catalogGames.slice(0, 8).map((g, i) => `<div class="poster-card" style="animation-delay:${Math.min(i*16,80)}ms" onclick="openWinCatalogGame('${g.id}')"><div class="poster-img-wrap" style="background:${g.color};"><img src="${g.poster}" alt="${safeText(g.title)}" onerror="this.style.display='none'"/></div><div class="poster-title">${safeText(g.title)}</div></div>`).join('')}</div>
+            : `<div class="empty-msg" style="margin-bottom:24px;">Sync a store to see your library. Unverified Steam files appear under Installed until Steam confirms ownership.<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;"><button type="button" class="btn btn-accent" onclick="signInWinStore('steam')">Sign in to Steam</button><button type="button" class="btn" onclick="addWinLibraryFolder()">+ Scan Folder…</button><button type="button" class="btn" onclick="navigate('accounts')">Accounts &amp; Sources</button></div></div>`}
           <footer class="studio-footer">
-            <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener"><img src="donut-home-logo.svg" alt="">Donut Studio™</a>
+            <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener"><img src="https://donut.assets/donut-home-logo.svg" alt="">Donut Studio™</a>
             <span>Donut Launcher for Windows is a product of Donut Studio.</span>
             <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener">Visit Donut Studio ↗</a>
             <span>© ${new Date().getFullYear()} Donut Studio</span>
           </footer>
         `;
-        setupShelves(root);
-        showHomeSlide(homeIndex);
+        if(myGames.length){setupShelves(root);showHomeSlide(homeIndex);}
         return;
       }
 
@@ -6594,7 +6667,7 @@
           </div>
           <section class="acct-card">
             <div class="acct-identity">
-              <img class="torus" src="donut-home-logo.svg" alt="Donut Studio logo">
+              <img class="torus" src="https://donut.assets/donut-home-logo.svg" alt="Donut Studio logo">
               <div>
                 <span class="acct-kicker">Donut Studio · Unified Web &amp; App Login</span>
                 <h3>${safeText(state.account?.name || 'Not signed in')}</h3>
@@ -6644,12 +6717,7 @@
         return;
       }
 
-      if (!state.selectedId && state.nav === 'shop' && isWinHost) {
-        const saved = state.games;
-        const merged = [...saved, ...winCatalog.filter(c => !saved.some(s => s.store==='steam' && s.appId === c.appId && c.appId !== '0'))];
-        state.games = merged;
-        try { return origRender(); } finally { state.games = saved; }
-      }
+      if (!state.selectedId && state.nav === 'shop' && isWinHost) return liveShop(root,q);
 
       return origRender();
     };
@@ -6669,8 +6737,8 @@
 
     const origOpenConsoleModal = window.openConsoleModal;
     window.openConsoleModal = function(suppressStart = false) {
-      if (isWinHost && !state.games.length) {
-        toast('Add or install at least 1 game first to launch Console Mode');
+      if (isWinHost && !state.games.some(g=>!g.localOnly)) {
+        toast('Sync your library or add a game to launch Console Mode.');
         return;
       }
       if (isWinHost) winPost('consoleFullscreen', { active: true });
@@ -6716,6 +6784,10 @@
         if (msg.type === 'repairResult') {
           state.lastRepair = { id: msg.id, healthy: !!msg.healthy, issues: Array.isArray(msg.issues) ? msg.issues : [] };
           if (state.nav === 'hub' && hubIndex === 2) render();
+          return;
+        }
+        if (msg.type === 'shopPage') {
+          document.querySelector('.catalog-pages')?.receive?.(msg);
           return;
         }
         if (msg.type === 'hydrate') {

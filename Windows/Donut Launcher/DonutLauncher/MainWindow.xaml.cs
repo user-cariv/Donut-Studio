@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private bool _updatingApp;
     private LauncherState _state;
     private bool _webReady;
+    private System.Threading.CancellationTokenSource? _catalogRequest;
     private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
     private WindowState _savedWindowState = WindowState.Normal;
     private ResizeMode _savedResizeMode = ResizeMode.CanResize;
@@ -157,12 +158,14 @@ public partial class MainWindow : Window
         core.Settings.AreHostObjectsAllowed = false;
         core.Settings.AreBrowserAcceleratorKeysEnabled = false;
 
-        core.SetVirtualHostNameToFolderMapping("donut.app", webRoot, CoreWebView2HostResourceAccessKind.Allow);
+        // Keep the document origin unmapped. WebView2 serves mapped files before WebResourceRequested.
+        core.SetVirtualHostNameToFolderMapping("donut.assets", webRoot, CoreWebView2HostResourceAccessKind.DenyCors);
         core.SetVirtualHostNameToFolderMapping("donut.art", GameAssistant.ArtworkDirectory, CoreWebView2HostResourceAccessKind.Allow);
 
+        var home = $"https://donut.app/index.html?v={UpdateManager.CurrentVersion}";
         core.NavigationStarting += (_, args) =>
         {
-            if (args.Uri.StartsWith("https://donut.app/", StringComparison.OrdinalIgnoreCase))
+            if (args.Uri == home)
                 return;
             args.Cancel = true;
             OpenSafeHttpsUrl(args.Uri);
@@ -175,7 +178,16 @@ public partial class MainWindow : Window
             OpenSafeHttpsUrl(args.Uri);
         };
 
-        core.Navigate("https://donut.app/index.html");
+        core.AddWebResourceRequestedFilter("https://donut.app/index.html*", CoreWebView2WebResourceContext.Document);
+        core.WebResourceRequested += (_, args) =>
+        {
+            if (args.Request.Uri != home) return;
+            var html = typeof(MainWindow).Assembly.GetManifestResourceStream("DonutLauncher.Home")
+                ?? throw new InvalidOperationException("Missing embedded launcher UI.");
+            args.Response = env.CreateWebResourceResponse(html, 200, "OK",
+                "Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+        };
+        core.Navigate(home);
     }
 
     private static void OpenSafeHttpsUrl(string? raw)
@@ -264,7 +276,8 @@ public partial class MainWindow : Window
                 installPath = g.InstallPath ?? "",
                 executablePath = g.ExecutablePath ?? "",
                 playSeconds = g.PlaySeconds,
-                ownedByAccount = g.OwnedByAccount,
+                ownedByAccount = isSteam ? steamLibrary?.ContainsKey(g.StoreId) == true : g.OwnedByAccount,
+                localOnly = g.Store == GameStore.Steam && (!isSteam || steamLibrary == null),
                 optimizerSummary = opt.Summary
             };
         }).ToList();
@@ -296,6 +309,7 @@ public partial class MainWindow : Window
             version = UpdateManager.CurrentVersion,
             games,
             drives,
+            steamVerified = steamLibrary != null,
             linkedSources,
             steamFriends = (_state.LinkedSources ?? new()).Where(x => x.Active && x.Store == "steam")
                 .SelectMany(x => _steamFriends.GetValueOrDefault(x.Id) ?? new List<string>()).ToList(),
@@ -349,6 +363,9 @@ public partial class MainWindow : Window
             var rawJson = e.WebMessageAsJson;
             if (string.IsNullOrWhiteSpace(rawJson) || rawJson.Length > 65536)
                 return;
+            // Leave the WebView2 callback before opening any modal WPF window.
+            await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Normal);
+            if (!IsLoaded) return;
             using var doc = JsonDocument.Parse(rawJson);
             var root = doc.RootElement;
             if (!root.TryGetProperty("type", out var typeProp)) return;
@@ -369,6 +386,26 @@ public partial class MainWindow : Window
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
                     break;
 
+                case "browseShop":
+                {
+                    var request = Str("request");
+                    _catalogRequest?.Cancel();
+                    using var current = new System.Threading.CancellationTokenSource();
+                    _catalogRequest = current;
+                    try
+                    {
+                        var catalog = await ShopCatalog.LoadAsync(Str("store"), Str("query"),
+                            int.TryParse(Str("page"), out var page) ? page : 1, Str("country"), current.Token);
+                        if (!current.IsCancellationRequested)
+                            PostMessage(new { type = "shopPage", request, catalog });
+                    }
+                    catch (Exception)
+                    {
+                        if (!current.IsCancellationRequested) PostMessage(new { type = "shopPage", request, failed = true });
+                    }
+                    finally { if (_catalogRequest == current) _catalogRequest = null; }
+                    break;
+                }
                 case "storeClient":
                 {
                     var uri = Str("store") switch

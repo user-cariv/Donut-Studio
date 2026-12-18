@@ -65,7 +65,16 @@ public partial class StoreAuthWindow : Window
             catch { }
         };
 
-        Loaded += async (_, _) => await InitAsync();
+        ContentRendered += async (_, _) => await InitAsync();
+        Closed += (_, _) => { _completed = true; AuthWebView.Dispose(); };
+    }
+
+    private async void Retry(object sender, RoutedEventArgs e)
+    {
+        if (_completed || _initializing) return;
+        if (_extracting) { StatusText.Text = "Sync in progress. Please wait."; return; }
+        if (AuthWebView.CoreWebView2 is { } core) core.Navigate(InitialUrl);
+        else await InitAsync();
     }
 
     private string InitialUrl => _store switch
@@ -77,8 +86,13 @@ public partial class StoreAuthWindow : Window
         _ => "https://steamcommunity.com/login/home/?goto=my%2Fgames%3Ftab%3Dall"
     };
 
+    private bool _initializing;
     private async Task InitAsync()
     {
+        if (_initializing || _completed) return;
+        _initializing = true;
+        StatusText.Text = $"Opening {_label}...";
+        SyncNowButton.IsEnabled = false;
         try
         {
             var dataDir = Path.Combine(GameAssistant.DataDirectory, "StoreWebView2");
@@ -90,8 +104,10 @@ public partial class StoreAuthWindow : Window
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreDefaultContextMenusEnabled = true;
 
+            core.ProcessFailed += (_, _) => StatusText.Text = "The store browser stopped responding. Close and reopen this window.";
             core.NavigationStarting += (_, args) =>
             {
+                if (!_extracting) StatusText.Text = $"Loading {_label}...";
                 if (!args.Uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
                     && !args.Uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
                     && !args.Uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
@@ -102,8 +118,22 @@ public partial class StoreAuthWindow : Window
 
             core.NavigationCompleted += async (_, args) =>
             {
-                if (!args.IsSuccess || _completed || _extracting) return;
-                await TryAutoExtractAsync(core.Source ?? "");
+                if (_completed || _extracting) return;
+                if (!args.IsSuccess)
+                {
+                    if (args.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
+                        StatusText.Text = $"Could not load {_label} ({args.WebErrorStatus}). Select Retry.";
+                    return;
+                }
+                SyncNowButton.IsEnabled = true;
+                StatusText.Text = _store switch
+                {
+                    "steam" => "Sign in to sync Steam licenses and friend names.",
+                    "gog" => "Sign in to sync your GOG library.",
+                    _ => "Connect your profile. Game detection uses local installs only."
+                };
+                try { await TryAutoExtractAsync(core.Source ?? ""); }
+                catch (Exception ex) { if (!_completed) StatusText.Text = $"Select Retry. {ex.Message}"; }
             };
 
             core.Navigate(InitialUrl);
@@ -112,6 +142,7 @@ public partial class StoreAuthWindow : Window
         {
             StatusText.Text = $"Could not initialize sign-in browser: {ex.Message}";
         }
+        finally { _initializing = false; }
     }
 
     private async Task TryAutoExtractAsync(string currentUrl)
@@ -173,7 +204,7 @@ public partial class StoreAuthWindow : Window
                     "steam" => page.Host == "steamcommunity.com" && page.AbsolutePath.Contains("/games"),
                     "gog" => page.Host == "embed.gog.com",
                     "epic" => page.Host == "www.epicgames.com" && page.AbsolutePath.StartsWith("/account"),
-                    "xbox" => page.Host == "www.xbox.com",
+                    "xbox" => page.Host is "www.xbox.com" or "play.xbox.com",
                     _ => false
                 }))
             {
@@ -190,7 +221,7 @@ public partial class StoreAuthWindow : Window
             };
 
             if (!IsVisible) return;
-            if (string.IsNullOrWhiteSpace(json))
+            if (string.IsNullOrWhiteSpace(json) || json == "null")
             {
                 StatusText.Text = $"Finish signing in to {_label}, then try again.";
                 return;
@@ -439,10 +470,9 @@ public partial class StoreAuthWindow : Window
               if (!location.href.includes('/id/login')) {
                 const nameEl = document.querySelector('[data-testid="user-name"], #user-display-name, input[name="displayName"], .account-display-name');
                 const val = (nameEl && (nameEl.value || nameEl.textContent) || '').trim();
-                const isAcct = location.href.includes('epicgames.com/account') || !!val;
-                if (isAcct) {
+                if (val && !/^sign in$/i.test(val)) {
                   res.signedIn = true;
-                  res.name = val || 'Epic Games Account';
+                  res.name = val;
                 }
               }
               return JSON.stringify(res);

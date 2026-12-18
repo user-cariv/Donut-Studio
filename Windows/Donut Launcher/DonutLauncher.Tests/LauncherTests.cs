@@ -9,6 +9,34 @@ namespace DonutLauncher.Tests;
 public sealed class LauncherTests
 {
     [Fact]
+    public void PublishedAssemblyContainsCurrentInterface()
+    {
+        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("DonutLauncher.Home");
+        Assert.NotNull(stream);
+        using var reader = new StreamReader(stream!);
+        var html = reader.ReadToEnd();
+        Assert.Contains("function liveShop", html);
+        Assert.Contains("state.games.filter(g=>!g.localOnly)", html);
+        Assert.Contains("Install via Steam", html);
+    }
+
+    [Fact]
+    public void CatalogReadsGamesOutsideLocalMetadata()
+    {
+        var steam = ShopCatalog.Parse("steam", System.Text.Json.JsonSerializer.Serialize(new {
+            total_count = 67,
+            results_html = "<a data-ds-appid=\"444444\"><span class=\"title\">Test &amp; Play</span></a>"
+        }), 1);
+        Assert.True(steam.More);
+        Assert.Equal("Test & Play", Assert.Single(steam.Items).Name);
+        var gog = ShopCatalog.Parse("gog", """
+            {"pages":1,"products":[{"slug":"another_game","title":"Another Game"}]}
+            """, 1);
+        Assert.False(gog.More);
+        Assert.Equal("https://www.gog.com/en/game/another_game", Assert.Single(gog.Items).Url);
+    }
+
+    [Fact]
     public void VerifiedLibrary_ReplacesHistoryAndKeepsInstalledFiles()
     {
         var games = new System.Collections.Generic.Dictionary<string, GameEntry>();
