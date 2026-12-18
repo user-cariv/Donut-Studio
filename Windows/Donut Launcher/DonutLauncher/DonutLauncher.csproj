@@ -11,7 +11,7 @@
     <RootNamespace>DonutLauncher</RootNamespace>
     <ApplicationIcon>Assets\DonutLauncher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.10</Version>
+    <Version>1.0.11</Version>
     <Product>Donut Launcher</Product>
     <Company>Donut Studio</Company>
     <Authors>Donut Studio</Authors>
@@ -37,4 +37,7 @@
     <Compile Include="../../../Analytics/DonutAccount.cs" Link="DonutAccount.cs" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="DonutLauncher.Tests" />
+  </ItemGroup>
 </Project>

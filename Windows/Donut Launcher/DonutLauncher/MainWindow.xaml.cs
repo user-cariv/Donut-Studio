@@ -37,6 +37,7 @@ public partial class MainWindow : Window
     private LauncherState _state;
     private bool _webReady;
     private System.Threading.CancellationTokenSource? _detailsRequest;
+    private System.Threading.CancellationTokenSource? _offerRequest;
     private System.Threading.CancellationTokenSource? _catalogRequest;
     private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
     private WindowState _savedWindowState = WindowState.Normal;
@@ -316,7 +317,7 @@ public partial class MainWindow : Window
                 .SelectMany(x => _steamFriends.GetValueOrDefault(x.Id) ?? new List<string>()).ToList(),
             detectedSources,
             customFolders,
-            region = _state.StoreRegion ?? "",
+            region = StoreOffers.Country(_state.StoreRegion),
             hardware = new
             {
                 gpuName = _hardware.GpuName,
@@ -387,6 +388,24 @@ public partial class MainWindow : Window
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
                     break;
 
+                case "compareStores":
+                {
+                    var request = Str("request");
+                    _offerRequest?.Cancel();
+                    using var current = new System.Threading.CancellationTokenSource();
+                    _offerRequest = current;
+                    try
+                    {
+                        var result = await StoreOffers.LoadAsync(Str("store"), Str("appId"), Str("title"), Str("country"), current.Token);
+                        if (!current.IsCancellationRequested) PostMessage(new { type = "storeOffers", request, result });
+                    }
+                    catch (Exception)
+                    {
+                        if (!current.IsCancellationRequested) PostMessage(new { type = "storeOffers", request, failed = true });
+                    }
+                    finally { if (_offerRequest == current) _offerRequest = null; }
+                    break;
+                }
                 case "steamDetails":
                 {
                     if (!uint.TryParse(Str("appId"), out var id) || id == 0) break;

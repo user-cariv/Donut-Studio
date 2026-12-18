@@ -9,6 +9,18 @@ namespace DonutLauncher.Tests;
 public sealed class LauncherTests
 {
     [Fact]
+    public void RegionalOfferMatchingHonorsOverridesAndEditions()
+    {
+        Assert.Equal(2633m, StoreOffers.EpicAmount(2633m, "JPY"));
+        Assert.Equal(961.50m, StoreOffers.EpicAmount(96150m, "INR"));
+        Assert.Equal("jp", StoreOffers.Country("JP"));
+        Assert.True(StoreOffers.Matches("Forza Horizon 5", "Forza Horizon 5 Standard Edition"));
+        Assert.True(StoreOffers.Matches("Cyberpunk® 2077", "Cyberpunk 2077"));
+        Assert.False(StoreOffers.Matches("Cyberpunk 2077", "Cyberpunk 2077 Ultimate Edition"));
+        Assert.False(StoreOffers.Matches("Forza Horizon 5", "Forza Horizon 5 Premium Add-ons Bundle"));
+    }
+
+    [Fact]
     public void DetailsUseLiveMediaAndRejectMissingOrUntrustedUrls()
     {
         var media = SteamDetails.ParseMedia(123, """

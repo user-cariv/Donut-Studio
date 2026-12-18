@@ -1189,6 +1189,15 @@
     .shop-picks .source-price{font-size:11px;margin-top:2px}
     .shop-picks button{padding-block:4px}
       .film-actions .buy-offer{display:contents}
+    .cinema .buy-offer>a:not(.market-link){background:#087bee;padding:12px 20px;text-decoration:none;border-radius:99px;box-shadow:0 5px 20px #005bef44}
+    .regional-prices{display:flex;gap:7px;flex-wrap:wrap;margin-top:15px;align-items:center;font-size:13px}
+    .regional-prices small,.price-heading{width:100%;color:#e2eafa}
+    .regional-prices a{color:inherit;text-decoration:none}
+    .regional-prices a:hover,.cinema .buy-offer>a:hover{text-decoration:underline}
+    .regional-store{display:flex;align-items:center;gap:7px;background:#080e1bc9;border:1px solid #ffffff26;border-radius:12px;padding:9px 12px;color:#bac5d4}
+    .regional-store:has(a){color:white}
+    .regional-store.cheapest{border-color:#6ae8c2;color:#87ffdb}
+    .regional-store svg,.regional-store img{width:17px;height:17px}
     .buy-offer a{padding:10px 15px;border-radius:9px;color:white;font-size:13px;font-weight:700}
     .offer-panel .shop-line{flex-wrap:wrap;gap:5px;padding:9px 6px}
     .offer-panel .best-offer,.markets a.best-offer{background:#3becb41a;color:#7cf3ce;box-shadow:inset 0 0 0 1px #4ff2ba44}
@@ -2558,6 +2567,7 @@
     }
 
     function closeDetail() {
+      shopSelection=null;
       animatePageTransition('anim-backward');
       state.selectedId = null;
       render();
@@ -2863,7 +2873,7 @@
         Maintenance:()=>row('Launcher v'+state.version,action(state.updateAvailable?'Update available':'Check for updates','openUpdateModal()'))+row('Shader cache',action('Storage manager','openStorageModal()'))+row('Launch problems',action('Game compatibility','openCompatModal()'))+row('Preview diagnostics',action('Export JSON','exportDiagnostics()'))+row('Launcher preferences',action('Restore defaults',"if(confirm('Reset launcher preferences? Bottles and accounts stay unchanged.'))updateTune(defaults)"))+tip('Updates and storage cleanup are simulated in this preview.')
       };
       root.innerHTML=`<div class="cc">
-        <header><h1>Settings</h1><span>Donut Launcher · Windows &nbsp; · &nbsp; v${state.version}</span></header>
+        <header><h1>Settings</h1><button type="button" class="region-trigger" id="region-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="toggleRegionPopover(this)">${regionPillMarkup(region)}</button><span>Donut Launcher · Windows &nbsp; · &nbsp; v${state.version}</span></header>
         <section class="cc-mac">
           <div class="cc-chip"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="7" width="30" height="21" rx="3"/><path d="M1 32h38M13 24l6-12 3 7 2-3 4 8"/></svg></div>
           <div><h2>Your Mac <small>Sample Mac</small></h2><span>M3 Pro · 14-core GPU &nbsp; · &nbsp; 18 GB unified memory &nbsp; · &nbsp; macOS 15</span></div>
@@ -3325,7 +3335,7 @@
           <div class="acct-pref">
             <div>
               <strong>Store region</strong>
-              <span>Regional Steam pricing in shop and game details</span>
+              <span>PC store prices · Defaults to your Windows home country</span>
             </div>
             <button type="button" id="region-trigger" class="region-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="toggleRegionPopover(this)">
               ${regionPillMarkup(region)}
@@ -4193,7 +4203,7 @@
       const aside=article.querySelector('.film-panels > aside');
       const buy=article.querySelector('.buy-offer');
       const link=(url,label)=>`<a class="market-link" href="${url}" target="_blank" rel="noopener">${safeText(label)} &nearr;</a>`;
-      buy.innerHTML=link(store,'View on Steam');
+      if(!g.shopping)buy.innerHTML=link(store,'View on Steam');
       gallery.innerHTML='<div class="film-stage live-loading">Loading media...</div>';
       const ratings=document.createElement('section');
       ratings.className='card-box game-ratings';
@@ -4210,7 +4220,7 @@
           detailCache.set(key,{at:Date.now(),details:msg.details});
         }
         const price=media?.price;
-        buy.innerHTML=link(store,price?'Steam · '+price:'View on Steam');
+        if(!g.shopping)buy.innerHTML=link(store,price?'Steam · '+price:'View on Steam');
         ratings.innerHTML='<h3>GAME RATINGS</h3>';
         if(rating){
           const suffix=rating.english?'English-language reviews':'Steam reviews';
@@ -4221,10 +4231,13 @@
         more.innerHTML='<h3>MORE GAMES <button onclick="navigate(\'shop\')">Shop games &rarr;</button></h3>';
         for(const item of games){
           const owned=state.games.some(x=>x.store==='steam'&&String(x.appId)===String(item.id));
-          const caption=owned?'In library · View on Steam':!item.price?'View on Steam':/free/i.test(item.price)?item.price+' · Steam':'Buy on Steam · '+item.price;
-          more.innerHTML+=`<a class="suggestion" target="_blank" rel="noopener" href="https://store.steampowered.com/app/${item.id}/?cc=${encodeURIComponent(region)}"><img src="${escAttr(item.image)}" alt="" onerror="this.hidden=true"><span>${safeText(item.name)}<small>${safeText(caption)}</small></span>&nearr;</a>`;
+          const caption=owned?'In library':'Compare prices';
+          more.innerHTML+=`<a class="suggestion" href="#game"><img src="${escAttr(item.image)}" alt="" onerror="this.hidden=true"><span>${safeText(item.name)}<small>${safeText(caption)}</small></span>›</a>`;
         }
         more.innerHTML+=link(related,'See all similar games');
+        more.querySelectorAll('.suggestion').forEach((a,i)=>a.onclick=e=>{
+          e.preventDefault();showListing('steam',{...games[i],url:'/app/'+games[i].id+'/'});
+        });
         const shots=media?.shots||[];
         const frames=media?.trailer?[media.poster||shots[0]||g.hero,...shots]:shots;
         gallery.replaceChildren();
@@ -4289,17 +4302,18 @@
         <div class="film-head">
           ${g.customArt||g.poster?`<img class="film-cover" src="${g.customArt||g.poster}" style="background:${g.color}" alt="" onerror="this.style.visibility='hidden'">`:''}
           <div class="film-info">
-            Library &nbsp; › &nbsp; ${title}
+            ${g.shopping?'Shop Games':'Library'} &nbsp; › &nbsp; ${title}
             <h1>${m?`<img src="${g.hero.replace('library_hero.jpg','logo.png')}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
             ${m?safeText(m.developer)+' &nbsp; · &nbsp; ':''}${g.storeLabel} &nbsp; · &nbsp; Windows &nbsp; · &nbsp; ${safeText(m?.genre||g.compat)}
             <div class="film-actions">
-              ${primaryAction(g)}
+              ${g.listing?'':primaryAction(g)}
               <div class="buy-offer"></div>
 
               <button aria-pressed="${g.favorite}" onclick="toggleFav('${g.id}',this)">${g.favorite?'★ Favorited':'☆ Add to favorites'}</button>
               ${g.installed?`<button onclick="openRepairModal('${g.id}')">Repair Launch</button>`:''}
               <button aria-expanded="false" aria-controls="game-tools" onclick="const tools=this.closest('.cinema').querySelector('#game-tools');tools.inert=!tools.inert;this.setAttribute('aria-expanded',String(!tools.inert))">⚙ Game Settings &amp; Optimizer</button>
             </div>
+            ${g.shopping?'<div class="regional-prices"></div>':''}
             ${m&&!liveSteam?`<div class="markets">STORES ${links()}</div>
               <div class="offer-panel"><small class="offer-status" role="status">Checking current PC offers…</small>
               <button class="refresh-price" onclick="refreshOffers(state.games.find(g=>g.id===state.selectedId),this.closest('.cinema'))">Refresh prices ↻</button><button class="refresh-price" onclick="openHub(\'${g.id}\',4)">Price watch ↗</button></div>`:''}
@@ -4356,8 +4370,16 @@
         </div>
 </article>
       `;
+      if(g.listing){
+        root.querySelectorAll('.film-actions > button,#game-tools').forEach(el=>el.remove());
+      }
+      if(g.shopping){
+        stopStream();
+        root.scrollTop=0;
+        compareStores(root.querySelector('.cinema'),g);
+      }
       if(liveSteam)return loadSteamDetail(root.querySelector('.cinema'),g);
-      if(m)refreshOffers(g,root.querySelector('.cinema'));
+      if(m&&!g.shopping)refreshOffers(g,root.querySelector('.cinema'));
       if(m) playFilm(root.querySelector('.film-stage .watch'),g.appId);
     }
 
@@ -6571,6 +6593,51 @@
     };
 
     let shopSequence=0,shopTimer;
+    let shopSelection=null;
+    function showListing(store,item){
+      const steam=store==='steam';
+      const id=steam?item.url.match(/\/app\/(\d+)/)?.[1]:item.url.match(/\/game\/([\w-]+)/)?.[1];
+      if(!id)return;
+      const owned=state.games.find(x=>x.store===store&&String(x.appId)===id&&!x.localOnly);
+      const cdn='https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+id+'/';
+      const image=escAttr(item.image||'');
+      shopSelection=owned?{...owned,shopping:true}:{id:'shop:'+store+':'+id,appId:id,title:item.name,store,
+        shopping:true,listing:true,storeLabel:shopStores[store],compat:'PC',engineWin:'Windows',
+        poster:steam?cdn+'library_600x900_2x.jpg':image,hero:steam?cdn+'library_hero.jpg':image,
+        customArt:steam?'':image,color:'#182437',collections:[]};
+      openGame(shopSelection.id);
+    }
+    function compareStores(article,g){
+      const request=String(++detailSequence);
+      const slot=article.querySelector('.buy-offer');
+      const panel=article.querySelector('.regional-prices');
+      panel.innerHTML='<small role="status">Checking PC prices · '+safeText(regions[region])+'…</small>';
+      article.receiveOffers=msg=>{
+        if(!article.isConnected||msg.request!==request)return;
+        const {offers=[],currency,steamId,failed=[]}=msg.result||{};
+        const best=offers.find(x=>x.local!=null);
+        const money=(value,code)=>value===0?'Free':new Intl.NumberFormat(undefined,{style:'currency',currency:code}).format(value);
+        const price=x=>money(x.amount,x.currency)+(x.currency!==currency&&x.amount&&x.local!=null?' (≈ '+money(x.local,currency)+')':'');
+        const link=(x,label)=>'<a href="'+escAttr(x.url)+'" target="_blank" rel="noopener">'+safeText(label)+' ↗</a>';
+        slot.innerHTML=best?link(best,(best.amount?'Buy now':'Get free')+' · '+shopStores[best.store]+(best.amount?' · '+price(best):'')):'';
+        panel.innerHTML='<div class="price-heading"><strong>'+safeText(regions[region])+'</strong> · '+(best?'Lowest available PC price':'No comparable prices')+' <button class="refresh-price">Refresh ↻</button></div>';
+        for(const key of ['steam','epic','gog','xbox']){
+          const x=offers.find(o=>o.store===key);
+          const label=shopStores[key]+' · ';
+          const row=document.createElement('div');
+          row.className='regional-store'+(x&&x===best?' cheapest':'');
+          row.innerHTML=storeMark({store:key})+(x?link(x,label+price(x)):safeText(label+(msg.failed||failed.includes(key)?'Unavailable':'No match')));
+          panel.append(row);
+        }
+        const notes=[];
+        if(offers.some(x=>x.store==='epic'))notes.push('Epic prices via EGData');
+        if(offers.some(x=>x.currency!==currency&&x.amount))notes.push('Conversions estimated via <a href="https://www.exchangerate-api.com/" target="_blank" rel="noopener">ExchangeRate-API</a>. Unconverted currencies excluded');
+        if(notes.length)panel.insertAdjacentHTML('beforeend','<small>'+notes.join(' · ')+'</small>');
+        panel.querySelector('button').onclick=()=>compareStores(article,g);
+        if(g.store!=='steam'&&steamId&&!article.receiveDetails)loadSteamDetail(article,{...g,appId:steamId});
+      };
+      winPost('compareStores',{store:g.store,title:g.title,appId:String(g.appId),country:region,request});
+    }
     function liveShop(root,q){
       clearTimeout(rotationTimer);
       clearTimeout(shopTimer);
@@ -6610,7 +6677,7 @@
           const items=msg.catalog?.items || [];
           for(const item of items){
             const card=document.createElement('a');
-            card.href=item.url;card.target='_blank';card.rel='noopener';
+            card.href='#game';card.onclick=e=>{e.preventDefault();showListing(store,item)};
             const art=new Image();art.loading='lazy';art.alt='';art.onerror=()=>art.style.visibility='hidden';
             if(item.image)art.src=item.image;
             const name=document.createElement('span');name.textContent=item.name;
@@ -6703,6 +6770,7 @@
         dlPill.textContent = String(state.downloads.length);
       }
 
+      if (state.selectedId && shopSelection?.id===state.selectedId) {renderDetail(root,shopSelection);return;}
       if (state.selectedId && isWinHost && !state.games.some(x => x.id === state.selectedId)) {
         const cat = winCatalog.find(x => x.id === state.selectedId);
         if (cat) { renderDetail(root, cat); return; }
@@ -6913,6 +6981,9 @@
           state.lastRepair = { id: msg.id, healthy: !!msg.healthy, issues: Array.isArray(msg.issues) ? msg.issues : [] };
           if (state.nav === 'hub' && hubIndex === 2) render();
           return;
+        }
+        if(msg.type==='storeOffers'){
+          document.querySelector('.cinema')?.receiveOffers?.(msg);return;
         }
         if(msg.type==='steamDetails'){
           document.querySelector('.cinema')?.receiveDetails?.(msg);
