@@ -36,6 +36,7 @@ public partial class MainWindow : Window
     private bool _updatingApp;
     private LauncherState _state;
     private bool _webReady;
+    private System.Threading.CancellationTokenSource? _detailsRequest;
     private System.Threading.CancellationTokenSource? _catalogRequest;
     private WindowStyle _savedWindowStyle = WindowStyle.SingleBorderWindow;
     private WindowState _savedWindowState = WindowState.Normal;
@@ -386,6 +387,25 @@ public partial class MainWindow : Window
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
                     break;
 
+                case "steamDetails":
+                {
+                    if (!uint.TryParse(Str("appId"), out var id) || id == 0) break;
+                    var request = Str("request");
+                    _detailsRequest?.Cancel();
+                    using var current = new System.Threading.CancellationTokenSource();
+                    _detailsRequest = current;
+                    try
+                    {
+                        var details = await SteamDetails.LoadAsync(id, Str("country"), current.Token);
+                        if (!current.IsCancellationRequested) PostMessage(new { type = "steamDetails", request, details });
+                    }
+                    catch (Exception)
+                    {
+                        if (!current.IsCancellationRequested) PostMessage(new { type = "steamDetails", request, failed = true });
+                    }
+                    finally { if (_detailsRequest == current) _detailsRequest = null; }
+                    break;
+                }
                 case "browseShop":
                 {
                     var request = Str("request");

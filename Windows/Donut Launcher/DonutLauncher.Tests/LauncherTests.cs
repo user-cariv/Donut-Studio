@@ -9,6 +9,35 @@ namespace DonutLauncher.Tests;
 public sealed class LauncherTests
 {
     [Fact]
+    public void DetailsUseLiveMediaAndRejectMissingOrUntrustedUrls()
+    {
+        var media = SteamDetails.ParseMedia(123, """
+            {"123":{"data":{"is_free":true,"movies":[{"hls_h264":"https://video.steamstatic.com/test.m3u8"}],
+            "screenshots":[{"path_full":"https://shared.fastly.steamstatic.com/test.jpg"},{"path_full":"https://notsteamstatic.com/file"}]}}}
+            """);
+        Assert.NotNull(media);
+        Assert.Single(media!.Shots);
+        Assert.EndsWith(".m3u8", media.Trailer);
+        Assert.Equal("Free to play", media.Price);
+        Assert.Null(SteamDetails.ParseMedia(123, "unavailable"));
+        Assert.Null(SteamDetails.ParseMedia(456, """{"123":{"success":false}}"""));
+    }
+
+    [Fact]
+    public void RatingsExcludeRecentOnlySummaryAndRelatedLinksExcludeCurrentGame()
+    {
+        Assert.Null(SteamDetails.ParseRating("90% of the 12 user reviews in the last 30 days are positive"));
+        var rating = SteamDetails.ParseRating("83% of the 34,036 user reviews in your language are positive");
+        Assert.Equal(34036, rating!.Count);
+        Assert.True(rating.English);
+        var related = SteamDetails.ParseRelated(123, """
+            <div class="similar_grid_item "><a href="https://store.steampowered.com/app/123/Self/"></a></div>
+            <div class="similar_grid_item "><a href="https://store.steampowered.com/app/456/New_Game/"></a></div>
+            """);
+        Assert.Equal("New Game", Assert.Single(related).Name);
+    }
+
+    [Fact]
     public void PublishedAssemblyContainsCurrentInterface()
     {
         using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("DonutLauncher.Home");

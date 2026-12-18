@@ -2002,6 +2002,17 @@
     .link-library button{padding:13px 36px;border:0;border-radius:99px;background:#087cea;color:white;font:600 15px "Segoe UI",sans-serif;cursor:pointer;box-shadow:0 6px 24px #007aff33}
     .link-library button:hover{background:#228cff}
     .link-library button:focus-visible{outline:2px solid white;outline-offset:4px}
+    .live-loading{display:grid;place-items:center;color:#bbcbe3}
+    .film-strip.live-strip{overflow:auto;padding-bottom:5px;scrollbar-width:thin}
+    .live-strip button{flex:none;width:clamp(85px,13%,125px);cursor:pointer}
+    .live-strip button:focus-visible{outline-offset:-3px}
+    .live-strip+.film-copy{overflow-wrap:anywhere}
+    .film-panels>section,.film-panels>aside{min-width:0}
+    .film-panels .market-link,.buy-offer .market-link{display:inline-block;margin:8px 0;color:#86c8ff;text-decoration:none}
+    .film-panels .suggestion span{overflow-wrap:anywhere}
+    .cinema .buy-offer .market-link{border-radius:999px;background:#1c77ad45;color:#dbefff;margin:0;border:1px solid #8fc5ff40}
+    .cinema .buy-offer .market-link:hover{background:#1c77ad77}
+    .film-stage>img{object-fit:contain}
   </style>
 </head>
 <body>
@@ -3835,28 +3846,29 @@
       activeStream?.destroy();
       activeStream=null;
     }
-    async function playFilm(button,id){
+    async function playFilm(button,id,media=gameMedia[id]){
       const stage=button.parentElement;
       const video=document.createElement('video');
       video.controls=true;
       video.muted=true;
       video.playsInline=true;
-      video.poster=gameMedia[id].thumb;
+      video.poster=media.thumb;
       video.autoplay=true;
       stage.replaceChildren(video);
       function fallback(){
         if(!video.isConnected)return;
         stopStream();
-        stage.innerHTML=`<img src="${gameMedia[id].thumb}" alt=""><a class="watch" target="_blank" rel="noopener" href="https://store.steampowered.com/app/${id}/">Watch on Steam ↗</a>`;
+        stage.innerHTML=`<img src="${escAttr(media.thumb)}" alt=""><a class="watch" target="_blank" rel="noopener" href="https://store.steampowered.com/app/${id}/">Watch on Steam ↗</a>`;
       }
       video.onerror=fallback;
-      const url=gameMedia[id].trailer;
-      if(video.canPlayType('application/vnd.apple.mpegurl'))video.src=url;
+      const url=media.trailer;
+      if(!url)return fallback();
+      if(/\.mp4(\?|$)/i.test(url)||video.canPlayType('application/vnd.apple.mpegurl'))video.src=url;
       else{
         if(!window.Hls)await new Promise(resolve=>{
           const script=document.createElement('script');
           script.onload=script.onerror=resolve;
-          script.src='https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js';
+          script.src=isWinHost?'https://donut.assets/hls-1.6.13.min.js':'https://cdn.jsdelivr.net/npm/hls.js@1.6.13/dist/hls.min.js';
           document.head.append(script);
         });
         if(!video.isConnected)return;
@@ -4170,10 +4182,99 @@
       if(!shopStores[g.store])return '';
       return `<a class="primary" target="_blank" rel="noopener" href="${escAttr(shopLink(g))}">View on ${source} &nearr;</a>`;
     }
+    let detailSequence=0;
+    const detailCache=new Map();
+    function loadSteamDetail(article,g){
+      const id=String(g.appId), key=region+':'+id;
+      const request=String(++detailSequence);
+      const store='https://store.steampowered.com/app/'+id+'/?cc='+encodeURIComponent(region);
+      const related='https://store.steampowered.com/recommended/morelike/app/'+id+'/';
+      const gallery=article.querySelector('.film-panels > section');
+      const aside=article.querySelector('.film-panels > aside');
+      const buy=article.querySelector('.buy-offer');
+      const link=(url,label)=>`<a class="market-link" href="${url}" target="_blank" rel="noopener">${safeText(label)} &nearr;</a>`;
+      buy.innerHTML=link(store,'View on Steam');
+      gallery.innerHTML='<div class="film-stage live-loading">Loading media...</div>';
+      const ratings=document.createElement('section');
+      ratings.className='card-box game-ratings';
+      ratings.innerHTML='<h3>GAME RATINGS</h3><small>Loading reviews...</small>';
+      const more=aside.querySelector('.card-box:not(.game-ratings)');
+      aside.querySelector('.game-ratings')?.remove();
+      aside.prepend(ratings);
+      more.innerHTML='<h3>MORE GAMES</h3><small>Loading recommendations...</small>';
+      article.receiveDetails=msg=>{
+        if(!article.isConnected||msg.request!==request)return;
+        const {media,rating,related:games=[]}=msg.details||{};
+        if(media&&rating&&games.length){
+          if(detailCache.size>=24)detailCache.delete(detailCache.keys().next().value);
+          detailCache.set(key,{at:Date.now(),details:msg.details});
+        }
+        const price=media?.price;
+        buy.innerHTML=link(store,price?'Steam · '+price:'View on Steam');
+        ratings.innerHTML='<h3>GAME RATINGS</h3>';
+        if(rating){
+          const suffix=rating.english?'English-language reviews':'Steam reviews';
+          ratings.innerHTML+=`<a class="review-score" target="_blank" rel="noopener" href="${store}#app_reviews_hash">
+            <strong style="--percent:${rating.percent}%">${rating.percent}%</strong>
+            <div><b>${safeText(rating.label||'Positive reviews')}</b><small>${rating.count.toLocaleString()} ${suffix} &nearr;</small></div></a>`;
+        }else ratings.innerHTML+=link(store+'#app_reviews_hash','Read reviews on Steam');
+        more.innerHTML='<h3>MORE GAMES <button onclick="navigate(\'shop\')">Shop games &rarr;</button></h3>';
+        for(const item of games){
+          const owned=state.games.some(x=>x.store==='steam'&&String(x.appId)===String(item.id));
+          const caption=owned?'In library · View on Steam':!item.price?'View on Steam':/free/i.test(item.price)?item.price+' · Steam':'Buy on Steam · '+item.price;
+          more.innerHTML+=`<a class="suggestion" target="_blank" rel="noopener" href="https://store.steampowered.com/app/${item.id}/?cc=${encodeURIComponent(region)}"><img src="${escAttr(item.image)}" alt="" onerror="this.hidden=true"><span>${safeText(item.name)}<small>${safeText(caption)}</small></span>&nearr;</a>`;
+        }
+        more.innerHTML+=link(related,'See all similar games');
+        const shots=media?.shots||[];
+        const frames=media?.trailer?[media.poster||shots[0]||g.hero,...shots]:shots;
+        gallery.replaceChildren();
+        if(!frames.length){
+          gallery.innerHTML='<div class="film-stage live-loading">'+link(store,'View media on Steam')+'</div>';
+          const retry=document.createElement('button');retry.className='sync-link';retry.textContent='Retry';
+          retry.onclick=()=>loadSteamDetail(article,g);gallery.append(retry);
+          return;
+        }
+        const stage=document.createElement('div'), strip=document.createElement('div');
+        stage.className='film-stage';strip.className='film-strip live-strip';
+        gallery.append(stage,strip);
+        frames.forEach((src,index)=>{
+          const trailer=!!media.trailer&&!index;
+          const label=trailer?'Trailer':'Screenshot '+(index+(media.trailer?0:1));
+          const thumb=document.createElement('button');
+          thumb.setAttribute('aria-label',label);
+          const image=new Image();image.src=src;image.alt='';image.loading='lazy';
+          thumb.append(image);
+          if(trailer){const badge=document.createElement('span');badge.textContent='▶ Trailer';thumb.append(badge)}
+          strip.append(thumb);
+          function select(start){
+            stopStream();
+            for(const tab of strip.children)tab.setAttribute('aria-pressed',String(tab===thumb));
+            const photo=new Image();photo.src=src;photo.alt=label;
+            photo.onerror=()=>{photo.onerror=null;photo.src=g.hero||g.poster};
+            stage.replaceChildren(photo);
+            if(trailer){
+              const watch=document.createElement('button');watch.className='watch';watch.textContent='▶ Watch trailer';
+              stage.append(watch);
+              watch.onclick=()=>playFilm(watch,id,{trailer:media.trailer,thumb:src});
+              if(start)watch.click();
+            }
+          }
+          thumb.onclick=()=>select(true);
+          if(!index)select(false);
+        });
+        strip.firstChild.setAttribute('aria-pressed','true');
+        const copy=document.createElement('p');copy.className='film-copy';copy.textContent=media.description;gallery.append(copy);
+      };
+      const cached=detailCache.get(key);
+      if(cached&&Date.now()-cached.at<300000)article.receiveDetails({request,details:cached.details});
+      else winPost('steamDetails',{appId:id,country:region,request});
+    }
+
     function renderDetail(root, g) {
+      const liveSteam=isWinHost&&g.store==='steam'&&/^[1-9]\d*$/.test(g.appId);
       const bottle=gameBottle(g);
       const engine = state.platform === 'macos' ? g.engineMac : g.engineWin;
-      const m=gameMedia[g.appId];
+      const m=isWinHost&&g.store!=='steam'?null:gameMedia[g.appId];
       const links=()=>!m?'':storesFor(g).map(key=>{
         const url=shopLink({...g,store:key});
         return `<a data-source="${key}" data-fallback="${url}" class="market-link" href="${url}" target="_blank" rel="noopener">
@@ -4199,7 +4300,7 @@
               ${g.installed?`<button onclick="openRepairModal('${g.id}')">Repair Launch</button>`:''}
               <button aria-expanded="false" aria-controls="game-tools" onclick="const tools=this.closest('.cinema').querySelector('#game-tools');tools.inert=!tools.inert;this.setAttribute('aria-expanded',String(!tools.inert))">⚙ Game Settings &amp; Optimizer</button>
             </div>
-            ${m?`<div class="markets">STORES ${links()}</div>
+            ${m&&!liveSteam?`<div class="markets">STORES ${links()}</div>
               <div class="offer-panel"><small class="offer-status" role="status">Checking current PC offers…</small>
               <button class="refresh-price" onclick="refreshOffers(state.games.find(g=>g.id===state.selectedId),this.closest('.cinema'))">Refresh prices ↻</button><button class="refresh-price" onclick="openHub(\'${g.id}\',4)">Price watch ↗</button></div>`:''}
           </div>
@@ -4255,6 +4356,7 @@
         </div>
 </article>
       `;
+      if(liveSteam)return loadSteamDetail(root.querySelector('.cinema'),g);
       if(m)refreshOffers(g,root.querySelector('.cinema'));
       if(m) playFilm(root.querySelector('.film-stage .watch'),g.appId);
     }
@@ -6810,6 +6912,10 @@
         if (msg.type === 'repairResult') {
           state.lastRepair = { id: msg.id, healthy: !!msg.healthy, issues: Array.isArray(msg.issues) ? msg.issues : [] };
           if (state.nav === 'hub' && hubIndex === 2) render();
+          return;
+        }
+        if(msg.type==='steamDetails'){
+          document.querySelector('.cinema')?.receiveDetails?.(msg);
           return;
         }
         if (msg.type === 'shopPage') {

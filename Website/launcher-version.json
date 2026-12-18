@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.9",
+    "latestVersion": "1.0.10",
     "releaseDate": "2026-12-18",
-    "releaseNotes": "After sign-in, Link Now opens your gaming accounts from Home. Unverified Steam files are hidden from Installed.",
+    "releaseNotes": "Steam game pages now load trailers, screenshots, ratings and related games with store links and regional pricing.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.9/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.10/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
