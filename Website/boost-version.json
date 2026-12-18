@@ -1,7 +1,7 @@
 {
     "latestVersion":  "1.4.1",
     "minRequiredVersion":  "1.0.0",
-    "releaseDate":  "2026-12-16",
+    "releaseDate":  "2026-12-18",
     "releaseNotes": "Sign out of this app independently. Website tabs stay in sync. Please sign in once after updating.",
     "downloadUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
