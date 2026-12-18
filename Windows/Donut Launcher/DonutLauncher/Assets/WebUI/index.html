@@ -2858,10 +2858,10 @@
       const art = g.customArt || g.poster || (g.store === 'steam' ? steamArtChain(g.appId, 'poster')[0] : '');
       const delay = Math.min(idx * 16, 80);
       return `
-        <div class="poster-card" style="animation-delay:${delay}ms" onclick="openGame('${escAttr(g.id)}')">
+        <div class="poster-card" style="animation-delay:${delay}ms" onclick="openGame('${handlerArg(g.id)}')">
           <div class="poster-img-wrap" style="background:${g.color};">
             ${art
-              ? `<img src="${escAttr(art)}" alt="${safeText(g.title)}" onerror="onArtError(this,'poster','${escAttr(g.id)}','${escAttr(g.appId)}','${escAttr(g.store)}')" /><div class="poster-fallback" style="display:none; background:${g.color};">${safeText(g.title)}</div>`
+              ? `<img src="${escAttr(art)}" alt="${escAttr(g.title)}" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')" /><div class="poster-fallback" style="display:none; background:${g.color};">${safeText(g.title)}</div>`
               : `<div class="poster-fallback" style="display:grid; background:${g.color};">${safeText(g.title)}</div>`}
           </div>
           <div class="poster-title">${safeText(g.title)}</div>
@@ -3150,7 +3150,7 @@
         <button class="play-btn" onclick="const g=homeGame(homeIndex);g.installed?launchGame(g.id):openGame(g.id)"></button></div>
         <button class="home-arrow" aria-label="Previous trending game" onclick="showHomeSlide(homeIndex-1)">${arrow}</button>
         <button class="home-arrow next" aria-label="Next trending game" onclick="showHomeSlide(homeIndex+1)">${arrow}</button>
-        <div class="home-dots">${homePicks.map((_,i)=>`<button class="home-dot" aria-label="${safeText(homeGame(i).title)}" onclick="showHomeSlide(${i})"></button>`).join('')}
+        <div class="home-dots">${homePicks.map((_,i)=>`<button class="home-dot" aria-label="${escAttr(homeGame(i).title)}" onclick="showHomeSlide(${i})"></button>`).join('')}
         ${tuning.motion&&!reduceMotion.matches?`<button class="home-pause" aria-label="${homePaused?'Resume':'Pause'} carousel" onclick="homePaused=!homePaused;this.textContent=homePaused?'▶':'Ⅱ';this.setAttribute('aria-label',(homePaused?'Resume':'Pause')+' carousel');queueHomeSlide()">${homePaused?'▶':'Ⅱ'}</button>`:''}</div>
       </section>`;
     }
@@ -3492,7 +3492,7 @@
               <div class="dl-label"><i></i>${live?'Downloading':paused?'Paused':'Queued'}<span>${d.store}</span></div>
               <h3>${safeText(d.title)}</h3>
               <div class="bar-label"><span>${(size*d.progress/100).toFixed(1)} GB <span class="muted">of ${size} GB</span></span><b>${Math.round(d.progress)}%</b></div>
-              <div class="dl-bar" role="progressbar" aria-label="${safeText(d.title)}" aria-valuenow="${Math.round(d.progress)}" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+              <div class="dl-bar" role="progressbar" aria-label="${escAttr(d.title)}" aria-valuenow="${Math.round(d.progress)}" aria-valuemin="0" aria-valuemax="100"><div></div></div>
               ${live?`<div class="dl-details"><span><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M4 20h16"/></svg>${speed} MB/s</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>~${remaining} min left</span></div>`:''}
             </div>
             <div class="dl-buttons">
@@ -4529,10 +4529,10 @@
       const title=safeText(g.title);
       root.innerHTML = `
       <article class="cinema">
-        ${g.hero?`<img class="vista" src="${escAttr(g.hero)}" alt="" onerror="onArtError(this,'hero','${escAttr(g.id)}','${escAttr(g.appId)}','${escAttr(g.store)}')">`:''}
+        ${g.hero?`<img class="vista" src="${escAttr(g.hero)}" alt="" onerror="onArtError(this,'hero','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">`:''}
         <button class="film-back" onclick="closeDetail()">‹ &nbsp; Back</button>
         <div class="film-head">
-          ${g.customArt||g.poster?`<img class="film-cover" src="${escAttr(g.customArt||g.poster)}" style="background:${g.color}" alt="" onload="this.classList.toggle('is-wide', this.naturalWidth > this.naturalHeight * 1.18)" onerror="onArtError(this,'poster','${escAttr(g.id)}','${escAttr(g.appId)}','${escAttr(g.store)}')">`:''}
+          ${g.customArt||g.poster?`<img class="film-cover" src="${escAttr(g.customArt||g.poster)}" style="background:${g.color}" alt="" onload="this.classList.toggle('is-wide', this.naturalWidth > this.naturalHeight * 1.18)" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">`:''}
           <div class="film-info">
             ${g.shopping?'Shop Games':'Library'} &nbsp; › &nbsp; ${title}
             <h1>${m?`<img src="${g.hero.replace('library_hero.jpg','logo.png')}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
@@ -4541,14 +4541,14 @@
               ${g.listing?'':primaryAction(g)}
               <div class="buy-offer"></div>
 
-              <button aria-pressed="${g.favorite}" onclick="toggleFav('${escAttr(g.id)}',this)">${g.favorite?'★ Favorited':'☆ Add to favorites'}</button>
-              ${g.installed?`<button onclick="openRepairModal('${escAttr(g.id)}')">Repair Launch</button>`:''}
-              <button aria-expanded="false" aria-controls="game-tools" onclick="const tools=this.closest('.cinema').querySelector('#game-tools');tools.inert=!tools.inert;const open=!tools.inert;window._detailToolsId=open?'${escAttr(g.id)}':'';this.setAttribute('aria-expanded',String(open))">⚙ Game Settings &amp; Optimizer</button>
+              <button aria-pressed="${g.favorite}" onclick="toggleFav('${handlerArg(g.id)}',this)">${g.favorite?'★ Favorited':'☆ Add to favorites'}</button>
+              ${g.installed?`<button onclick="openRepairModal('${handlerArg(g.id)}')">Repair Launch</button>`:''}
+              <button aria-expanded="false" aria-controls="game-tools" onclick="const tools=this.closest('.cinema').querySelector('#game-tools');tools.inert=!tools.inert;const open=!tools.inert;window._detailToolsId=open?'${handlerArg(g.id)}':'';this.setAttribute('aria-expanded',String(open))">⚙ Game Settings &amp; Optimizer</button>
             </div>
             ${g.shopping?'<div class="regional-prices"></div>':''}
             ${m&&!liveSteam?`<div class="markets">STORES ${links()}</div>
               <div class="offer-panel"><small class="offer-status" role="status">Checking current PC offers…</small>
-              <button class="refresh-price" onclick="refreshOffers(state.games.find(g=>g.id===state.selectedId),this.closest('.cinema'))">Refresh prices ↻</button>${!isWinHost?`<button class="refresh-price" onclick="openHub('${escAttr(g.id)}',4)">Price watch ↗</button>`:''}</div>`:''}
+              <button class="refresh-price" onclick="refreshOffers(state.games.find(g=>g.id===state.selectedId),this.closest('.cinema'))">Refresh prices ↻</button>${!isWinHost?`<button class="refresh-price" onclick="openHub('${handlerArg(g.id)}',4)">Price watch ↗</button>`:''}</div>`:''}
           </div>
         </div>
         <section inert id="game-tools"><div class="tools-inner"><div class="detail-grid">
@@ -4558,13 +4558,13 @@
               <div class="row"><span>Launch Mode</span><strong>${safeText(g.engineWin || 'Direct Launch')}</strong></div>
               <div class="row"><span>GPU Preference</span><strong>${safeText(state.hardware?.gpuName || 'High Performance GPU')}</strong></div>
               <div class="row"><span>Anti-Cheat</span><span>${safeText(g.antiCheat || 'None')}</span></div>
-              <label class="switch-row">High CPU Priority<input type="checkbox" ${g.highPriority?'checked':''} onchange="setWinOpt('${escAttr(g.id)}','highPriority',this.checked)"></label>
-              <label class="switch-row">Prefer Direct .exe Launch<input type="checkbox" ${g.preferDirectLaunch?'checked':''} onchange="setWinOpt('${escAttr(g.id)}','preferDirectLaunch',this.checked)"></label>
+              <label class="switch-row">High CPU Priority<input type="checkbox" ${g.highPriority?'checked':''} onchange="setWinOpt('${handlerArg(g.id)}','highPriority',this.checked)"></label>
+              <label class="switch-row">Prefer Direct .exe Launch<input type="checkbox" ${g.preferDirectLaunch?'checked':''} onchange="setWinOpt('${handlerArg(g.id)}','preferDirectLaunch',this.checked)"></label>
               <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
-                <button class="btn btn-green" onclick="optimizeWinGame('${escAttr(g.id)}')">Auto-Optimize</button>
-                <button class="btn" onclick="pickWinArt('${escAttr(g.id)}')">Custom Cover…</button>
-                ${g.installPath?`<button class="btn" onclick="openWinFolder('${escAttr(g.id)}')">Open Folder</button>`:''}
-                ${g.store==='custom'?`<button class="btn" style="color:#fda4af" onclick="removeWinCustom('${escAttr(g.id)}')">Remove</button>`:''}
+                <button class="btn btn-green" onclick="optimizeWinGame('${handlerArg(g.id)}')">Auto-Optimize</button>
+                <button class="btn" onclick="pickWinArt('${handlerArg(g.id)}')">Custom Cover…</button>
+                ${g.installPath?`<button class="btn" onclick="openWinFolder('${handlerArg(g.id)}')">Open Folder</button>`:''}
+                ${g.store==='custom'?`<button class="btn" style="color:#fda4af" onclick="removeWinCustom('${handlerArg(g.id)}')">Remove</button>`:''}
               </div>
             </div>
           </div>
@@ -4573,15 +4573,15 @@
             <div class="card-box">
               <h3>Game Settings</h3>
               <div class="field"><label>Launch Arguments</label>
-                <input class="input" value="${safeText(g.args||'').replaceAll('"','&quot;')}" onchange="gArgs('${escAttr(g.id)}', this.value)" />
+                <input class="input" value="${escAttr(g.args||'').replaceAll('"','&quot;')}" onchange="gArgs('${handlerArg(g.id)}', this.value)" />
               </div>
               <div class="field"><label>Controller Remap</label>
-                <select onchange="gCtrl('${escAttr(g.id)}', this.value)">
+                <select onchange="gCtrl('${handlerArg(g.id)}', this.value)">
                   ${['Standard XInput','Xbox Layout','PlayStation Prompts','Nintendo Swap A/B','DualSense Native','Mouse & Keyboard'].map(o => `<option ${g.controller===o?'selected':''}>${o}</option>`).join('')}
                 </select>
               </div>
               <div class="row"><span>Collections</span>
-                <button class="btn" onclick="addTag('${escAttr(g.id)}')">+ Tag (${safeText((g.collections||[]).join(', ')||'General')})</button>
+                <button class="btn" onclick="addTag('${handlerArg(g.id)}')">+ Tag (${safeText((g.collections||[]).join(', ')||'General')})</button>
               </div>
             </div>
           </div>
@@ -5205,7 +5205,7 @@
           grid.innerHTML = items.length ? items.map((g,idx)=>`
             <button class="tv-lib-card" data-game="${safeText(String(g.id))}" data-hero="${safeText(g.hero || '')}" style="animation:cardReveal .3s cubic-bezier(.22,1,.36,1) ${Math.min(idx*14,180)}ms both" onclick="window._tvLibPick(this.dataset.game)">
               <div class="tv-lib-thumb">
-                ${g.customArt||g.poster?`<img src="${escAttr(g.customArt||g.poster)}" alt="${safeText(g.title)}" onerror="onArtError(this,'poster','${escAttr(g.id)}','${escAttr(g.appId)}','${escAttr(g.store)}')">`:''}
+                ${g.customArt||g.poster?`<img src="${escAttr(g.customArt||g.poster)}" alt="${escAttr(g.title)}" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">`:''}
                 <span class="tv-lib-badge">${safeText(g.storeLabel)}</span>
                 <span class="tv-lib-state ${g.installed?'':'dl'}" title="${g.installed?'Installed — Play':'Download to Console'}">${g.installed?'▶':'⬇'}</span>
               </div>
@@ -6092,7 +6092,7 @@
         <form onsubmit="event.preventDefault();doAddGame()">
           <div class="auth-field">
             <label for="add-n">Name</label>
-            <input id="add-n" class="input" placeholder="e.g. Hades II, Blender, Elden Ring…" value="${safeText(prefillTitle)}" required/>
+            <input id="add-n" class="input" placeholder="e.g. Hades II, Blender, Elden Ring…" value="${escAttr(prefillTitle)}" required/>
           </div>
           <div class="auth-field">
             <label for="add-c">Collection</label>
@@ -6266,7 +6266,7 @@
                 <div class="df-row-top"><b>${safeText(u.displayName||u.username)}</b>${dfPlatformBadge(u.platform)}</div>
                 <div class="df-row-sub">@${safeText(u.username)}</div>
               </div>
-              <button type="button" class="df-btn primary" onclick="dfAddFriend('${escAttr(u.userId)}')">Send Request</button>
+              <button type="button" class="df-btn primary" onclick="dfAddFriend('${handlerArg(u.userId)}')">Send Request</button>
             </div>`).join('')}</div>`:''}
           ${donutSocialState.incoming.length?`<div class="df-list">${donutSocialState.incoming.map(r=>`
             <div class="df-row">
@@ -6275,8 +6275,8 @@
                 <div class="df-row-top"><b>${safeText(r.displayName||r.username)}</b>${dfPlatformBadge(r.platform)}</div>
                 <div class="df-row-sub">Wants to be Donut Friends (@${safeText(r.username)})</div>
               </div>
-              <button type="button" class="df-btn good" onclick="dfRespond('${escAttr(r.friendshipId)}',true)">Accept</button>
-              <button type="button" class="df-btn bad" onclick="dfRespond('${escAttr(r.friendshipId)}',false)">Decline</button>
+              <button type="button" class="df-btn good" onclick="dfRespond('${handlerArg(r.friendshipId)}',true)">Accept</button>
+              <button type="button" class="df-btn bad" onclick="dfRespond('${handlerArg(r.friendshipId)}',false)">Decline</button>
             </div>`).join('')}</div>`:''}
           ${activeFriend?`
             <div class="df-chat">
@@ -6290,7 +6290,7 @@
               <div class="df-chat-log" data-friend="${escAttr(activeFriend.userId)}">
                 ${msgs.length?msgs.map(m=>`<div class="df-msg ${m.senderId===myId||m.senderId==='me'?'me':''}">${safeText(m.body)}<small>${m.createdAt?displayTime(new Date(m.createdAt)):''}</small></div>`).join(''):'<div class="df-note" style="text-align:center">Say hello across Windows &amp; macOS!</div>'}
               </div>
-              <form class="df-compose" onsubmit="dfSendMsg(event,'${escAttr(activeFriend.userId)}')">
+              <form class="df-compose" onsubmit="dfSendMsg(event,'${handlerArg(activeFriend.userId)}')">
                 <input id="${chatInputId}" maxlength="1000" placeholder="Message ${escAttr(activeFriend.displayName||activeFriend.username)}…" autocomplete="off" />
                 <button type="submit" class="df-btn primary">Send</button>
               </form>
@@ -6303,7 +6303,7 @@
                   <div class="df-row-top"><b>${safeText(f.displayName||f.username)}</b>${dfPlatformBadge(f.platform)}${f.unreadCount?`<span class="df-unread">${f.unreadCount}</span>`:''}</div>
                   <div class="df-row-sub">${f.lastMessage?safeText(f.lastMessage):(f.currentGame?('Playing '+safeText(f.currentGame)):(f.isOnline?'Online on Donut Launcher':'Offline'))}</div>
                 </div>
-                <button type="button" class="df-btn primary" onclick="dfOpenChat('${escAttr(f.userId)}')">Chat</button>
+                <button type="button" class="df-btn primary" onclick="dfOpenChat('${handlerArg(f.userId)}')">Chat</button>
               </div>`).join('')}</div>
           `:`<div class="df-note">No Donut Friends added yet. Enter a friend's Donut Studio email or username above to add them across macOS or Windows!</div>`}
           ${donutSocialState.outgoing.length?`<div class="df-note">Pending sent requests: ${donutSocialState.outgoing.map(o=>safeText(o.displayName||o.username)).join(', ')}</div>`:''}
@@ -6521,24 +6521,14 @@
         });
       }
     }
-    state.games.forEach(gameBottle);
-    render();
-    setTimeout(()=>{
-      if((!isWinHost || state.account) && !updating && state.updateAvailable && tuning.updates && state.nav==='home' && !state.selectedId && !document.getElementById('tool-modal').getClientRects().length)
-        {
-          document.getElementById('update-note').hidden=false;
-          if(!isWinHost&&!consolePreferences.updateNotified){
-            consolePreferences.updateNotified=true;
-            launcherNotice('Preview update available · v1.1.0','update');
-          }
-        }
-    },1200);
-    requestAnimationFrame(syncNavPill);
-    window.addEventListener('resize', syncNavPill);
   </script>
 <script>
     /* ========= Windows Native WPF / WebView2 Integration Layer ========= */
     const isWinHost = !!(window.chrome && window.chrome.webview);
+    // Escape the JavaScript string before encoding its containing HTML attribute.
+    function handlerArg(value) {
+      return escAttr(JSON.stringify(String(value ?? '')).slice(1,-1).replaceAll("'", "\\u0027"));
+    }
     function escAttr(v) {
       return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\x60/g,'&#96;');
     }
@@ -6555,6 +6545,7 @@
       g.hero=g.customArt||assets.hero||g.hero;
       g.poster=g.customArt||assets.poster||g.poster;
     }
+    state.games.forEach(gameBottle);
     const winCatalog = state.games.map(g => ({ ...g, installed: false }));
     if (isWinHost) {
       state.games = [];
@@ -6658,9 +6649,9 @@
         <h2 style="margin:0 0 6px;">Collection Tags</h2>
         <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">Add or remove library collection tags for ${safeText(game?.title || 'this game')}.</p>
         ${currentTags.length ? `<div class="add-chips" style="margin-bottom:12px;">
-          ${currentTags.map(c => `<button type="button" onclick="winPost('toggleCollection',{id:'${escAttr(id)}',collection:'${escAttr(c)}'});closeModal();">${safeText(c)} ×</button>`).join('')}
+          ${currentTags.map(c => `<button type="button" onclick="winPost('toggleCollection',{id:'${handlerArg(id)}',collection:'${handlerArg(c)}'});closeModal();">${safeText(c)} ×</button>`).join('')}
         </div>` : ''}
-        <form onsubmit="event.preventDefault();const col=document.getElementById('tag-inp').value.trim();if(col){const g=state.games.find(x=>x.id==='${escAttr(id)}');if(g&&!g.collections.includes(col))g.collections.push(col);winPost('toggleCollection',{id:'${escAttr(id)}',collection:col});closeModal();render();}">
+        <form onsubmit="event.preventDefault();const col=document.getElementById('tag-inp').value.trim();if(col){const g=state.games.find(x=>x.id==='${handlerArg(id)}');if(g&&!g.collections.includes(col))g.collections.push(col);winPost('toggleCollection',{id:'${handlerArg(id)}',collection:col});closeModal();render();}">
           <div class="auth-field"><label for="tag-inp">Add Collection Tag</label><input id="tag-inp" class="input" placeholder="e.g. RPG, Multiplayer, Favorites" required/></div>
           <div class="add-chips" style="margin-bottom:14px;">
             ${['Action','RPG','Indie','Multiplayer','Co-op'].map(c=>`<button type="button" onclick="document.getElementById('tag-inp').value='${c}'">${c}</button>`).join('')}
@@ -6735,17 +6726,17 @@
       const modes = ['All', 'Verified Multiplayer', 'Playable', 'Partial', 'Cloud Fallback', 'Unsupported'];
       const panels = [
         () => box('Windows Launch Checklist', row('Runtime', 'DirectX Native') + row('Game files', g.installed ? 'Installed' : 'Missing') + row('Size', g.sizeGb ? g.sizeGb + ' GB' : 'Installed') + row('Controller', safeText(g.controller || 'Standard XInput')) + row('Anti-Cheat', safeText(g.antiCheat || 'None'))) +
-          box('Hardware & GPU Tuning', row('Detected GPU', safeText(hw.gpuName)) + row('System RAM', hw.memoryGB + ' GB') + row('Power mode', hw.onBattery ? 'Battery Saver' : 'High Performance') + `<p>${safeText(g.optimizerSummary || 'Ready for DirectX native launch.')}</p><button class="btn hub-primary" onclick="optimizeWinGame('${escAttr(g.id)}')">Auto-Optimize</button>`),
-        () => box('Optimizer Controls', `<label class="row">High CPU Priority<input type="checkbox" ${g.highPriority?'checked':''} onchange="setWinOpt('${escAttr(g.id)}','highPriority',this.checked)"></label><label class="row">Prefer Direct .exe Launch<input type="checkbox" ${g.preferDirectLaunch?'checked':''} onchange="setWinOpt('${escAttr(g.id)}','preferDirectLaunch',this.checked)"></label><div style="margin-top:12px;display:flex;gap:8px;"><button class="btn hub-primary" onclick="optimizeWinGame('${escAttr(g.id)}')">Apply Best Settings</button><button class="btn" onclick="navigate('settings')">Global Settings</button></div>`) +
+          box('Hardware & GPU Tuning', row('Detected GPU', safeText(hw.gpuName)) + row('System RAM', hw.memoryGB + ' GB') + row('Power mode', hw.onBattery ? 'Battery Saver' : 'High Performance') + `<p>${safeText(g.optimizerSummary || 'Ready for DirectX native launch.')}</p><button class="btn hub-primary" onclick="optimizeWinGame('${handlerArg(g.id)}')">Auto-Optimize</button>`),
+        () => box('Optimizer Controls', `<label class="row">High CPU Priority<input type="checkbox" ${g.highPriority?'checked':''} onchange="setWinOpt('${handlerArg(g.id)}','highPriority',this.checked)"></label><label class="row">Prefer Direct .exe Launch<input type="checkbox" ${g.preferDirectLaunch?'checked':''} onchange="setWinOpt('${handlerArg(g.id)}','preferDirectLaunch',this.checked)"></label><div style="margin-top:12px;display:flex;gap:8px;"><button class="btn hub-primary" onclick="optimizeWinGame('${handlerArg(g.id)}')">Apply Best Settings</button><button class="btn" onclick="navigate('settings')">Global Settings</button></div>`) +
           box('Performance Targets', row('Frame limit', tuning.cap ? tuning.cap + ' FPS' : 'Unlimited') + row('Render scale', tuning.scale + '%') + row('Upscaling', tuning.upscale)),
-        () => box('Windows Repair Center', (repair ? (repair.healthy ? '<p style="color:var(--green);">All files, Visual C++ runtime, and free disk space look healthy.</p>' : repair.issues.map(i => `<div class="row" style="gap:10px;"><span><strong>${safeText(i.title)}</strong><small style="display:block;color:var(--muted);">${safeText(i.detail)}</small></span>${i.fixId ? `<button class="btn" onclick="winPost('repairFix',{id:'${escAttr(g.id)}',fixId:'${escAttr(i.fixId)}'})">${safeText(i.fixLabel || 'Fix')}</button>` : ''}</div>`).join('')) : '<p style="color:var(--muted);">Running diagnostics…</p>') + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn hub-primary" onclick="winPost('repair',{id:'${escAttr(g.id)}'})">Re-run Diagnostics</button><button class="btn" onclick="clearCache(0)">Clear Shader Cache</button>${g.installPath ? `<button class="btn" onclick="openWinFolder('${escAttr(g.id)}')">Open Folder</button>` : ''}</div>`) +
+        () => box('Windows Repair Center', (repair ? (repair.healthy ? '<p style="color:var(--green);">All files, Visual C++ runtime, and free disk space look healthy.</p>' : repair.issues.map(i => `<div class="row" style="gap:10px;"><span><strong>${safeText(i.title)}</strong><small style="display:block;color:var(--muted);">${safeText(i.detail)}</small></span>${i.fixId ? `<button class="btn" onclick="winPost('repairFix',{id:'${handlerArg(g.id)}',fixId:'${handlerArg(i.fixId)}'})">${safeText(i.fixLabel || 'Fix')}</button>` : ''}</div>`).join('')) : '<p style="color:var(--muted);">Running diagnostics…</p>') + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn hub-primary" onclick="winPost('repair',{id:'${handlerArg(g.id)}'})">Re-run Diagnostics</button><button class="btn" onclick="clearCache(0)">Clear Shader Cache</button>${g.installPath ? `<button class="btn" onclick="openWinFolder('${handlerArg(g.id)}')">Open Folder</button>` : ''}</div>`) +
           box('Installation', row('Store', safeText(g.storeLabel)) + row('Path', safeText(g.installPath || g.executablePath || 'Store URI')) + '<button class="btn" onclick="openStorageModal()">Storage Manager</button>'),
-        () => `<section class="hub-card hub-wide"><h3>Windows Game Compatibility</h3><p>Showing verified status across your detected PC library.</p><div class="hub-filter">${modes.map(v => `<button class="btn ${compatFilter === v ? 'hub-primary' : ''}" onclick="compatFilter='${v}';render()">${v}</button>`).join('')}</div>${(state.games.filter(o => compatFilter === 'All' || o.compat === compatFilter).map(o => `<button class="hub-match" onclick="openHub('${escAttr(o.id)}',0)">${o.poster ? `<img src="${o.poster}" alt="" loading="lazy">` : ''}<b>${safeText(o.title)}</b><span>${safeText(o.storeLabel)} · ${safeText(o.antiCheat || 'None')}</span><em data-verdict="${safeText(o.compat)}">${safeText(o.compat)}</em></button>`).join('')) || '<p style="color:var(--muted);margin-top:12px;">No games match this compatibility filter.</p>'}</section>`
+        () => `<section class="hub-card hub-wide"><h3>Windows Game Compatibility</h3><p>Showing verified status across your detected PC library.</p><div class="hub-filter">${modes.map(v => `<button class="btn ${compatFilter === v ? 'hub-primary' : ''}" onclick="compatFilter='${v}';render()">${v}</button>`).join('')}</div>${(state.games.filter(o => compatFilter === 'All' || o.compat === compatFilter).map(o => `<button class="hub-match" onclick="openHub('${handlerArg(o.id)}',0)">${o.poster ? `<img src="${o.poster}" alt="" loading="lazy">` : ''}<b>${safeText(o.title)}</b><span>${safeText(o.storeLabel)} · ${safeText(o.antiCheat || 'None')}</span><em data-verdict="${safeText(o.compat)}">${safeText(o.compat)}</em></button>`).join('')) || '<p style="color:var(--muted);margin-top:12px;">No games match this compatibility filter.</p>'}</section>`
       ];
 
-      root.innerHTML = `<div class="hub"><header><h1>Game Center</h1><small>Windows</small>${g ? `<button class="game-switch" popovertarget="game-list" aria-label="Choose game: ${safeText(g.title)}">${g.poster?`<img src="${g.poster}" alt="">`:''}<span><strong>Choose game</strong>${safeText(g.title)}</span><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div id="game-list" popover onbeforetoggle="if(event.newState==='open'){this.firstElementChild.value='';filterGameList(this.firstElementChild)}" ontoggle="if(event.newState==='open'){positionGameList();this.scrollTop=0;this.firstElementChild.focus()}"><input type="search" placeholder="Search games or stores" aria-label="Filter games" oninput="filterGameList(this)">${state.games.map(o => `<button aria-current="${o===g}" data-game="${escAttr(o.id)}" onclick="openHub(this.dataset.game,hubIndex);document.querySelector('.game-switch').focus({preventScroll:true})">${o.poster?`<img src="${o.poster}" loading="lazy" alt="">`:''}<span>${safeText(o.title)}<em>${safeText(o.storeLabel)}</em></span>${o===g?'✓':''}</button>`).join('')}<p hidden>No games found</p></div>` : ''}</header>
-      ${g ? `<div class="hub-cover">${g.hero?`<img src="${g.hero}" alt="" onerror="this.remove()">`:''}<small>${safeText(g.storeLabel)}</small><h2>${safeText(g.title)}</h2>${g.installed ? `<button class="btn hub-primary" onclick="launchGame('${escAttr(g.id)}')">▶ Play</button>` : ''}</div>` : ''}
-      <nav>${winTabs.map((s, i) => `<button aria-pressed="${hubIndex === i}" onclick="openHub(${g ? `'${escAttr(g.id)}'` : 'null'},${i})">${s}</button>`).join('')}</nav>
+      root.innerHTML = `<div class="hub"><header><h1>Game Center</h1><small>Windows</small>${g ? `<button class="game-switch" popovertarget="game-list" aria-label="Choose game: ${escAttr(g.title)}">${g.poster?`<img src="${g.poster}" alt="">`:''}<span><strong>Choose game</strong>${safeText(g.title)}</span><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div id="game-list" popover onbeforetoggle="if(event.newState==='open'){this.firstElementChild.value='';filterGameList(this.firstElementChild)}" ontoggle="if(event.newState==='open'){positionGameList();this.scrollTop=0;this.firstElementChild.focus()}"><input type="search" placeholder="Search games or stores" aria-label="Filter games" oninput="filterGameList(this)">${state.games.map(o => `<button aria-current="${o===g}" data-game="${escAttr(o.id)}" onclick="openHub(this.dataset.game,hubIndex);document.querySelector('.game-switch').focus({preventScroll:true})">${o.poster?`<img src="${o.poster}" loading="lazy" alt="">`:''}<span>${safeText(o.title)}<em>${safeText(o.storeLabel)}</em></span>${o===g?'✓':''}</button>`).join('')}<p hidden>No games found</p></div>` : ''}</header>
+      ${g ? `<div class="hub-cover">${g.hero?`<img src="${g.hero}" alt="" onerror="this.remove()">`:''}<small>${safeText(g.storeLabel)}</small><h2>${safeText(g.title)}</h2>${g.installed ? `<button class="btn hub-primary" onclick="launchGame('${handlerArg(g.id)}')">▶ Play</button>` : ''}</div>` : ''}
+      <nav>${winTabs.map((s, i) => `<button aria-pressed="${hubIndex === i}" onclick="openHub(${g ? `'${handlerArg(g.id)}'` : 'null'},${i})">${s}</button>`).join('')}</nav>
       <div class="hub-grid">${panels[hubIndex]()}</div></div>`;
     };
 
@@ -6891,17 +6882,17 @@
         <button type="button" class="auth-close" aria-label="Close" onclick="closeModal()">×</button>
         <h2 style="margin:0 0 6px;">Connect ${safeText(label)}</h2>
         <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Sign in to your ${safeText(label)} account to import all owned &amp; installed games directly into Donut Launcher.</p>
-        <button type="button" class="auth-submit" style="margin-bottom:14px;" onclick="closeModal();signInWinStore('${escAttr(store)}')">Sign in to ${safeText(label)} &amp; Sync Games</button>
+        <button type="button" class="auth-submit" style="margin-bottom:14px;" onclick="closeModal();signInWinStore('${handlerArg(store)}')">Sign in to ${safeText(label)} &amp; Sync Games</button>
         <details style="margin-top:4px;color:var(--muted);font-size:12.5px;">
           <summary style="cursor:pointer;margin-bottom:10px;">Or link a local PC profile manually</summary>
           <div class="auth-field">
             <label for="sp-user">${safeText(label)} Profile / Username</label>
-            <input id="sp-user" class="input" placeholder="e.g. your_gamertag" value="${safeText(suggested)}"/>
+            <input id="sp-user" class="input" placeholder="e.g. your_gamertag" value="${escAttr(suggested)}"/>
           </div>
           <label class="switch-row" style="margin:12px 0 14px;">Open ${safeText(label)} desktop app<input id="sp-open-client" type="checkbox"></label>
           <div style="display:flex;justify-content:flex-end;gap:8px;">
             <button type="button" class="btn" onclick="closeModal()">Cancel</button>
-            <button type="button" class="btn btn-accent" onclick="doWinLinkStore('${escAttr(store)}')">Save Local Link</button>
+            <button type="button" class="btn btn-accent" onclick="doWinLinkStore('${handlerArg(store)}')">Save Local Link</button>
           </div>
         </details>
       </div>`);
@@ -6996,7 +6987,7 @@
           <summary style="cursor:pointer;margin-bottom:8px;">Or enter path manually</summary>
           <form onsubmit="event.preventDefault();const t=document.getElementById('add-n').value.trim(),p=document.getElementById('add-p').value.trim(),c=document.getElementById('add-c').value.trim()||'Custom';if(t){winPost('addCustomManual',{title:t,collection:c,exePath:p});closeModal();}">
             <div class="auth-field"><label for="add-n">Name</label><input id="add-n" class="input" placeholder="Game name" required/></div>
-            <div class="auth-field"><label for="add-p">Executable Path</label><input id="add-p" class="input" placeholder="C:\\Games\\Game.exe" value="${safeText(prefillFile)}"/></div>
+            <div class="auth-field"><label for="add-p">Executable Path</label><input id="add-p" class="input" placeholder="C:\\Games\\Game.exe" value="${escAttr(prefillFile)}"/></div>
             <button type="submit" class="btn btn-accent" style="width:100%">Save Game</button>
           </form>
         </details>
@@ -7079,7 +7070,7 @@
     };
     function shopThumbHTML(title,imgUrl,fallbackUrl,appId,wrapClass,fbClass){
       const initials=safeText(String(title||'Game').slice(0,26));
-      return `<div class="${wrapClass}">${imgUrl?`<img src="${escAttr(imgUrl)}" alt="" loading="lazy" onerror="onShopThumbError(this,'${escAttr(appId||'')}','${escAttr(fallbackUrl||'')}')">`:''}<div class="${fbClass}" ${imgUrl?'hidden':''}>${initials}</div></div>`;
+      return `<div class="${wrapClass}">${imgUrl?`<img src="${escAttr(imgUrl)}" alt="" loading="lazy" onerror="onShopThumbError(this,'${handlerArg(appId||'')}','${handlerArg(fallbackUrl||'')}')">`:''}<div class="${fbClass}" ${imgUrl?'hidden':''}>${initials}</div></div>`;
     }
     let searchPopTimer=0,searchPopSeq=0,searchPopIdx=-1,searchPopResults=[];
     function closeSearchPop(){
@@ -7235,7 +7226,7 @@
       const imgUrl=item.hero||(appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/library_hero.jpg`:(item.image||''));
       const fallbackUrl=item.image||item.fallbackImage||(appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`:'');
       hero.innerHTML=`
-        ${imgUrl?`<img src="${escAttr(imgUrl)}" alt="" onerror="if(this.src!=='${escAttr(fallbackUrl)}' && '${escAttr(fallbackUrl)}'){this.src='${escAttr(fallbackUrl)}'}else{this.style.display='none'}">`:''}
+        ${imgUrl?`<img src="${escAttr(imgUrl)}" alt="" onerror="if(this.src!=='${handlerArg(fallbackUrl)}' && '${handlerArg(fallbackUrl)}'){this.src='${handlerArg(fallbackUrl)}'}else{this.style.display='none'}">`:''}
         <div class="shop-hero-scrim"></div>
         <div class="shop-hero-body">
           <div class="shop-badges">
@@ -7360,7 +7351,7 @@
               const appId=it.url?.match(/\/app\/(\d+)/)?.[1]||'';
               const img=it.image||it.fallbackImage||(appId?`https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${appId}/header.jpg`:'');
               return `<button type="button" class="shop-q-item" aria-pressed="${i===0}">
-                ${img?`<img src="${escAttr(img)}" alt="" onerror="if('${escAttr(it.fallbackImage||'')}'&&this.src!=='${escAttr(it.fallbackImage||'')}'){this.src='${escAttr(it.fallbackImage||'')}'}else{this.style.visibility='hidden'}">`:''}
+                ${img?`<img src="${escAttr(img)}" alt="" onerror="if('${handlerArg(it.fallbackImage||'')}'&&this.src!=='${handlerArg(it.fallbackImage||'')}'){this.src='${handlerArg(it.fallbackImage||'')}'}else{this.style.visibility='hidden'}">`:''}
                 <span>${safeText(it.name)}<small>${safeText(it.price||'Steam')}</small></span>
               </button>`;
             }).join('');
@@ -7660,13 +7651,13 @@
                   <b>${safeText(profile.name)}</b>
                   <small>${safeText(profile.tag || 'Linked')}</small>
                 </div>
-                <button class="acct-ghost" onclick="signInWinStore('${escAttr(key)}')">↻ Sync</button>
-                ${profile.active ? '<span class="acct-status">Active</span>' : `<button class="acct-ghost" onclick="switchStoreProfile('${escAttr(key)}','${escAttr(profile.id)}')">Switch</button>`}
-                <button aria-label="Unlink source" title="Unlink source" class="acct-unlink" onclick="removeStoreProfile('${escAttr(key)}','${escAttr(profile.id)}')">×</button>
-              </div>`).join('') || `<p class="acct-empty">Not connected yet — <button type="button" class="acct-ghost" style="padding:3px 9px;font-size:11.5px;" onclick="signInWinStore('${escAttr(key)}')">Sign in to ${safeText(label)}</button></p>`}
+                <button class="acct-ghost" onclick="signInWinStore('${handlerArg(key)}')">↻ Sync</button>
+                ${profile.active ? '<span class="acct-status">Active</span>' : `<button class="acct-ghost" onclick="switchStoreProfile('${handlerArg(key)}','${handlerArg(profile.id)}')">Switch</button>`}
+                <button aria-label="Unlink source" title="Unlink source" class="acct-unlink" onclick="removeStoreProfile('${handlerArg(key)}','${handlerArg(profile.id)}')">×</button>
+              </div>`).join('') || `<p class="acct-empty">Not connected yet — <button type="button" class="acct-ghost" style="padding:3px 9px;font-size:11.5px;" onclick="signInWinStore('${handlerArg(key)}')">Sign in to ${safeText(label)}</button></p>`}
             </section>`;
           }).join('')}</div>
-          ${(state.customFolders && state.customFolders.length) ? `<div class="acct-section-label" style="margin-top:20px;">Scanned Library Folders</div><div class="acct-card" style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;">${state.customFolders.map(f => `<div class="acct-person" style="margin:0;"><div class="acct-person-meta"><b>${safeText(f)}</b><small>Custom library folder</small></div><button class="acct-unlink" aria-label="Remove folder" onclick="removeWinLibraryFolder('${escAttr(f)}')">×</button></div>`).join('')}</div>` : ''}
+          ${(state.customFolders && state.customFolders.length) ? `<div class="acct-section-label" style="margin-top:20px;">Scanned Library Folders</div><div class="acct-card" style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;">${state.customFolders.map(f => `<div class="acct-person" style="margin:0;"><div class="acct-person-meta"><b>${safeText(f)}</b><small>Custom library folder</small></div><button class="acct-unlink" aria-label="Remove folder" onclick="removeWinLibraryFolder('${handlerArg(f)}')">×</button></div>`).join('')}</div>` : ''}
         </div>`;
         return;
       }
@@ -7935,6 +7926,19 @@
       renderAuthGate();
       winPost('ready');
     }
+    render();
+    setTimeout(()=>{
+      if((!isWinHost || state.account) && !updating && state.updateAvailable && tuning.updates && state.nav==='home' && !state.selectedId && !document.getElementById('tool-modal').getClientRects().length)
+        {
+          document.getElementById('update-note').hidden=false;
+          if(!isWinHost&&!consolePreferences.updateNotified){
+            consolePreferences.updateNotified=true;
+            launcherNotice('Preview update available · v1.1.0','update');
+          }
+        }
+    },1200);
+    requestAnimationFrame(syncNavPill);
+    window.addEventListener('resize', syncNavPill);
   </script>
 </body>
 </html>
