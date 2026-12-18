@@ -576,7 +576,12 @@ jobs:
           grep -Fq 'launcher-thumbnail.webp?v=2' Website/launcher/index.html
           cp Website/index.html Website/launcher.html Website/launcher.css Website/launcher-thumbnail.webp Website/launcher-macos.png Website/launcher-windows.png _site/
           cp Website/launcher/index.html _site/launcher/
-          cp Website/launcher-macos.json Website/donut-ai.js _site/
+          cp Website/launcher-macos.json Website/donut-ai.js Website/product-download.js _site/
+          mkdir -p _site/admin
+          cp Website/admin.html Website/admin-console.js Website/admin-launcher.png _site/
+          cp Website/admin/index.html _site/admin/
+          grep -Fq 'Donut Launcher' _site/admin-console.js
+          test -s _site/admin-launcher.png
           mkdir -p _site/attendance
           cp Website/attendance.{html,css,js} Website/attendance-sw.js _site/
           cp Website/attendance/index.html _site/attendance/

@@ -10,7 +10,8 @@
     ['island', 'Donut Island', 'webp', ['windows', 'macos']],
     ['boost', 'Donut Boosts', 'png', ['windows', 'macos', 'browser-extension']],
     ['ad-blocker', 'Donut AdBlocker', 'webp', ['windows', 'macos', 'browser-extension']],
-    ['attendance', 'Donut Attendance', 'png', ['web', 'mobile-web']]
+    ['attendance', 'Donut Attendance', 'png', ['web', 'mobile-web']],
+    ['launcher', 'Donut Launcher', 'png', ['windows', 'macos']]
   ];
   const icons = { 'ad-blocker': 'blocker' };
   const productTitle = Object.fromEntries(products.map(([id, title]) => [id, title]));

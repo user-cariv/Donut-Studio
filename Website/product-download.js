@@ -10,7 +10,7 @@
     const config = window.DONUT_SUPABASE_CONFIG;
     const product = document.body.dataset.analyticsProduct;
     const label = link.querySelector("strong")?.textContent.trim();
-    const platform = { Windows: "windows", macOS: "macos", Android: "android",
+    const platform = link.dataset.analyticsPlatform || { Windows: "windows", macOS: "macos", Android: "android",
       "Browser extension": "browser-extension", "Chrome extension": "browser-extension" }[label];
     if (!product || !platform) return;
     const parsedUrl = new URL(link.href);
