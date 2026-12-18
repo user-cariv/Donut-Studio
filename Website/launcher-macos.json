@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.2.0",
-    "releaseDate": "2026-12-17",
-    "releaseNotes": "Console Mode, Donut Studio sign-in and linked game sources for Apple silicon Macs running macOS 27 and above.",
-    "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Donut-Launcher-macOS.dmg",
+    "latestVersion": "",
+    "releaseDate": "2026-12-18",
+    "releaseNotes": "macOS Donut Launcher updates are paused while development focuses on Windows.",
+    "downloadUrl": "",
     "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/launcher/#downloads",
-    "dmgSha256": "47c212f1257de4cf9531137cf9415af71eefb5922631f8b18ff70238b9c777b2"
+    "dmgSha256": ""
 }
