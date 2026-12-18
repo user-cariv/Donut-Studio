@@ -2121,7 +2121,7 @@
           <div class="menu-sep"></div>
           <button class="menu-item" role="menuitem" onclick="menuAction('add')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>
-            <span>Add Game or App…</span>
+            <span>Add Game</span>
           </button>
           <button class="menu-item" role="menuitem" onclick="addWinLibraryFolder();document.getElementById('more-menu').classList.remove('open')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l1.8 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9.5Z"/><path d="M12 11.5v4.5M9.75 13.75h4.5"/></svg>
@@ -3235,10 +3235,10 @@
           root.innerHTML = `
             <div class="section-head">
               <h2>My Apps (${list.length})</h2>
-              <button type="button" class="custom-head-add" onclick="openAddModal()"><span>+</span>Add Game or App</button>
+              <button type="button" class="custom-head-add" onclick="openAddModal()"><span>+</span>Add Game</button>
             </div>
             ${list.length
-              ? `<div class="poster-row">${list.map((g, i) => posterHTML(g, i)).join('')}<button type="button" class="poster-add" onclick="openAddModal()"><i>+</i><span>Add Game or App</span></button></div>`
+              ? `<div class="poster-row">${list.map((g, i) => posterHTML(g, i)).join('')}<button type="button" class="poster-add" onclick="openAddModal()"><i>+</i><span>Add Game</span></button></div>`
               : `<div class="custom-stage" id="custom-dropzone">
                   <div class="custom-stage-icon">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>
@@ -3246,7 +3246,7 @@
                   <h3>Add your own games &amp; apps</h3>
                   <p>Add Windows <code>.exe</code> games, tools, or <code>.lnk</code> shortcuts directly into your Donut library.</p>
                   <div class="custom-stage-actions">
-                    <button type="button" class="custom-btn-primary" onclick="openAddModal()">+ Add Game or App</button>
+                    <button type="button" class="custom-btn-primary" onclick="openAddModal()">+ Add Game</button>
                     <label class="custom-btn-ghost">Choose File…<input type="file" hidden accept=".exe,.lnk,.bat,.cmd,.msi" onchange="quickPickAppFile(event)"/></label>
                   </div>
                   <div class="custom-drop-hint">or drag &amp; drop a game executable anywhere in this card</div>
@@ -3868,6 +3868,7 @@
       function fallback(){
         if(!video.isConnected)return;
         stopStream();
+        if(!id){const still=new Image();still.src=media.thumb;still.alt='Game artwork';stage.replaceChildren(still);return;}
         stage.innerHTML=`<img src="${escAttr(media.thumb)}" alt=""><a class="watch" target="_blank" rel="noopener" href="https://store.steampowered.com/app/${id}/">Watch on Steam ↗</a>`;
       }
       video.onerror=fallback;
@@ -4194,6 +4195,33 @@
     }
     let detailSequence=0;
     const detailCache=new Map();
+    function displayGallery(gallery,g,id,media,frames){
+        const stage=document.createElement('div'), strip=document.createElement('div');
+        stage.className='film-stage';strip.className='film-strip live-strip';
+        gallery.append(stage,strip);
+        frames.forEach((src,index)=>{
+          const trailer=!!media.trailer&&!index;
+          const label=trailer?'Trailer':'Screenshot '+(index+(media.trailer?0:1));
+          const thumb=document.createElement('button');
+          thumb.setAttribute('aria-label',label);
+          const image=new Image();image.src=src;image.alt='';image.loading='lazy';
+          thumb.append(image);
+          if(trailer){const badge=document.createElement('span');badge.textContent='▶ Trailer';thumb.append(badge)}
+          strip.append(thumb);
+          function select(){
+            stopStream();
+            for(const tab of strip.children)tab.setAttribute('aria-pressed',String(tab===thumb));
+            const photo=new Image();photo.src=src;photo.alt=label;
+            photo.onerror=()=>{photo.onerror=null;photo.src=g.hero||g.poster};
+            stage.replaceChildren(photo);
+            if(trailer)playFilm(photo,id,{trailer:media.trailer,thumb:src});
+          }
+          thumb.onclick=select;
+          if(!index)select();
+        });
+        strip.firstChild.setAttribute('aria-pressed','true');
+        const copy=document.createElement('p');copy.className='film-copy';copy.textContent=media.description;gallery.append(copy);
+    }
     function loadSteamDetail(article,g){
       const id=String(g.appId), key=region+':'+id;
       const request=String(++detailSequence);
@@ -4247,31 +4275,7 @@
           retry.onclick=()=>loadSteamDetail(article,g);gallery.append(retry);
           return;
         }
-        const stage=document.createElement('div'), strip=document.createElement('div');
-        stage.className='film-stage';strip.className='film-strip live-strip';
-        gallery.append(stage,strip);
-        frames.forEach((src,index)=>{
-          const trailer=!!media.trailer&&!index;
-          const label=trailer?'Trailer':'Screenshot '+(index+(media.trailer?0:1));
-          const thumb=document.createElement('button');
-          thumb.setAttribute('aria-label',label);
-          const image=new Image();image.src=src;image.alt='';image.loading='lazy';
-          thumb.append(image);
-          if(trailer){const badge=document.createElement('span');badge.textContent='▶ Trailer';thumb.append(badge)}
-          strip.append(thumb);
-          function select(){
-            stopStream();
-            for(const tab of strip.children)tab.setAttribute('aria-pressed',String(tab===thumb));
-            const photo=new Image();photo.src=src;photo.alt=label;
-            photo.onerror=()=>{photo.onerror=null;photo.src=g.hero||g.poster};
-            stage.replaceChildren(photo);
-            if(trailer)playFilm(photo,id,{trailer:media.trailer,thumb:src});
-          }
-          thumb.onclick=select;
-          if(!index)select();
-        });
-        strip.firstChild.setAttribute('aria-pressed','true');
-        const copy=document.createElement('p');copy.className='film-copy';copy.textContent=media.description;gallery.append(copy);
+        displayGallery(gallery,g,id,media,frames);
       };
       const cached=detailCache.get(key);
       if(cached&&Date.now()-cached.at<300000)article.receiveDetails({request,details:cached.details});
@@ -4372,6 +4376,17 @@
         stopStream();
         root.scrollTop=0;
         compareStores(root.querySelector('.cinema'),g);
+      }
+      if(g.addedMedia?.steamId)return loadSteamDetail(root.querySelector('.cinema'),{...g,appId:g.addedMedia.steamId,shopping:true});
+      const media=g.addedMedia?.gallery;
+      if(media){
+        const frames=media.trailer?[media.poster||g.hero,...media.shots]:media.shots;
+        const gallery=root.querySelector('.film-panels > section');
+        if(frames.length){
+          gallery.replaceChildren();
+          displayGallery(gallery,g,null,media,frames);
+          return;
+        }
       }
       if(liveSteam)return loadSteamDetail(root.querySelector('.cinema'),g);
       if(m&&!g.shopping)refreshOffers(g,root.querySelector('.cinema'));
@@ -4726,7 +4741,12 @@
         menuHeld=held;
       }catch{}
     },60);
+    function checkConsoleUpdate(){
+      if(isWinHost&&document.getElementById('tv')&&!updating)winPost('consoleUpdateCheck');
+    }
+    setInterval(checkConsoleUpdate,15*60*1000);
     function openConsoleModal(suppressStart=false){
+      setTimeout(checkConsoleUpdate,1000);
       if(document.getElementById('tv'))return;
       const shell=document.querySelector('.window');
       const tv=document.createElement('section');
@@ -5082,6 +5102,7 @@
         }
       },950);
       let pendingRefresh=false;
+      tv.refreshMedia=refreshInstalled;
       function refreshInstalled(){
         pendingRefresh=sheet.open||modal.classList.contains('open');
         if(pendingRefresh)return;
@@ -5799,7 +5820,7 @@
         <div class="add-head">
           <div class="add-badge"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></div>
           <div>
-            <h2>Add Game or App</h2>
+            <h2>Add Game</h2>
             <p>Import any .exe or shortcut into your Windows library</p>
           </div>
         </div>
@@ -6083,7 +6104,7 @@
       if((!isWinHost || state.account) && !updating && state.updateAvailable && tuning.updates && state.nav==='home' && !state.selectedId && !document.getElementById('tool-modal').getClientRects().length)
         {
           document.getElementById('update-note').hidden=false;
-          if(!consolePreferences.updateNotified){
+          if(!isWinHost&&!consolePreferences.updateNotified){
             consolePreferences.updateNotified=true;
             launcherNotice('Preview update available · v1.1.0','update');
           }
@@ -6104,6 +6125,13 @@
       }
     }
 
+    const addedMedia=new Map();
+    function applyMedia(g,assets){
+      if(!assets)return;
+      g.addedMedia=assets;
+      g.hero=g.customArt||assets.hero||g.hero;
+      g.poster=g.customArt||assets.poster||g.poster;
+    }
     const winCatalog = state.games.map(g => ({ ...g, installed: false }));
     if (isWinHost) {
       state.games = [];
@@ -6269,7 +6297,7 @@
       if (!g && hubIndex !== 3) {
         root.innerHTML = `<div class="hub"><header><h1>Game Center</h1><small>Windows</small></header>
           <div class="empty-msg" style="margin-top:20px;">No installed Windows games found yet. Click <b>↻ Rescan Stores</b> or add a game in <b>My Apps</b> to inspect optimization &amp; repair diagnostics.
-          <div style="margin-top:14px;display:flex;gap:10px;"><button class="btn btn-accent" onclick="rescanStores()">↻ Rescan Stores</button><button class="btn" onclick="openAddModal()">+ Add Game or App</button></div></div></div>`;
+          <div style="margin-top:14px;display:flex;gap:10px;"><button class="btn btn-accent" onclick="rescanStores()">↻ Rescan Stores</button><button class="btn" onclick="openAddModal()">+ Add Game</button></div></div></div>`;
         return;
       }
 
@@ -6522,8 +6550,8 @@
         <div class="add-head">
           <div class="add-badge"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></div>
           <div>
-            <h2>Add Game or App</h2>
-            <p>Browse a Windows .exe or shortcut to add it to My Apps</p>
+            <h2>Add Game</h2>
+            <p>Select a game or shortcut. Donut searches Steam and Microsoft by title for covers, trailers and screenshots.</p>
           </div>
         </div>
         <div class="auth-field" style="margin-bottom:14px;">
@@ -6537,7 +6565,7 @@
         <details style="margin-top:8px;color:var(--muted);font-size:12.5px;">
           <summary style="cursor:pointer;margin-bottom:8px;">Or enter path manually</summary>
           <form onsubmit="event.preventDefault();const t=document.getElementById('add-n').value.trim(),p=document.getElementById('add-p').value.trim(),c=document.getElementById('add-c').value.trim()||'Custom';if(t){winPost('addCustomManual',{title:t,collection:c,exePath:p});closeModal();}">
-            <div class="auth-field"><label for="add-n">Name</label><input id="add-n" class="input" placeholder="Game or App name" required/></div>
+            <div class="auth-field"><label for="add-n">Name</label><input id="add-n" class="input" placeholder="Game name" required/></div>
             <div class="auth-field"><label for="add-p">Executable Path</label><input id="add-p" class="input" placeholder="C:\\Games\\Game.exe" value="${safeText(prefillFile)}"/></div>
             <button type="submit" class="btn btn-accent" style="width:100%">Save Game</button>
           </form>
@@ -6978,6 +7006,18 @@
           if (state.nav === 'hub' && hubIndex === 2) render();
           return;
         }
+        if(msg.type==='addedGameMedia'){
+          const game=state.games.find(x=>x.store==='custom'&&x.id===msg.id&&x.title===msg.title);
+          if(!game)return;
+          addedMedia.set(game.id,msg.assets);
+          applyMedia(game,msg.assets);
+          if(msg.assets){
+            const tv=document.getElementById('tv');
+            if(tv)tv.refreshMedia?.();
+            else if(state.selectedId===game.id||(!state.selectedId&&['home','custom','installed','favorites'].includes(state.nav)))render();
+          }else setTimeout(()=>{if(!addedMedia.get(game.id))addedMedia.delete(game.id)},60000);
+          return;
+        }
         if(msg.type==='storeOffers'){
           document.querySelector('.cinema')?.receiveOffers?.(msg);return;
         }
@@ -7014,6 +7054,17 @@
 
           state.updateInfo = msg.update || null;
           state.updateAvailable = !!(msg.update && msg.update.available);
+          const version=msg.update?.latestVersion;
+          if(state.account&&!state.updateAvailable&&consolePreferences.updateVersion===state.version){
+            consolePreferences.inbox=consolePreferences.inbox.filter(n=>n.target!=='update');
+            delete consolePreferences.updateVersion;
+            persistConsole();
+          }
+          if(state.account&&state.updateAvailable&&version&&tuning.updates&&consolePreferences.updateVersion!==version){
+            consolePreferences.updateVersion=version;
+            consolePreferences.inbox=consolePreferences.inbox.filter(n=>n.target!=='update');
+            launcherNotice('Update available · v'+version,'update');
+          }
           if (!state.account) {
             const un = document.getElementById('update-note');
             if (un) un.hidden = true;
@@ -7047,6 +7098,14 @@
             });
           }
 
+          for(const game of state.games){
+            if(game.store!=='custom'||!state.account)continue;
+            if(addedMedia.has(game.id))applyMedia(game,addedMedia.get(game.id));
+            else{
+              addedMedia.set(game.id,null);
+              winPost('addedGameMedia',{id:game.id});
+            }
+          }
           renderAuthGate();
           if (state.account && (signedInTransition || ['home','accounts'].includes(msg.navigateTo))) {
             state.nav = signedInTransition ? 'home' : msg.navigateTo;

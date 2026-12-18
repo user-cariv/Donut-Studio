@@ -388,6 +388,16 @@ public partial class MainWindow : Window
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
                     break;
 
+                case "addedGameMedia":
+                {
+                    var game = FindGame(Str("id"));
+                    if (game?.Store != GameStore.Custom) break;
+                    AddedGameMedia.Assets? assets = null;
+                    try { assets = await AddedGameMedia.FindAsync(game.Title); }
+                    catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
+                    PostMessage(new { type = "addedGameMedia", id = game.Id, title = game.Title, assets });
+                    break;
+                }
                 case "compareStores":
                 {
                     var request = Str("request");
@@ -638,7 +648,7 @@ public partial class MainWindow : Window
                     var dlg = new WpfOpenFileDialog
                     {
                         Filter = "Windows Games & Shortcuts (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|All Files (*.*)|*.*",
-                        Title = "Add a Windows Game or App"
+                        Title = "Add Game"
                     };
                     if (dlg.ShowDialog(this) != true) break;
                     var title = Path.GetFileNameWithoutExtension(dlg.FileName);
@@ -947,6 +957,9 @@ public partial class MainWindow : Window
                     _usage.Configure(this);
                     break;
 
+                case "consoleUpdateCheck":
+                    if (!_updatingApp) await CheckForUpdatesAsync(userInitiated: false);
+                    break;
                 case "checkUpdates":
                     await CheckForUpdatesAsync(userInitiated: true);
                     break;

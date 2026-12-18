@@ -8,6 +8,17 @@ namespace DonutLauncher.Tests;
 
 public sealed class LauncherTests
 {
+    [Theory]
+    [InlineData("Roblox Player", "Roblox")]
+    [InlineData("RobloxPlayerBeta.exe", "Roblox")]
+    [InlineData("Roblox Studio", "Roblox Studio")]
+    [InlineData("Apex Legends.lnk", "Apex Legends")]
+    [InlineData(@"C:\Users\private\game.exe", "")]
+    public void AddedGameLookupUsesOnlyGameTitles(string title, string key)
+    {
+        Assert.Equal(key, AddedGameMedia.SearchTitle(title));
+    }
+
     [Fact]
     public void RegionalOfferMatchingHonorsOverridesAndEditions()
     {

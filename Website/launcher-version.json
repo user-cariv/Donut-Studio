@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.12",
+    "latestVersion": "1.0.13",
     "releaseDate": "2026-12-18",
-    "releaseNotes": "Available game trailers now play automatically with sound muted when you open game details.",
+    "releaseNotes": "Automatic artwork, trailers and screenshots for matched added games, including Roblox. Console Mode now notifies you about launcher updates.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.12/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.13/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
