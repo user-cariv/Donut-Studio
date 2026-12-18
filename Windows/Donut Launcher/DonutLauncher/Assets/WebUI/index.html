@@ -1991,6 +1991,8 @@
     .catalog-grid span{padding:0 6px;font-weight:600;overflow-wrap:anywhere}
     .catalog-pages button[hidden]{display:none}
     @media(max-width:850px){.store-paths{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .window .windows-library{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(175px,100%),1fr));gap:24px 16px;align-items:start;padding:8px 0 24px}
+    .windows-library .poster-card{min-width:0;width:100%}
   </style>
 </head>
 <body>
@@ -6617,8 +6619,8 @@
             <small class="source-note">Epic and Xbox show installed games here.</small>
           </div>
           ${myGames.length
-            ? `<div class="poster-row">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>`
-            : `<div class="empty-msg" style="margin-bottom:24px;">Sync a store to see your library. Unverified Steam files appear under Installed until Steam confirms ownership.<div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px;"><button type="button" class="btn btn-accent" onclick="signInWinStore('steam')">Sign in to Steam</button><button type="button" class="btn" onclick="addWinLibraryFolder()">+ Scan Folder…</button><button type="button" class="btn" onclick="navigate('accounts')">Accounts &amp; Sources</button></div></div>`}
+            ? `<div class="windows-library">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>`
+            : `<div class="empty-msg" style="margin-bottom:24px;">${state.steamVerified?'Steam returned an empty library.':'Choose Sync Steam above to import your All Games list, including free games.'}</div>`}
           <footer class="studio-footer">
             <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener"><img src="https://donut.assets/donut-home-logo.svg" alt="">Donut Studio™</a>
             <span>Donut Launcher for Windows is a product of Donut Studio.</span>
@@ -6626,7 +6628,7 @@
             <span>© ${new Date().getFullYear()} Donut Studio</span>
           </footer>
         `;
-        if(myGames.length){setupShelves(root);showHomeSlide(homeIndex);}
+        if(myGames.length)showHomeSlide(homeIndex);
         return;
       }
 
@@ -6827,6 +6829,7 @@
             openUpdateModal();
           }
 
+          state.steamVerified=!!msg.steamVerified;
           state.steamFriends=state.account ? msg.steamFriends || [] : [];
           const friendPanel=document.querySelector('#tool-modal.open .social-body');
           if(friendPanel) friendPanel.innerHTML=socialContent();

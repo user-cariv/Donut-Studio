@@ -79,7 +79,7 @@ public partial class StoreAuthWindow : Window
 
     private string InitialUrl => _store switch
     {
-        "steam" => "https://steamcommunity.com/login/home/?goto=my%2Fgames%3Ftab%3Dall",
+        "steam" => "https://steamcommunity.com/my/games/?tab=all&l=english",
         "gog" => "https://auth.gog.com/auth?client_id=46899977096215655&redirect_uri=https%3A%2F%2Fembed.gog.com%2Fon_login_success%3Forigin%3Dclient&response_type=code&layout=client2",
         "epic" => "https://www.epicgames.com/id/login?lang=en-US&redirectUrl=https%3A%2F%2Fwww.epicgames.com%2Faccount%2Fpersonal",
         "xbox" => "https://www.xbox.com/en-US/play",
@@ -166,9 +166,10 @@ public partial class StoreAuthWindow : Window
 
         if (!readyToExtract) return;
 
-        if (_store == "steam" && !currentUrl.Contains("/games", StringComparison.OrdinalIgnoreCase))
+        if (_store == "steam" && (!currentUrl.Contains("/games", StringComparison.OrdinalIgnoreCase)
+            || !currentUrl.Contains("tab=all", StringComparison.OrdinalIgnoreCase)))
         {
-            AuthWebView.CoreWebView2?.Navigate("https://steamcommunity.com/my/games/?tab=all");
+            AuthWebView.CoreWebView2?.Navigate(InitialUrl);
             return;
         }
 
@@ -177,6 +178,12 @@ public partial class StoreAuthWindow : Window
 
     private async void OnSyncNowClick(object sender, RoutedEventArgs e)
     {
+        if (_store == "steam" && AuthWebView.CoreWebView2 is { } view &&
+            (!view.Source.Contains("/games") || !view.Source.Contains("tab=all")))
+        {
+            view.Navigate(InitialUrl);
+            return;
+        }
         await ExtractLibraryAsync(manual: true);
     }
 
@@ -223,12 +230,17 @@ public partial class StoreAuthWindow : Window
             if (!IsVisible) return;
             if (string.IsNullOrWhiteSpace(json) || json == "null")
             {
-                StatusText.Text = $"Finish signing in to {_label}, then try again.";
+                StatusText.Text = _store == "steam" ? "Steam did not return the game list. Select Retry." : $"Finish signing in to {_label}, then try again.";
                 return;
             }
 
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
+            if (root.TryGetProperty("error", out var error))
+            {
+                StatusText.Text = error.GetString();
+                return;
+            }
             bool signedIn = root.TryGetProperty("signedIn", out var si) && si.ValueKind == JsonValueKind.True;
             if (!signedIn)
             {
@@ -305,6 +317,47 @@ public partial class StoreAuthWindow : Window
         const string script = """
             (async () => {
               const res = { signedIn: false, name: '', accountId: '', games: [] };
+              const cleanPath=url=>new URL(url,location.href).pathname.replace(/\/+$/,'');
+              const profilePath=cleanPath(location.href).replace(/\/games$/,'');
+              const own=await fetch('/my/games/?tab=all&l=english',{cache:'no-store',signal:AbortSignal.timeout(12000)});
+              if(!own.ok || new URL(own.url).origin!==location.origin ||
+                 cleanPath(own.url)!==cleanPath(location.href) || !/^\/(profiles|id)\/[^/]+$/.test(profilePath))
+                return JSON.stringify({error:'Open your own Steam All Games page and retry.'});
+
+              // The current Community UI renders the list without the old global Steam ID.
+              const rows=new Map();
+              let expected=null;
+              const start=window.scrollY;
+              for(let attempt=0;attempt<65;attempt++){
+                const count=document.body.innerText.match(/All Games\s*\(([\d,. ]+)\)/i);
+                if(count)expected=Number(count[1].replace(/\D/g,''));
+                for(const img of document.querySelectorAll('a[href*="/app/"] img[src*="/apps/"]')){
+                  const link=img.closest('a');
+                  const id=new URL(link.href).pathname.match(/\/app\/(\d+)(?:\/|$)/)?.[1];
+                  if(!id || !img.src.includes('/apps/'+id+'/'))continue;
+                  const label=link.nextElementSibling;
+                  const title=((label?.tagName==='SPAN' && label.textContent) || img.alt || '').trim();
+                  if(title)rows.set(id,{id,title});
+                }
+                if(expected!==null && rows.size===expected)break;
+                if(attempt>12 && expected===null)break;
+                if(expected>rows.size)window.scrollBy(0,Math.max(280,innerHeight*.7));
+                await new Promise(resolve=>setTimeout(resolve,250));
+              }
+              window.scrollTo(0,start);
+              if(expected!==null){
+                if(rows.size!==expected)
+                  return JSON.stringify({error:'Steam loaded '+rows.size+' of '+expected+' games. Wait for the full list, then retry.'});
+                const profileLink=[...document.links].find(a=>a.origin===location.origin &&
+                  cleanPath(a.href)===profilePath && a.innerText.trim());
+                res.name=profileLink?.innerText.trim() || 'Steam';
+                res.accountId=profilePath.startsWith('/profiles/') ? profilePath.split('/')[2] : profilePath;
+                res.signedIn=true;
+                res.complete=true;
+                res.games=[...rows.values()];
+                res.ownedIds=[...rows.keys()];
+              }
+              if(!res.complete){
               const cfgEl = document.getElementById('gameslist_config');
               const personaEl = document.querySelector('#account_pulldown, .persona_name, .profile_small_header_name a');
               const rawName = (personaEl && personaEl.textContent || (typeof g_strPersonaName === 'string' ? g_strPersonaName : '') || '').trim();
@@ -343,8 +396,9 @@ public partial class StoreAuthWindow : Window
                 } catch {}
               }
 
+              }
               const loggedLink = document.querySelector('#account_pulldown, a[href*="/my/profile"], .global_header_toggle');
-              if (/^\d{17}$/.test(res.accountId) && loggedLink) {
+              if (res.complete || (/^\d{17}$/.test(res.accountId) && loggedLink)) {
                 try {
                   const response=await fetch('/my/friends/',{cache:'no-store',signal:AbortSignal.timeout(8000)});
                   if(response.ok){
@@ -362,7 +416,8 @@ public partial class StoreAuthWindow : Window
         if (string.IsNullOrEmpty(community)) return null;
         using var doc = JsonDocument.Parse(community);
         var profile = doc.RootElement;
-        if (!profile.GetProperty("signedIn").GetBoolean()) return community;
+        if (profile.TryGetProperty("error", out _) || profile.TryGetProperty("complete", out _) ||
+            !profile.GetProperty("signedIn").GetBoolean()) return community;
 
         // Community play history may contain refunded titles. Verify ownership on the store origin.
         var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);

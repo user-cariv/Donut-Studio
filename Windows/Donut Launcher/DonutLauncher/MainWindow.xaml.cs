@@ -762,8 +762,11 @@ public partial class MainWindow : Window
                         "xbox" => GameStore.Xbox,
                         _ => GameStore.Steam
                     };
-                    var totalStore = _state.Games.Count(g => g.Store == storeEnum);
-                    var installedStore = _state.Games.Count(g => g.Store == storeEnum && !string.IsNullOrWhiteSpace(g.InstallPath));
+                    var currentIds = sync.OwnedIds?.ToHashSet();
+                    var visible = _state.Games.Where(g => g.Store == storeEnum &&
+                        (currentIds == null || currentIds.Contains(g.StoreId))).ToList();
+                    var totalStore = visible.Count;
+                    var installedStore = visible.Count(g => Directory.Exists(g.InstallPath) || File.Exists(g.ExecutablePath));
                     PostMessage(new
                     {
                         type = "toast",
@@ -1000,6 +1003,11 @@ public partial class MainWindow : Window
         if (_state.LinkedSources is null) return;
         foreach (var p in _state.LinkedSources)
         {
+            if (p.Library != null)
+            {
+                p.Tag = $"{p.Library.Count} games synced";
+                continue;
+            }
             var total = _state.Games.Count(g => StoreScanner.StoreKeyOf(g.Store) == p.Store);
             var owned = _state.Games.Count(g => StoreScanner.StoreKeyOf(g.Store) == p.Store && g.OwnedByAccount);
             p.Tag = total > 0
