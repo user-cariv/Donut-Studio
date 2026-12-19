@@ -34,32 +34,23 @@ public partial class StoreAuthWindow : Window
     private readonly string _label;
     private bool _extracting;
     private bool _completed;
+    private bool _navigationPending;
 
     public StoreAuthSyncResult? Result { get; private set; }
 
-    public StoreAuthWindow(string store, string label)
+    private readonly string _partition;
+    private readonly LinkedStoreProfile? _target;
+    public StoreAuthWindow(string store, string label, string partition, LinkedStoreProfile? target)
     {
         _store = store.Trim().ToLowerInvariant();
         _label = label;
+        _partition = partition;
+        _target = target;
         InitializeComponent();
 
-        if (_store is "epic" or "xbox")
-        {
-            SyncNowButton.Content = "Read purchases";
-            ListButton.Visibility = Visibility.Visible;
-        }
-        if (_store == "epic") EpicFileButton.Visibility = Visibility.Visible;
-        if (_store == "xbox") XboxButton.Visibility = Visibility.Visible;
         Title = $"Sign in to {_label}";
         HeaderTitle.Text = $"Connect {_label} Account";
-        StatusText.Text = _store switch
-        {
-            "steam" => "Sign in to sync Steam licenses and friend names. Friend names stay in this session.",
-            "gog" => "Sign in on GOG to import all owned GOG games.",
-            "epic" => "Sign in to Epic Games, then select Read purchases.",
-            "xbox" => "Sign in to Microsoft and show all available orders, then select Read purchases.",
-            _ => "Sign in below — your library syncs automatically once signed in."
-        };
+        StatusText.Text = $"Sign in to {_label}. Sync starts automatically.";
 
         SourceInitialized += (_, _) =>
         {
@@ -102,22 +93,22 @@ public partial class StoreAuthWindow : Window
         SyncNowButton.IsEnabled = false;
         try
         {
-            var dataDir = Path.Combine(GameAssistant.DataDirectory, "StoreWebView2");
+            var dataDir = Path.Combine(GameAssistant.DataDirectory, "StoreSessions", _partition);
             Directory.CreateDirectory(dataDir);
             var env = await CoreWebView2Environment.CreateAsync(null, dataDir);
             await AuthWebView.EnsureCoreWebView2Async(env);
 
             var core = AuthWebView.CoreWebView2;
             core.Settings.AreDevToolsEnabled = false;
-            core.Settings.AreDefaultContextMenusEnabled = true;
+            core.Settings.AreDefaultContextMenusEnabled = false;
+            core.Settings.IsPasswordAutosaveEnabled = false;
+            core.Settings.IsGeneralAutofillEnabled = false;
 
             core.ProcessFailed += (_, _) => StatusText.Text = "The store browser stopped responding. Close and reopen this window.";
             core.NavigationStarting += (_, args) =>
             {
                 if (!_extracting) StatusText.Text = $"Loading {_label}...";
-                if (!args.Uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
-                    && !args.Uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                    && !args.Uri.StartsWith("about:", StringComparison.OrdinalIgnoreCase))
+                if (!Uri.TryCreate(args.Uri, UriKind.Absolute, out var destination) || destination.Scheme != "https")
                 {
                     args.Cancel = true;
                 }
@@ -125,7 +116,12 @@ public partial class StoreAuthWindow : Window
 
             core.NavigationCompleted += async (_, args) =>
             {
-                if (_completed || _extracting) return;
+                if (_completed) return;
+                if (_extracting)
+                {
+                    _navigationPending = args.IsSuccess;
+                    return;
+                }
                 if (!args.IsSuccess)
                 {
                     if (args.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
@@ -133,13 +129,7 @@ public partial class StoreAuthWindow : Window
                     return;
                 }
                 SyncNowButton.IsEnabled = true;
-                StatusText.Text = _store switch
-                {
-                    "steam" => "Sign in to sync Steam licenses and friend names.",
-                    "gog" => "Sign in to sync your GOG library.",
-                    "xbox" => "Select All available dates in Microsoft order history, then Read purchases.",
-                    _ => "Sign in, then select Read purchases to review your games."
-                };
+                StatusText.Text = $"Sign in to {_label}. Your games will sync automatically.";
                 try { await TryAutoExtractAsync(core.Source ?? ""); }
                 catch (Exception ex) { if (!_completed) StatusText.Text = $"Select Retry. {ex.Message}"; }
             };
@@ -157,15 +147,14 @@ public partial class StoreAuthWindow : Window
     {
         if (string.IsNullOrWhiteSpace(currentUrl) || _extracting || _completed) return;
 
+        if (!Uri.TryCreate(currentUrl, UriKind.Absolute, out var uri) || uri.Scheme != "https") return;
         bool readyToExtract = _store switch
         {
-            "steam" => currentUrl.Contains("steamcommunity.com/", StringComparison.OrdinalIgnoreCase)
-                       && !currentUrl.Contains("/login", StringComparison.OrdinalIgnoreCase)
-                       && (currentUrl.Contains("/games", StringComparison.OrdinalIgnoreCase)
-                           || currentUrl.Contains("/id/", StringComparison.OrdinalIgnoreCase)
-                           || currentUrl.Contains("/profiles/", StringComparison.OrdinalIgnoreCase)),
-            "gog" => currentUrl.Contains("embed.gog.com/", StringComparison.OrdinalIgnoreCase)
-                     && !currentUrl.Contains("auth.gog.com/", StringComparison.OrdinalIgnoreCase),
+            "steam" => uri.Host == "steamcommunity.com" && (uri.AbsolutePath.Contains("/games") ||
+                uri.AbsolutePath.StartsWith("/id/") || uri.AbsolutePath.StartsWith("/profiles/")),
+            "gog" => uri.Host == "embed.gog.com",
+            "epic" => (uri.Host is "accounts.epicgames.com" or "www.epicgames.com") && uri.AbsolutePath.StartsWith("/account"),
+            "xbox" => uri.Host == "account.microsoft.com" && uri.AbsolutePath.StartsWith("/billing/orders"),
             _ => false
         };
 
@@ -201,6 +190,7 @@ public partial class StoreAuthWindow : Window
     private async Task ExtractLibraryAsync(bool manual)
     {
         if (_extracting || _completed || AuthWebView.CoreWebView2 is null) return;
+        _navigationPending = false;
         _extracting = true;
         XboxButton.IsEnabled = ListButton.IsEnabled = SyncNowButton.IsEnabled = false;
         StatusText.Text = $"Reading your {_label} account and owned games…";
@@ -264,7 +254,15 @@ public partial class StoreAuthWindow : Window
                     if (string.IsNullOrEmpty(title) || title.Any(char.IsControl)) continue;
                     purchases[title] = item.TryGetProperty("id", out var product) ? product.ToString() : "";
                 }
-                ShowReview(accountName, purchases, root.TryGetProperty("finished", out var done) && done.ValueKind == JsonValueKind.True);
+                var result = PurchaseSync(_store, accountName, purchases, _target);
+                if (result == null)
+                {
+                    StatusText.Text = "No matching purchases found. Check the signed-in account and retry.";
+                    return;
+                }
+                Result = result;
+                _completed = true;
+                DialogResult = true;
                 return;
             }
             if (_store == "steam" && !root.TryGetProperty("ownedIds", out _))
@@ -307,6 +305,12 @@ public partial class StoreAuthWindow : Window
                 }
             }
 
+            if (_store == "gog" && games.Count == 0 &&
+                (!root.TryGetProperty("complete", out var loaded) || loaded.ValueKind != JsonValueKind.True))
+            {
+                StatusText.Text = "GOG did not return the library. Retry to keep syncing.";
+                return;
+            }
             if (string.IsNullOrEmpty(accountName)) accountName = $"{_label} Account";
             Result = new StoreAuthSyncResult
             {
@@ -330,7 +334,24 @@ public partial class StoreAuthWindow : Window
         finally
         {
             _extracting = false;
-            if (!_completed) XboxButton.IsEnabled = ListButton.IsEnabled = SyncNowButton.IsEnabled = true;
+            if (!_completed)
+            {
+                XboxButton.IsEnabled = ListButton.IsEnabled = SyncNowButton.IsEnabled = true;
+                if (_navigationPending && AuthWebView.CoreWebView2 is { } current)
+                {
+                    _navigationPending = false;
+                    _ = Dispatcher.InvokeAsync(async () =>
+                    {
+                        if (!_completed) await TryAutoExtractAsync(current.Source);
+                    });
+                }
+                else if (_store is "epic" or "xbox")
+                {
+                    ListButton.Visibility = Visibility.Visible;
+                    if (_store == "epic") EpicFileButton.Visibility = Visibility.Visible;
+                    else XboxButton.Visibility = Visibility.Visible;
+                }
+            }
         }
     }
 
@@ -373,7 +394,8 @@ public partial class StoreAuthWindow : Window
               if(expected!==null && rows.size===expected){
                 const profileLink=[...document.links].find(a=>a.origin===location.origin &&
                   cleanPath(a.href)===profilePath && a.innerText.trim());
-                res.name=profileLink?.innerText.trim() || 'Steam';
+                res.name=document.querySelector('.actual_persona_name,.profile_small_header_name a')?.textContent.trim() ||
+                  [profileLink?.innerText.trim()].find(t=>t && !/^view (my )?profile$/i.test(t)) || 'Steam';
                 res.accountId=profilePath.startsWith('/profiles/') ? profilePath.split('/')[2] : profilePath;
                 res.signedIn=true;
                 res.complete=true;
@@ -512,7 +534,7 @@ public partial class StoreAuthWindow : Window
                   const u = await userResp.json();
                   if (u && (u.isLoggedIn || u.username || u.userId)) {
                     res.signedIn = true;
-                    res.name = u.username || u.email || 'GOG User';
+                    res.name = u.username || 'GOG User';
                     res.accountId = String(u.userId || '');
                   }
                 }
@@ -642,6 +664,23 @@ public partial class StoreAuthWindow : Window
         AuthWebView.Visibility = Visibility.Visible;
     }
 
+    internal static StoreAuthSyncResult? PurchaseSync(string store, string name,
+        Dictionary<string,string> titles, LinkedStoreProfile? target)
+    {
+        var games = ReviewedGames(store, string.Join("\n", titles.Keys), titles);
+        if (games.Count == 0) return null;
+        name = name.Trim();
+        if (name.Contains('@') || name.Length > 80 || name.Any(char.IsControl)) name = "";
+        var label = store == "epic" ? "Epic Games" : "Xbox Account";
+        return new StoreAuthSyncResult
+        {
+            Store = store, AccountName = name.Length > 0 ? name : target?.Name ?? label,
+            ImportedGames = games,
+            // Order history may omit keys or older purchases. Keep earlier snapshots.
+            Complete = false
+        };
+    }
+
     internal static List<GameEntry> ReviewedGames(string store, string list, Dictionary<string,string> ids)
     {
         var games = new List<GameEntry>();
@@ -737,7 +776,7 @@ public partial class StoreAuthWindow : Window
         const string script = """
             (async () => {
               if (location.origin !== 'https://account.microsoft.com' || !location.pathname.startsWith('/billing/orders')) return null;
-              const name = document.querySelector('#mectrl_currentAccount_primary,[data-testid="gamertag"]')?.textContent.trim() || '';
+              const getName = () => document.querySelector('#mectrl_currentAccount_primary,[data-testid="gamertag"]')?.textContent.trim() || '';
               const games = new Map();
               const wait = ms => new Promise(resolve=>setTimeout(resolve,ms));
               const end = Date.now()+90000;
@@ -763,6 +802,44 @@ public partial class StoreAuthWindow : Window
                   }
                 }
               }
+              // Wait for the order list to hydrate and expand only the date filter.
+              let expanded = false, openedFilter = false;
+              for (let attempt=0; attempt<30; attempt++) {
+                const allDates = /^all (available dates|time|dates)$/i;
+                const option = [...document.querySelectorAll('select option')].find(o=>allDates.test(o.text.trim()));
+                if (option && !option.selected && !expanded) {
+                  expanded=true;
+                  const select=option.closest('select');
+                  select.value=option.value;
+                  select.dispatchEvent(new Event('change',{bubbles:true}));
+                  await wait(1200);
+                  continue;
+                }
+                if (!expanded && !option) {
+                  const filter = [...document.querySelectorAll('button,[role="combobox"]')].find(el =>
+                    el.getClientRects().length && /^(?:past|last)\s+\d+\s+(days|months|years)$/i.test(el.innerText.trim()));
+                  if (filter && !openedFilter) {
+                    openedFilter = true;
+                    filter.click();
+                    await wait(300);
+                    continue;
+                  }
+                  if (openedFilter) {
+                    const all = [...document.querySelectorAll('[role="option"],[role="menuitemradio"]')].find(el =>
+                      el.getClientRects().length && allDates.test(el.innerText.trim()));
+                    if (all) {
+                      expanded = true;
+                      all.click();
+                      await wait(1200);
+                      continue;
+                    }
+                    if (attempt < 5) { await wait(300); continue; }
+                  }
+                }
+                collect();
+                if (games.size && (expanded || attempt >= 2)) break;
+                await wait(400);
+              }
               let previous = '';
               for(let i=0;Date.now()<end;i++){
                 collect();
@@ -773,10 +850,11 @@ public partial class StoreAuthWindow : Window
                 if(signature===previous) break;
                 previous=signature;
                 more.click();
-                await wait(1200);
+                for (let n=0;n<20 && document.body.innerText===previous;n++) await wait(300);
+                await wait(500);
               }
               if(!games.size) return JSON.stringify({error:'No completed Xbox purchases found. Choose All available dates and retry, or paste your Xbox Owned list.'});
-              return JSON.stringify({signedIn:true,name,games:[...games].map(([id,title])=>({id,title}))});
+              return JSON.stringify({signedIn:true,name:getName(),games:[...games].map(([id,title])=>({id,title}))});
             })()
             """;
         return ReadResultAsync(webView, script);

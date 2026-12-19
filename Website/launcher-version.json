@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.25",
+    "latestVersion": "1.0.26",
     "releaseDate": "2026-12-19",
-    "releaseNotes": "Restore Epic library covers, widescreen banners and available game logos. Improve title matching to prevent unrelated artwork.",
+    "releaseNotes": "Link directly through store sign-in, sync new games by profile, and load artwork automatically. Existing connections may need a fresh sign-in.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.25/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.26/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

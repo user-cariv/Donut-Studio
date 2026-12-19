@@ -6575,8 +6575,10 @@
       if (isWinHost) winPost('removeLibraryFolder', { folder });
     }
 
-    function signInWinStore(store) {
-      if (isWinHost) winPost('signInStoreSource', { store });
+    function signInWinStore(store, id = '', link = false) {
+      if (!isWinHost) return;
+      const active = state.storeProfiles?.[store]?.find(p => p.active);
+      winPost('signInStoreSource', { store, id: link ? '' : (id || active?.id || '') });
     }
 
     function setWinOpt(id, key, value) {
@@ -6880,36 +6882,7 @@
     };
 
     /* ========= Linked Store Sources (Accounts Tab) ========= */
-    window.openAddStoreAccount = function(store, label) {
-      if (!isWinHost) return;
-      const det = (state.detectedSources || []).find(d => d.store === store);
-      const suggested = det?.detectedUser || '';
-      showModal(`<div class="auth-sheet">
-        <button type="button" class="auth-close" aria-label="Close" onclick="closeModal()">×</button>
-        <h2 style="margin:0 0 6px;">Connect ${safeText(label)}</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">${['epic','xbox'].includes(store)?'Sign in to review game purchases and add any missing titles. Game lists stay on this PC.':'Sign in to import your owned games, including those not installed.'}</p>
-        <button type="button" class="auth-submit" style="margin-bottom:14px;" onclick="closeModal();signInWinStore('${handlerArg(store)}')">Sign in to ${safeText(label)} &amp; Sync Games</button>
-        <details style="margin-top:4px;color:var(--muted);font-size:12.5px;">
-          <summary style="cursor:pointer;margin-bottom:10px;">Or link a local PC profile manually</summary>
-          <div class="auth-field">
-            <label for="sp-user">${safeText(label)} Profile / Username</label>
-            <input id="sp-user" class="input" placeholder="e.g. your_gamertag" value="${escAttr(suggested)}"/>
-          </div>
-          <label class="switch-row" style="margin:12px 0 14px;">Open ${safeText(label)} desktop app<input id="sp-open-client" type="checkbox"></label>
-          <div style="display:flex;justify-content:flex-end;gap:8px;">
-            <button type="button" class="btn" onclick="closeModal()">Cancel</button>
-            <button type="button" class="btn btn-accent" onclick="doWinLinkStore('${handlerArg(store)}')">Save Local Link</button>
-          </div>
-        </details>
-      </div>`);
-    };
-
-    window.doWinLinkStore = function(store) {
-      const name = document.getElementById('sp-user')?.value.trim() || '';
-      const openClient = !!document.getElementById('sp-open-client')?.checked;
-      closeModal();
-      winPost('linkStoreSource', { store, name, openClient });
-    };
+    window.openAddStoreAccount = store => signInWinStore(store, '', true);
 
     window.switchStoreProfile = function(store, id) {
       if (isWinHost) winPost('switchStoreSource', { store, id });
@@ -7654,7 +7627,7 @@
                   <b>${safeText(profile.name)}</b>
                   <small>${safeText(profile.tag || 'Linked')}</small>
                 </div>
-                <button class="acct-ghost" onclick="signInWinStore('${handlerArg(key)}')">↻ Sync</button>
+                <button class="acct-ghost" onclick="signInWinStore('${handlerArg(key)}','${handlerArg(profile.id)}')">↻ Sync</button>
                 ${profile.active ? '<span class="acct-status">Active</span>' : `<button class="acct-ghost" onclick="switchStoreProfile('${handlerArg(key)}','${handlerArg(profile.id)}')">Switch</button>`}
                 <button aria-label="Unlink source" title="Unlink source" class="acct-unlink" onclick="removeStoreProfile('${handlerArg(key)}','${handlerArg(profile.id)}')">×</button>
               </div>`).join('') || `<p class="acct-empty">Not connected yet — <button type="button" class="acct-ghost" style="padding:3px 9px;font-size:11.5px;" onclick="signInWinStore('${handlerArg(key)}')">Sign in to ${safeText(label)}</button></p>`}

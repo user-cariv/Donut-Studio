@@ -29,7 +29,7 @@
                 <Button x:Name="XboxButton" Visibility="Collapsed" Click="OnReadXbox" Content="Read Xbox app" Padding="10,7" Margin="0,0,8,0" Foreground="White" Background="#243345" BorderThickness="0"/>
                 <Button x:Name="ListButton" Visibility="Collapsed" Click="OnManualList" Content="Paste list" Padding="10,7" Margin="0,0,8,0" Foreground="White" Background="#243345" BorderThickness="0"/>
                 <Button Click="Retry" Content="Retry" Padding="10,7" Foreground="White" Background="#243345" BorderThickness="0"/>
-                <Button x:Name="SyncNowButton" Grid.Column="1" Content="Import Owned Games" Click="OnSyncNowClick"
+                <Button x:Name="SyncNowButton" Grid.Column="1" Content="Sync now" Click="OnSyncNowClick"
                         Padding="14,7" Margin="10,0,8,0" Background="#3B82F6" Foreground="#FFFFFF"
                         BorderThickness="0" FontWeight="SemiBold" Cursor="Hand"/>
                 </StackPanel>

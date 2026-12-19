@@ -90,7 +90,22 @@ internal static class AddedGameMedia
         return null;
     }
 
-    internal static async Task<Assets?> FindAsync(string title, bool epic = false)
+    internal static Assets? GogAssets(JsonObject game)
+    {
+        string Image(string key)
+        {
+            if (game[key] is not JsonObject image) return "";
+            var url = image["url_format"]?.ToString().Replace("{formatter}", "").Replace("{ext}", "webp") ?? "";
+            return Regex.IsMatch(url, @"^https://images\.gog\.com/[a-f0-9]{64}\.webp\?namespace=gamesdb$") ? url : "";
+        }
+        var poster = Image("vertical_cover");
+        var hero = Image("background");
+        var logo = Image("logo");
+        if (poster == "" || hero == "") return null;
+        return new(poster, hero, "", null, logo == Image("cover") || logo == poster ? "" : logo);
+    }
+
+    internal static async Task<Assets?> FindAsync(string title, bool epic = false, string? xboxProduct = null, string? gogProduct = null)
     {
         var name = SearchTitle(title);
         if (name=="") return null;
@@ -98,8 +113,16 @@ internal static class AddedGameMedia
         try
         {
             if (epic && await EpicAsync(name) is { } art) return art;
+            if (ulong.TryParse(gogProduct, out var gogId) && gogId > 0 &&
+                await Read($"https://gamesdb.gog.com/platforms/gog/external_releases/{gogId}") is JsonObject release &&
+                release["game"] is JsonObject game && GogAssets(game) is { } gog) return gog;
             var q = Uri.EscapeDataString(name);
             var product = "9PMF91N3LZ3M";
+            if (xboxProduct != null && Regex.IsMatch(xboxProduct, "^[A-Z0-9]{12}$"))
+            {
+                var direct = await MicrosoftArt(xboxProduct, name);
+                if (direct != null && direct.Poster.Length > 0) return direct;
+            }
             if (name!="Roblox")
             {
                 var steam = await Read($"https://store.steampowered.com/api/storesearch/?term={q}&l=english&cc=us");
@@ -135,6 +158,13 @@ internal static class AddedGameMedia
                 product=ms?["Payload"]?["SearchResults"]?.AsArray().FirstOrDefault(x=>StoreOffers.Matches(name,x?["Title"]?.ToString()))?["ProductId"]?.ToString() ?? "";
                 if (!Regex.IsMatch(product,"^[A-Z0-9]{12}$")) return null;
             }
+            return await MicrosoftArt(product, name);
+        }
+        finally { Slots.Release(); }
+    }
+
+    private static async Task<Assets?> MicrosoftArt(string product, string name)
+    {
             var data = await Read($"https://displaycatalog.mp.microsoft.com/v7.0/products?bigIds={product}&market=US&languages=en-us");
             var info=data?["Products"]?[0]?["LocalizedProperties"]?[0];
             if(info?["Images"] is not JsonArray images) return null;
@@ -149,8 +179,7 @@ internal static class AddedGameMedia
             if(!Regex.IsMatch(video,@"^https://cdn-dynmedia-\d+\.microsoft\.com/")) video="";
             // Direct MP4 avoids cross-origin streaming restrictions in WebView2.
             if(name=="Roblox") video="https://vulcan.dl.playstation.net/img/rnd/202606/0821/350b1d55c452ae8987c5403a3ec1673266bfda9d1118c1da.mp4";
-            return new(poster,hero,"",new(video,hero,shots,info["ShortDescription"]?.ToString()??"",""));
-        }
-        finally { Slots.Release(); }
+            return new(poster,hero,"",new(video,hero,shots,info["ShortDescription"]?.ToString()??"",""),
+                Art("Logo").FirstOrDefault() ?? "");
     }
 }

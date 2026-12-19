@@ -8,6 +8,36 @@ namespace DonutLauncher.Tests;
 
 public sealed class LauncherTests
 {
+    [Theory]
+    [InlineData("epic")]
+    [InlineData("xbox")]
+    public void AutomaticPurchaseSyncPreservesEarlierGamesAndSkipsEmptyResponses(string store)
+    {
+        var profile = new LinkedStoreProfile { Store = store, Name = "Alex", Library = new() { ["prior"] = "Earlier" } };
+        Assert.Null(StoreAuthWindow.PurchaseSync(store, "", new(), profile));
+        var result = StoreAuthWindow.PurchaseSync(store, "alex@example.invalid", new() { ["New Game"] = "9ABCDEFGHIJK" }, profile)!;
+        Assert.Equal("Alex", result.AccountName);
+        Assert.True(MainWindow.MatchesSource(profile, result));
+        MainWindow.UpdateLibrary(profile, result);
+        MainWindow.UpdateLibrary(profile, result);
+        Assert.Equal(2, profile.Library.Count);
+        Assert.Contains("Earlier", profile.Library.Values);
+        Assert.Contains("New Game", profile.Library.Values);
+    }
+
+    [Fact]
+    public void StoreSessionsSeparateOwnersProfilesAndProviders()
+    {
+        var path = MainWindow.SessionFolder("a", "steam", "1");
+        Assert.NotEqual(path, MainWindow.SessionFolder("b", "steam", "1"));
+        Assert.NotEqual(path, MainWindow.SessionFolder("a", "steam", "2"));
+        Assert.NotEqual(path, MainWindow.SessionFolder("a", "epic", "1"));
+        Assert.False(MainWindow.MatchesSource(new() { Store="steam", AccountId="123" },
+            new() { Store="steam", AccountId="456" }));
+        Assert.False(MainWindow.MatchesSource(new() { Store="epic", Name="Old", BrowserPartition="saved", Library=new() { ["id"]="Game" } },
+            new() { Store="epic", AccountName="Other" }));
+    }
+
     [Fact]
     public void EpicArtworkMatchesEditionAndRejectsUntrustedImages()
     {

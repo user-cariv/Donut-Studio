@@ -68,6 +68,8 @@ public sealed class GameEntry
 
 public sealed class LinkedStoreProfile
 {
+    // Local browser partition. Never sent in launcher_sources.
+    public string BrowserPartition { get; set; } = "";
     // Local, per-account snapshot. Null means no verified entitlement list yet.
     public Dictionary<string, string>? Library { get; set; }
     public string Id { get; set; } = "";

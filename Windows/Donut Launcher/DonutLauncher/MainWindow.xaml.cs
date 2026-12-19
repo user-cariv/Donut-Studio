@@ -459,7 +459,7 @@ public partial class MainWindow : Window
                     var game = FindGame(Str("id"));
                     if (game is null) break;
                     AddedGameMedia.Assets? assets = null;
-                    try { assets = await AddedGameMedia.FindAsync(game.Title, game.Store == GameStore.Epic); }
+                    try { assets = await AddedGameMedia.FindAsync(game.Title, game.Store == GameStore.Epic, game.Store == GameStore.Xbox ? game.StoreId : null, game.Store == GameStore.GOG ? game.StoreId : null); }
                     catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
                     PostMessage(new { type = "addedGameMedia", id = game.Id, title = game.Title, assets });
                     break;
@@ -985,7 +985,13 @@ public partial class MainWindow : Window
                 case "signInStoreSource":
                 {
                     var store = Str("store").Trim().ToLowerInvariant();
-                    if (string.IsNullOrEmpty(store)) break;
+                    var owner = _account.UserId;
+                    if (!_account.IsSignedIn || string.IsNullOrEmpty(owner) || store is not ("steam" or "epic" or "xbox" or "gog")) break;
+                    var requested = Str("id");
+                    var target = _state.LinkedSources?.FirstOrDefault(p => p.Store == store && p.Id == requested);
+                    if (!string.IsNullOrEmpty(requested) && target == null) break;
+                    var partition = Guid.TryParseExact(target?.BrowserPartition, "N", out var existingPartition)
+                        ? existingPartition.ToString("N") : Guid.NewGuid().ToString("N");
                     var label = store switch
                     {
                         "steam" => "Steam",
@@ -994,14 +1000,20 @@ public partial class MainWindow : Window
                         "xbox" => "Xbox",
                         _ => store
                     };
-                    var authDlg = new StoreAuthWindow(store, label) { Owner = this };
+                    var authDlg = new StoreAuthWindow(store, label, SessionFolder(owner, store, partition), target) { Owner = this };
                     if (authDlg.ShowDialog() != true || authDlg.Result is not { } sync)
                     {
                         PostMessage(new { type = "toast", text = $"{label} sign-in cancelled." });
                         break;
                     }
 
-                    MergeSyncedStoreGames(sync);
+                    if (!_account.IsSignedIn || owner != _account.UserId) break;
+                    if (target != null && (!MatchesSource(target, sync) || _state.LinkedSources?.Contains(target) != true))
+                    {
+                        PostMessage(new { type = "toast", text = "Different store account. Use + Link to add it separately." });
+                        break;
+                    }
+                    MergeSyncedStoreGames(sync, target, partition);
                     await RefreshStoresAsync();
                     _ = SyncToCloudAccountAsync();
                     var storeEnum = store switch
@@ -1198,7 +1210,24 @@ public partial class MainWindow : Window
 
     private readonly Dictionary<string, List<string>> _steamFriends = new();
 
-    private void MergeSyncedStoreGames(StoreAuthSyncResult sync)
+    internal static string SessionFolder(string owner, string store, string partition) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"{owner}:{store}:{partition}")));
+
+    internal static bool MatchesSource(LinkedStoreProfile profile, StoreAuthSyncResult sync)
+    {
+        if (profile.Store != sync.Store) return false;
+        if (!string.IsNullOrEmpty(profile.AccountId))
+            return profile.AccountId == sync.AccountId;
+        if (profile.Store is not ("epic" or "xbox") || profile.Library == null || profile.Library.Count == 0)
+            return true;
+        if (profile.Name.Equals(sync.AccountName, StringComparison.OrdinalIgnoreCase)) return true;
+        return string.IsNullOrEmpty(profile.BrowserPartition) &&
+            sync.ImportedGames.Any(g => profile.Library.ContainsKey(g.StoreId) ||
+                profile.Library.Values.Contains(g.Title, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private void MergeSyncedStoreGames(StoreAuthSyncResult sync, LinkedStoreProfile? target, string partition)
     {
         var byId = _state.Games.ToDictionary(g => g.Id, g => g, StringComparer.OrdinalIgnoreCase);
         foreach (var imp in sync.ImportedGames)
@@ -1219,19 +1248,21 @@ public partial class MainWindow : Window
         _state.LinkedSources ??= new List<LinkedStoreProfile>();
         foreach (var p in _state.LinkedSources.Where(x => x.Store == sync.Store)) p.Active = false;
 
-        var profile = _state.LinkedSources.FirstOrDefault(x =>
+        var profile = target ?? _state.LinkedSources.FirstOrDefault(x =>
             x.Store == sync.Store
             && ((!string.IsNullOrEmpty(sync.AccountId) && x.AccountId == sync.AccountId)
-                || ((string.IsNullOrEmpty(sync.AccountId) || string.IsNullOrEmpty(x.AccountId)) && x.Name.Equals(sync.AccountName, StringComparison.OrdinalIgnoreCase))));
+                || (string.IsNullOrEmpty(x.BrowserPartition) && string.IsNullOrEmpty(x.AccountId) &&
+                    x.Name.Equals(sync.AccountName, StringComparison.OrdinalIgnoreCase) && x.Library == null)));
         if (profile is null)
         {
             profile = new LinkedStoreProfile
             {
-                Id = $"{sync.Store}_{Guid.NewGuid():N}"[..12],
+                Id = $"{sync.Store}_{Guid.NewGuid():N}",
                 Store = sync.Store
             };
             _state.LinkedSources.Add(profile);
         }
+        profile.BrowserPartition = partition;
         profile.Name = sync.AccountName;
         profile.AccountId = sync.AccountId;
         profile.Active = true;
