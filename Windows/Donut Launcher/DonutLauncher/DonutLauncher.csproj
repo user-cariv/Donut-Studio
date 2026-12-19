@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -11,7 +11,7 @@
     <RootNamespace>DonutLauncher</RootNamespace>
     <ApplicationIcon>Assets\DonutLauncher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.26</Version>
+    <Version>1.0.27</Version>
     <Product>Donut Launcher</Product>
     <Company>Donut Studio</Company>
     <Authors>Donut Studio</Authors>
@@ -20,6 +20,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="NAudio.Wasapi" Version="2.4.0" />
+    <Content Include="Assets\PresentMon\*" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
   </ItemGroup>
 

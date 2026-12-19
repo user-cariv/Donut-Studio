@@ -89,6 +89,7 @@ public sealed record DetectedStoreClient(
 
 public sealed class LauncherState
 {
+    public OverlayOptions Overlay { get; set; } = new();
     public List<GameEntry> Games { get; set; } = new();
     public List<LinkedStoreProfile> LinkedSources { get; set; } = new();
     public List<string> CustomFolders { get; set; } = new();

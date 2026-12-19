@@ -430,16 +430,16 @@ public static class GameAssistant
         bool R1,
         bool Options);
 
-    public static bool TryParseDualSenseReport(ReadOnlySpan<byte> report, out DualSenseButtons buttons)
+    public static bool TryParseDualSenseReport(ReadOnlySpan<byte> report, out DualSenseButtons buttons, uint productId = 0)
     {
         buttons = default;
         if (report.Length < 10) return false;
         byte id = report[0];
         int baseOffset;
         int stickXOffset;
-        if (id == 0x01 && report.Length == 10)
+        if (id == 0x01 && (report.Length == 10 || productId is 0x05C4 or 0x09CC or 0x0BA0))
         {
-            baseOffset = 5; // Bluetooth DualSense basic HID report (10 bytes)
+            baseOffset = 5; // DualShock 4 USB and basic Bluetooth reports
             stickXOffset = 1;
         }
         else if (id == 0x01 && report.Length >= 11)

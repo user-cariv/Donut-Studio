@@ -17,6 +17,7 @@ public sealed class ActiveGameSession
     public DateTime StartedUtc { get; }
     public bool FromConsole { get; }
     public int? PrimaryPid { get; }
+    public int WindowPid { get; internal set; }
 
     public ActiveGameSession(GameEntry game, bool fromConsole, int? primaryPid)
     {
@@ -102,6 +103,18 @@ public sealed class GameSessionTracker : IDisposable
             {
                 var procs = FindMatchingProcesses(session);
                 var count = procs.Count;
+                int windowPid = 0;
+                foreach(var process in procs)
+                {
+                    try
+                    {
+                        if (process.MainWindowHandle == IntPtr.Zero || !Verified(process,session)) continue;
+                        windowPid = process.Id;
+                        if (windowPid == session.PrimaryPid || windowPid == session.WindowPid) break;
+                    }
+                    catch { }
+                }
+                session.WindowPid = windowPid;
                 foreach (var p in procs) { try { p.Dispose(); } catch { } }
                 return count > 0 || IsSteamAppRunning(session.Game);
             });
@@ -140,70 +153,41 @@ public sealed class GameSessionTracker : IDisposable
         SessionEnded?.Invoke(session.Game, seconds, closedByUser);
     }
 
+    private static bool Verified(Process process, ActiveGameSession session)
+    {
+        string? path = GetProcessImagePath(process.Id);
+        return process.Id != Environment.ProcessId && !string.IsNullOrEmpty(path)
+            && IsProcessMatch(path, null, session.Game.InstallPath, session.Game.ExecutablePath);
+    }
+
+    internal Process? WindowProcess()
+    {
+        var session = _current;
+        if (session == null || session.WindowPid <= 4) return null;
+        Process? process = null;
+        try
+        {
+            process = Process.GetProcessById(session.WindowPid);
+            if (Verified(process,session) && process.MainWindowHandle != IntPtr.Zero) return process;
+        }
+        catch { }
+        process?.Dispose();
+        return null;
+    }
+
     public async Task<(bool Closed, string Message)> CloseActiveGameAsync()
     {
-        if (_current is null)
-            return (false, "No active game session.");
-
-        var session = _current;
-        var procs = FindMatchingProcesses(session);
-        if (procs.Count == 0 && !IsSteamAppRunning(session.Game))
+        if (_current is not { } session) return (false, "No active game session.");
+        using var process = WindowProcess();
+        if (process == null) return (false, "Waiting for the game window.");
+        try
         {
-            CompleteSession(closedByUser: true);
-            return (true, $"Returned from {session.Game.Title}.");
+            if (!process.CloseMainWindow()) return (false, "Close the game from its own menu.");
+            await Task.Delay(650);
+            if (process.HasExited && _current == session) CompleteSession(closedByUser: true);
+            return (true, "Close requested. Check the game for a save prompt.");
         }
-
-        bool anyBlocked = false;
-        foreach (var p in procs)
-        {
-            try
-            {
-                if (!p.HasExited) p.CloseMainWindow();
-            }
-            catch { }
-        }
-
-        await Task.Delay(900);
-
-        foreach (var p in procs)
-        {
-            try
-            {
-                if (!p.HasExited)
-                    p.Kill(entireProcessTree: true);
-            }
-            catch (System.ComponentModel.Win32Exception)
-            {
-                anyBlocked = true;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                anyBlocked = true;
-            }
-            catch { }
-            finally
-            {
-                try { p.Dispose(); } catch { }
-            }
-        }
-
-        var stillRunning = await Task.Run(() =>
-        {
-            var remaining = FindMatchingProcesses(session);
-            var count = remaining.Count;
-            foreach (var p in remaining) { try { p.Dispose(); } catch { } }
-            return count > 0 || IsSteamAppRunning(session.Game);
-        });
-
-        if (stillRunning)
-        {
-            return (false, anyBlocked
-                ? $"{session.Game.Title} uses protected anti-cheat or elevated permissions — please quit it from inside the game."
-                : $"{session.Game.Title} is still running in {session.Game.StoreLabel} — please exit it from the game's quit menu.");
-        }
-
-        CompleteSession(closedByUser: true);
-        return (true, $"Closed {session.Game.Title}.");
+        catch { return (false, "The game could not be closed."); }
     }
 
     private static bool IsSteamAppRunning(GameEntry game)

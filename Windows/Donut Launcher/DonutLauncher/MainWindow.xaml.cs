@@ -84,6 +84,7 @@ public partial class MainWindow : Window
             Top = (work.Top + (work.Height - Height * dpi.DpiScaleY) / 2) / dpi.DpiScaleY;
             ApplyDarkTitleBar();
             _controllerMonitor.Attach(this);
+            SetupOverlay(hwnd);
         };
 
         _hardware = GameAssistant.DetectHardware();
@@ -92,7 +93,7 @@ public partial class MainWindow : Window
         _account = new DonutAccountSession(this, "launcher", UpdateManager.CurrentVersion);
             _account.AccountChanged += () => Dispatcher.Invoke(() =>
         {
-            if (!_account.IsSignedIn) _steamFriends.Clear();
+            if (!_account.IsSignedIn) { _steamFriends.Clear(); _quickOverlay?.Close(); }
             SendStateToWeb();
             if (_account.IsSignedIn)
             {
@@ -117,10 +118,15 @@ public partial class MainWindow : Window
                 await PushDonutChatMessagesAsync(_activeChatFriendId);
         };
 
-        _controllerMonitor.OverlayTriggered += () => Dispatcher.BeginInvoke(ToggleQuickOverlay);
+        _controllerMonitor.OverlayTriggered += () => Dispatcher.BeginInvoke(() =>
+        {
+            if (_state.Overlay.Controller && (_sessionTracker.Current != null || IsActive || _quickOverlay != null || _account.IsSignedIn))
+                ToggleQuickOverlay();
+        });
         _controllerMonitor.OverlayNavigate += cmd => Dispatcher.BeginInvoke(() => _quickOverlay?.HandleNav(cmd));
         _sessionTracker.SessionEnded += (game, seconds, closedByUser) => Dispatcher.BeginInvoke(() =>
         {
+            EndMonitoring();
             _activePresenceGame = "";
             if (_account.IsSignedIn) _ = DonutFriendsService.UpsertPresenceAsync(_account, "", true);
             game.PlaySeconds += seconds;
@@ -131,7 +137,7 @@ public partial class MainWindow : Window
                 try { _quickOverlay.Close(); } catch { }
                 _quickOverlay = null;
             }
-            if (closedByUser || _lastLaunchedFromConsole)
+            if (_lastLaunchedFromConsole)
             {
                 _lastLaunchedFromConsole = false;
                 RestoreConsoleModeToFront(closedByUser
@@ -157,6 +163,7 @@ public partial class MainWindow : Window
             _friendsPollTimer.Stop();
             if (_account.IsSignedIn) _ = DonutFriendsService.UpsertPresenceAsync(_account, "", false);
             _accountWatcher?.Dispose();
+            ShutdownOverlay();
             _controllerMonitor.Dispose();
             _sessionTracker.Dispose();
         };
@@ -374,6 +381,7 @@ public partial class MainWindow : Window
             type = "hydrate",
             navigateTo,
             version = UpdateManager.CurrentVersion,
+            overlay = _state.Overlay,
             games,
             drives,
             steamVerified = steamLibrary != null,
@@ -449,6 +457,15 @@ public partial class MainWindow : Window
                     SendStateToWeb();
                     break;
 
+                case "overlaySettings":
+                    ApplyOverlayChoice(Str("key"), Str("value"));
+                    break;
+                case "overlayPreview":
+                    ToggleQuickOverlay();
+                    break;
+                case "overlayReports":
+                    OpenReports();
+                    break;
                 case "scanStores":
                     await RefreshStoresAsync();
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
@@ -684,6 +701,7 @@ public partial class MainWindow : Window
                         _activePresenceGame = game.Title;
                         if (_account.IsSignedIn) _ = DonutFriendsService.UpsertPresenceAsync(_account, game.Title, true);
                         _sessionTracker.StartSession(game, fromConsole, launchedProc);
+                        MonitorSession();
                         PostMessage(new
                         {
                             type = "toast",
@@ -1380,31 +1398,6 @@ public partial class MainWindow : Window
             await _account.UpdateUserMetadataAsync(payload);
         }
         catch { }
-    }
-
-    private void ToggleQuickOverlay()
-    {
-        if (_quickOverlay is not null)
-        {
-            try { _quickOverlay.Close(); } catch { }
-            _quickOverlay = null;
-            return;
-        }
-        var session = _sessionTracker.Current;
-        if (session is null) return;
-
-        var overlay = new QuickOverlayWindow(
-            session,
-            () => _sessionTracker.CloseActiveGameAsync(),
-            () => RestoreConsoleModeToFront());
-        _quickOverlay = overlay;
-        _controllerMonitor.OverlayVisible = true;
-        overlay.Closed += (_, _) =>
-        {
-            _controllerMonitor.OverlayVisible = false;
-            if (_quickOverlay == overlay) _quickOverlay = null;
-        };
-        overlay.Show();
     }
 
     private void RestoreConsoleModeToFront(string? toastText = null)

@@ -1,208 +1,457 @@
-#nullable enable
 using System;
-using System.Runtime.InteropServices;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Interop;
+using Donut.Analytics;
 using DonutLauncher.Services;
-using WpfBrush = System.Windows.Media.Brush;
-using WpfBrushes = System.Windows.Media.Brushes;
-using WpfButton = System.Windows.Controls.Button;
-using WpfColor = System.Windows.Media.Color;
-using WpfKey = System.Windows.Input.Key;
-using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
+using NAudio.CoreAudioApi;
+using Windows.Media.Control;
+using Path=System.IO.Path;
+using MediaSession=Windows.Media.Control.GlobalSystemMediaTransportControlsSession;
 
 namespace DonutLauncher;
 
 public partial class QuickOverlayWindow : Window
 {
-    [DllImport("user32.dll")]
-    private static extern IntPtr GetForegroundWindow();
-
-    [DllImport("user32.dll")]
-    private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
-
-    [DllImport("kernel32.dll")]
-    private static extern uint GetCurrentThreadId();
-
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetForegroundWindow(IntPtr hWnd);
-
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
-
-    private static readonly IntPtr HwndTopmost = new(-1);
-    private const uint SwpNomove = 0x0002;
-    private const uint SwpNosize = 0x0001;
-    private const uint SwpShowwindow = 0x0040;
-
-    private readonly WpfButton[] _buttons;
-    private readonly Func<Task<(bool Closed, string Message)>> _onCloseGame;
-    private readonly Action _onReturnConsole;
-    private readonly string _idleMeta;
-    private int _selectedIndex = 1; // Default highlight on Close Game for instant PS5-style exit
-    private bool _busy;
-    private bool _closed;
-
-    public QuickOverlayWindow(ActiveGameSession session, Func<Task<(bool Closed, string Message)>> onCloseGame, Action onReturnConsole)
+    readonly GameSessionTracker tracker;
+    readonly ActiveGameSession? session;
+    readonly DonutAccountSession account;
+    readonly OverlayOptions options;
+    readonly GameCapture capture;
+    readonly Action<string,string> change;
+    readonly Action console;
+    readonly Func<Task> restart;
+    readonly List<Button> buttons=new();
+    readonly List<IDisposable> audio=new();
+    readonly List<double> history=new();
+    readonly string[] pages={"Overview","Friends","Music","Mixer","Capture","Notes","Game"};
+    readonly string[] icons={"\uE9D9","\uE716","\uE8D6","\uE767","\uE714","\uE70F","\uE7FC"};
+    static SolidColorBrush Ink(string hex)=>new((Color)ColorConverter.ConvertFromString(hex));
+    const string Mint="#73E9C9",Muted="#ADB9CB";
+    string active="";
+    int revision;
+    bool busy;
+    readonly TextBlock[] counters=Enumerable.Range(0,4).Select(_=>Label("—",15)).ToArray();
+    readonly DockPanel top=new();
+    readonly Grid stats=new(){Margin=new Thickness(0,2,0,4)};
+    readonly TextBlock fps=Label("—",22,"#F9FCFF");
+    readonly TextBlock metric=Label("",12,Muted);
+    readonly TextBlock reading=Label("",11,Muted);
+    readonly Polyline graph=new(){Stroke=Ink(Mint),StrokeThickness=2,StrokeLineJoin=PenLineJoin.Round};
+    readonly Canvas chart=new(){Height=28,ClipToBounds=true};
+    TextBlock? captureState;
+    static TextBlock Label(string text,double size=14,string color="#EAF0F8")=>new()
+    {
+        Text=text,FontSize=size,Foreground=Ink(color),FontWeight=size>=17?FontWeights.SemiBold:FontWeights.Normal,
+        TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center
+    };
+    static WrapPanel Row()=>new(){Orientation=Orientation.Horizontal,Margin=new Thickness(0,6,0,0)};
+    Button ActionButton(string title,Action action,bool accent=false)
+    {
+        var b=new Button{Content=title};
+        if(accent){b.Foreground=Ink(Mint);b.Background=Ink("#224DE0C2");}
+        b.Click+=(_,_)=>{try{action();}catch{Hint.Text="This action is unavailable.";}};
+        buttons.Add(b);
+        return b;
+    }
+    void Heading(string title,string sub)
+    {
+        Panel.Children.Add(Label(title,20));
+        Panel.Children.Add(Label(sub,13,Muted));
+    }
+    internal QuickOverlayWindow(GameSessionTracker tracker,DonutAccountSession account,OverlayOptions options,
+        GameCapture capture,Action<string,string> change,Action console,Func<Task> restart)
     {
         InitializeComponent();
-        _onCloseGame = onCloseGame;
-        _onReturnConsole = onReturnConsole;
-        _buttons = new[] { ResumeBtn, CloseGameBtn, ConsoleBtn };
-        Closed += (_, _) => _closed = true;
-
-        GameTitleText.Text = session.Game.Title;
-        _idleMeta = $"{session.Game.StoreLabel} · Running on Windows";
-        SessionMetaText.Text = _idleMeta;
-        var mins = Math.Max(0, (int)Math.Floor((DateTime.UtcNow - session.StartedUtc).TotalMinutes));
-        ElapsedText.Text = mins < 1 ? "Just started" : $"{mins}m played";
-
-        Loaded += (_, _) =>
+        this.tracker=tracker;this.account=account;this.options=options;this.capture=capture;
+        this.change=change;this.console=console;this.restart=restart;
+        session=tracker.Current;
+        TitleText.Text=session?.Game.Title??"Donut Launcher";
+        Exit.Visibility=session==null?Visibility.Collapsed:Visibility.Visible;
+        if(session==null)Resume.Content="Done";
+        var names=new[]{"CPU","GPU","RAM","VRAM"};
+        for(int i=0;i<names.Length;i++)
         {
-            PositionBottomCenter();
-            ForceTopmostForeground();
-            ApplySelection();
+            stats.ColumnDefinitions.Add(new ColumnDefinition());
+            var stack=new StackPanel();
+            stack.Children.Add(Label(names[i],11,Muted));
+            stack.Children.Add(counters[i]);
+            var card=new Border{Child=stack,CornerRadius=new CornerRadius(13),Background=Ink("#0CFFFFFF"),
+                Padding=new Thickness(9,4,9,4),Margin=new Thickness(0,0,i==3?0:9,0)};
+            Grid.SetColumn(card,i);stats.Children.Add(card);
+        }
+        for(int i=1;i<=3;i++)
+        {
+            var line=new Rectangle{Height=1,Fill=Ink("#12FFFFFF")};
+            chart.SizeChanged+=(_,_)=>line.Width=chart.ActualWidth;
+            Canvas.SetTop(line,i*7);
+            chart.Children.Add(line);
+        }
+        chart.Children.Add(graph);
+        fps.Margin=new Thickness(0,0,12,0);
+        fps.Foreground=Ink(Mint);
+        top.Children.Add(fps);
+        top.Children.Add(metric);
+        Loaded+=(_,_)=>{
+            using var game=tracker.WindowProcess();
+            var bounds=System.Windows.Forms.Screen.FromHandle(game?.MainWindowHandle??new WindowInteropHelper(this).Handle).WorkingArea;
+            var dpi=VisualTreeHelper.GetDpi(this);
+            Width=Math.Min(Width,bounds.Width/dpi.DpiScaleX);
+            Height=Math.Min(Height,bounds.Height/dpi.DpiScaleY);
+            Left=(bounds.Left+bounds.Width/2d)/dpi.DpiScaleX-Width/2;
+            Top=Math.Max(bounds.Top/dpi.DpiScaleY,bounds.Bottom/dpi.DpiScaleY-Height-24);
+            Activate();
+            ShowPage("Overview");
+            Resume.Focus();
         };
+        Closed+=(_,_)=>{ revision++;ReleaseMixer(); };
     }
 
-    private void ForceTopmostForeground()
+    void DragHeader(object sender,MouseButtonEventArgs e){if(e.LeftButton==MouseButtonState.Pressed)DragMove();}
+    void ResumeClick(object sender,RoutedEventArgs e)=>Close();
+    void ExitClick(object sender,RoutedEventArgs e)=>Confirm(false);
+
+    void Build(string page)
     {
+        revision++;
+        active=page;
+        ReleaseMixer();
+        buttons.Clear();
+        Tabs.Children.Clear();
+        Panel.Children.Clear();
+        captureState=null;
+        Hint.Text=options.Controller?"A  Select     B  Back     ·     "+options.Shortcut:"Esc  Resume     ·     "+options.Shortcut;
+        for(int i=0;i<pages.Length;i++)
+        {
+            string id=pages[i];
+            var b=ActionButton(id,()=>ShowPage(id),id==page);
+            b.Padding=new Thickness(10,6,10,6);
+            b.ToolTip=id;
+            b.Width=id==page?108:48;
+            System.Windows.Automation.AutomationProperties.SetName(b,id);
+            var group=new StackPanel{Orientation=Orientation.Horizontal};
+            group.Children.Add(new TextBlock{Text=icons[i],FontSize=14,FontFamily=new FontFamily("Segoe MDL2 Assets"),VerticalAlignment=VerticalAlignment.Center});
+            if(id==page) group.Children.Add(new TextBlock{Text=id,Margin=new Thickness(6,0,0,0)});
+            b.Content=group;
+            Tabs.Children.Add(b);
+            if(id==page)b.Focus();
+        }
+    }
+
+    async void ShowPage(string page)
+    {
+        Build(page);
+        var ticket=revision;
         try
         {
-            var hwnd = new WindowInteropHelper(this).Handle;
-            if (hwnd == IntPtr.Zero) return;
-            var fg = GetForegroundWindow();
-            uint fgThread = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out _) : 0;
-            uint myThread = GetCurrentThreadId();
-            bool attached = fgThread != 0 && fgThread != myThread && AttachThreadInput(myThread, fgThread, true);
+            switch(page)
+            {
+                case "Overview":
+                    Panel.Children.Add(top);
+                    Panel.Children.Add(chart);
+                    Panel.Children.Add(stats);
+                    Panel.Children.Add(reading);
+                    var row=Row();
+                    row.Children.Add(ActionButton(options.Pin&&options.Benchmarks?"Unpin metrics":"Pin metrics",()=>{
+                        if(!options.Benchmarks){change("benchmarks","true");change("pin","true");}
+                        else change("pin",(!options.Pin).ToString().ToLowerInvariant());
+                        ShowPage("Overview");
+                    },true));
+                    if(session!=null)row.Children.Add(ActionButton("Screenshot",()=>StartCapture("shot")));
+                    row.Children.Add(ActionButton("Console mode",()=>{Close();console();}));
+                    Panel.Children.Add(row);
+                    break;
+                case "Friends": await Friends(ticket); break;
+                case "Music": await Music(ticket);break;
+                case "Mixer": Mixer();break;
+                case "Notes": Notes();break;
+                case "Capture": CapturePage();break;
+                case "Game":
+                    Heading(session?.Game.Title??"Game controls",session==null?"Launch a game from Donut to use these actions.":"Game Boost raises this game’s scheduling priority until you reset it or quit.");
+                    var controls=Row();
+                    if(session!=null)
+                    {
+                        controls.Children.Add(ActionButton("Game Boost",()=>Boost(true),true));
+                        controls.Children.Add(ActionButton("Reset priority",()=>Boost(false)));
+                        controls.Children.Add(ActionButton("Restart game",()=>Confirm(true)));
+                    }
+                    controls.Children.Add(ActionButton("Console mode",()=>{Close();console();}));
+                    Panel.Children.Add(controls);
+                    Panel.Children.Add(Label("QUICK LAUNCH",11,Muted));
+                    var apps=Row();
+                    apps.Children.Add(ActionButton("Spotify",()=>Launch("spotify:")));
+                    apps.Children.Add(ActionButton("Discord",()=>Launch("discord:")));
+                    apps.Children.Add(ActionButton("Steam",()=>Launch("steam://open/main")));
+                    apps.Children.Add(ActionButton("Xbox",()=>Launch("xbox:")));
+                    Panel.Children.Add(apps);
+                    break;
+            }
+        }
+        catch(Exception){if(ticket==revision)Hint.Text="Could not load this panel. Try again.";}
+    }
+
+    internal void RefreshStats(LiveBenchmarks live)
+    {
+        var v=live.Values;
+        Clock.Text=DateTime.Now.ToString("t");
+        Duration.Text=session==null?"Preview":(DateTime.UtcNow-session.StartedUtc).ToString(@"hh\:mm\:ss")+" played";
+        if(capture.Active) Duration.Text=(capture.Buffering?"● Replay   ":"● REC   ")+Duration.Text;
+        if(captureState!=null) captureState.Text=capture.Status;
+        if(v.ms>0) history.Add(v.ms);
+        if(history.Count>90)history.RemoveAt(0);
+        if(active!="Overview")return;
+        fps.Text=live.Denied?"FPS —":MainWindow.Value(v.fps)+" FPS";
+        metric.Text=$"{MainWindow.Value(v.ms,"0.0")} ms     Avg  {MainWindow.Value(v.avg)}     1%  {MainWindow.Value(v.low)}     0.1%  {MainWindow.Value(v.rare)}";
+        counters[0].Text=live.Cpu;counters[1].Text=live.Gpu;
+        counters[2].Text=live.Ram;counters[3].Text=live.Vram;
+        reading.Text=live.Info;
+        var peak=Math.Max(33,history.DefaultIfEmpty().Max());
+        graph.Points=new PointCollection(history.Select((n,i)=>new Point(i*chart.ActualWidth/89,26-n/peak*24)));
+    }
+
+    void Confirm(bool reboot)
+    {
+        if(session==null)return;
+        Build("Confirm");
+        Heading(reboot?"Restart this game?":"Close this game?","Save your progress first. Donut will ask the game to close normally.");
+        var row=Row();
+        var cancel=ActionButton("Cancel",()=>ShowPage("Overview"),true);
+        row.Children.Add(cancel);
+        row.Children.Add(ActionButton(reboot?"Restart":"Close game",async ()=>{
+            if(busy || tracker.Current!=session)return;
+            busy=true;
             try
             {
-                SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNomove | SwpNosize | SwpShowwindow);
-                SetForegroundWindow(hwnd);
-                Activate();
-                Focus();
+                if(reboot){Close();await restart();return;}
+                var result=await tracker.CloseActiveGameAsync();
+                if(result.Closed && IsVisible)Close();
+                else Hint.Text=result.Message;
             }
-            finally
+            catch {Hint.Text="Could not complete the action.";}
+            finally{busy=false;}
+        }));
+        Panel.Children.Add(row);cancel.Focus();
+    }
+
+    void Boost(bool on)
+    {
+        using var p=tracker.WindowProcess();
+        if(p==null){Hint.Text="Waiting for the game window.";return;}
+        p.PriorityClass=on?ProcessPriorityClass.AboveNormal:ProcessPriorityClass.Normal;
+        Hint.Text=on?"Game Boost active":"Priority reset";
+    }
+    static void Launch(string target)=>Process.Start(new ProcessStartInfo(target){UseShellExecute=true});
+    void Notes()
+    {
+        Heading("Notes","Saved on this PC for this game.");
+        var key=MainWindow.SessionFolder(account.UserId??"","notes",session?.Game.Id??"launcher");
+        string file=Path.Combine(GameAssistant.DataDirectory,key+".txt");
+        var edit=new TextBox{Text=File.Exists(file)?File.ReadAllText(file):"",AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,
+            Height=69,Margin=new Thickness(0,10,0,10),VerticalScrollBarVisibility=ScrollBarVisibility.Auto,MaxLength=12000};
+        Panel.Children.Add(edit);
+        Panel.Children.Add(ActionButton("Save note",()=>{File.WriteAllText(file,edit.Text);Hint.Text="Note saved";},true));
+    }
+
+    async Task Friends(int ticket)
+    {
+        if(!account.IsSignedIn){Heading("Friends","Sign in to Donut to see friends.");return;}
+        Heading("Friends","Loading friends…");
+        var result=await DonutFriendsService.LoadBundleAsync(account);
+        if(ticket!=revision)return;
+        Panel.Children.Clear();
+        Heading("Friends",!result.Ok?"Friends unavailable":result.Friends.Count==0?"No friends yet":$"{result.Friends.Count(x=>x.IsOnline)} online");
+        foreach(var f in result.Friends.OrderByDescending(x=>x.IsOnline))
+        {
+            var row=Row();
+            var name=Label(f.DisplayName,14,f.IsOnline?Mint:Muted);
+            name.Width=125;
+            row.Children.Add(name);
+            var status=Label(f.IsOnline?string.IsNullOrEmpty(f.CurrentGame)?"Online":f.CurrentGame:"Offline",13,Muted);
+            status.Width=135;
+            row.Children.Add(status);
+            row.Children.Add(ActionButton("Chat",()=>Chat(f)));
+            if(session!=null)row.Children.Add(ActionButton("Invite",()=>Chat(f,"Want to play "+session.Game.Title+" together?")));
+            Panel.Children.Add(row);
+        }
+        Panel.Children.Add(ActionButton("Refresh",()=>ShowPage("Friends")));
+    }
+    async void Chat(DonutFriendsService.FriendProfile friend,string draft="")
+    {
+        Build("Chat");
+        int ticket=revision;
+        Heading(friend.DisplayName,"Recent messages");
+        try
+        {
+            var data=await DonutFriendsService.LoadMessagesAsync(account,friend.UserId);
+            if(ticket!=revision)return;
+            if(!data.Ok){Hint.Text="Chat unavailable";return;}
+            foreach(var msg in data.Messages.TakeLast(4))
+                Panel.Children.Add(Label((msg.SenderId==account.UserId?"You":friend.DisplayName)+"   "+msg.Body,13,Muted));
+            var edit=new TextBox{Text=draft,MaxLength=500,Margin=new Thickness(0,8,0,0)};
+            Panel.Children.Add(edit);
+            var row=Row();
+            row.Children.Add(ActionButton("Send",async ()=>{
+                if(busy || ticket!=revision || string.IsNullOrWhiteSpace(edit.Text))return;
+                busy=true;
+                try
+                {
+                    var result=await DonutFriendsService.SendMessageAsync(account,friend.UserId,edit.Text.Trim());
+                    if(ticket==revision && result.Ok) Chat(friend);
+                    else Hint.Text="Could not send the message.";
+                }
+                catch {Hint.Text="Message failed.";}
+                finally{busy=false;}
+            },true));
+            row.Children.Add(ActionButton("Refresh",()=>Chat(friend,edit.Text)));
+            Panel.Children.Add(row);
+            edit.Focus();
+        }
+        catch {Hint.Text="Chat unavailable";}
+    }
+    async Task Music(int ticket)
+    {
+        var manager=await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        var player=manager.GetSessions().FirstOrDefault(s=>s.SourceAppUserModelId.Contains("spotify",StringComparison.OrdinalIgnoreCase))??manager.GetCurrentSession();
+        var song=player==null?null:await player.TryGetMediaPropertiesAsync();
+        if(ticket!=revision)return;
+        Heading(song?.Title??"Music",song?.Artist??"Play music in Spotify or another Windows media app.");
+        var row=Row();
+        if(player!=null)
+        {
+            row.Children.Add(ActionButton("Previous",()=>Media(player,-1)));
+            row.Children.Add(ActionButton("Play / Pause",()=>Media(player,0),true));
+            row.Children.Add(ActionButton("Next",()=>Media(player,1)));
+        }
+        row.Children.Add(ActionButton("Open Spotify",()=>Launch("spotify:")));
+        row.Children.Add(ActionButton("Refresh",()=>ShowPage("Music")));
+        Panel.Children.Add(row);
+    }
+    async void Media(MediaSession player,int direction)
+    {
+        int ticket=revision;
+        try
+        {
+            bool ok=direction<0?await player.TrySkipPreviousAsync():direction>0?await player.TrySkipNextAsync():await player.TryTogglePlayPauseAsync();
+            if(!ok){Hint.Text="Player does not support this action.";return;}
+            await Task.Delay(400);
+            if(ticket==revision)ShowPage("Music");
+        }
+        catch {Hint.Text="Player unavailable";}
+    }
+    void ReleaseMixer()
+    {
+        foreach(var a in audio.AsEnumerable().Reverse())a.Dispose();
+        audio.Clear();
+    }
+    void Mixer()
+    {
+        Heading("Volume","Apps on the default audio output");
+        var devices=new MMDeviceEnumerator();audio.Add(devices);
+        var device=devices.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);audio.Add(device);
+        var sessions=device.AudioSessionManager.Sessions;
+        for(int i=0;i<sessions.Count;i++)
+        {
+            try
             {
-                if (attached) AttachThreadInput(myThread, fgThread, false);
+                var app=sessions[i];audio.Add(app);
+                string name="System sounds";
+                if(app.GetProcessID!=0)
+                {
+                    using var p=Process.GetProcessById((int)app.GetProcessID);
+                    name=p.ProcessName;
+                }
+                var row=Row();
+                var title=Label(name);
+                title.Width=110;
+                row.Children.Add(title);
+                var volume=app.SimpleAudioVolume;
+                var slider=new Slider{Value=volume.Volume*100,Minimum=0,Maximum=100,Width=150,VerticalAlignment=VerticalAlignment.Center};
+                slider.ValueChanged+=(_,_)=>{try{volume.Volume=(float)slider.Value/100;}catch{}};
+                row.Children.Add(slider);
+                row.Children.Add(ActionButton("−",()=>slider.Value-=5));
+                row.Children.Add(ActionButton("+",()=>slider.Value+=5));
+                row.Children.Add(ActionButton("Mute",()=>volume.Mute=!volume.Mute));
+                Panel.Children.Add(row);
             }
-        }
-        catch
-        {
-            try { Activate(); Focus(); } catch { }
+            catch { }
         }
     }
-
-    private void PositionBottomCenter()
+    void CapturePage()
     {
-        var work = SystemParameters.WorkArea;
-        Left = work.Left + (work.Width - ActualWidth) / 2;
-        Top = work.Bottom - ActualHeight - 28;
-    }
-
-    public void HandleNav(OverlayNavCommand cmd)
-    {
-        if (_busy) return;
-        switch (cmd)
+        Heading("Capture","Active game window only. Video has no audio. Replay keeps recent frames in memory at 720p / 15 FPS.");
+        captureState=Label(capture.Status,14,Mint);
+        Panel.Children.Add(captureState);
+        var row=Row();
+        if(session!=null)
         {
-            case OverlayNavCommand.Left:
-                _selectedIndex = (_selectedIndex + _buttons.Length - 1) % _buttons.Length;
-                ApplySelection();
-                break;
-            case OverlayNavCommand.Right:
-                _selectedIndex = (_selectedIndex + 1) % _buttons.Length;
-                ApplySelection();
-                break;
-            case OverlayNavCommand.Select:
-                ActivateSelected();
-                break;
-            case OverlayNavCommand.Back:
-                Close();
-                break;
-        }
-    }
-
-    private void ApplySelection()
-    {
-        for (int i = 0; i < _buttons.Length; i++)
-        {
-            bool active = i == _selectedIndex;
-            var btn = _buttons[i];
-            if (i == 1) // Close Game
+            row.Children.Add(ActionButton("Screenshot",()=>StartCapture("shot")));
+            if(capture.Active)
             {
-                btn.Background = new SolidColorBrush(active ? WpfColor.FromRgb(239, 68, 68) : WpfColor.FromArgb(44, 239, 68, 68));
-                btn.Foreground = active ? WpfBrushes.White : new SolidColorBrush(WpfColor.FromRgb(254, 202, 202));
-                btn.BorderBrush = active ? WpfBrushes.White : new SolidColorBrush(WpfColor.FromArgb(90, 248, 113, 113));
+                if(capture.Buffering)row.Children.Add(ActionButton("Save replay",async()=>await capture.SaveReplay(),true));
+                row.Children.Add(ActionButton("Stop",async ()=>{
+                    capture.Stop();
+                    var ticket=revision;
+                    for(int i=0;i<60 && capture.Active;i++)await Task.Delay(100);
+                    if(ticket==revision)ShowPage("Capture");
+                }));
             }
             else
             {
-                btn.Background = new SolidColorBrush(active ? WpfColor.FromRgb(245, 247, 252) : WpfColor.FromArgb(30, 255, 255, 255));
-                btn.Foreground = active ? new SolidColorBrush(WpfColor.FromRgb(15, 23, 42)) : WpfBrushes.White;
-                btn.BorderBrush = active ? WpfBrushes.White : new SolidColorBrush(WpfColor.FromArgb(40, 255, 255, 255));
+                row.Children.Add(ActionButton("Record",()=>StartCapture("video"),true));
+                row.Children.Add(ActionButton("Start replay",()=>StartCapture("replay")));
             }
-            btn.BorderThickness = new Thickness(active ? 2 : 1);
-            if (active) btn.Focus();
         }
+        row.Children.Add(ActionButton("Open folder",()=>{Directory.CreateDirectory(GameCapture.Folder);Launch(GameCapture.Folder);}));
+        Panel.Children.Add(row);
     }
-
-    private void ActivateSelected()
+    async void StartCapture(string mode)
     {
-        if (_selectedIndex == 0) Resume_Click(this, new RoutedEventArgs());
-        else if (_selectedIndex == 1) CloseGame_Click(this, new RoutedEventArgs());
-        else Console_Click(this, new RoutedEventArgs());
-    }
-
-    private void Resume_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy) return;
-        Close();
-    }
-
-    private async void CloseGame_Click(object sender, RoutedEventArgs e)
-    {
-        if (_busy) return;
-        _busy = true;
-        foreach (var b in _buttons) b.IsEnabled = false;
-        FeedbackText.Visibility = Visibility.Collapsed;
-        SessionMetaText.Text = "Closing game and returning to Console Mode…";
-
-        var (closed, message) = await _onCloseGame();
-        if (_closed) return;
-        if (closed)
+        try
         {
+            var p=tracker.WindowProcess();
+            if(p==null){Hint.Text="Launch a game first.";return;}
             Close();
+            if(mode=="shot")await capture.Screenshot(p);
+            else await capture.Start(p,options,mode=="replay");
+        }
+        catch { Hint.Text="Capture unavailable."; }
+    }
+    public void HandleNav(OverlayNavCommand command)
+    {
+        if(!IsVisible || busy)return;
+        if(command==OverlayNavCommand.Back)
+        {
+            if(active=="Overview")Close();
+            else ShowPage(active=="Chat"?"Friends":"Overview");
             return;
         }
-
-        _busy = false;
-        foreach (var b in _buttons) b.IsEnabled = true;
-        SessionMetaText.Text = _idleMeta;
-        FeedbackText.Text = message;
-        FeedbackText.Visibility = Visibility.Visible;
-        ApplySelection();
+        var list=buttons.Concat(new[]{Resume,Exit}).Where(b=>b.IsVisible&&b.IsEnabled).ToList();
+        if(list.Count==0)return;
+        int index=list.FindIndex(b=>b.IsKeyboardFocused);
+        if(command==OverlayNavCommand.Select && index>=0)
+        {
+            list[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            return;
+        }
+        var next=list[(index+list.Count+(command==OverlayNavCommand.Left?-1:1))%list.Count];
+        next.Focus();next.BringIntoView();
     }
-
-    private void Console_Click(object sender, RoutedEventArgs e)
+    void Window_KeyDown(object sender,KeyEventArgs e)
     {
-        if (_busy) return;
-        Close();
-        _onReturnConsole();
-    }
-
-    private void Window_KeyDown(object sender, WpfKeyEventArgs e)
-    {
-        if (e.Key == WpfKey.Left) { HandleNav(OverlayNavCommand.Left); e.Handled = true; }
-        else if (e.Key == WpfKey.Right) { HandleNav(OverlayNavCommand.Right); e.Handled = true; }
-        else if (e.Key == WpfKey.Enter) { HandleNav(OverlayNavCommand.Select); e.Handled = true; }
-        else if (e.Key == WpfKey.Escape) { HandleNav(OverlayNavCommand.Back); e.Handled = true; }
+        if(e.Key==Key.Escape){HandleNav(OverlayNavCommand.Back);e.Handled=true;return;}
+        if(e.OriginalSource is TextBox or Slider)return;
+        if(e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
+        {
+            HandleNav(e.Key is Key.Left or Key.Up?OverlayNavCommand.Left:OverlayNavCommand.Right);
+            e.Handled=true;
+        }
     }
 }

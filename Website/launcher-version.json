@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.26",
+    "latestVersion": "1.0.27",
     "releaseDate": "2026-12-19",
-    "releaseNotes": "Link directly through store sign-in, sync new games by profile, and load artwork automatically. Existing connections may need a fresh sign-in.",
+    "releaseNotes": "Open the compact Donut Overlay with Xbox, PS or Alt + D. Enable live benchmarks, chat with friends, control music and capture gameplay.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.26/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.27/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

@@ -88,7 +88,14 @@ public sealed class ControllerMonitor : IDisposable
     private bool _prevNavRight;
     private bool _prevNavSelect;
     private bool _prevNavBack;
-    private DateTime _lastTriggerUtc = DateTime.MinValue;
+    private GuideButton? _guide;
+    private long _lastTrigger = -1000;
+    internal bool AcceptTrigger(long now)
+    {
+        if(now-_lastTrigger<280) return false;
+        _lastTrigger=now;
+        return true;
+    }
     private GameAssistant.DualSenseButtons _lastDualSense;
 
     public event Action? OverlayTriggered;
@@ -98,7 +105,7 @@ public sealed class ControllerMonitor : IDisposable
 
     public ControllerMonitor()
     {
-        _xinputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(55) };
+        _xinputTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(25) };
         _xinputTimer.Tick += (_, _) => PollXInput();
     }
 
@@ -120,14 +127,13 @@ public sealed class ControllerMonitor : IDisposable
             _rawRegistered = RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RAWINPUTDEVICE>());
         }
 
+        _guide ??= new GuideButton(window.Dispatcher, RaiseTriggerDebounced);
         _xinputTimer.Start();
     }
 
     private void RaiseTriggerDebounced()
     {
-        var now = DateTime.UtcNow;
-        if ((now - _lastTriggerUtc).TotalMilliseconds < 420) return;
-        _lastTriggerUtc = now;
+        if (!AcceptTrigger(Environment.TickCount64)) return;
         OverlayTriggered?.Invoke();
     }
 
@@ -146,8 +152,8 @@ public sealed class ControllerMonitor : IDisposable
 
             if (OverlayVisible)
             {
-                if ((st.wButtons & GameAssistant.XInputButtonDpadLeft) != 0 || st.sThumbLX < -16000) left = true;
-                if ((st.wButtons & GameAssistant.XInputButtonDpadRight) != 0 || st.sThumbLX > 16000) right = true;
+                if ((st.wButtons & (GameAssistant.XInputButtonDpadLeft | GameAssistant.XInputButtonDpadUp)) != 0 || st.sThumbLX < -16000 || st.sThumbLY > 16000) left = true;
+                if ((st.wButtons & (GameAssistant.XInputButtonDpadRight | GameAssistant.XInputButtonDpadDown)) != 0 || st.sThumbLX > 16000 || st.sThumbLY < -16000) right = true;
                 if ((st.wButtons & GameAssistant.XInputButtonA) != 0) select = true;
                 if ((st.wButtons & GameAssistant.XInputButtonB) != 0) back = true;
             }
@@ -216,7 +222,7 @@ public sealed class ControllerMonitor : IDisposable
                 byte[] report = new byte[sizeHid];
                 Marshal.Copy(IntPtr.Add(buffer, packetOffset), report, 0, sizeHid);
 
-                if (!GameAssistant.TryParseDualSenseReport(report, out var ds))
+                if (!GameAssistant.TryParseDualSenseReport(report, out var ds, info.hid.dwProductId))
                     continue;
 
                 bool psPressed = ds.PsButton && !_lastDualSense.PsButton;
@@ -227,8 +233,8 @@ public sealed class ControllerMonitor : IDisposable
 
                 if (OverlayVisible)
                 {
-                    if (ds.Left && !_lastDualSense.Left) OverlayNavigate?.Invoke(OverlayNavCommand.Left);
-                    if (ds.Right && !_lastDualSense.Right) OverlayNavigate?.Invoke(OverlayNavCommand.Right);
+                    if ((ds.Left && !_lastDualSense.Left) || (ds.Up && !_lastDualSense.Up)) OverlayNavigate?.Invoke(OverlayNavCommand.Left);
+                    if ((ds.Right && !_lastDualSense.Right) || (ds.Down && !_lastDualSense.Down)) OverlayNavigate?.Invoke(OverlayNavCommand.Right);
                     if (ds.Cross && !_lastDualSense.Cross) OverlayNavigate?.Invoke(OverlayNavCommand.Select);
                     if (ds.Circle && !_lastDualSense.Circle) OverlayNavigate?.Invoke(OverlayNavCommand.Back);
                 }
@@ -246,6 +252,8 @@ public sealed class ControllerMonitor : IDisposable
     public void Dispose()
     {
         _xinputTimer.Stop();
+        _guide?.Dispose();
+        _guide=null;
         _hwndSource?.RemoveHook(WndProc);
         _hwndSource = null;
     }

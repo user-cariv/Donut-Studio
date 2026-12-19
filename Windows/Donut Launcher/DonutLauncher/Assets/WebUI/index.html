@@ -1240,6 +1240,10 @@
     .cc-layout{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;gap:16px;margin-top:16px}
     .cc nav{display:grid;gap:3px;background:#ffffff04;padding:7px;border:1px solid var(--border);border-radius:17px}
     .cc nav button{padding:7px 10px;border-radius:11px;color:#cad5e8;font:600 13px system-ui;cursor:pointer;border:1px solid transparent;background:none}
+    .pad-guide{display:grid;gap:14px;padding:16px 18px;border:1px solid #ffffff0e;border-radius:16px;background:linear-gradient(115deg,#72ead00a,#7892ff0a);color:#91a1b8;font-size:12px}
+    .pad-guide div{display:flex;align-items:center;gap:8px}
+    .pad-guide span{min-width:92px;color:#dae5f4;font-weight:600}
+    .pad-guide kbd{padding:4px 10px;border:1px solid #ffffff21;border-radius:7px;box-shadow:0 2px #ffffff17;color:#ecf4fa;background:#ffffff0a;font:600 12px system-ui}
     .cc nav button:hover{background:#ffffff0a}
     .cc nav button[aria-pressed=true]{background:color-mix(in srgb,var(--tone) 12%,transparent);border-color:color-mix(in srgb,var(--tone) 26%,transparent);color:white}
     .cc .prefbox .row{min-height:49px;flex-wrap:wrap;gap:8px}
@@ -6977,6 +6981,36 @@
       winPost('addCustomExe', { collection: 'Custom' });
     };
 
+    window.recordOverlayShortcut=button=>{
+      if(button.onkeydown){button.blur();return;}
+      button.focus();
+      const help=document.getElementById('shortcut-help');
+      const hint=help.textContent;
+      button.textContent='Press keys…';
+      help.textContent='Use Ctrl or Alt with a letter or number, or F1–F11. Esc cancels.';
+      button.onblur=()=>{
+        button.textContent='Change';
+        button.onkeydown=button.onblur=null;
+        help.textContent=hint;
+      };
+      button.onkeydown=e=>{
+        if(e.key==='Tab')return;
+        e.preventDefault();
+        e.stopPropagation();
+        if(e.key==='Escape'){button.blur();return;}
+        if(e.repeat||e.metaKey||['Alt','Control','Shift'].includes(e.key))return;
+        const key=e.key.toUpperCase();
+        if(!(/^(F[1-9]|F10|F11)$/.test(key)||((e.ctrlKey||e.altKey)&&/^[A-Z0-9]$/.test(key))) ||
+           (e.altKey && key==='F4'))return;
+        const value=[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',key].filter(Boolean).join(' + ');
+        button.blur();
+        overlayChoice('shortcut',value);
+      };
+    };
+    window.overlayChoice=(key,value)=>{
+      state.overlay={...state.overlay,[key]:value};
+      winPost('overlaySettings',{key,value:String(value)});
+    };
     window.controlCenter = function(root) {
       const row = (name, control) => `<div class="row"><span>${name}</span>${control}</div>`;
       const toggle = (key, name) => row(name, `<input data-setting="${key}" aria-label="${name}" type="checkbox" ${tuning[key] ? 'checked' : ''} onchange="updateTune({${key}:this.checked})">`);
@@ -6985,7 +7019,11 @@
       const tip = msg => `<p class="cc-tip">${msg}</p>`;
       const drive = state.drives[tuning.drive] || state.drives[0] || { name: 'C:', freeGb: 0, totalGb: 1, cacheGb: 0 };
       const hw = state.hardware || { gpuName: 'Windows DirectX GPU', memoryGB: 16 };
-      const panelsWin = ['Performance','Game Boost','Monitor','Compatibility','Controllers','Downloads','Appearance','Notifications','Maintenance'];
+      const o=state.overlay || {};
+      const setting=(key,label,values)=>row(label,values
+        ? `<select aria-label="${label}" onchange="overlayChoice('${key}',this.value)">${values.map(v=>`<option ${o[key]===v?'selected':''}>${v}</option>`).join('')}</select>`
+        : `<input aria-label="${label}" type="checkbox" ${o[key]?'checked':''} onchange="overlayChoice('${key}',this.checked)">`);
+      const panelsWin = ['Performance','Game Boost','Overlay','Benchmarks','Capture','Compatibility','Controllers','Downloads','Appearance','Notifications','Maintenance'];
       if (!panelsWin.includes(section)) section = 'Performance';
       const content = {
         Performance: () => pick('cap', 'Frame limit', [0, 30, 40, 45, 60, 75, 90, 120, 144, 165, 240], v => v ? v + ' FPS' : 'Unlimited') +
@@ -6994,7 +7032,27 @@
           tip('Per-game GPU High-Performance preference is automatically registered with Windows Graphics Settings when you launch or optimize a game.'),
         'Game Boost': () => toggle('pause', 'Boost process priority on launch') + toggle('quiet', 'Pause launcher animations during play') + toggle('eco', 'Battery saver mode on laptop battery') +
           tip('When High CPU Priority is active, games run AboveNormal priority natively on Windows.'),
-        Monitor: () => `<div class="cc-monitor"><small>LAUNCHER · LIVE</small><strong id="live-readout">Sampling frames…</strong><svg viewBox="0 0 500 84" preserveAspectRatio="none"><polyline id="fps-trace" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>` + toggle('hud', 'Show FPS frame pacing trace') + tip('Real-time frame pacing trace inside Donut Launcher.'),
+        Overlay: () => setting('enabled','In-game overlay') +
+          row('Keyboard shortcut',`<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <select aria-label="Keyboard shortcut" id="overlay-shortcut" onchange="overlayChoice('shortcut',this.value)">
+              ${[...new Set(['Alt + D','Ctrl + Shift + D','Alt + F10',o.shortcut||'Alt + D'])].map(k=>`<option ${o.shortcut===k?'selected':''}>${safeText(k)}</option>`).join('')}
+            </select>
+            <button class="btn" onclick="recordOverlayShortcut(this)">Change</button></div>`) +
+          '<p class="cc-tip" id="shortcut-help">Choose a preset or select Change and press your own shortcut.</p>' +
+          setting('controller','Controller shortcuts') +
+          `<div class="pad-guide"><div><span>Xbox</span><kbd>Xbox</kbd> or <kbd>LB</kbd> + <kbd>RB</kbd> + <kbd>Menu</kbd></div><div><span>PlayStation</span><kbd>PS</kbd> or <kbd>L1</kbd> + <kbd>R1</kbd> + <kbd>Options</kbd></div></div>` +
+          row('Dashboard',action('Preview overlay',"winPost('overlayPreview')")) +
+          tip('Press Xbox or PS to toggle the compact menu. If another app handles Home, use the button combination. Launch a game from Donut for the keyboard shortcut. Use the D-pad and A / Cross to select. B / Circle goes back. Borderless mode works best.'),
+        Benchmarks: () => setting('benchmarks','Measure game performance') + setting('pin','Pin metrics over the game') +
+          setting('detail','Readout',['Full','Compact','FPS only']) +
+          setting('corner','Position',['Top left','Top right','Bottom left','Bottom right']) +
+          setting('opacity','Opacity (%)',['70','80','90','100']) +
+          setting('reports','Save session reports on this PC') +
+          row('Session history',action('Open reports',"winPost('overlayReports')")) +
+          tip('FPS measures game presents via PresentMon. CPU, GPU and memory reflect this PC. A dash means the reading is unavailable. If Windows blocks FPS, ask an administrator about Performance Log Users access.'),
+        Capture: () => setting('quality','Video resolution',['720p','1080p']) +
+          setting('rate','Target FPS',['30','60']) + setting('replay','Replay length (seconds)',['15','30','60']) +
+          tip('Start capture from the overlay. Recordings are silent. Replay uses up to 96 MB at 720p and 15 FPS. Files go to Videos / Donut. Some games block window capture.'),
         Compatibility: () => row('Detected Windows games', action('Rescan Stores', 'rescanStores()')) + row('Game support & repair', action('Compatibility center', 'openCompatModal()')) + tip('Windows games run natively with DirectX 12, Vulkan, and OpenGL — no translation layers or Wine bottles required.'),
         Controllers: () => `<p id="live-readout" class="cc-tip" aria-live="off">Checking inputs…</p>` + pick('layout', 'Button layout', ['Xbox', 'PlayStation', 'Nintendo']) + pick('deadzone', 'Stick dead zone', [0, 5, 10, 15, 20, 25], v => v + '%') + toggle('vibrate', 'Vibration') + tip('Plug in an Xbox, DualSense, or Nintendo controller for instant Console Mode glyphs.'),
         Downloads: () => pick('limit', 'Bandwidth limit', [0, 2, 5, 10, 20, 30, 50], v => v ? v + ' MB/s' : 'Unlimited') + pick('drive', 'Primary install drive', state.drives.map((_, i) => i), i => state.drives[i].name) + row(`${drive.freeGb.toFixed(1)} GB free`, action('Storage manager', 'openStorageModal()')) + tip('Store downloads launch through your native Steam, Epic, GOG, or Xbox client.'),
@@ -7009,7 +7067,7 @@
           <div><h2>Your PC <small>Native Windows</small></h2><span>${safeText(hw.gpuName)} &nbsp; · &nbsp; ${hw.memoryGB} GB RAM &nbsp; · &nbsp; DirectX</span></div>
           <div class="cc-drive"><b>${safeText(drive.name)}</b><meter min="0" max="${Math.max(1, drive.totalGb)}" value="${Math.max(0, drive.totalGb - drive.freeGb)}"></meter>${drive.freeGb.toFixed(1)} GB free of ${drive.totalGb} GB</div>
         </section>
-        <div class="cc-layout"><nav aria-label="Settings categories">${panelsWin.map((name, i) => `<button aria-pressed="${section === name}" onclick="section='${name}';controlCenter(document.getElementById('main-scroll'));document.querySelector('.cc nav [aria-pressed=true]').focus({preventScroll:true})"><i>${['◴','ϟ','∿','◇','⁙','↓','◐','◉','⚙'][i]}</i>${name}</button>`).join('')}</nav>
+        <div class="cc-layout"><nav aria-label="Settings categories">${panelsWin.map((name, i) => `<button aria-pressed="${section === name}" onclick="section='${name}';controlCenter(document.getElementById('main-scroll'));document.querySelector('.cc nav [aria-pressed=true]').focus({preventScroll:true})"><i>${['◴','ϟ','▣','∿','◎','◇','⁙','↓','◐','◉','⚙'][i]}</i>${name}</button>`).join('')}</nav>
         <section class="prefbox"><header><b>${section}</b></header>${content[section]()}</section></div></div>`;
       cancelAnimationFrame(monitorFrame);
       startMeter();
@@ -7788,7 +7846,18 @@
           document.querySelector('.catalog-pages')?.receive?.(msg);
           return;
         }
+        if(msg.type==='overlayOptions'){
+          state.overlay=msg.overlay;
+          const select=document.getElementById('overlay-shortcut');
+          if(select){
+            const key=msg.overlay.shortcut;
+            if(!Array.from(select.options).some(o=>o.value===key))select.add(new Option(key,key));
+            select.value=key;
+          }
+          return;
+        }
         if (msg.type === 'hydrate') {
+          state.overlay=msg.overlay||state.overlay;
           const prevSignedIn = wasSignedIn;
           if (msg.version) state.version = msg.version;
           if (msg.hardware) state.hardware = msg.hardware;

@@ -1,74 +1,76 @@
 <Window x:Class="DonutLauncher.QuickOverlayWindow"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Donut Quick Menu"
-        Width="680" SizeToContent="Height"
-        WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
-        Topmost="True"
-        ShowInTaskbar="False"
-        ResizeMode="NoResize"
-        KeyDown="Window_KeyDown">
-    <Window.Resources>
-        <Style TargetType="Button">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd"
-                                CornerRadius="14"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-    </Window.Resources>
-    <Border Margin="14" CornerRadius="22" Padding="22,18"
-            Background="#EB131A26" BorderBrush="#33FFFFFF" BorderThickness="1">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Opacity="0.65" Color="#000000"/>
-        </Border.Effect>
-        <StackPanel>
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                    <TextBlock Text="DONUT CONSOLE QUICK MENU" FontSize="10.5" FontWeight="Bold" Foreground="#7CC4FF"/>
-                    <TextBlock x:Name="GameTitleText" Text="Current Game" FontSize="22" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock x:Name="SessionMetaText" Text="Running" FontSize="12.5" Foreground="#9FB0C9" Margin="0,2,0,0"/>
-                </StackPanel>
-                <Border Grid.Column="1" VerticalAlignment="Top" Padding="10,5" CornerRadius="999" Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1">
-                    <TextBlock x:Name="ElapsedText" Text="0m" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
-                </Border>
-            </Grid>
-
-            <TextBlock x:Name="FeedbackText" Text="" FontSize="12" Foreground="#FCA5A5" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,10,0,0"/>
-
-            <UniformGrid Columns="3" Margin="0,16,0,0">
-                <Button x:Name="ResumeBtn" Click="Resume_Click" Margin="0,0,8,0" Padding="14,12"
-                        Cursor="Hand" FontSize="13.5" FontWeight="SemiBold">
-                    <TextBlock Text="▶  Resume Game"/>
-                </Button>
-                <Button x:Name="CloseGameBtn" Click="CloseGame_Click" Margin="4,0,4,0" Padding="14,12"
-                        Cursor="Hand" FontSize="13.5" FontWeight="SemiBold">
-                    <TextBlock Text="✕  Close Game"/>
-                </Button>
-                <Button x:Name="ConsoleBtn" Click="Console_Click" Margin="8,0,0,0" Padding="14,12"
-                        Cursor="Hand" FontSize="13.5" FontWeight="SemiBold">
-                    <TextBlock Text="⌂  Console Mode"/>
-                </Button>
-            </UniformGrid>
-
-            <TextBlock Text="← → Navigate   ·   ✕ / A Select   ·   ○ / B Resume   ·   PS / Xbox / L1+R1+Options Toggle"
-                       FontSize="11.5" Foreground="#8FA0BA" Margin="0,14,0,0" HorizontalAlignment="Center"/>
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Donut Overlay" WindowStyle="None" Background="Transparent" Topmost="True"
+    ResizeMode="NoResize" AllowsTransparency="True" ShowInTaskbar="False" Width="484" Height="350"
+    FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="#F5F8FC" FontSize="14"
+    WindowStartupLocation="CenterScreen" PreviewKeyDown="Window_KeyDown" UseLayoutRounding="True">
+  <Window.Resources>
+    <Style TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#E6ECF6"/>
+      <Setter Property="Background" Value="#12FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#10FFFFFF"/>
+      <Setter Property="Padding" Value="10,5"/>
+      <Setter Property="Margin" Value="0,0,6,0"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Pill" Background="{TemplateBinding Background}" CornerRadius="14" Padding="{TemplateBinding Padding}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pill" Property="Background" Value="#32FFFFFF"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Pill" Property="BorderBrush" Value="#64E9C4"/><Setter TargetName="Pill" Property="Background" Value="#263CCAAB"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Pill" Property="Opacity" Value="0.68"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Pill" Property="Opacity" Value="0.38"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#101723"/><Setter Property="Foreground" Value="White"/>
+      <Setter Property="BorderBrush" Value="#29FFFFFF"/><Setter Property="CaretBrush" Value="White"/>
+      <Setter Property="Padding" Value="10,7"/><Setter Property="FontSize" Value="14"/>
+    </Style>
+  </Window.Resources>
+  <Border CornerRadius="22" Padding="15,12" BorderThickness="1" BorderBrush="#43FFFFFF" Margin="3">
+    <Border.Background>
+      <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Offset="0" Color="#FC223639"/><GradientStop Offset=".43" Color="#FC161E2B"/><GradientStop Offset="1" Color="#FC111621"/>
+      </LinearGradientBrush>
+    </Border.Background>
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="36"/><RowDefinition Height="47"/><RowDefinition/><RowDefinition Height="39"/>
+      </Grid.RowDefinitions>
+      <DockPanel MouseLeftButtonDown="DragHeader" Background="Transparent">
+        <Border CornerRadius="13" Width="34" Height="34" Margin="0,0,10,0">
+          <Border.Background><ImageBrush ImageSource="Assets/DonutLogo.png" Stretch="UniformToFill"/></Border.Background>
+        </Border>
+        <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+          <TextBlock x:Name="Clock" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="15"/>
+          <TextBlock x:Name="Duration" HorizontalAlignment="Right" Foreground="#A2B0C4" FontSize="12"/>
         </StackPanel>
-    </Border>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+          <TextBlock Text="DONUT   /   OVERLAY" FontWeight="Bold" FontSize="10" Foreground="#74E2C7"/>
+          <TextBlock x:Name="TitleText" TextTrimming="CharacterEllipsis" FontSize="16" FontWeight="SemiBold"/>
+        </StackPanel>
+      </DockPanel>
+      <StackPanel x:Name="Tabs" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center"/>
+      <Border Grid.Row="2" CornerRadius="15" Padding="12,10" BorderBrush="#16FFFFFF" BorderThickness="1" Background="#09FFFFFF">
+        <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <StackPanel x:Name="Panel"/>
+        </ScrollViewer>
+      </Border>
+      <DockPanel Grid.Row="3" VerticalAlignment="Bottom">
+        <Button x:Name="Resume" DockPanel.Dock="Right" Click="ResumeClick" Background="#304BE9BD" Foreground="#8BFADB" Padding="13,6" Margin="0" Content="Resume"/>
+        <Button x:Name="Exit" DockPanel.Dock="Right" Click="ExitClick" Foreground="#FFACAC" Margin="0,0,10,0" Content="Close game"/>
+        <TextBlock x:Name="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#B6C4D5" FontSize="11" Margin="0,0,8,0"/>
+      </DockPanel>
+    </Grid>
+  </Border>
 </Window>
