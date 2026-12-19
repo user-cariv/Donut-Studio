@@ -10,7 +10,7 @@ namespace DonutLauncher.Services;
 
 internal static class AddedGameMedia
 {
-    internal record Assets(string Poster, string Hero, string SteamId, SteamDetails.Media? Gallery);
+    internal record Assets(string Poster, string Hero, string SteamId, SteamDetails.Media? Gallery, string Logo = "");
     static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 8000000 };
     static readonly SemaphoreSlim Slots = new(3);
     static async Task<JsonNode?> Read(string url)
@@ -26,20 +26,84 @@ internal static class AddedGameMedia
         return Regex.IsMatch(name, @"^Roblox\s*(?:Player(?:Beta|Launcher)?|-\s*Windows)?$",RegexOptions.IgnoreCase) ? "Roblox" : name;
     }
 
-    internal static async Task<Assets?> FindAsync(string title)
+    internal static string EpicKey(string title) =>
+        Regex.Replace(title.ToLowerInvariant(), @"[^\p{L}\p{Nd}]", "");
+
+    static string EpicImage(JsonNode? value)
+    {
+        var url = value?.ToString() ?? "";
+        return Regex.IsMatch(url, @"^https://cdn[0-9]*\.(epicgames\.com|unrealengine\.com)/[a-zA-Z0-9_./%~+-]+$") ? url : "";
+    }
+
+    static string ProductSlug(JsonObject offer) =>
+        new[] { offer["productSlug"]?.ToString(), (offer["offerMappings"] as JsonArray)?.FirstOrDefault()?["pageSlug"]?.ToString() }
+            .FirstOrDefault(x => !string.IsNullOrWhiteSpace(x))?.Split('/')[0] ?? "";
+
+    internal static Assets? EpicAssets(string name, JsonArray offers, out string slug, out string offerId)
+    {
+        slug = offerId = "";
+        var key = EpicKey(name);
+        if (key.Length == 0) return null;
+        foreach (var offer in offers.OfType<JsonObject>()
+            .Where(o => EpicKey(o["title"]?.ToString() ?? "") == key)
+            .OrderByDescending(o => o["offerType"]?.ToString() == "BASE_GAME"))
+        {
+            if (offer["keyImages"] is not JsonArray images) continue;
+            string[] Images(string kind) => images.OfType<JsonObject>()
+                .Where(i => i["type"]?.ToString() == kind).Select(i => EpicImage(i["url"]))
+                .Where(url => url.Length > 0).Distinct().Take(10).ToArray();
+            var poster = Images("OfferImageTall").FirstOrDefault() ?? Images("Thumbnail").FirstOrDefault();
+            var hero = Images("OfferImageWide").FirstOrDefault() ?? Images("DieselStoreFrontWide").FirstOrDefault();
+            var shots = Images("featuredMedia").Concat(Images("GalleryImage")).Distinct().Take(10).ToArray();
+            hero ??= shots.FirstOrDefault();
+            if (poster == null && hero == null) continue;
+            slug = ProductSlug(offer);
+            offerId = offer["id"]?.ToString() ?? "";
+            return new(poster ?? hero!, hero ?? poster!, "", new("", hero ?? "", shots, "", ""), Images("ProductLogo").FirstOrDefault() ?? "");
+        }
+        return null;
+    }
+
+    internal static async Task<Assets?> EpicAsync(string name)
+    {
+        var clean = Regex.Replace(name, @"[???]", "").Trim();
+        foreach (var term in new[] { clean, Regex.Split(clean, @"\s+[-??]\s+|: ")[0] }.Distinct())
+        {
+            if (term.Length < 2) continue;
+            var data = await Read($"https://api.egdata.app/search/v2/search?title={Uri.EscapeDataString(term)}&limit=20");
+            if (data?["offers"] is not JsonArray offers || EpicAssets(name, offers, out var slug, out var offerId) is not { } art) continue;
+            if (art.Logo != "") return art;
+            if (slug == "" && Regex.IsMatch(offerId, "^[a-f0-9]{32}$") &&
+                await Read("https://api.egdata.app/offers/" + offerId) is JsonObject detail)
+                slug = ProductSlug(detail);
+            if (!Regex.IsMatch(slug, @"^[\w-]{1,120}$")) return art;
+            var page = await Read("https://store-content.ak.epicgames.com/api/en-US/content/products/" + slug);
+            if (page is JsonObject productPage && productPage["pages"] is JsonArray pages)
+                foreach (var entry in pages.OfType<JsonObject>())
+                {
+                    if (entry["data"] is not JsonObject content || content["hero"] is not JsonObject banner || banner["logoImage"] is not JsonObject image) continue;
+                    var logo = EpicImage(image["src"]);
+                    if (logo != "") return art with { Logo = logo };
+                }
+            return art;
+        }
+        return null;
+    }
+
+    internal static async Task<Assets?> FindAsync(string title, bool epic = false)
     {
         var name = SearchTitle(title);
         if (name=="") return null;
         await Slots.WaitAsync();
         try
         {
+            if (epic && await EpicAsync(name) is { } art) return art;
             var q = Uri.EscapeDataString(name);
             var product = "9PMF91N3LZ3M";
             if (name!="Roblox")
             {
                 var steam = await Read($"https://store.steampowered.com/api/storesearch/?term={q}&l=english&cc=us");
-                var item = steam?["items"]?.AsArray().FirstOrDefault(x=>x?["type"]?.ToString()=="app" && StoreOffers.Matches(name,x["name"]?.ToString()))
-                    ?? steam?["items"]?.AsArray().FirstOrDefault(x => x?["type"]?.ToString() == "app");
+                var item = steam?["items"]?.AsArray().FirstOrDefault(x=>x?["type"]?.ToString()=="app" && StoreOffers.Matches(name,x["name"]?.ToString()));
                 if (uint.TryParse(item?["id"]?.ToString(),out var id) && id>0)
                 {
                     var prefix=$"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{id}/";

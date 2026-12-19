@@ -459,7 +459,7 @@ public partial class MainWindow : Window
                     var game = FindGame(Str("id"));
                     if (game is null) break;
                     AddedGameMedia.Assets? assets = null;
-                    try { assets = await AddedGameMedia.FindAsync(game.Title); }
+                    try { assets = await AddedGameMedia.FindAsync(game.Title, game.Store == GameStore.Epic); }
                     catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
                     PostMessage(new { type = "addedGameMedia", id = game.Id, title = game.Title, assets });
                     break;

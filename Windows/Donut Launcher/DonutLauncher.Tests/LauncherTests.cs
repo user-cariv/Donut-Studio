@@ -8,6 +8,24 @@ namespace DonutLauncher.Tests;
 
 public sealed class LauncherTests
 {
+    [Fact]
+    public void EpicArtworkMatchesEditionAndRejectsUntrustedImages()
+    {
+        var offers = System.Text.Json.Nodes.JsonNode.Parse("""
+        [{"title":"Rocket League Sideswipe","keyImages":[{"type":"Thumbnail","url":"https://cdn1.epicgames.com/wrong.jpg"}]},
+         {"title":"Rocket League?","productSlug":"rocket-league","keyImages":[
+         {"type":"OfferImageTall","url":"https://cdn1.epicgames.com.evil.test/fake.jpg"},
+         {"type":"OfferImageTall","url":"https://cdn1.epicgames.com/tall.jpg"},
+         {"type":"OfferImageWide","url":"https://cdn2.unrealengine.com/wide.jpg"},
+         {"type":"ProductLogo","url":"https://cdn2.unrealengine.com/logo.png"}]}]
+        """)!.AsArray();
+        var art = AddedGameMedia.EpicAssets("Rocket League", offers, out var slug, out _);
+        Assert.Equal("rocket-league", slug);
+        Assert.Equal("https://cdn1.epicgames.com/tall.jpg", art!.Poster);
+        Assert.Equal("https://cdn2.unrealengine.com/wide.jpg", art.Hero);
+        Assert.Equal("https://cdn2.unrealengine.com/logo.png", art.Logo);
+        Assert.Null(AddedGameMedia.EpicAssets("Rocket League Deluxe", offers, out _, out _));
+    }
     [Theory]
     [InlineData("xbox", GameStore.Xbox)]
     [InlineData("epic", GameStore.Epic)]

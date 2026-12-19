@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.24",
+    "latestVersion": "1.0.25",
     "releaseDate": "2026-12-19",
-    "releaseNotes": "Sync Epic Games and Xbox purchases, review owned titles, and load larger Steam libraries. Saved games stay visible between scans, even when uninstalled.",
+    "releaseNotes": "Restore Epic library covers, widescreen banners and available game logos. Improve title matching to prevent unrelated artwork.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.24/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.25/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

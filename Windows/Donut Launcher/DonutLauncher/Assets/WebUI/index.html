@@ -4528,6 +4528,8 @@
           ${storeMark({store:key})}${shopStores[key]}<b> · Checking…</b></a>`;
       }).join('');
       const suggestions=state.games.filter(x=>x!==g&&gameMedia[x.appId]).sort((a,b)=>Number(b.store===g.store)-Number(a.store===g.store)).slice(0,4);
+      const logoId=g.addedMedia?.steamId||(g.store==='steam'?g.appId:'');
+      const logoUrl=g.addedMedia?.logo||(/^[1-9][0-9]*$/.test(logoId)?'https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/'+logoId+'/logo.png':'');
       const title=safeText(g.title);
       root.innerHTML = `
       <article class="cinema">
@@ -4537,7 +4539,7 @@
           ${g.customArt||g.poster?`<img class="film-cover" src="${escAttr(g.customArt||g.poster)}" style="background:${g.color}" alt="" onload="this.classList.toggle('is-wide', this.naturalWidth > this.naturalHeight * 1.18)" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">`:''}
           <div class="film-info">
             ${g.shopping?'Shop Games':'Library'} &nbsp; › &nbsp; ${title}
-            <h1>${m?`<img src="${g.hero.replace('library_hero.jpg','logo.png')}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
+            <h1>${logoUrl?`<img src="${escAttr(logoUrl)}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
             ${m?safeText(m.developer)+' &nbsp; · &nbsp; ':''}${g.storeLabel} &nbsp; · &nbsp; Windows &nbsp; · &nbsp; ${safeText(m?.genre||g.compat)}
             <div class="film-actions">
               ${g.listing?'':primaryAction(g)}
