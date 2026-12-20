@@ -2231,6 +2231,7 @@
     html:not(.solid) #more-menu,html:not(.solid) #search-pop{background:linear-gradient(150deg,#2d3748da,#191e2be8);backdrop-filter:blur(30px) saturate(165%)}
     .solid .window .sidebar{background:#1d2532;backdrop-filter:none}
     .solid #donut-party{backdrop-filter:none!important}
+    #donut-party.viewing{inset:12px!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 24px)!important}
     #donut-party{transform-origin:90% 0;border-radius:24px!important;box-shadow:0 0 0 1px #ffffff22,0 25px 64px #0007!important}
     @media(prefers-reduced-motion:no-preference){
       .window .sidebar{transition:width .32s var(--glide),box-shadow .24s}
@@ -8125,6 +8126,7 @@ let partyFrame=null,partyGeneration=0;
 function destroySocial(){partyFrame?.remove();partyFrame=null;partyGeneration++;friendsToggle.classList.remove('voice-on');friendsToggle.title='Friends';friendsToggle.setAttribute('aria-expanded','false')}
 function showSocial(show){
  if(!partyFrame)return;
+ if(!show)partyFrame.classList.remove('viewing');
  partyFrame.hidden=!show;
  friendsToggle.setAttribute('aria-expanded',String(show));
  partyFrame.contentWindow.postMessage({partyVisible:show,partyStyle:{motion:tuning.motion,glass:tuning.glass}},location.origin)
@@ -8145,6 +8147,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 window.addEventListener('message',e=>{
  if(!partyFrame||e.source!==partyFrame.contentWindow||e.origin!==location.origin)return;
+ if(typeof e.data?.photoOpen==='boolean'){partyFrame.classList.toggle('viewing',e.data.photoOpen&&!partyFrame.hidden);return}
  if(typeof e.data?.voiceBadge==='boolean'){
   friendsToggle.classList.toggle('voice-on',e.data.voiceBadge);
   friendsToggle.title=e.data.voiceBadge?'Friends · Voice connected':'Friends';return

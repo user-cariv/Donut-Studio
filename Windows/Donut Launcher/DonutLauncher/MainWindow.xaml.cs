@@ -22,6 +22,16 @@ namespace DonutLauncher;
 
 public partial class MainWindow : Window
 {
+    internal static string ChatImageExtension(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < 12 || data.Length > 3145728) throw new InvalidDataException();
+        if (data.StartsWith(new byte[] {137,80,78,71,13,10,26,10})) return ".png";
+        if (data.StartsWith(new byte[] {255,216,255})) return ".jpg";
+        if (data.StartsWith("GIF87a"u8) || data.StartsWith("GIF89a"u8)) return ".gif";
+        if (data.StartsWith("RIFF"u8) && data.Slice(8,4).SequenceEqual("WEBP"u8)) return ".webp";
+        throw new InvalidDataException();
+    }
+
     private const int DwmwaUseImmersiveDarkMode = 20;
 
     [DllImport("dwmapi.dll")]
@@ -665,6 +675,20 @@ public partial class MainWindow : Window
                     {
                         var action = req.GetProperty("action").GetString();
                         var data = req.GetProperty("data");
+                        if (action == "saveImage")
+                        {
+                            var image = data.GetProperty("data").GetBytesFromBase64();
+                            var ext = ChatImageExtension(image);
+                            var dialog = new Microsoft.Win32.SaveFileDialog {
+                                Title = "Download image", FileName = "Donut image" + ext,
+                                Filter = $"Image (*{ext})|*{ext}", DefaultExt = ext, OverwritePrompt = true
+                            };
+                            if (dialog.ShowDialog(this) != true) { Reply(new { saved = false }); break; }
+                            if (!Path.GetExtension(dialog.FileName).Equals(ext, StringComparison.OrdinalIgnoreCase))
+                                throw new InvalidDataException();
+                            await File.WriteAllBytesAsync(dialog.FileName, image);
+                            Reply(new { saved = true }); break;
+                        }
                         if (action == "savePDF")
                         {
                             var bytes = data.GetProperty("data").GetBytesFromBase64();

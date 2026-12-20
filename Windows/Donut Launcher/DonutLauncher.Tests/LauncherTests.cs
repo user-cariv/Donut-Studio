@@ -8,6 +8,21 @@ namespace DonutLauncher.Tests;
 
 public sealed class LauncherTests
 {
+    [Theory]
+    [InlineData("89504E470D0A1A0A00000000",".png")]
+    [InlineData("FFD8FFE000104A4649460001",".jpg")]
+    [InlineData("474946383961010001008000",".gif")]
+    [InlineData("524946460000000057454250",".webp")]
+    public void ImageDownloadUsesActualFormat(string hex,string extension)
+        => Assert.Equal(extension, MainWindow.ChatImageExtension(Convert.FromHexString(hex)));
+
+    [Fact]
+    public void ImageDownloadRejectsOtherFiles()
+    {
+        Assert.Throws<InvalidDataException>(() => MainWindow.ChatImageExtension(new byte[16]));
+        Assert.Throws<InvalidDataException>(() => MainWindow.ChatImageExtension(new byte[3145729]));
+    }
+
     [Fact]
     public void MyGamesRequiresAnExplicitExecutable()
     {

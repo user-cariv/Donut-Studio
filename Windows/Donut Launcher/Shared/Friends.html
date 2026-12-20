@@ -52,9 +52,15 @@ dialog{color:white;background:#1b2134e8;border:1px solid #ffffff35;border-radius
 #choices input{flex:none;width:18px;height:18px;accent-color:#268cff}
 #photo{width:100vw;height:100vh;max-width:100vw;max-height:100vh;padding:8px;background:#090c14f7}
 #photo[open]{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-#photo img{width:100%;flex:1;min-height:0;object-fit:contain;cursor:zoom-in}
-#photo.zoom{display:block;overflow:auto}#photo.zoom img{width:auto;max-width:none;cursor:zoom-out}
-#closePhoto{position:sticky;top:0;left:0}
+#photo{overflow:hidden;overscroll-behavior:contain}
+#photoTools{align-self:stretch;justify-content:center;flex-wrap:wrap;gap:5px}
+#photoTools button{padding:7px 10px}
+#fitPhoto{min-width:54px;font-variant-numeric:tabular-nums}
+#photoStage{align-self:stretch;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;user-select:none;cursor:zoom-in}
+#photoStage.scaled{cursor:grab}#photoStage.scaled:active{cursor:grabbing}
+#fullImage{flex:none;pointer-events:none;transform-origin:center}
+#copySelection{position:fixed;z-index:100;min-width:120px;justify-content:space-between;border:1px solid #ffffff26;background:#252c3af7;box-shadow:0 8px 28px #0007;padding:10px 13px;border-radius:12px}
+#copySelection:hover{background:#176dc3}
 .entry .picture{display:block;padding:0;overflow:hidden;border-radius:15px;max-width:100%;height:auto;cursor:zoom-in}
 .entry .picture img{display:block;width:100%;max-height:none;height:auto;object-fit:contain}
 .entry .erase{background:none;border:0;color:#becde2;font-size:11px;padding:3px 6px;min-height:0;height:auto}
@@ -150,7 +156,11 @@ Licensed under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 <div class="row"><button type="button" id="cancelParty">Cancel</button><button class="blue" type="submit">Create party</button></div>
 </form></dialog>
 <dialog id="removeMsg"><strong>Delete this message for everyone?</strong><p>You can’t undo this.</p><div class="row"><button id="keepMsg">Cancel</button><button id="eraseMsg" class="danger">Delete</button></div></dialog>
-<dialog id="photo"><button id="closePhoto">Close</button><img id="fullImage" alt="Shared image"></dialog>
+<button id="copySelection" hidden>Copy <small>Ctrl+C</small></button>
+<dialog id="photo" aria-label="Image viewer"><div class="row" id="photoTools">
+<button id="zoomLess" aria-label="Zoom out">−</button><button id="fitPhoto" title="Fit image" aria-label="Reset zoom">Fit</button><button id="zoomMore" aria-label="Zoom in">+</button>
+<button id="downloadPhoto" class="blue">Download</button><button id="closePhoto">Close</button></div>
+<div id="photoStage"><img id="fullImage" draggable="false" alt="Shared image"></div></dialog>
 <section id="voice" class="row panel" hidden><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><button id="mute">Mute</button><button class="danger" id="hang">Leave voice</button></section>
 <section id="sharing" class="row" hidden><strong class="grow">Sharing with this party</strong><button id="stopShare">Stop sharing</button></section>
 <div id="screens"></div>
@@ -228,7 +238,7 @@ function bridge(action,data={}){
  const req={action,data,id:++serial};
  if(mac)return mac.postMessage(req);
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{waiting.delete(req.id);reject(Error('Connection timed out. Try again.'))},30000);
+  const timer=setTimeout(()=>{waiting.delete(req.id);reject(Error('Connection timed out. Try again.'))},action==='saveImage'?300000:30000);
   waiting.set(req.id,r=>{clearTimeout(timer);waiting.delete(req.id);r.error?reject(Error(r.error)):resolve(r.value)});
   parent.postMessage({donutSocial:req},location.origin);
  });
@@ -236,7 +246,7 @@ function bridge(action,data={}){
 function voiceBadge(on){
  if(!mac)parent.postMessage({voiceBadge:on},location.origin)
 }
-function setVisible(on){visible=on;if(on)refresh()}
+function setVisible(on){visible=on;if(on)refresh();else{dismissCopy();if(viewer.open)viewer.close()}}
 window.setVisible=setVisible;
 window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==location.origin)return;
@@ -427,7 +437,7 @@ function reaction(label){
 }
 function messageBody(text){
  const label=text.startsWith('[Donut GIF] ')?text.slice(12):'';
- return Object.hasOwn(gifData,label)?reaction(label):rich(text)
+ return Object.hasOwn(gifData,label)?btn('viewGif',reaction(label),label,'picture'):rich(text)
 }
 $('gifList').innerHTML=Object.keys(gifData).map(label=>btn('gif',reaction(label),label)).join('');
 function picker(gif){
@@ -502,9 +512,102 @@ $('makeParty').onsubmit=async e=>{
  }catch(e){$('setup').close();report(e)}finally{submit.disabled=false}
 };
 $('keepMsg').onclick=()=>$('removeMsg').close();
-$('closePhoto').onclick=()=>$('photo').close();
-$('fullImage').onclick=()=>$('photo').classList.toggle('zoom');
-$('photo').onclose=()=>{$('fullImage').removeAttribute('src');$('photo').classList.remove('zoom')};
+const copyChoice=$('copySelection');
+let selectedText='';
+function dismissCopy(){copyChoice.hidden=true;selectedText=''}
+document.addEventListener('contextmenu',e=>{
+ dismissCopy();
+ const sel=getSelection(),input=e.target;
+ if(input instanceof HTMLInputElement&&input.selectionEnd>input.selectionStart)
+  selectedText=input.value.slice(input.selectionStart,input.selectionEnd);
+ else if(sel.rangeCount&&!sel.isCollapsed&&$('messages').contains(sel.anchorNode)&&$('messages').contains(sel.focusNode))
+  selectedText=sel.toString();
+ if(!selectedText)return;
+ e.preventDefault();copyChoice.hidden=false;
+ copyChoice.style.left=Math.max(6,Math.min(e.clientX,innerWidth-copyChoice.offsetWidth-6))+'px';
+ copyChoice.style.top=Math.max(6,Math.min(e.clientY,innerHeight-copyChoice.offsetHeight-6))+'px'
+});
+copyChoice.onmousedown=e=>e.preventDefault();
+copyChoice.onclick=()=>{const text=selectedText;dismissCopy();if(text)copyText(text).catch(report)};
+document.addEventListener('pointerdown',e=>{if(!copyChoice.contains(e.target))dismissCopy()});
+document.addEventListener('scroll',dismissCopy,true);
+window.addEventListener('blur',dismissCopy);
+document.addEventListener('keydown',e=>{
+ if(copyChoice.hidden)return;
+ if(e.key==='Escape'||e.key==='Enter'){
+  e.stopImmediatePropagation();e.preventDefault();if(e.key==='Enter')copyChoice.click();else dismissCopy()
+ }
+},true);
+const viewer=$('photo'),stage=$('photoStage'),full=$('fullImage');
+let zoom=1,dx=0,dy=0,drag=null;
+const clamp=(v,b)=>Math.max(-b,Math.min(v,b));
+function paintPhoto(){
+ const w=stage.clientWidth,h=stage.clientHeight;
+ if(!w||!h||!full.naturalWidth)return;
+ const fit=Math.min(w/full.naturalWidth,h/full.naturalHeight,1);
+ const width=full.naturalWidth*fit,height=full.naturalHeight*fit;
+ dx=clamp(dx,Math.max(0,(width*zoom-w)/2));dy=clamp(dy,Math.max(0,(height*zoom-h)/2));
+ full.style.width=width+'px';full.style.height=height+'px';
+ full.style.transform='translate('+dx+'px,'+dy+'px) scale('+zoom+')';
+ stage.classList.toggle('scaled',zoom>1);
+ $('fitPhoto').textContent=zoom===1?'Fit':Math.round(zoom*100)+'%';
+ $('zoomLess').disabled=zoom<=1;$('zoomMore').disabled=zoom>=12
+}
+function zoomAt(value,x,y){
+ const rect=stage.getBoundingClientRect();
+ const next=Math.min(12,Math.max(1,value)),ratio=next/zoom;
+ dx=dx*ratio+(1-ratio)*(x==null?0:x-rect.left-rect.width/2);
+ dy=dy*ratio+(1-ratio)*(y==null?0:y-rect.top-rect.height/2);
+ zoom=next;paintPhoto()
+}
+function resetPhoto(){zoom=1;dx=dy=0;drag=null;paintPhoto()}
+new ResizeObserver(paintPhoto).observe(stage);
+full.onload=paintPhoto;
+stage.addEventListener('wheel',e=>{
+ e.preventDefault();e.stopPropagation();
+ const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1);
+ zoomAt(zoom*Math.exp(-clamp(delta*(e.ctrlKey ? .012 : .0025),.65)),e.clientX,e.clientY)
+},{passive:false});
+stage.onpointerdown=e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ drag={x:e.clientX,y:e.clientY,dx,dy,id:e.pointerId,moved:false};
+ stage.setPointerCapture(e.pointerId)
+};
+stage.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return;
+ const x=e.clientX-drag.x,y=e.clientY-drag.y;
+ if(Math.hypot(x,y)>3)drag.moved=true;
+ if(drag.moved){dx=drag.dx+x;dy=drag.dy+y;paintPhoto()}
+};
+stage.onpointerup=e=>{
+ if(drag?.id!==e.pointerId)return;
+ const click=!drag.moved;drag=null;
+ if(click)zoomAt(zoom>1?1:2,e.clientX,e.clientY)
+};
+stage.onpointercancel=stage.onlostpointercapture=()=>{drag=null};
+$('zoomMore').onclick=()=>zoomAt(zoom*1.3);
+$('zoomLess').onclick=()=>zoomAt(zoom/1.3);
+$('fitPhoto').onclick=resetPhoto;
+viewer.onkeydown=e=>{
+ if(['+','=','-','0'].includes(e.key)){
+  e.preventDefault();zoomAt(e.key==='0'?1:zoom*(e.key==='-'?1/1.3:1.3))
+ }
+};
+$('downloadPhoto').onclick=async()=>{
+ const b=$('downloadPhoto');b.disabled=true;
+ try{
+  const data=full.src.split(',')[1];if(!data)throw Error('Image unavailable');
+  const status=await bridge('saveImage',{data});
+  if(status?.saved)b.textContent='Saved'
+ }catch{b.textContent='Retry download'}finally{b.disabled=false}
+};
+function expandPhoto(open){if(parent!==window)parent.postMessage({photoOpen:open},location.origin)}
+function viewPhoto(src){
+ $('downloadPhoto').textContent='Download';resetPhoto();full.src=src;viewer.showModal();expandPhoto(true)
+}
+$('closePhoto').onclick=()=>viewer.close();
+viewer.onclose=()=>{expandPhoto(false);full.removeAttribute('src');resetPhoto()};
+
 const pictures=new Map();
 async function picture(id){
  if(!pictures.has(id)){
@@ -534,9 +637,10 @@ async function action(b){
   $('eraseMsg').onclick=async()=>{try{$('removeMsg').close();await rpc('deleteMessage',payload);await messages()}catch(e){report(e)}};
   $('removeMsg').showModal();return
  }
+ if(a==='viewGif'&&Object.hasOwn(gifData,id))return viewPhoto('data:image/gif;base64,'+gifData[id]);
  if(a==='picture'){
   const src=b.querySelector('img')?.src||await picture(id);
-  if(b.isConnected){$('fullImage').src=src;$('photo').showModal()}return
+  if(b.isConnected)viewPhoto(src);return
  }
  if(a==='tab'){if(tab===id)return;const tabs=['All','Online','Parties','Requests'],offset=tabs.indexOf(id)>tabs.indexOf(tab)?10:-10;tab=id;$('query').value='';$('query').placeholder='Search friends or games…';draw();$('content').scrollTop=0;reveal('content',offset);return}
  if(a==='back')return openChat();
