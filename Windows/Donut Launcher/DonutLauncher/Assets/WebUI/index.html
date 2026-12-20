@@ -8087,16 +8087,16 @@ function showSocial(show){
  friendsToggle.setAttribute('aria-expanded',String(show));
  partyFrame.contentWindow.postMessage({partyVisible:show},location.origin)
 }
-function toggleSocial(){
- if(!isWinHost||!donutSocialState.ownerId){openFriendsModal();return}
+function toggleSocial(background=false){
+ if(!isWinHost||!donutSocialState.ownerId){if(!background)openFriendsModal();return}
  if(!partyFrame){
-  closeModal();
+  if(!background)closeModal();
   partyFrame=document.createElement('iframe');
-  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone';
+  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone; display-capture';partyFrame.onload=()=>showSocial(!partyFrame.hidden);
   partyFrame.style.cssText='position:fixed;right:20px;top:72px;width:min(396px,calc(100vw - 34px));height:min(730px,calc(100dvh - 88px));border:none;border-radius:21px;backdrop-filter:blur(30px) saturate(140%);box-shadow:0 20px 70px #0008;z-index:2147483640;color-scheme:normal';
   partyFrame.src='https://donut.app/friends.html';partyFrame.hidden=true;document.body.append(partyFrame)
  }
- showSocial(partyFrame.hidden)
+ if(!background)showSocial(partyFrame.hidden)
 }
 document.addEventListener('pointerdown',e=>{
  if(partyFrame&&!partyFrame.hidden&&!e.target.closest('#friends-toggle,#donut-party'))showSocial(false)
@@ -8116,7 +8116,8 @@ window.addEventListener('message',e=>{
 });
 window.chrome?.webview?.addEventListener('message',e=>{
  const m=e.data;
- if(m?.type==='partyPulse'&&partyFrame&&friendsToggle.classList.contains('voice-on')){
+ if(m?.type==='partyPulse'){
+  if(!partyFrame)return toggleSocial(true);
   partyFrame.contentWindow.postMessage({donutPulse:true},location.origin);return
  }
  if(m?.type!=='partyReply'||!partyFrame||m.generation!==partyGeneration)return;

@@ -109,12 +109,12 @@ public partial class MainWindow : Window
         _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(userInitiated: false);
         _updateTimer.Start();
 
-        var presence = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        var presence = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         var ticks = 0;
         presence.Tick += (_,_) => {
             if(!_account.IsSignedIn)return;
             PostMessage(new { type="partyPulse" });
-            if(++ticks >= 7){
+            if(++ticks >= 12){
                 ticks=0;
                 _ = DonutFriendsService.UpsertPresenceAsync(_account,_activePresenceGame,true);
             }

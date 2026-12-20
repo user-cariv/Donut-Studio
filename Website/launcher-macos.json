@@ -1,9 +1,9 @@
 {
-    "latestVersion":  "1.5.0",
-    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.0/DonutLauncher.dmg",
-    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.0/DonutLauncher.dmg.sig",
-    "dmgSha256":  "b4997937cbe175060ebc2955ec2adaaa2ea90e3078fea92440963302a703204f",
+    "latestVersion":  "1.5.1",
+    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.1/DonutLauncher.dmg",
+    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.1/DonutLauncher.dmg.sig",
+    "dmgSha256":  "bbf78fbc1bced2c75144952479ca691194811fb09e67f503bcce89a1f43527f1",
     "releaseDate":  "2026-12-20",
-    "releaseNotes":  "Friends adds five-person parties, voice calls, group chat, game activity, emojis, photos and PDFs. Requires Apple silicon and macOS 27 or later.",
+    "releaseNotes":  "Share your screen, search emoji, delete hosted parties and sync Friends every five seconds. Requires Apple silicon and macOS 27 or later.",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }
