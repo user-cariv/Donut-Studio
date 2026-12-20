@@ -1,9 +1,9 @@
 {
-    "latestVersion":  "1.3.3",
-    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.3/DonutLauncher.dmg",
-    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.3/DonutLauncher.dmg.sig",
-    "dmgSha256":  "abdde731d73178d02bef91b5b0e1d6bfc9f3b94b47a515c5e4718ad2fb56f119",
+    "latestVersion":  "1.4.0",
+    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.4.0/DonutLauncher.dmg",
+    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.4.0/DonutLauncher.dmg.sig",
+    "dmgSha256":  "5f8e6640b15acc2366cca1c47e2972da3e34646fac8a238b3209c2d6ec3bb1c4",
     "releaseDate":  "2026-12-20",
-    "releaseNotes":  "Close verified Wine games launched directly by Donut. If the game stays open, reopen the overlay after eight seconds for Force Close. Unsaved progress may be lost. Requires Apple silicon and macOS 27 or later.",
+    "releaseNotes":  "Improved Windows game setup, engine selection and Auto-Optimize. Recommendations now consider frame drops and stutters. Rocket League and Elden Ring multiplayer remain unverified. Requires Apple silicon and macOS 27 or later.",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }

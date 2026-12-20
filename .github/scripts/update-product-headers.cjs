@@ -34,3 +34,15 @@ for (const product of ['launcher', 'boost', 'ad-blocker', 'convert', 'island', '
     fs.writeFileSync(file, html.replace(headerLogo, (_, prefix) => prefix + icon + '"'));
   }
 }
+
+// The macOS launcher refreshes game profiles independently of installer releases.
+const profiles = JSON.parse(fs.readFileSync('Website/launcher-profiles.json', 'utf8'));
+assert.ok(Array.isArray(profiles) && profiles.length);
+for (const entry of profiles) {
+  assert.ok(entry.id || entry.titleContains);
+  assert.ok(['automatic', 'wine', 'dxmt', 'd3dmetal', 'voileLinux'].includes(entry.backend));
+  assert.ok(['none', 'linuxSupported', 'windowsKernelBlocked'].includes(entry.antiCheat));
+  assert.ok(['msync', 'esync', 'off'].includes(entry.sync));
+  assert.ok(Object.keys(entry.environment).every(key => key === 'DMN_RESIDENCY_SET' && entry.environment[key] === '0'));
+}
+fs.copyFileSync('Website/launcher-profiles.json', '_site/launcher-profiles.json');

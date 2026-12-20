@@ -1,0 +1,25 @@
+[
+  {
+    "titleContains": "rocket league",
+    "backend": "voileLinux",
+    "linuxGraphics": "dxmt",
+    "sync": "msync",
+    "raytracing": false,
+    "antiCheat": "linuxSupported",
+    "environment": {},
+    "notes": "Try Voile Linux with DXMT. Online play requires Easy Anti-Cheat. Mac multiplayer is unverified."
+  },
+  {
+    "id": "steam:1245620",
+    "titleContains": "elden ring",
+    "backend": "voileLinux",
+    "linuxGraphics": "d3dmetal",
+    "sync": "msync",
+    "raytracing": false,
+    "antiCheat": "linuxSupported",
+    "environment": {
+      "DMN_RESIDENCY_SET": "0"
+    },
+    "notes": "Try Voile Linux with D3DMetal. Mac multiplayer is unverified."
+  }
+]
