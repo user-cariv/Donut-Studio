@@ -1,9 +1,9 @@
 {
-    "latestVersion":  "1.5.1",
-    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.1/DonutLauncher.dmg",
-    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.1/DonutLauncher.dmg.sig",
-    "dmgSha256":  "bbf78fbc1bced2c75144952479ca691194811fb09e67f503bcce89a1f43527f1",
+    "latestVersion":  "1.5.2",
+    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.2/DonutLauncher.dmg",
+    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.2/DonutLauncher.dmg.sig",
+    "dmgSha256":  "8e7895d927240fd110f974101d45405b0d774d3143531c67a32e8228608ff50a",
     "releaseDate":  "2026-12-20",
-    "releaseNotes":  "Share your screen, search emoji, delete hosted parties and sync Friends every five seconds. Requires Apple silicon and macOS 27 or later.",
+    "releaseNotes":  "Call directly in DMs, choose party names and invitees, open photos full size, delete sent messages and see read receipts. Requires Apple silicon and macOS 27 or later.",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }

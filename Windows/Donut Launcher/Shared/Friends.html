@@ -45,9 +45,33 @@ dialog{color:white;background:#1b2134e8;border:1px solid #ffffff35;border-radius
 #screens.expanded video{max-height:100vh;cursor:zoom-out}#sharing{font-size:12px;background:#156854ad;padding:5px 10px;border-radius:14px}
 #sharing strong{white-space:normal}#callStatus{font-size:11px}#voice{padding:7px}
 @media(max-height:600px){#roster{max-height:72px}main{gap:6px}}
+#roster{max-height:min(35vh,245px);padding:10px;border:1px solid #ffffff20;border-radius:18px;background:#ffffff09;scrollbar-width:thin;flex-shrink:1}
+#rosterActions{display:flex;justify-content:flex-end;padding:0 4px}
+#setup form{display:grid;gap:14px}#choices{overflow:auto;max-height:38vh}
+#choices label{padding:9px;border-radius:12px;margin:4px 0;background:#ffffff0b;overflow-wrap:anywhere}
+#choices input{flex:none;width:18px;height:18px;accent-color:#268cff}
+#photo{width:100vw;height:100vh;max-width:100vw;max-height:100vh;padding:8px;background:#090c14f7}
+#photo[open]{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#photo img{width:100%;flex:1;min-height:0;object-fit:contain;cursor:zoom-in}
+#photo.zoom{display:block;overflow:auto}#photo.zoom img{width:auto;max-width:none;cursor:zoom-out}
+#closePhoto{position:sticky;top:0;left:0}
+.entry .picture{display:block;padding:0;overflow:hidden;border-radius:15px;max-width:100%;height:auto;cursor:zoom-in}
+.entry .picture img{display:block;width:100%;max-height:none;height:auto;object-fit:contain}
+.entry .erase{background:none;border:0;color:#becde2;font-size:11px;padding:3px 6px;min-height:0;height:auto}
+#ring strong{white-space:normal}
 </style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button class="icon" id="close" aria-label="Close">✕</button></header>
+<section class="row panel" id="ring" hidden></section>
+<dialog id="setup"><form id="makeParty">
+<strong>Create party</strong>
+<input id="partyName" placeholder="Party name (optional)" maxlength="48">
+<small id="slots">Invite up to four friends</small>
+<div id="choices"></div>
+<div class="row"><button type="button" id="cancelParty">Cancel</button><button class="blue" type="submit">Create party</button></div>
+</form></dialog>
+<dialog id="removeMsg"><strong>Delete this message for everyone?</strong><p>You can’t undo this.</p><div class="row"><button id="keepMsg">Cancel</button><button id="eraseMsg" class="danger">Delete</button></div></dialog>
+<dialog id="photo"><button id="closePhoto">Close</button><img id="fullImage" alt="Shared image"></dialog>
 <section id="voice" class="row panel" hidden><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><button id="mute">Mute</button><button class="danger" id="hang">Leave voice</button></section>
 <section id="sharing" class="row" hidden><strong class="grow">Sharing with this party</strong><button id="stopShare">Stop sharing</button></section>
 <div id="screens"></div>
@@ -57,7 +81,7 @@ dialog{color:white;background:#1b2134e8;border:1px solid #ffffff35;border-radius
 <div class="row" id="filter"><input id="query" placeholder="Search friends or games…" aria-label="Search friends or games"><button class="blue" id="add">＋ Add Friend</button></div>
 <nav id="nav"></nav><div id="content"></div>
 <section id="chat" hidden>
-<div id="heading" class="row"></div><div id="roster" hidden></div>
+<div id="heading" class="row"></div><div id="roster" hidden></div><div id="rosterActions" hidden></div>
 <div id="messages" role="log"></div>
 <section id="emoji" hidden><div class="row"><input id="emojiQuery" type="search" placeholder="Search emoji" aria-label="Search emoji"><select id="emojiGroup" aria-label="Emoji category"><option value="">All categories</option></select></div><div id="emojiGrid"></div><small id="emojiCount"></small></section>
 <form class="row" id="compose">
@@ -159,12 +183,15 @@ function person(f,actions='',open=false){
  return '<div class="person">'+avatar(name,online)+'<button class="grow" '+(open?'data-act="dm" data-id="'+esc(id)+'"':'disabled')+'><strong>'+esc(name)+'</strong><small class="'+(online?'liveText':'')+'">'+esc(status)+'</small></button>'+actions+'</div>'
 }
 const current=()=>state.rooms.find(x=>x.id===room);
-const title=p=>p.host===state.me?'Your party':(p.members.find(x=>x.id===p.host)?.name||'Friend')+'’s party';
+const title=p=>p.name||(p.host===state.me?'Your party':(p.members.find(x=>x.id===p.host)?.name||'Friend')+'’s party');
 const channel=()=>room?{room}:{peer};
 const key=()=>room||peer;
 const friendName=id=>state.friends.find(f=>f.userId===id)?.displayName||current()?.members.find(m=>m.id===id)?.name||'Friend';
 function html(id,s){let e=$(id);if(e._last!==s){e.innerHTML=s;e._last=s}}
 function draw(){
+ const incoming=!call&&!joining&&state.calls?.find(x=>state.friends.some(f=>f.userId===x.peer));
+ $('ring').hidden=!incoming;
+ html('ring',incoming?'<strong class="grow">'+esc(state.friends.find(f=>f.userId===incoming.peer).displayName)+' is calling</strong>'+btn('call','Answer',incoming.peer,'green')+btn('reject','Decline',incoming.peer,'danger'):'');
  const p=current(),chat=!!key(),q=$('query').value.toLowerCase().trim();
  for(const id of ['self','filter','nav','content'])$(id).hidden=chat;
  $('chat').hidden=!chat;
@@ -178,7 +205,7 @@ function draw(){
     const owner=p.host===state.me;
     let people=p.members.map(m=>person({...m,status:!m.joined?'Invited':(m.voice?(m.muted?'Muted':'In voice')+' · ':'')+(m.game?'Playing '+m.game:'In party')},owner&&m.id!==state.me?btn('remove','Remove',m.id):'')).join('');
     if(owner&&p.members.length<5)people+='<h3>Invite friends</h3>'+state.friends.filter(f=>!p.members.some(m=>m.id===f.userId)).map(f=>person(f,btn('invite','Invite',f.userId))).join('');
-    html('roster',people+btn('leave',owner?'Delete party':'Leave party',room,'danger'));
+    html('roster',people);html('rosterActions',btn('leave',owner?'Delete party':'Leave party',room,'danger'));
   }
   return
  }
@@ -209,24 +236,24 @@ async function refresh(){
 function openChat(r='',id=''){
  if(key())drafts.set(key(),$('text').value);
  room=r;peer=id;$('text').value=drafts.get(key())||'';
- $('roster').hidden=!room;$('emoji').hidden=true;
+ $('rosterActions').hidden=$('roster').hidden=!room;$('emoji').hidden=true;
  $('messages').replaceChildren();lastMessages='';draw();messages().catch(report)
 }
 let msgSeq=0;
 async function messages(){
- if(!key()||!visible)return;
+ if(!key()||!visible||document.hidden||document.querySelector('dialog[open]'))return;
  const k=key(),seq=++msgSeq,items=await rpc('messages',channel());
  if(k!==key()||seq!==msgSeq)return;
- const last=items.map(x=>x.id).join(',');
+ const last=items.map(x=>x.id+':'+x.seen).join(',');
  if(last===lastMessages)return;
  const list=$('messages'),bottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!lastMessages;
  lastMessages=last;
  list.innerHTML=items.map(x=>{
   const mine=x.senderId===state.me;
   return '<div class="entry '+(mine?'mine':'')+'">'+(room&&!mine?'<small>'+esc(friendName(x.senderId))+'</small>':'')+
-    (x.file?btn('file',esc(x.body)+(x.mime==='application/pdf'?' ↓':' · View'),x.file,'bubble'):'<div class="bubble">'+esc(x.body)+'</div>')+
-    '<time>'+new Date(x.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</time></div>'
- }).join('');if(bottom)list.scrollTop=list.scrollHeight
+    (x.file?x.mime==='application/pdf'?btn('file',esc(x.body)+' ↓',x.file,'bubble'):btn('picture',esc(x.body),x.file,'picture'):'<div class="bubble">'+esc(x.body)+'</div>')+
+    '<time>'+new Date(x.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(mine&&x.seen?' · Seen'+(room?' by '+Number(x.seen):''):'')+(mine?btn('erase','Delete',x.id,'erase'):'')+'</time></div>'
+ }).join('');if(bottom)list.scrollTop=list.scrollHeight;showPictures(list,bottom)
 }
 async function send(text,file){
  if(!key())return;
@@ -274,7 +301,7 @@ $('emojiQuery').oninput=() => showEmoji();
 $('smile').onclick=()=>{ $('emoji').hidden=!$('emoji').hidden;if(!$('emoji').hidden){showEmoji();$('emojiQuery').focus()} };
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#emoji,#smile'))$('emoji').hidden=true});
 $('close').onclick=()=>bridge('close').catch(report);
-document.onkeydown=e=>{if(e.key==='Escape'){if($('deleteDialog').open)return;if(!$('emoji').hidden){$('emoji').hidden=true;return}if(key())openChat();else $('close').click()}};
+document.onkeydown=e=>{if(e.key==='Escape'){if(document.querySelector('dialog[open]'))return;if(!$('emoji').hidden){$('emoji').hidden=true;return}if(key())openChat();else $('close').click()}};
 let deleting='';
 $('cancelDelete').onclick=()=>$('deleteDialog').close();
 $('confirmDelete').onclick=async()=>{
@@ -286,11 +313,60 @@ $('confirmDelete').onclick=async()=>{
   $('deleteDialog').close();await refresh()
  }catch(e){$('deleteDialog').close();report(e)}finally{$('confirmDelete').disabled=false}
 };
+$('cancelParty').onclick=()=>$('setup').close();
+$('choices').onchange=()=>{
+ const n=$('choices').querySelectorAll(':checked').length;
+ $('slots').textContent=n+' of 4 friends selected';
+ for(const el of $('choices').querySelectorAll('input'))el.disabled=!el.checked&&n>=4
+};
+$('makeParty').onsubmit=async e=>{
+ e.preventDefault();const submit=e.submitter;submit.disabled=true;
+ try{
+  const invitees=Array.from($('choices').querySelectorAll(':checked'),x=>x.value);
+  const res=await rpc('create',{name:$('partyName').value.trim(),invitees});
+  $('setup').close();tab='Parties';await refresh();openChat(res.room)
+ }catch(e){$('setup').close();report(e)}finally{submit.disabled=false}
+};
+$('keepMsg').onclick=()=>$('removeMsg').close();
+$('closePhoto').onclick=()=>$('photo').close();
+$('fullImage').onclick=()=>$('photo').classList.toggle('zoom');
+$('photo').onclose=()=>{$('fullImage').removeAttribute('src');$('photo').classList.remove('zoom')};
+const pictures=new Map();
+async function picture(id){
+ if(!pictures.has(id)){
+  pictures.set(id,rpc('file',{id}).then(f=>{
+   if(!['image/png','image/jpeg','image/webp'].includes(f.mime))throw Error('Image unavailable');
+   return 'data:'+f.mime+';base64,'+f.data
+  }).catch(e=>{pictures.delete(id);throw e}));
+  if(pictures.size>12)pictures.delete(pictures.keys().next().value)
+ }
+ return pictures.get(id)
+}
+async function showPictures(list,bottom){
+ for(const b of [...list.querySelectorAll('.picture')].reverse()){
+  if(!b.isConnected)return;
+  try{
+   const src=await picture(b.dataset.id);
+   const img=new Image();img.alt=b.textContent;img.onload=()=>{if(bottom&&b.isConnected)list.scrollTop=list.scrollHeight};
+   img.src=src;b.replaceChildren(img)
+  }catch{}
+ }
+}
 async function action(b){
  const a=b.dataset.act,id=b.dataset.id;
+ if(a==='reject'){await rpc('declineDirect',{peer:id,session:state.calls.find(x=>x.peer===id)?.session});return refresh()}
+ if(a==='erase'){
+  const payload={...channel(),id};
+  $('eraseMsg').onclick=async()=>{try{$('removeMsg').close();await rpc('deleteMessage',payload);await messages()}catch(e){report(e)}};
+  $('removeMsg').showModal();return
+ }
+ if(a==='picture'){
+  const src=b.querySelector('img')?.src||await picture(id);
+  if(b.isConnected){$('fullImage').src=src;$('photo').showModal()}return
+ }
  if(a==='tab'){tab=id;$('query').value='';$('query').placeholder='Search friends or games…';draw();return}
  if(a==='back')return openChat();
- if(a==='members'){$('roster').hidden=!$('roster').hidden;return}
+ if(a==='members'){$('rosterActions').hidden=$('roster').hidden=!$('roster').hidden;return}
  if(a==='dm')return openChat('',id);
  if(a==='emoji'){const t=$('text');if(t.value.length+id.length<=1000)t.setRangeText(id,t.selectionStart,t.selectionEnd,'end');t.focus();return}
  if(a==='file'){
@@ -304,12 +380,14 @@ async function action(b){
  if(a==='party'){openChat(id);return}
  if(a==='voice')return startVoice(id);
  if(a==='share'||a==='shareParty')return shareScreen(id,a==='shareParty');
- if(a==='call'||a==='create'){
-  if(a==='call'&&call)throw Error('Leave your current voice call first.');
-  const res=await rpc('create',a==='call'?{peer:id}:{});
-  tab='Parties';await refresh();openChat(res.room);
-  if(a==='call'){toast('Party invite sent. Your friend can join from Friends.');await startVoice(res.room);if(call?.room===res.room)call.direct=id}
-  return
+ if(a==='call'){
+  if(call)throw Error('End your current call first.');
+  if(peer!==id)openChat('',id);return startVoice('',false,id)
+ }
+ if(a==='create'){
+  $('partyName').value='';
+  $('choices').innerHTML=state.friends.map(f=>'<label class="row"><input type="checkbox" value="'+esc(f.userId)+'">'+esc(f.displayName)+'</label>').join('');
+  $('choices').onchange();$('setup').showModal();return
  }
  if(a==='leave'&&state.rooms.find(p=>p.id===id)?.host===state.me){
   deleting=id;$('deleteDialog').showModal();return
@@ -368,10 +446,9 @@ async function shareScreen(id,party){
   }
   if(call!==prior||!visible)throw Error('Share cancelled.');
   if(!prior){
-   const target=party?id:(await rpc('create',{peer:id})).room;
-   tab='Parties';await refresh();openChat(target);await startVoice(target,true);
-   if(!call||call.room!==target)throw Error('Share cancelled.');
-   if(!party)call.direct=id
+   if(!party&&peer!==id)openChat('',id);
+   await startVoice(party?id:'',true,party?'':id);
+   if(!call||(party?call.room:call.direct)!==id)throw Error('Share cancelled.');
   }
   if(track.readyState!=='live')throw Error('Capture ended.');
   const c=call;c.screen=track;track.onended=()=>{if(call===c)stopScreen()};
@@ -383,16 +460,20 @@ async function shareScreen(id,party){
   throw e
  }finally{picking=false}
 }
-async function startVoice(r,silent=false){
+async function startVoice(r,silent=false,direct=""){
  if(joining||call)throw Error('Leave the current call first.');
  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw Error('Microphone unavailable. Check app permissions.');
  joining=true;let stream;
  try{
   stream=silent?new MediaStream():await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  if(!visible||room!==r)throw Error('Call cancelled.');
-  const {session}=await rpc('voice',{room:r});
-  if(!visible||room!==r){stream.getTracks().forEach(t=>t.stop());await rpc('hangup',{room:r,session});return}
-  call={session,room:r,stream,peers:new Map(),muted:silent,last:Date.now()};
+  if(!visible||room!==r||(direct&&peer!==direct))throw Error('Call cancelled.');
+  const address=direct?{peer:direct}:{room:r};
+  const {session}=await rpc(direct?'direct':'voice',address);
+  if(!visible||room!==r||(direct&&peer!==direct)){stream.getTracks().forEach(t=>t.stop());await rpc('hangup',{...address,session});return}
+  $('voice').querySelector('strong').textContent=direct?'Call · '+state.friends.find(f=>f.userId===direct).displayName:'Party voice';
+  $('hang').textContent=direct?'End call':'Leave voice';
+  $('sharing').querySelector('strong').textContent=direct?'Sharing in DM':'Sharing with this party';
+  call={session,room:r,direct,address,started:Date.now(),stream,peers:new Map(),muted:silent,last:Date.now()};
   if(!silent)stream.getAudioTracks()[0].onended=()=>hang();
   voiceBadge(true);$('voice').hidden=false;$('mute').textContent=silent?'Enable mic':'Mute';$('callStatus').textContent='Connecting…';
   draw();pulse()
@@ -403,7 +484,7 @@ async function hang(){
  stopScreen();const c=call;call=null;if(!c)return;
  c.stream.getTracks().forEach(t=>t.stop());for(const p of c.peers.values())disposePeer(p);
  voiceBadge(false);$('voice').hidden=true;draw();
- try{await rpc('hangup',{session:c.session,room:c.room})}catch{}
+ try{await rpc('hangup',{session:c.session,...c.address})}catch{}
 }
 window.stopVoice=hang;window.donutPulse=()=>{pulse();refresh()};
 $('mute').onclick=async()=>{if(!call)return;
@@ -425,7 +506,7 @@ async function signal(c,remote,p,offer){
    const t=setTimeout(finish,5200);pc.addEventListener('icegatheringstatechange',check)
  });
  if(c!==call||pc.signalingState==='closed')return;
- await rpc('signal',{room:c.room,session:c.session,to:remote,signal:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})
+ await rpc('signal',{...c.address,session:c.session,to:remote,signal:{type:pc.localDescription.type,sdp:pc.localDescription.sdp}})
 }
 async function connect(c,item){
  const id=item.session,offer=c.session<id;
@@ -456,12 +537,13 @@ async function pulse(){
  const c=call;if(!c||pulseBusy)return;
  pulseBusy=true;
  try{
-  const peers=await rpc('pulse',{room:c.room,session:c.session,muted:c.muted});if(c!==call)return;
+  const peers=await rpc('pulse',{...c.address,session:c.session,muted:c.muted});if(c!==call)return;
   c.last=Date.now();
+  if(c.direct&&!peers.length&&(c.peers.size||Date.now()-c.started>45000)){await hang();toast('Call ended');return}
   for(const [id,p] of c.peers)if(!peers.some(x=>x.session===id)){disposePeer(p);c.peers.delete(id)}
   for(const x of peers)connect(c,x).catch(()=>{if(call===c)toast('Voice connection failed. Leave voice and rejoin.')});
   const list=[...c.peers.values()],connected=list.filter(p=>p.pc.connectionState==='connected').length;
-  $('callStatus').textContent=(!peers.length?'Waiting for friends':list.some(p=>p.pc.connectionState==='failed')?'Network blocked voice. Try another network.':connected+' of '+peers.length+' connected')+(c.muted?' · Muted':' · Mic on')
+  $('callStatus').textContent=(!peers.length?(c.direct?'Calling…':'Waiting for friends'):list.some(p=>p.pc.connectionState==='failed')?'Network blocked voice. Try another network.':connected+' of '+peers.length+' connected')+(c.muted?' · Muted':' · Mic on')
  }catch(e){if(call===c&&(Date.now()-c.last>12000||/session ended|not in this party|Party ended|sign in/i.test(e.message))){hang();report(e)}}finally{pulseBusy=false}
 }
 window.addEventListener('pagehide',hang);

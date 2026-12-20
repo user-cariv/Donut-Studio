@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.1",
+    "latestVersion": "1.1.2",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Share your screen in parties, search emoji, delete hosted parties and sync Friends every five seconds.",
+    "releaseNotes": "Call directly in DMs, name parties and choose friends, view photos full size, delete sent messages and see read receipts.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.1/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.2/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
