@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.30",
+    "latestVersion": "1.0.31",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Rate Donut directly from the bottom of Home or the sign-in screen and see the shared score across apps and the website.",
+    "releaseNotes": "Open Donut Studio Support directly from Manage in the sidebar.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.30/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.31/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

@@ -1,8 +1,9 @@
 {
-    "latestVersion": "",
-    "releaseDate": "2026-12-18",
-    "releaseNotes": "macOS Donut Launcher updates are paused while development focuses on Windows.",
-    "downloadUrl": "",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/launcher/#downloads",
-    "dmgSha256": ""
+    "latestVersion": "1.3.0",
+    "downloadUrl": "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.0/DonutLauncher.dmg",
+    "signatureUrl": "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.0/DonutLauncher.dmg.sig",
+    "dmgSha256": "f858d617b8eea8686778426af7e2cde39f65b485475c5c0b2e5d5366f381139e",
+    "releaseDate": "2026-12-20",
+    "releaseNotes": "Mac overlay with pinned Metal metrics, Friends, music, capture, replay, notes and game controls. Open Support from Manage. Requires Apple silicon and macOS 27 or later.",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }

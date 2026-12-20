@@ -528,7 +528,7 @@ jobs:
             if ((Get-FileHash -LiteralPath $target).Hash -ne $legacy[$path]) { throw "Unexpected hash for $path" }
           }
 
-      - name: Update only the Windows downloads in the last deployed site
+      - name: Restore the last deployed site and replace selected downloads
         if: env.WINDOWS_ONLY == 'true'
         shell: pwsh
         env:
@@ -542,8 +542,13 @@ jobs:
           New-Item -ItemType Directory preserved | Out-Null
           tar -xf previous/artifact.tar -C preserved
           if ($LASTEXITCODE) { throw 'Previous deployment extraction failed' }
-          node .github/scripts/update-windows-downloads.cjs
-          if ($LASTEXITCODE) { throw 'Windows download verification failed' }
+          if ('${{ contains(github.event.head_commit.message, '[launcher-release]') }}' -eq 'true') {
+            & ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory _site
+            node .github/scripts/update-launcher-downloads.cjs
+          } else {
+            node .github/scripts/update-windows-downloads.cjs
+          }
+          if ($LASTEXITCODE) { throw 'Download verification failed' }
 
       - name: Verify desktop update feeds
         shell: pwsh
