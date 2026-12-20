@@ -1982,6 +1982,9 @@
     #auth-gate[hidden] {
       display: none;
     }
+    #auth-gate{overflow-y:auto;align-items:safe center}
+    #auth-gate .studio-rating{justify-content:center;margin-top:14px;padding-top:10px;border-top:1px solid #ffffff21;font-size:13px;color:#abb4c4}
+    #auth-gate .studio-rating output{width:100%;text-align:center}
     #auth-gate .auth-sheet {
       width: min(410px, calc(100vw - 40px));
       padding: 28px 26px 22px;
@@ -6577,23 +6580,22 @@
     }
     let ratingMine=0, ratingStatus='Loading…', ratingPending=false, ratingQueue=0, ratingTime=0;
     function paintStars(count=ratingMine){
-      document.querySelectorAll('.studio-stars button').forEach((b,i)=>{
+      document.querySelectorAll('.studio-stars').forEach(group=>group.querySelectorAll('button').forEach((b,i)=>{
         b.classList.toggle('filled',i<count);
         b.textContent=i<count?'★':'☆';
         b.setAttribute('aria-pressed',String(i+1===ratingMine));
-      });
+      }));
     }
     function updateRating(stars=0){
       if(ratingPending){if(stars)ratingQueue=stars;return}
       if(!stars && Date.now()-ratingTime<30000)return;
       ratingPending=true;
       if(stars)paintStars(stars);
-      const status=document.querySelector('.studio-rating output');
-      if(status && stars)status.textContent='Saving…';
+      if(stars)document.querySelectorAll('.studio-rating output').forEach(el=>el.textContent='Saving…');
       winPost('donutRating',stars?{stars}:{});
     }
-    function mountRating(){
-      const holder=document.querySelector('.studio-rating');
+    function mountRating(scope){
+      const holder=scope.querySelector('.studio-rating');
       if(!holder)return;
       holder.innerHTML='<strong>Rate Donut</strong><div class="studio-stars" role="group" aria-label="Your Donut rating"></div><output aria-live="polite"></output>';
       const group=holder.querySelector('.studio-stars');
@@ -6845,7 +6847,7 @@
       winShell.classList.toggle('auth-locked', locked);
       winShell.inert = locked;
       gate.hidden = !locked;
-      if (!locked) return;
+      if (!locked) { gate.replaceChildren(); return; }
 
       gate.innerHTML = `<div class="auth-sheet">
         <div class="auth-hero">
@@ -6868,7 +6870,9 @@
           <span style="color:var(--muted);font-size:12px;">v${safeText(state.version)}</span>
           ${!gateCreating ? `<button type="button" class="auth-link" onclick="resetGatePass()">Forgot password?</button>` : '<span></span>'}
         </div>
+        <div class="studio-rating"></div>
       </div>`;
+      mountRating(gate);
       requestAnimationFrame(() => document.getElementById(gateCreating ? 'gate-name' : 'gate-email')?.focus());
     };
 
@@ -7654,7 +7658,7 @@
               ${needsVerify?`<button type="button" class="btn" onclick="openGameAccounts()">All Accounts</button>`:''}
             </div>
           </section><footer class="studio-footer"><div class="studio-rating"></div></footer>`;
-          mountRating();
+          mountRating(root);
           return;
         }
         root.innerHTML = `
@@ -7678,7 +7682,7 @@
             <span>© ${new Date().getFullYear()} Donut Studio</span>
           </footer>
         `;
-        mountRating();
+        mountRating(root);
         if(myGames.length)showHomeSlide(homeIndex);
         return;
       }
@@ -7813,8 +7817,7 @@
             ratingStatus=msg.votes?msg.average.toFixed(1)+'/5 · '+msg.votes.toLocaleString()+(msg.votes===1?' rating':' ratings'):'Be the first to rate';
           }
           paintStars();
-          const output=document.querySelector('.studio-rating output');
-          if(output)output.textContent=ratingStatus;
+          document.querySelectorAll('.studio-rating output').forEach(el=>el.textContent=ratingStatus);
           if(ratingQueue){const next=ratingQueue;ratingQueue=0;updateRating(next)}
           return;
         }
