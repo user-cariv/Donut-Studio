@@ -1,9 +1,9 @@
 {
-    "latestVersion":  "1.4.0",
-    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.4.0/DonutLauncher.dmg",
-    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.4.0/DonutLauncher.dmg.sig",
-    "dmgSha256":  "5f8e6640b15acc2366cca1c47e2972da3e34646fac8a238b3209c2d6ec3bb1c4",
+    "latestVersion":  "1.5.0",
+    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.0/DonutLauncher.dmg",
+    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.0/DonutLauncher.dmg.sig",
+    "dmgSha256":  "b4997937cbe175060ebc2955ec2adaaa2ea90e3078fea92440963302a703204f",
     "releaseDate":  "2026-12-20",
-    "releaseNotes":  "Improved Windows game setup, engine selection and Auto-Optimize. Recommendations now consider frame drops and stutters. Rocket League and Elden Ring multiplayer remain unverified. Requires Apple silicon and macOS 27 or later.",
+    "releaseNotes":  "Friends adds five-person parties, voice calls, group chat, game activity, emojis, photos and PDFs. Requires Apple silicon and macOS 27 or later.",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }

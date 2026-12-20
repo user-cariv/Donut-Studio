@@ -1066,6 +1066,7 @@
       width:min(366px,calc(100vw - 24px));max-height:calc(100dvh - var(--friends-top) - 16px);
       pointer-events:auto;border-radius:18px;box-shadow:0 18px 50px #03081299;
     }
+    #friends-toggle.voice-on{outline:2px solid #40de9f;background:#144e40}
     #friends-toggle[aria-expanded=true]{color:#a5ecff;background:#174569;border-color:#64caff;box-shadow:0 0 0 3px #52caff22,0 0 16px #49bdff44}
     .social header{padding:14px;gap:10px}
     .social .friends-symbol{width:36px;height:36px;border-radius:11px}
@@ -2286,7 +2287,7 @@
             <path d="M5.5 11h4m-2-2v4M15 12h.1M18 10h.1"/>
           </svg>
         </button>
-        <button class="icon-pill" id="friends-toggle" title="Friends" aria-label="Friends" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-modal-box" onclick="openFriendsModal()">
+        <button class="icon-pill" id="friends-toggle" title="Friends" aria-label="Friends" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-modal-box" onclick="toggleSocial()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
         <button class="icon-pill" title="More Tools & Updates" aria-label="More Tools and Updates" onclick="toggleMoreMenu(event)">
@@ -6354,7 +6355,7 @@
     }
     window.addEventListener('resize',positionFriends);
     document.addEventListener('pointerdown',event=>{
-      if(friendsToggle.getAttribute('aria-expanded')==='true' && !event.target.closest('#friends-toggle,#tool-modal-box'))closeModal();
+      if((!partyFrame || partyFrame.hidden) && friendsToggle.getAttribute('aria-expanded')==='true' && !event.target.closest('#friends-toggle,#tool-modal-box'))closeModal();
     },true);
     function openFriendsModal(){
       if(friendsToggle.getAttribute('aria-expanded')==='true')return closeModal();
@@ -7955,6 +7956,7 @@
           if (Array.isArray(msg.drives) && msg.drives.length) state.drives = msg.drives;
           const nextOwner = msg.account?.signedIn ? msg.account.userId : '';
           if (donutSocialState.ownerId !== nextOwner) {
+            destroySocial();
             clearTimeout(window._dfSearchTimer);
             document.querySelectorAll('.social-body,.tv-social-empty').forEach(panel => panel.replaceChildren());
             donutSocialState = newSocialState();
@@ -8076,5 +8078,50 @@
     requestAnimationFrame(syncNavPill);
     window.addEventListener('resize', syncNavPill);
   </script>
+<script>
+let partyFrame=null,partyGeneration=0;
+function destroySocial(){partyFrame?.remove();partyFrame=null;partyGeneration++;friendsToggle.classList.remove('voice-on');friendsToggle.title='Friends';friendsToggle.setAttribute('aria-expanded','false')}
+function showSocial(show){
+ if(!partyFrame)return;
+ partyFrame.hidden=!show;
+ friendsToggle.setAttribute('aria-expanded',String(show));
+ partyFrame.contentWindow.postMessage({partyVisible:show},location.origin)
+}
+function toggleSocial(){
+ if(!isWinHost||!donutSocialState.ownerId){openFriendsModal();return}
+ if(!partyFrame){
+  closeModal();
+  partyFrame=document.createElement('iframe');
+  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone';
+  partyFrame.style.cssText='position:fixed;right:20px;top:72px;width:min(396px,calc(100vw - 34px));height:min(730px,calc(100dvh - 88px));border:none;border-radius:21px;backdrop-filter:blur(30px) saturate(140%);box-shadow:0 20px 70px #0008;z-index:2147483640;color-scheme:normal';
+  partyFrame.src='https://donut.app/friends.html';partyFrame.hidden=true;document.body.append(partyFrame)
+ }
+ showSocial(partyFrame.hidden)
+}
+document.addEventListener('pointerdown',e=>{
+ if(partyFrame&&!partyFrame.hidden&&!e.target.closest('#friends-toggle,#donut-party'))showSocial(false)
+},true);
+window.addEventListener('message',e=>{
+ if(!partyFrame||e.source!==partyFrame.contentWindow||e.origin!==location.origin)return;
+ if(typeof e.data?.voiceBadge==='boolean'){
+  friendsToggle.classList.toggle('voice-on',e.data.voiceBadge);
+  friendsToggle.title=e.data.voiceBadge?'Friends · Voice connected':'Friends';return
+ }
+ const r=e.data?.donutSocial;if(!r)return;
+ if(r.action==='close'||r.action==='stores'){
+   partyFrame.contentWindow.postMessage({donutReply:{id:r.id,value:{}}},location.origin);
+   showSocial(false);if(r.action==='stores')openFriendsModal();return
+ }
+ winPost('partyRPC',{request:r,generation:partyGeneration,owner:donutSocialState.ownerId});
+});
+window.chrome?.webview?.addEventListener('message',e=>{
+ const m=e.data;
+ if(m?.type==='partyPulse'&&partyFrame&&friendsToggle.classList.contains('voice-on')){
+  partyFrame.contentWindow.postMessage({donutPulse:true},location.origin);return
+ }
+ if(m?.type!=='partyReply'||!partyFrame||m.generation!==partyGeneration)return;
+ partyFrame.contentWindow.postMessage({donutReply:m},location.origin)
+});
+</script>
 </body>
 </html>

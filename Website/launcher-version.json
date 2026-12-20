@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.33",
+    "latestVersion": "1.1.0",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Console Mode brings verified game windows forward. Close Game gets out of the way for save prompts.",
+    "releaseNotes": "Friends now supports five-person parties, voice calls, group chat, emoji, photos and PDFs.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.33/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.0/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

@@ -109,6 +109,18 @@ public partial class MainWindow : Window
         _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync(userInitiated: false);
         _updateTimer.Start();
 
+        var presence = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        var ticks = 0;
+        presence.Tick += (_,_) => {
+            if(!_account.IsSignedIn)return;
+            PostMessage(new { type="partyPulse" });
+            if(++ticks >= 7){
+                ticks=0;
+                _ = DonutFriendsService.UpsertPresenceAsync(_account,_activePresenceGame,true);
+            }
+        };
+        presence.Start();
+        Closed += (_,_)=>presence.Stop();
         _friendsPollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
         _friendsPollTimer.Tick += async (_, _) =>
         {
@@ -256,6 +268,20 @@ public partial class MainWindow : Window
             OpenSafeHttpsUrl(args.Uri);
         };
 
+        core.PermissionRequested += (_, permission) =>
+        {
+            if(permission.PermissionKind!=CoreWebView2PermissionKind.Microphone)return;
+            permission.SavesInProfile=false;
+            permission.State=CoreWebView2PermissionState.Deny;
+            if(!permission.Uri.StartsWith("https://donut.app/",StringComparison.OrdinalIgnoreCase))return;
+            var deferral=permission.GetDeferral();
+            Dispatcher.BeginInvoke(new Action(()=>{
+                try {
+                    if(IsLoaded && WpfMessageBox.Show(this,"Allow microphone access for this voice call?","Donut Friends",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
+                        permission.State=CoreWebView2PermissionState.Allow;
+                }finally{deferral.Complete();}
+            }));
+        };
         core.WebMessageReceived += OnWebMessageReceived;
         core.NewWindowRequested += (_, args) =>
         {
@@ -264,8 +290,15 @@ public partial class MainWindow : Window
         };
 
         core.AddWebResourceRequestedFilter("https://donut.app/index.html*", CoreWebView2WebResourceContext.Document);
+        core.AddWebResourceRequestedFilter("https://donut.app/friends.html", CoreWebView2WebResourceContext.All);
         core.WebResourceRequested += (_, args) =>
         {
+            if(args.Request.Uri=="https://donut.app/friends.html")
+            {
+                var page=typeof(MainWindow).Assembly.GetManifestResourceStream("DonutLauncher.Friends");
+                args.Response=env.CreateWebResourceResponse(page,200,"OK","Content-Type: text/html; charset=utf-8\r\nCache-Control: no-store");
+                return;
+            }
             if (args.Request.Uri != home) return;
             var html = typeof(MainWindow).Assembly.GetManifestResourceStream("DonutLauncher.Home")
                 ?? throw new InvalidOperationException("Missing embedded launcher UI.");
@@ -453,7 +486,7 @@ public partial class MainWindow : Window
             if (!e.Source.StartsWith("https://donut.app/", StringComparison.OrdinalIgnoreCase))
                 return;
             var rawJson = e.WebMessageAsJson;
-            if (string.IsNullOrWhiteSpace(rawJson) || rawJson.Length > 65536)
+            if (string.IsNullOrWhiteSpace(rawJson) || rawJson.Length > 4500000)
                 return;
             // Leave the WebView2 callback before opening any modal WPF window.
             await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Normal);
@@ -463,6 +496,7 @@ public partial class MainWindow : Window
             if (!root.TryGetProperty("type", out var typeProp)) return;
             var type = typeProp.GetString() ?? "";
 
+            if (rawJson.Length > 65536 && type != "partyRPC") return;
             string Str(string name) => root.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? (p.GetString() ?? "") : "";
             bool Bool(string name) => root.TryGetProperty(name, out var p) && (p.ValueKind == JsonValueKind.True || (p.ValueKind == JsonValueKind.False ? false : false));
 
@@ -615,6 +649,38 @@ public partial class MainWindow : Window
                     }
                     catch { }
                     finally { if (_quickSearchRequest == current) _quickSearchRequest = null; }
+                    break;
+                }
+                case "partyRPC":
+                {
+                    var req = root.GetProperty("request");
+                    int id = req.GetProperty("id").GetInt32();
+                    int generation = root.GetProperty("generation").GetInt32();
+                    string owner = Str("owner");
+                    void Reply(object? value, string? error = null) =>
+                        PostMessage(new { type="partyReply", generation, id, value, error });
+                    if (!_account.IsSignedIn || owner != _account.UserId) { Reply(null, "Sign in to Donut."); break; }
+                    try
+                    {
+                        var action = req.GetProperty("action").GetString();
+                        var data = req.GetProperty("data");
+                        if (action == "savePDF")
+                        {
+                            var bytes = data.GetProperty("data").GetBytesFromBase64();
+                            if (bytes.Length > 3145728 || !bytes.AsSpan().StartsWith("%PDF-"u8))
+                                throw new InvalidDataException();
+                            var save = new Microsoft.Win32.SaveFileDialog { FileName="Donut attachment.pdf", Filter="PDF documents|*.pdf", DefaultExt=".pdf" };
+                            if (save.ShowDialog(this)==true && Path.GetExtension(save.FileName).Equals(".pdf",StringComparison.OrdinalIgnoreCase))
+                                await File.WriteAllBytesAsync(save.FileName, bytes);
+                            Reply(new {}); break;
+                        }
+                        var res=await _account.CallSupabaseAsync(System.Net.Http.HttpMethod.Post,
+                            "/rest/v1/rpc/donut_social",new {p_action=action,p_data=data});
+                        if(owner!=_account.UserId)break;
+                        if(!res.Ok)Reply(null,DonutFriendsService.ExtractError(res.Body,"Friends unavailable."));
+                        else Reply(JsonSerializer.Deserialize<JsonElement>(res.Body));
+                    }
+                    catch { Reply(null,"Could not complete the Friends request."); }
                     break;
                 }
                 case "donutFriendsPolling":
@@ -1043,6 +1109,7 @@ public partial class MainWindow : Window
                 }
 
                 case "authSignOut":
+                    if(_account.IsSignedIn) await DonutFriendsService.UpsertPresenceAsync(_account,"",false);
                     await _account.SignOutAsync();
                     SendStateToWeb();
                     PostMessage(new { type = "toast", text = "Signed out of Donut Studio" });

@@ -11,7 +11,7 @@
     <RootNamespace>DonutLauncher</RootNamespace>
     <ApplicationIcon>Assets\DonutLauncher.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.33</Version>
+    <Version>1.1.0</Version>
     <Product>Donut Launcher</Product>
     <Company>Donut Studio</Company>
     <Authors>Donut Studio</Authors>
@@ -28,6 +28,7 @@
   <ItemGroup>
     <Resource Include="Assets\DonutLauncher.ico" />
     <Resource Include="Assets\DonutLogo.png" />
+    <EmbeddedResource Include="..\Shared\Friends.html" LogicalName="DonutLauncher.Friends" />
     <EmbeddedResource Include="Assets\WebUI\index.html" LogicalName="DonutLauncher.Home" />
     <Content Include="Assets\WebUI\**" Exclude="Assets\WebUI\index.html">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
