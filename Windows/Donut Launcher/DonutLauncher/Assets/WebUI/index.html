@@ -2313,7 +2313,7 @@
           </button>
           <button class="menu-item" role="menuitem" onclick="addWinLibraryFolder();document.getElementById('more-menu').classList.remove('open')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 7.5a2 2 0 0 1 2-2h4.2l1.8 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-9.5Z"/><path d="M12 11.5v4.5M9.75 13.75h4.5"/></svg>
-            <span>Scan Folder…</span>
+            <span>Scan Store Folder…</span>
           </button>
           <button class="menu-item" role="menuitem" onclick="rescanStores();document.getElementById('more-menu').classList.remove('open')">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"/></svg>
@@ -3470,10 +3470,10 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>
                   </div>
                   <h3>Add your own games &amp; apps</h3>
-                  <p>Add Windows <code>.exe</code> games, tools, or <code>.lnk</code> shortcuts directly into your Donut library.</p>
+                  <p>Add Windows <code>.exe</code> games directly into your Donut library.</p>
                   <div class="custom-stage-actions">
                     <button type="button" class="custom-btn-primary" onclick="openAddModal()">+ Add Game</button>
-                    <label class="custom-btn-ghost">Choose File…<input type="file" hidden accept=".exe,.lnk,.bat,.cmd,.msi" onchange="quickPickAppFile(event)"/></label>
+                    <label class="custom-btn-ghost">Choose File…<input type="file" hidden accept=".exe" onchange="quickPickAppFile(event)"/></label>
                   </div>
                   <div class="custom-drop-hint">or drag &amp; drop a game executable anywhere in this card</div>
                 </div>`}`;
@@ -6111,9 +6111,9 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           <div>
             <b id="add-file-name">${prefillFile ? safeText(prefillFile) : 'Choose or drop executable / app bundle'}</b>
-            <span>Supports .exe, .lnk, .bat, or .msi</span>
+            <span>Windows game executables (.exe)</span>
           </div>
-          <input type="file" hidden accept=".exe,.lnk,.bat,.cmd,.msi" onchange="pickAddAppFile(this.files?.[0])"/>
+          <input type="file" hidden accept=".exe" onchange="pickAddAppFile(this.files?.[0])"/>
         </label>
         <form onsubmit="event.preventDefault();doAddGame()">
           <div class="auth-field">
@@ -7035,7 +7035,7 @@
           <div class="add-badge"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg></div>
           <div>
             <h2>Add Game</h2>
-            <p>Select a game or shortcut. Donut searches Steam and Microsoft by title for covers, trailers and screenshots.</p>
+            <p>Select a game .exe. Donut searches Steam and Microsoft by title for covers, trailers and screenshots.</p>
           </div>
         </div>
         <div class="auth-field" style="margin-bottom:14px;">
@@ -7045,12 +7045,12 @@
             ${['Action','Indie','RPG','Multiplayer','Apps'].map(c=>`<button type="button" onclick="document.getElementById('add-c').value='${c}'">${c}</button>`).join('')}
           </div>
         </div>
-        <button type="button" class="auth-submit" style="margin-bottom:10px;" onclick="const col=document.getElementById('add-c').value.trim()||'Custom';closeModal();winPost('addCustomExe',{collection:col})">Browse Windows .exe or Shortcut…</button>
+        <button type="button" class="auth-submit" style="margin-bottom:10px;" onclick="const col=document.getElementById('add-c').value.trim()||'Custom';closeModal();winPost('addCustomExe',{collection:col})">Browse Windows .exe…</button>
         <details style="margin-top:8px;color:var(--muted);font-size:12.5px;">
           <summary style="cursor:pointer;margin-bottom:8px;">Or enter path manually</summary>
           <form onsubmit="event.preventDefault();const t=document.getElementById('add-n').value.trim(),p=document.getElementById('add-p').value.trim(),c=document.getElementById('add-c').value.trim()||'Custom';if(t){winPost('addCustomManual',{title:t,collection:c,exePath:p});closeModal();}">
             <div class="auth-field"><label for="add-n">Name</label><input id="add-n" class="input" placeholder="Game name" required/></div>
-            <div class="auth-field"><label for="add-p">Executable Path</label><input id="add-p" class="input" placeholder="C:\\Games\\Game.exe" value="${escAttr(prefillFile)}"/></div>
+            <div class="auth-field"><label for="add-p">Executable Path</label><input id="add-p" required class="input" placeholder="C:\\Games\\Game.exe" value="${escAttr(prefillFile)}"/></div>
             <button type="submit" class="btn btn-accent" style="width:100%">Save Game</button>
           </form>
         </details>
@@ -7667,7 +7667,7 @@
           <div class="section-head">
             <h2>${myGames.length ? 'Your Windows Library (' + myGames.length + ')' : 'Your Windows Library'}</h2>
             <div style="display:flex;gap:8px;align-items:center;">
-              <button type="button" class="custom-head-add" onclick="addWinLibraryFolder()">+ Scan Folder…</button>
+              <button type="button" class="custom-head-add" onclick="addWinLibraryFolder()">+ Scan Store Folder…</button>
               <button type="button" class="custom-head-add" onclick="rescanStores()">↻ Rescan Stores</button>
             </div>
           </div>
@@ -7717,7 +7717,7 @@
               <span>${total ? 'Profile names sync to Donut Studio. Sync each store on this PC to load its library.' : 'Connect Steam, Epic Games, GOG, or Xbox below to sync with your Donut Studio account.'}</span>
             </div>
             <div class="link-sources-actions">
-              <button class="btn" onclick="addWinLibraryFolder()">+ Scan Folder…</button>
+              <button class="btn" onclick="addWinLibraryFolder()">+ Scan Store Folder…</button>
               ${(state.detectedSources || []).some(d => d.installed) ? '<button class="btn" onclick="linkAllDetectedStores()">⚡ Link Detected</button>' : ''}
               <button class="btn" onclick="rescanStores()">↻ Rescan Stores</button>
               <button class="btn btn-accent" onclick="navigate('home')">Open Library →</button>
@@ -8092,7 +8092,7 @@ function toggleSocial(background=false){
  if(!partyFrame){
   if(!background)closeModal();
   partyFrame=document.createElement('iframe');
-  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone; display-capture';partyFrame.onload=()=>showSocial(!partyFrame.hidden);
+  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone; display-capture; clipboard-read; clipboard-write';partyFrame.onload=()=>showSocial(!partyFrame.hidden);
   partyFrame.style.cssText='position:fixed;right:20px;top:72px;width:min(396px,calc(100vw - 34px));height:min(730px,calc(100dvh - 88px));border:none;border-radius:21px;backdrop-filter:blur(30px) saturate(140%);box-shadow:0 20px 70px #0008;z-index:2147483640;color-scheme:normal';
   partyFrame.src='https://donut.app/friends.html';partyFrame.hidden=true;document.body.append(partyFrame)
  }

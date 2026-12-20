@@ -8,6 +8,19 @@ namespace DonutLauncher.Tests;
 
 public sealed class LauncherTests
 {
+    [Fact]
+    public void MyGamesRequiresAnExplicitExecutable()
+    {
+        var g = new GameEntry { Store = GameStore.Custom, Id = "custom:downloads", StoreId = "Downloads", ExecutablePath = Environment.ProcessPath! };
+        Assert.False(StoreScanner.ExplicitGame(g));
+        g.Id = "custom:deadbeef";
+        Assert.True(StoreScanner.ExplicitGame(g));
+        g.StoreId = "deadbeef";
+        Assert.False(StoreScanner.ExplicitGame(g));
+        Assert.False(StoreScanner.IsGameExe(typeof(LauncherTests).Assembly.Location));
+        Assert.False(StoreScanner.IsGameExe(""));
+    }
+
     [Theory]
     [InlineData("Bottom left","Top left")]
     [InlineData("Bottom right","Top right")]

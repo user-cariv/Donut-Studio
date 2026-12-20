@@ -89,6 +89,7 @@ public partial class MainWindow : Window
 
         _hardware = GameAssistant.DetectHardware();
         _state = GameAssistant.LoadState();
+        _state.Games.RemoveAll(g => g.Store == GameStore.Custom && !StoreScanner.ExplicitGame(g));
 
         _account = new DonutAccountSession(this, "launcher", UpdateManager.CurrentVersion);
             _account.AccountChanged += () => Dispatcher.Invoke(() =>
@@ -943,7 +944,7 @@ public partial class MainWindow : Window
                     {
                         var dlg = new WpfOpenFileDialog
                         {
-                            Filter = "Windows Games & Shortcuts (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|All Files (*.*)|*.*",
+                            Filter = "Windows games (*.exe)|*.exe",
                             Title = $"Locate Executable for {game.Title}"
                         };
                         if (dlg.ShowDialog(this) == true)
@@ -968,6 +969,7 @@ public partial class MainWindow : Window
                         Title = "Add Game"
                     };
                     if (dlg.ShowDialog(this) != true) break;
+                    if (!StoreScanner.IsGameExe(dlg.FileName)) break;
                     var title = Path.GetFileNameWithoutExtension(dlg.FileName);
                     var (targetPath, shortcutArgs, workDir) = GameAssistant.ResolveShortcut(dlg.FileName);
                     var col = Str("collection");
@@ -1007,14 +1009,10 @@ public partial class MainWindow : Window
                     if (string.IsNullOrWhiteSpace(title)) break;
                     var col = Str("collection").Trim();
                     var exe = Str("exePath").Trim();
-                    if (!string.IsNullOrEmpty(exe))
+                    if (!StoreScanner.IsGameExe(exe))
                     {
-                        var ext = Path.GetExtension(exe);
-                        if (!Path.IsPathRooted(exe) || (!ext.Equals(".exe", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".lnk", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".bat", StringComparison.OrdinalIgnoreCase) && !ext.Equals(".cmd", StringComparison.OrdinalIgnoreCase)))
-                        {
-                            PostMessage(new { type = "toast", text = "Enter a valid local .exe, .lnk, .bat, or .cmd file path." });
-                            break;
-                        }
+                        PostMessage(new { type = "toast", text = "Choose an existing game .exe file." });
+                        break;
                     }
                     var entry = new GameEntry
                     {
