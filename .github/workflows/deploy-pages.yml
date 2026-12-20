@@ -15,11 +15,11 @@ concurrency:
 
 jobs:
   macos:
-    if: "contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
+    if: "!contains(github.event.head_commit.message, '[windows-only]') && (contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')))"
     uses: ./.github/workflows/build-donut-boost-macos.yml
 
   mac-apps:
-    if: "contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
+    if: "!contains(github.event.head_commit.message, '[windows-only]') && (contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')))"
     runs-on: macos-26
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -66,7 +66,7 @@ jobs:
           if-no-files-found: error
 
   adblocker-macos:
-    if: "!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')"
+    if: "!contains(github.event.head_commit.message, '[windows-only]') && (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
     runs-on: macos-26
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -82,6 +82,12 @@ jobs:
 
   build:
     needs: [macos, adblocker-macos, mac-apps]
+    if: always() && !cancelled() && (contains(github.event.head_commit.message, '[windows-only]') || (needs.macos.result == 'success' && needs.adblocker-macos.result == 'success' && needs.mac-apps.result == 'success'))
+    permissions:
+      contents: read
+      actions: read
+    env:
+      WINDOWS_ONLY: ${{ contains(github.event.head_commit.message, '[windows-only]') }}
     runs-on: windows-latest
     steps:
       - name: Check out repository
@@ -239,7 +245,7 @@ jobs:
           New-Item -ItemType Directory -Path _site -Force | Out-Null
           Copy-Item -Path "Website\*" -Destination _site -Recurse -Force
           $islandManifest = Invoke-RestMethod "https://github.com/user-cariv/Donut-Studio/releases/download/v1.0.16/Donut-Island-Windows-Update.json?run=$env:GITHUB_RUN_ID" -TimeoutSec 30
-          if ($islandManifest.version -ne (Get-Content desktop-version.txt -Raw).Trim() -or $islandManifest.version -notmatch '^\d+\.\d+\.\d+$' -or
+          if ($islandManifest.version -ne (Get-Content windows-version.txt -Raw).Trim() -or $islandManifest.version -notmatch '^\d+\.\d+\.\d+$' -or
               $islandManifest.sha256 -notmatch '^[a-fA-F0-9]{64}$') {
             throw 'Invalid Donut Island Windows update manifest.'
           }
@@ -336,16 +342,19 @@ jobs:
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: env.WINDOWS_ONLY != 'true'
         with:
           name: Mac-app-downloads
           path: _site
       - name: Include the verified macOS download
+        if: env.WINDOWS_ONLY != 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: Donut-Boost-macOS
           path: _site
 
       - name: Enable the macOS download card
+        if: env.WINDOWS_ONLY != 'true'
         shell: pwsh
         run: |
           if (-not (Test-Path -LiteralPath '_site/Donut-Boost-macOS.dmg' -PathType Leaf)) {
@@ -486,17 +495,20 @@ jobs:
           }
 
       - name: Stage the Donut AdBlocker macOS installer
+        if: env.WINDOWS_ONLY != 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: Donut-AdBlocker-macOS
           path: ${{ runner.temp }}/adblocker-macos
 
       - name: Publish Donut AdBlocker downloads and update feeds
+        if: env.WINDOWS_ONLY != 'true'
         shell: pwsh
         run: |
           & 'AdBlocker/publish.ps1' -SiteDirectory _site -MacPackageDirectory (Join-Path $env:RUNNER_TEMP 'adblocker-macos')
 
       - name: Keep links from the previous published update feeds working
+        if: env.WINDOWS_ONLY != 'true'
         shell: pwsh
         run: |
           $base = 'https://user-cariv.github.io/Donut-Studio'
@@ -516,19 +528,43 @@ jobs:
             if ((Get-FileHash -LiteralPath $target).Hash -ne $legacy[$path]) { throw "Unexpected hash for $path" }
           }
 
+      - name: Update only the Windows downloads in the last deployed site
+        if: env.WINDOWS_ONLY == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          & 'AdBlocker/publish.ps1' -SiteDirectory _site -WindowsOnly
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/deploy-pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id'
+          if ($run -notmatch '^\d+$') { throw 'Missing previous deployment' }
+          gh run download $run -n github-pages -D previous
+          if ($LASTEXITCODE) { throw 'Previous deployment download failed' }
+          New-Item -ItemType Directory preserved | Out-Null
+          tar -xf previous/artifact.tar -C preserved
+          if ($LASTEXITCODE) { throw 'Previous deployment extraction failed' }
+          node .github/scripts/update-windows-downloads.cjs
+          if ($LASTEXITCODE) { throw 'Windows download verification failed' }
+
       - name: Verify desktop update feeds
         shell: pwsh
         run: |
-          $version = (Get-Content desktop-version.txt -Raw).Trim()
-          foreach ($path in 'convert-windows.json','convert-macos.json','island-macos.json','boost-macos.json','ad-blocker/windows/update.json','ad-blocker/macos/update.json') {
+          $version = (Get-Content windows-version.txt -Raw).Trim()
+          foreach ($path in 'convert-windows.json','ad-blocker/windows/update.json') {
             $feed = Get-Content "_site/$path" -Raw | ConvertFrom-Json
             if ($feed.version -ne $version) { throw "Wrong release version in $path" }
+          }
+          if ($env:WINDOWS_ONLY -ne 'true') {
+            $macVersion = (Get-Content desktop-version.txt -Raw).Trim()
+            foreach ($path in 'convert-macos.json','island-macos.json','boost-macos.json','ad-blocker/macos/update.json') {
+              if ((Get-Content "_site/$path" -Raw | ConvertFrom-Json).version -ne $macVersion) { throw "Wrong Mac release version in $path" }
+            }
           }
           if ((Get-Content _site/boost-version.json -Raw | ConvertFrom-Json).latestVersion -ne $version) {
             throw 'Wrong Boost Windows release version'
           }
 
       - name: Generate clean page URLs
+        if: env.WINDOWS_ONLY != 'true'
         shell: pwsh
         run: ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory _site
 
@@ -536,7 +572,7 @@ jobs:
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           name: github-pages
-          path: _site
+          path: ${{ env.WINDOWS_ONLY == 'true' && 'preserved' || '_site' }}
 
   prebuilt:
     needs: [macos, mac-apps]

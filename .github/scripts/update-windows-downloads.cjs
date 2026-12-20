@@ -1,0 +1,40 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const read = file => fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+const version = read('windows-version.txt').trim();
+assert.match(version, /^\d+\.\d+\.\d+$/);
+const copy = file => {
+  const target = path.join('preserved', file);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.copyFileSync(path.join('_site', file), target);
+};
+const boost = 'updates/' + version + '/Install Donut Boost.exe';
+const blocker = 'ad-blocker/windows/' + version + '/Install Donut Blocker.exe';
+for (const [manifest, installer] of [
+  ['boost-version.json', boost],
+  ['ad-blocker/windows/update.json', blocker],
+  ['convert-windows.json', null]
+]) {
+  const feed = JSON.parse(read('_site/' + manifest));
+  assert.equal(feed.latestVersion || feed.version, version);
+  if (installer) {
+    const digest = crypto.createHash('sha256').update(fs.readFileSync('_site/' + installer)).digest('hex');
+    assert.equal(digest, (feed.installerSha256 || feed.sha256).toLowerCase());
+    assert.ok(decodeURIComponent(feed.downloadUrl || feed.download).endsWith('/' + installer));
+    copy(installer);
+  }
+  copy(manifest);
+}
+for (const file of ['Install Donut Boost.exe','Install Donut Island.exe','Install Donut Island.zip']) copy(file);
+for (const [page, prefix] of [['convert','windows-v'],['boost','updates/'],['ad-blocker','ad-blocker/windows/']]) {
+  for (const file of [page+'.html',page+'/index.html']) {
+    const target = 'preserved/' + file;
+    const html = read(target);
+    const pattern = new RegExp(prefix + '[0-9]+[.][0-9]+[.][0-9]+/Install[^"]+[.]exe', 'g');
+    const revised = html.replace(pattern, link => link.replace(/[0-9]+[.][0-9]+[.][0-9]+/, version));
+    if (file.endsWith('/index.html')) assert.ok(revised.includes(prefix + version + '/Install'), file);
+    if (html !== revised) fs.writeFileSync(target, revised);
+  }
+}

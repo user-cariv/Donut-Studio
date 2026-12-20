@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$SiteDirectory,
-    [Parameter(Mandatory)][string]$MacPackageDirectory
+    [Parameter(Mandatory,ParameterSetName="All")][string]$MacPackageDirectory,
+    [Parameter(Mandatory,ParameterSetName="Windows")][switch]$WindowsOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,8 @@ function Publish-Package([string]$Platform, [string]$Version, [string]$Source, [
 $windowsVersion = [string]$windowsProject.Project.PropertyGroup.Version
 $windowsInstaller = Join-Path $PSScriptRoot 'Windows/installer-output/Install Donut Blocker.exe'
 $windowsLink = Publish-Package 'windows' $windowsVersion $windowsInstaller 'exe'
+
+if ($WindowsOnly) { return }
 
 $macVersion = (Get-Content -LiteralPath (Join-Path $MacPackageDirectory 'version.txt') -Raw).Trim()
 $macInstaller = Join-Path $MacPackageDirectory "donut-adblocker-$macVersion.pkg"

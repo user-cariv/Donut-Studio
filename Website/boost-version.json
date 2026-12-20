@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.4.2",
+    "latestVersion": "1.4.3",
     "minRequiredVersion": "1.0.0",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Rate Donut from your account panel and see the shared rating across devices.",
+    "releaseNotes": "Rate Donut from the bottom of your Windows app.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
     "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Boost.exe",
     "buildSource": "1d763c2e356ac553156fc79bfc183e507a42c315.d1777d82c4e974c393f9bcc50147ac302a29e59c",
