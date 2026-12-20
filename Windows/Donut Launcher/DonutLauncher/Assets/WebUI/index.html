@@ -1174,6 +1174,14 @@
       .studio-footer{display:flex;align-items:center;flex-wrap:wrap;gap:10px 22px;margin-top:18px;padding:13px 4px 0;border-top:1px solid #ffffff21;color:#abb4c4;font-size:13px}
     .studio-footer a{display:flex;align-items:center;gap:9px;color:#ffb48b;text-decoration:none;font-weight:600}
     .studio-footer a:first-child{font-size:18px;letter-spacing:-.5px;color:#fff4ea}
+    .studio-rating{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+    .studio-rating strong{color:#f3f5fb;font-weight:600}
+    .studio-stars{display:flex}
+    .studio-stars button{background:none;border:0;box-shadow:none;color:#adb8cb;font:22px/32px "Segoe UI Symbol";width:29px;padding:0;cursor:pointer;border-radius:6px;transition:color .14s,transform .14s}
+    .studio-stars button.filled{color:#ffb474}
+    .studio-stars button:hover{transform:translateY(-2px)}
+    .studio-stars button:focus-visible{outline:2px solid #ffb474}
+    .studio-rating output{font-variant-numeric:tabular-nums}
     .studio-footer img{width:27px;height:27px}
     .studio-footer a:nth-of-type(2){margin-left:auto}
     .studio-footer .donut-footer-youtube{color:#e5e9f1}
@@ -6567,6 +6575,43 @@
     function escAttr(v) {
       return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/\x60/g,'&#96;');
     }
+    let ratingMine=0, ratingStatus='Loading…', ratingPending=false, ratingQueue=0, ratingTime=0;
+    function paintStars(count=ratingMine){
+      document.querySelectorAll('.studio-stars button').forEach((b,i)=>{
+        b.classList.toggle('filled',i<count);
+        b.textContent=i<count?'★':'☆';
+        b.setAttribute('aria-pressed',String(i+1===ratingMine));
+      });
+    }
+    function updateRating(stars=0){
+      if(ratingPending){if(stars)ratingQueue=stars;return}
+      if(!stars && Date.now()-ratingTime<30000)return;
+      ratingPending=true;
+      if(stars)paintStars(stars);
+      const status=document.querySelector('.studio-rating output');
+      if(status && stars)status.textContent='Saving…';
+      winPost('donutRating',stars?{stars}:{});
+    }
+    function mountRating(){
+      const holder=document.querySelector('.studio-rating');
+      if(!holder)return;
+      holder.innerHTML='<strong>Rate Donut</strong><div class="studio-stars" role="group" aria-label="Your Donut rating"></div><output aria-live="polite"></output>';
+      const group=holder.querySelector('.studio-stars');
+      for(let i=1;i<=5;i++){
+        const button=document.createElement('button');
+        button.type='button';
+        button.title='Rate Donut '+i+' out of 5';
+        button.setAttribute('aria-label',button.title);
+        button.onmouseenter=()=>paintStars(i);
+        button.onclick=()=>updateRating(i);
+        group.append(button);
+      }
+      group.onmouseleave=()=>paintStars();
+      holder.querySelector('output').textContent=ratingStatus;
+      paintStars();
+      updateRating();
+    }
+    setInterval(()=>{if(!document.hidden && document.querySelector('.studio-rating'))updateRating()},30000);
     function winPost(type, data = {}) {
       if (isWinHost) {
         try { window.chrome.webview.postMessage({ type, ...data }); } catch (e) { console.error(e); }
@@ -7608,7 +7653,8 @@
               ${needsVerify?`<button type="button" onclick="signInWinStore('steam')">Verify Steam Account</button>`:`<button type="button" onclick="openGameAccounts()">Link Now</button>`}
               ${needsVerify?`<button type="button" class="btn" onclick="openGameAccounts()">All Accounts</button>`:''}
             </div>
-          </section>`;
+          </section><footer class="studio-footer"><div class="studio-rating"></div></footer>`;
+          mountRating();
           return;
         }
         root.innerHTML = `
@@ -7627,11 +7673,12 @@
           <div class="windows-library">${myGames.map((g, i) => posterHTML(g, i)).join('')}</div>
           <footer class="studio-footer">
             <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener"><img src="https://donut.assets/donut-home-logo.svg" alt="">Donut Studio™</a>
-            <span>Donut Launcher for Windows is a product of Donut Studio.</span>
+            <div class="studio-rating"></div>
             <a href="https://user-cariv.github.io/Donut-Studio/" target="_blank" rel="noopener">Visit Donut Studio ↗</a>
             <span>© ${new Date().getFullYear()} Donut Studio</span>
           </footer>
         `;
+        mountRating();
         if(myGames.length)showHomeSlide(homeIndex);
         return;
       }
@@ -7757,6 +7804,20 @@
       window.chrome.webview.addEventListener('message', ev => {
         const msg = ev.data;
         if (!msg) return;
+        if(msg.type==='donutRating'){
+          ratingPending=false;
+          if(msg.error)ratingStatus='Could not sync. Try again.';
+          else{
+            ratingMine=msg.mine;
+            ratingTime=Date.now();
+            ratingStatus=msg.votes?msg.average.toFixed(1)+'/5 · '+msg.votes.toLocaleString()+(msg.votes===1?' rating':' ratings'):'Be the first to rate';
+          }
+          paintStars();
+          const output=document.querySelector('.studio-rating output');
+          if(output)output.textContent=ratingStatus;
+          if(ratingQueue){const next=ratingQueue;ratingQueue=0;updateRating(next)}
+          return;
+        }
         if (msg.type === 'toast' && msg.text) {
           toast(msg.text);
           return;

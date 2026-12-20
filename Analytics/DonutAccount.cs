@@ -1262,6 +1262,25 @@ internal sealed class DonutAccountDialog : WpfWindow
 
     private static readonly HttpClient RatingClient = new() { Timeout = TimeSpan.FromSeconds(10) };
 
+    internal static async Task<(long Votes, double Average, int Mine)> ReadRatingAsync(int? stars)
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DonutStudio"));
+        var path = Path.Combine(dir.FullName, "rating-id");
+        if (!File.Exists(path)) File.WriteAllText(path, Guid.NewGuid().ToString());
+        var body = JsonSerializer.Serialize(new { p_voter = File.ReadAllText(path), p_stars = stars });
+        using var req = new HttpRequestMessage(HttpMethod.Post, DonutAccountSession.SupabaseUrl + "/rest/v1/rpc/donut_rating");
+        req.Headers.Add("apikey", DonutAccountSession.SupabaseAnonKey);
+        req.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        using var response = await RatingClient.SendAsync(req);
+        response.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var data = doc.RootElement;
+        var votes = data.GetProperty("votes").GetInt64();
+        var avg = data.GetProperty("average").GetDouble();
+        var mine = data.GetProperty("mine").GetInt32();
+        return (votes, avg, mine);
+    }
+
     private WpfStackPanel BuildRating()
     {
         var panel = new WpfStackPanel { Margin = new WpfThickness(0, 0, 0, 14) };
@@ -1276,20 +1295,7 @@ internal sealed class DonutAccountDialog : WpfWindow
             row.IsEnabled = false;
             try
             {
-                var dir = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DonutStudio"));
-                var path = Path.Combine(dir.FullName, "rating-id");
-                if (!File.Exists(path)) File.WriteAllText(path, Guid.NewGuid().ToString());
-                var body = JsonSerializer.Serialize(new { p_voter = File.ReadAllText(path), p_stars = stars });
-                using var req = new HttpRequestMessage(HttpMethod.Post, DonutAccountSession.SupabaseUrl + "/rest/v1/rpc/donut_rating");
-                req.Headers.Add("apikey", DonutAccountSession.SupabaseAnonKey);
-                req.Content = new StringContent(body, Encoding.UTF8, "application/json");
-                using var response = await RatingClient.SendAsync(req);
-                response.EnsureSuccessStatusCode();
-                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-                var data = doc.RootElement;
-                var votes = data.GetProperty("votes").GetInt64();
-                var avg = data.GetProperty("average").GetDouble();
-                var mine = data.GetProperty("mine").GetInt32();
+                var (votes, avg, mine) = await ReadRatingAsync(stars);
                 label.Text = votes == 0 ? "Rate Donut · Be the first" : $"Rate Donut · {avg:F1}/5 · {votes} {(votes == 1 ? "rating" : "ratings")}";
                 for (int i = 0; i < 5; i++)
                     ((WpfButton)row.Children[i]).Content = i < mine ? "★" : "☆";

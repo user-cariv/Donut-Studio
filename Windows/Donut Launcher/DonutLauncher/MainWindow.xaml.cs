@@ -965,6 +965,22 @@ public partial class MainWindow : Window
                     break;
                 }
 
+                case "donutRating":
+                {
+                    int? stars = null;
+                    if (root.TryGetProperty("stars", out var value))
+                    {
+                        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out var score) || score < 1 || score > 5) break;
+                        stars = score;
+                    }
+                    try
+                    {
+                        var (votes, average, mine) = await DonutAccountDialog.ReadRatingAsync(stars);
+                        PostMessage(new { type = "donutRating", votes, average, mine });
+                    }
+                    catch { PostMessage(new { type = "donutRating", error = true }); }
+                    break;
+                }
                 case "openAccount":
                     SendStateToWeb("accounts");
                     break;

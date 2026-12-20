@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.28",
+    "latestVersion": "1.0.29",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Choose a top corner for metrics, switch overlay tabs smoothly, close Friends with a controller and rate Donut. Improved game closing.",
+    "releaseNotes": "Rate Donut directly from the bottom of Home and see the shared score across apps and the website.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.28/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.29/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
