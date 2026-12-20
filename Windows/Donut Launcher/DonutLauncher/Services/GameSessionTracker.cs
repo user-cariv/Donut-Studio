@@ -50,6 +50,24 @@ public sealed class GameSessionTracker : IDisposable
     private ActiveGameSession? _current;
     private bool _sawRunningProcess;
     private bool _checkingRunning;
+    private DateTime? _missingSince;
+    public event Action<ActiveGameSession>? ConsoleWindowReady;
+    public event Action<GameEntry>? LaunchTimedOut;
+    private int _presentedPid;
+
+    [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
+    [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr hwnd, int command);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
+
+    internal bool PresentWindow(ActiveGameSession session)
+    {
+        if (session != _current) return false;
+        using var game = WindowProcess();
+        if (game == null) return false;
+        var hwnd = game.MainWindowHandle;
+        if (IsIconic(hwnd)) ShowWindowAsync(hwnd, 9);
+        return SetForegroundWindow(hwnd);
+    }
 
     public ActiveGameSession? Current => _current;
     public event Action<GameEntry, double, bool>? SessionEnded;
@@ -84,6 +102,8 @@ public sealed class GameSessionTracker : IDisposable
         _pollTimer.Stop();
         _current = null;
         _sawRunningProcess = false;
+        _presentedPid = 0;
+        _missingSince = null;
         _checkingRunning = false;
     }
 
@@ -103,18 +123,7 @@ public sealed class GameSessionTracker : IDisposable
             {
                 var procs = FindMatchingProcesses(session);
                 var count = procs.Count;
-                int windowPid = 0;
-                foreach(var process in procs)
-                {
-                    try
-                    {
-                        if (process.MainWindowHandle == IntPtr.Zero || !Verified(process,session)) continue;
-                        windowPid = process.Id;
-                        if (windowPid == session.PrimaryPid || windowPid == session.WindowPid) break;
-                    }
-                    catch { }
-                }
-                session.WindowPid = windowPid;
+                session.WindowPid = SelectWindow(procs, session)?.Id ?? 0;
                 foreach (var p in procs) { try { p.Dispose(); } catch { } }
                 return count > 0 || IsSteamAppRunning(session.Game);
             });
@@ -123,12 +132,19 @@ public sealed class GameSessionTracker : IDisposable
             var elapsed = (DateTime.UtcNow - session.StartedUtc).TotalSeconds;
             if (running)
             {
+                _missingSince = null;
                 _sawRunningProcess = true;
+                if (session.FromConsole && session.WindowPid > 4 && session.WindowPid != _presentedPid)
+                {
+                    _presentedPid = session.WindowPid;
+                    ConsoleWindowReady?.Invoke(session);
+                }
                 return;
             }
 
             // Wait past brief launcher/anti-cheat handoff before treating absence as exit.
-            if (_sawRunningProcess && elapsed >= 4.0)
+            _missingSince ??= DateTime.UtcNow;
+            if (_sawRunningProcess && (DateTime.UtcNow - _missingSince.Value).TotalSeconds >= 3)
             {
                 CompleteSession(closedByUser: false);
             }
@@ -136,6 +152,7 @@ public sealed class GameSessionTracker : IDisposable
             {
                 // Store didn't launch an identifiable process within 3 min; stop polling quietly.
                 ClearSession();
+                LaunchTimedOut?.Invoke(session.Game);
             }
         }
         finally
@@ -178,42 +195,51 @@ public sealed class GameSessionTracker : IDisposable
     private static Process? FindGameWindow(ActiveGameSession session)
     {
         var matches = FindMatchingProcesses(session);
+        var selected = SelectWindow(matches, session);
+        foreach (var candidate in matches) if (candidate != selected) candidate.Dispose();
+        return selected;
+    }
+
+    private static Process? SelectWindow(List<Process> matches, ActiveGameSession session)
+    {
         Process? selected = null;
-        int candidates = 0;
+        int best = 0;
+        bool ambiguous = false;
         foreach (var candidate in matches)
         {
             try
             {
                 if (!Verified(candidate, session) || candidate.MainWindowHandle == IntPtr.Zero) continue;
-                if (candidate.Id == session.PrimaryPid ||
-                    string.Equals(GetProcessImagePath(candidate.Id), session.Game.ExecutablePath, StringComparison.OrdinalIgnoreCase))
-                {
-                    selected = candidate;
-                    candidates = 1;
-                    break;
-                }
-                candidates++;
+                int rank = candidate.Id == session.PrimaryPid ? 3 :
+                    string.Equals(GetProcessImagePath(candidate.Id), session.Game.ExecutablePath, StringComparison.OrdinalIgnoreCase) ? 2 : 1;
+                if (rank < best) continue;
+                ambiguous = rank == best;
+                best = rank;
                 selected = candidate;
             }
             catch { }
         }
-        if (candidates != 1) selected = null;
-        foreach (var candidate in matches) if (candidate != selected) candidate.Dispose();
-        return selected;
+        return ambiguous ? null : selected;
     }
 
-    public async Task<(bool Closed, string Message)> CloseActiveGameAsync()
+    public async Task<(bool Closed, string Message)> CloseActiveGameAsync(Action? onRequested = null)
     {
         if (_current is not { } session) return (false, "No active game session.");
-        using var process = WindowProcess() ?? await Task.Run(() => FindGameWindow(session));
+        using var process = await Task.Run(() => FindGameWindow(session));
         if (_current != session) return (false, "Game session changed.");
         if (process == null) return (false, "No verified game window found.");
         try
         {
+            if (!Verified(process,session)) return (false, "Game window changed. Try again.");
+            session.WindowPid = process.Id;
             if (!process.CloseMainWindow()) return (false, "Close the game from its own menu.");
-            using var timeout = new System.Threading.CancellationTokenSource(2500);
+            onRequested?.Invoke();
+            using var timeout = new System.Threading.CancellationTokenSource(5000);
             try { await process.WaitForExitAsync(timeout.Token); }
-            catch (OperationCanceledException) { return (false, "Still running. Resume to check for a save prompt."); }
+            catch (OperationCanceledException)
+            {
+                return (false, "Still running. Check the game for a save prompt.");
+            }
             if (_current == session) CompleteSession(closedByUser: true);
             return (true, "Game closed.");
         }

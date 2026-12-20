@@ -77,7 +77,12 @@ public partial class QuickOverlayWindow : Window
         Duration.Text=session==null?"◈  PREVIEW":(DateTime.UtcNow-session.StartedUtc).ToString(@"hh\:mm\:ss")+" played";
     }
     void DragHeader(object sender,MouseButtonEventArgs e){if(e.LeftButton==MouseButtonState.Pressed)DragMove();}
-    void ResumeClick(object sender,RoutedEventArgs e)=>Close();
+    void ResumeClick(object sender,RoutedEventArgs e)=>ResumeGame();
+    void ResumeGame()
+    {
+        Close();
+        if(session!=null)tracker.PresentWindow(session);
+    }
     void ExitClick(object sender,RoutedEventArgs e)=>Confirm();
 
     void Transition(string prior,string page)
@@ -135,7 +140,8 @@ public partial class QuickOverlayWindow : Window
         Build("Confirm");
         Heading("Close this game?","Save your progress first. Donut will ask the game to close normally.");
         var row=Row();
-        var cancel=ActionButton("Cancel",ShowFriends,true);
+        var error=Label("",13,Muted);
+        var cancel=ActionButton("Cancel",()=>{if(!busy)ShowFriends();},true);
         row.Children.Add(cancel);
         row.Children.Add(ActionButton("Close game",async ()=>{
             if(busy)return;
@@ -144,14 +150,26 @@ public partial class QuickOverlayWindow : Window
             try
             {
                 Hint.Text="Asking game to close…";
-                var result=await tracker.CloseActiveGameAsync();
-                if(result.Closed && IsVisible)Close();
-                else Hint.Text=result.Message;
+                row.IsEnabled=false;
+                var result=await tracker.CloseActiveGameAsync(()=>{
+                    if(!IsVisible)return;
+                    Close();
+                    tracker.PresentWindow(session);
+                });
+                if(IsVisible)
+                {
+                    if(result.Closed)Close();
+                    else
+                    {
+                        Hint.Text=result.Message;
+                        error.Text=result.Message;
+                    }
+                }
             }
             catch {Hint.Text="Could not complete the action.";}
-            finally{busy=false;}
+            finally{busy=false;row.IsEnabled=true;if(IsVisible)Navigate(cancel);}
         }));
-        Panel.Children.Add(row);Navigate(cancel);
+        Panel.Children.Add(row);Panel.Children.Add(error);Navigate(cancel);
     }
 
     async Task Friends(int ticket)
@@ -226,7 +244,7 @@ public partial class QuickOverlayWindow : Window
         if(!IsVisible || busy)return;
         if(command==OverlayNavCommand.Back)
         {
-            if(active=="Friends")Close(); else ShowFriends();
+            if(active=="Friends")ResumeGame(); else ShowFriends();
             return;
         }
         var list=new[]{Resume,Exit}.Concat(buttons).Where(b=>b.IsVisible&&b.IsEnabled).ToList();

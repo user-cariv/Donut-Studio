@@ -247,7 +247,6 @@ public partial class MainWindow
     {
         if(_quickOverlay!=null){_quickOverlay.Close();return;}
         if(!_state.Overlay.Enabled) {PostMessage(new{type="toast",text="Enable the overlay in Settings first."});return;}
-        var session=_sessionTracker.Current;
         _hud?.Hide();
         var view=new QuickOverlayWindow(_sessionTracker,_account,_state.Overlay);
         _quickOverlay=view;

@@ -124,6 +124,22 @@ public partial class MainWindow : Window
                 ToggleQuickOverlay();
         });
         _controllerMonitor.OverlayNavigate += cmd => Dispatcher.BeginInvoke(() => _quickOverlay?.HandleNav(cmd));
+        _sessionTracker.ConsoleWindowReady += session =>
+        {
+            if (_quickOverlay != null || !IsActive || !_lastLaunchedFromConsole) return;
+            using var window = _sessionTracker.WindowProcess();
+            if (window == null) return;
+            _sessionTracker.PresentWindow(session);
+            WindowState = WindowState.Minimized;
+        };
+        _sessionTracker.LaunchTimedOut += game =>
+        {
+            EndMonitoring();
+            _lastLaunchedFromConsole = false;
+            _activePresenceGame = "";
+            if (_account.IsSignedIn) _ = DonutFriendsService.UpsertPresenceAsync(_account, "", true);
+            PostMessage(new { type = "toast", text = $"Could not detect {game.Title}. Check its store or executable." });
+        };
         _sessionTracker.SessionEnded += (game, seconds, closedByUser) => Dispatcher.BeginInvoke(() =>
         {
             EndMonitoring();
@@ -688,6 +704,22 @@ public partial class MainWindow : Window
                     try
                     {
                         var fromConsole = Bool("fromConsole");
+                        if (fromConsole && _sessionTracker.Current is { } existing && existing.Game.Id == game.Id)
+                        {
+                            using var running = _sessionTracker.WindowProcess();
+                            if (running != null)
+                            {
+                                _lastLaunchedFromConsole = true;
+                                _sessionTracker.PresentWindow(existing);
+                                WindowState = WindowState.Minimized;
+                                break;
+                            }
+                            if ((DateTime.UtcNow - existing.StartedUtc).TotalSeconds < 8)
+                            {
+                                PostMessage(new { type = "toast", text = $"Waiting for {game.Title} to open…" });
+                                break;
+                            }
+                        }
                         var installed = Directory.Exists(game.InstallPath) || File.Exists(game.ExecutablePath);
                         using var launchedProc = GameAssistant.LaunchAndTrack(game);
                         if (!installed)
@@ -1211,6 +1243,7 @@ public partial class MainWindow : Window
                     break;
 
                 case "consoleFullscreen":
+                    if (!Bool("active")) _lastLaunchedFromConsole = false;
                     SetConsoleFullscreen(Bool("active"));
                     break;
 

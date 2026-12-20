@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.32",
+    "latestVersion": "1.0.33",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Open Friends directly in the simplified overlay and confirm before closing a game.",
+    "releaseNotes": "Console Mode brings verified game windows forward. Close Game gets out of the way for save prompts.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.32/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.33/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
