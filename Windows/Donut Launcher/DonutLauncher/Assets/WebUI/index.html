@@ -2206,6 +2206,47 @@
     .cinema .buy-offer .market-link{border-radius:999px;background:#1c77ad45;color:#dbefff;margin:0;border:1px solid #8fc5ff40}
     .cinema .buy-offer .market-link:hover{background:#1c77ad77}
     .film-stage>img{object-fit:contain}
+    /* Windows launcher material and motion */
+    :root{--glide:cubic-bezier(.2,.82,.23,1);--edge:rgba(226,238,255,.14);
+      --float:inset 0 1px 0 #ffffff12,0 18px 45px #02061138,0 3px 8px #02061124}
+    .window{border-radius:23px;border-color:var(--edge);box-shadow:inset 0 1px #ffffff09,0 12px 35px #04081535;
+      background:radial-gradient(ellipse at 36% -35%,#435e8636,transparent 65%),linear-gradient(145deg,#181e2b,#10141e 78%)}
+    .window .sidebar{border-right:1px solid #ffffff13;background:linear-gradient(162deg,#293445bf,#171d2ac9 78%);backdrop-filter:blur(28px) saturate(155%)}
+    .sidebar .nav-pill-bg,.sidebar .nav-hover,.sidebar .nav-btn{border-radius:13px}
+    .sidebar .nav-pill-bg{background:linear-gradient(145deg,#ffffff28,#ffffff13);border:1px solid #ffffff20;box-shadow:inset 0 1px #ffffff0d,0 3px 9px #03071321}
+    .sidebar .nav-section{font-weight:600;letter-spacing:.07em}
+    .window .topbar .search-pill{border-radius:999px;background:#050a143d;border:1px solid var(--edge);box-shadow:inset 0 1px 3px #04071420}
+    .window .topbar .search-pill:focus-within{border-color:#6db5ff;box-shadow:0 0 0 3px #3b9cff28;background:#263347}
+    .window .topbar .icon-pill{border-radius:50%}
+    .window #friends-toggle[aria-expanded=true]{background:#419eff32;border-color:#86c6ff66;color:#b9e1ff;box-shadow:inset 0 1px #ffffff21,0 2px 14px #1884ff24}
+    .window :is(.hero,.shop-spotlight,.bt-hero){border-radius:23px;box-shadow:var(--float)}
+    .window .poster-img-wrap{border-radius:16px;border-color:#ffffff1a;box-shadow:0 5px 14px #03091845}
+    .window .poster-title{font-weight:600;letter-spacing:-.015em;margin-top:10px}
+    .window .game-source{font-weight:400;color:#abb6ca}
+    .window .section-head h2{letter-spacing:-.027em;font-weight:620}
+    .window :is(.sync-link,.source-links button,.custom-head-add){border-radius:999px;border:1px solid var(--edge);background:#ffffff0c;box-shadow:inset 0 1px #ffffff0a}
+    .window :is(.sync-link,.source-links button,.custom-head-add):hover{background:#ffffff1a}
+    .window .play-btn,.cinema .film-actions .primary{background:linear-gradient(#2495ff,#0875e3);box-shadow:inset 0 1px #ffffff42,0 5px 16px #0067cf35}
+    #more-menu,.modal,#search-pop{border-radius:20px;border-color:var(--edge);box-shadow:var(--float)}
+    html:not(.solid) #more-menu,html:not(.solid) #search-pop{background:linear-gradient(150deg,#2d3748da,#191e2be8);backdrop-filter:blur(30px) saturate(165%)}
+    .solid .window .sidebar{background:#1d2532;backdrop-filter:none}
+    .solid #donut-party{backdrop-filter:none!important}
+    #donut-party{transform-origin:90% 0;border-radius:24px!important;box-shadow:0 0 0 1px #ffffff22,0 25px 64px #0007!important}
+    @media(prefers-reduced-motion:no-preference){
+      .window .sidebar{transition:width .32s var(--glide),box-shadow .24s}
+      .window .nav-pill-bg{transition:transform .34s var(--glide),height .26s var(--glide),opacity .16s}
+      .window .search-pill{transition:border-color .2s,background-color .2s,box-shadow .24s}
+      .window .poster-card{animation:none}
+      .window .poster-img-wrap{transition:transform .34s var(--glide),border-color .24s,box-shadow .28s}
+      .window .poster-card:hover .poster-img-wrap{transform:translateY(-3px) scale(1.012);border-color:#ffffff50;box-shadow:0 11px 22px #03091861}
+      .window .poster-img-wrap img{transition:transform .48s var(--glide)}
+      .window .poster-card:hover .poster-img-wrap img{transform:scale(1.035)}
+      .window .topbar .icon-pill:hover{translate:0 -1px}
+      .window .topbar .icon-pill{transition:translate .23s var(--glide),scale .25s var(--glide),color .18s,background-color .2s,border-color .2s}
+      #donut-party{transition:opacity .19s,transform .31s var(--glide),display .31s allow-discrete}
+      #donut-party[hidden]{pointer-events:none;opacity:0;transform:translateY(-7px) scale(.964)}
+      @starting-style{#donut-party:not([hidden]){opacity:0;transform:translateY(-7px) scale(.964)}}
+    }
   </style>
 </head>
 <body>
@@ -2732,9 +2773,9 @@
       const start=direction==='anim-zoom' ? 'scale(.982)' :
         direction==='anim-backward' ? 'translateY(-12px)' : 'translateY(12px)';
       pageMotion=page.animate([
-        {opacity:0,transform:start},
+        {opacity:.42,transform:start},
         {opacity:1,transform:'none'}
-      ],{duration:280,easing:'cubic-bezier(.22,1,.36,1)'});
+      ],{duration:320,easing:'cubic-bezier(.2,.82,.23,1)'});
     }
     reduceMotion.addEventListener('change',()=>pageMotion?.cancel());
 
@@ -3020,6 +3061,7 @@
       html.classList.toggle('still',!tuning.motion);
       html.classList.toggle('solid',!tuning.glass);
       html.classList.toggle('pinned',tuning.pin);
+      document.getElementById('donut-party')?.contentWindow?.postMessage({partyStyle:{motion:tuning.motion,glass:tuning.glass}},location.origin);
     }
     function updateTune(fields,refresh=true){
       Object.assign(tuning,fields);
@@ -8085,7 +8127,7 @@ function showSocial(show){
  if(!partyFrame)return;
  partyFrame.hidden=!show;
  friendsToggle.setAttribute('aria-expanded',String(show));
- partyFrame.contentWindow.postMessage({partyVisible:show},location.origin)
+ partyFrame.contentWindow.postMessage({partyVisible:show,partyStyle:{motion:tuning.motion,glass:tuning.glass}},location.origin)
 }
 function toggleSocial(background=false){
  if(!isWinHost||!donutSocialState.ownerId){if(!background)openFriendsModal();return}

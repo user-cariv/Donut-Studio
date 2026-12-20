@@ -69,6 +69,56 @@ dialog{color:white;background:#1b2134e8;border:1px solid #ffffff35;border-radius
 #screens video{flex:0 0 auto;width:100%}#screens{scroll-snap-type:x mandatory}#screens video{scroll-snap-align:start}
 #screens video.local{width:45%;border:1px solid #75ead3}
 #screens.expanded video.local{width:100%}
+
+:root{--glide:cubic-bezier(.2,.82,.23,1);--line:#ffffff1d;color-scheme:dark}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",sans-serif}
+main{padding:16px;gap:12px;border-radius:24px;border-color:#ffffff26;box-shadow:inset 0 1px #ffffff0c;
+ background:radial-gradient(ellipse at 14% -10%,#769bcb32,transparent 52%),linear-gradient(155deg,#202536b3,#141924cf)}
+header{font-size:22px;letter-spacing:-.035em;font-weight:630;gap:9px}
+#mark{color:#e3efff}#mark svg{width:22px;height:22px}#close{border-radius:50%;width:31px;height:31px;padding:0;background:#ffffff12;border:1px solid #ffffff0d}
+.panel,#heading,#compose,nav,#emoji{backdrop-filter:none}
+.panel,#heading,#compose{border-color:var(--line);box-shadow:inset 0 1px #ffffff09;background:#ffffff0e}
+#self{padding:12px;border-radius:18px;background:linear-gradient(120deg,#ffffff17,#ffffff0a)}
+#self .avatar{width:39px;height:39px}
+.avatar{box-shadow:inset 0 1px #ffffff35,0 3px 8px #070d1a26}
+#content .person{border-radius:16px;margin:3px 0;padding:10px 6px;gap:7px;border:1px solid transparent}
+#content .person:hover{background:#ffffff0c;border-color:#ffffff0c}
+#content .person>.grow:hover,nav button.selected,nav button:hover{background:transparent}
+#content .person .icon,#heading .icon{width:32px;height:32px;border-radius:50%;padding:0}
+button.blue,.mine .bubble{background:linear-gradient(155deg,#2599ff,#0873dd);border-color:#82c4ff45;box-shadow:inset 0 1px #ffffff1f}
+button.blue:hover{background:#258af5}
+#query{background:#080e1c38;border-color:var(--line);padding:9px 13px}
+#query:focus,#compose:focus-within{border-color:#65baff;box-shadow:0 0 0 3px #48a9ff24;outline:none}
+#text:focus{outline:none}
+nav{position:relative;isolation:isolate;gap:0;padding:3px;background:#080d196b;border-radius:14px;box-shadow:inset 0 1px 3px #0002}
+nav button{border-radius:11px;min-width:0;padding:7px 0;letter-spacing:-.01em}
+nav::before{content:"";position:absolute;z-index:-1;inset:3px auto 3px 3px;width:calc((100% - 6px)/4);transform:translateX(var(--position,0%));border-radius:11px;background:linear-gradient(#ffffff26,#ffffff1a);box-shadow:inset 0 1px #ffffff20,0 2px 5px #05091538}
+nav:not(:has(.selected))::before{opacity:0}
+nav button:hover{color:white}
+#emoji{background:#202738f7;box-shadow:0 12px 32px #02081369}
+#emoji,dialog{border-radius:19px;border:1px solid #ffffff24}
+dialog:not(#photo){background:linear-gradient(150deg,#303748fa,#1e2330fc)}
+#messages{padding-inline:4px}#messages .bubble{line-height:1.45}
+.entry time{display:flex;align-items:center;gap:3px}
+.entry .erase{border-radius:9px}
+.entry .erase:hover{background:#ffffff12;color:white}
+#content,#messages,#roster,#emojiGrid{scrollbar-color:#ffffff33 transparent;overscroll-behavior:contain}
+.solid main{background:#1c2230}.solid dialog,.solid #emoji{backdrop-filter:none;background-color:#232a38}
+@media(prefers-reduced-motion:no-preference){
+ nav::before{transition:transform .34s var(--glide),opacity .17s}
+ button,input,#compose,#content .person{transition:transform .23s var(--glide),color .18s,background-color .2s,border-color .2s,box-shadow .2s}
+ button:enabled:active{transform:scale(.96);transition-duration:.08s}
+ #emoji,dialog[open]{animation:materialIn .24s var(--glide)}
+ #emoji{transform-origin:18% 100%}
+ #voice,#sharing,#ring,#roster,#watch{animation:materialIn .26s var(--glide)}
+ .entry.arrived{animation:materialIn .25s var(--glide);transform-origin:left bottom}
+ .mine.arrived{transform-origin:right bottom}
+ @keyframes materialIn{from{opacity:0;transform:translateY(5px) scale(.97)}}
+}
+.still *,.still *::before,.still *::after{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-height:600px){main{padding:10px;gap:6px}#self{padding:7px}}
+@media(max-width:365px){main{padding-inline:10px}nav button{font-size:11px}#content .person{gap:4px;padding-inline:2px}}
 </style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button class="icon" id="close" aria-label="Close">✕</button></header>
@@ -173,6 +223,12 @@ window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==location.origin)return;
  const res=e.data?.donutReply;if(res)waiting.get(res.id)?.(res);
  if(e.data?.donutPulse)window.donutPulse();
+ if(e.data?.partyStyle){
+  const style=e.data.partyStyle;
+  document.documentElement.classList.toggle('still',style.motion===false);
+  document.documentElement.classList.toggle('solid',style.glass===false);
+  if(style.motion===false)motion?.cancel()
+ }
  if(typeof e.data?.partyVisible==='boolean')setVisible(e.data.partyVisible);
 });
 async function rpc(action,data){const v=await bridge(action,data);return typeof v==='string'?JSON.parse(v):v}
@@ -199,6 +255,13 @@ const channel=()=>room?{room}:{peer};
 const key=()=>room||peer;
 const friendName=id=>state.friends.find(f=>f.userId===id)?.displayName||current()?.members.find(m=>m.id===id)?.name||'Friend';
 function html(id,s){let e=$(id);if(e._last!==s){e.innerHTML=s;e._last=s}}
+let motion;
+function reveal(id,offset){
+ motion?.cancel();
+ const target=$(id);
+ if(!visible||target.hidden||document.documentElement.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ motion=target.animate([{opacity:.3,transform:'translateX('+offset+'px)'},{opacity:1,transform:'none'}],{duration:270,easing:'cubic-bezier(.2,.82,.23,1)'})
+}
 function draw(){
  const incoming=!call&&!joining&&state.calls?.find(x=>state.friends.some(f=>f.userId===x.peer));
  $('ring').hidden=!incoming;
@@ -224,6 +287,8 @@ function draw(){
  }
  html('self',person({displayName:state.profile?.name||'You',isOnline:true,currentGame:state.profile?.game},btn('create','＋ Party','','blue')));
  const pending=state.rooms.filter(x=>!x.joined).length;
+ const tabs=['All','Online','Parties','Requests'];
+ $('nav').style.setProperty('--position',Math.max(0,tabs.indexOf(tab))*100+'%');
  html('nav',['All','Online','Parties','Requests'].map((t,i)=>btn('tab',t+' '+[state.friends.length,state.friends.filter(f=>f.isOnline).length,state.rooms.length,state.incoming.length+pending][i],t,t===tab?'selected':'')).join(''));
  const rooms=state.rooms.filter(p=>!p.joined||tab==='Parties').map(p=>'<div class="person"><div class="grow"><strong>'+esc(title(p))+'</strong><small>'+(p.joined?p.members.length+'/5 seats':'Invited you to a party')+'</small></div>'+(p.joined?btn('party','Open',p.id)+(p.host===state.me?btn('leave','Delete',p.id,'danger'):''):btn('accept','Join',p.id,'green')+btn('decline','Decline',p.id))+'</div>').join('');
  let s='';
@@ -250,7 +315,7 @@ function openChat(r='',id=''){
  if(key())drafts.set(key(),$('text').value);
  room=r;peer=id;$('text').value=drafts.get(key())||'';
  $('rosterActions').hidden=$('roster').hidden=!room;$('emoji').hidden=true;
- $('messages').replaceChildren();lastMessages='';draw();messages().catch(report)
+ $('messages').replaceChildren();lastMessages='';draw();reveal(key()?'chat':'content',key()?14:-12);messages().catch(report)
 }
 let msgSeq=0;
 async function messages(){
@@ -260,13 +325,14 @@ async function messages(){
  const last=items.map(x=>x.id+':'+x.seen).join(',');
  if(last===lastMessages)return;
  const list=$('messages'),bottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!lastMessages;
+ const arrived=lastMessages&&items.length&&list.dataset.newest!==items.at(-1).id;list.dataset.newest=items.at(-1)?.id||'';
  lastMessages=last;
  list.innerHTML=items.map(x=>{
   const mine=x.senderId===state.me;
   return '<div class="entry '+(mine?'mine':'')+'">'+(room&&!mine?'<small>'+esc(friendName(x.senderId))+'</small>':'')+
     (x.file?x.mime==='application/pdf'?btn('file',esc(x.body)+' ↓',x.file,'bubble'):btn('picture',esc(x.body),x.file,'picture'):'<div class="bubble">'+messageBody(x.body)+'</div>')+
     '<time>'+new Date(x.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(mine&&x.seen?' · Seen'+(room?' by '+Number(x.seen):''):'')+(!x.file?btn('copy','Copy','','erase'):'')+(mine?btn('erase','Delete',x.id,'erase'):'')+'</time></div>'
- }).join('');if(bottom)list.scrollTop=list.scrollHeight;showPictures(list,bottom)
+ }).join('');if(arrived&&bottom)list.lastElementChild?.classList.add('arrived');if(bottom)list.scrollTop=list.scrollHeight;showPictures(list,bottom)
 }
 async function send(text,file){
  if(!key())return;
@@ -411,7 +477,7 @@ async function action(b){
   const src=b.querySelector('img')?.src||await picture(id);
   if(b.isConnected){$('fullImage').src=src;$('photo').showModal()}return
  }
- if(a==='tab'){tab=id;$('query').value='';$('query').placeholder='Search friends or games…';draw();return}
+ if(a==='tab'){if(tab===id)return;const tabs=['All','Online','Parties','Requests'],offset=tabs.indexOf(id)>tabs.indexOf(tab)?10:-10;tab=id;$('query').value='';$('query').placeholder='Search friends or games…';draw();$('content').scrollTop=0;reveal('content',offset);return}
  if(a==='back')return openChat();
  if(a==='members'){$('rosterActions').hidden=$('roster').hidden=!$('roster').hidden;return}
  if(a==='dm')return openChat('',id);

@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.3",
+    "latestVersion": "1.1.4",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Improve voice reconnection, mute and screen sharing, add chat clipboard controls and animated GIFs, and restrict library discovery to stores and manually selected game executables.",
+    "releaseNotes": "Smoother Windows launcher navigation, refined translucent controls, and new Friends tab and chat transitions that respect your motion and glass settings.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.3/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.4/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
