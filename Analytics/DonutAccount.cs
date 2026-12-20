@@ -1085,7 +1085,7 @@ internal sealed class DonutAccountDialog : WpfWindow
         });
         header.Children.Add(titleStack);
         outer.Children.Add(header);
-        outer.Children.Add(BuildRating());
+        outer.Children.Add(new DonutRating { Foreground = _inkBrush, Margin = new WpfThickness(0, 0, 0, 14) });
 
         _authPanel = new WpfBorder
         {
@@ -1279,43 +1279,6 @@ internal sealed class DonutAccountDialog : WpfWindow
         var avg = data.GetProperty("average").GetDouble();
         var mine = data.GetProperty("mine").GetInt32();
         return (votes, avg, mine);
-    }
-
-    private WpfStackPanel BuildRating()
-    {
-        var panel = new WpfStackPanel { Margin = new WpfThickness(0, 0, 0, 14) };
-        var label = new WpfTextBlock { Text = "Rate Donut", Foreground = _inkBrush };
-        var row = new WpfStackPanel { Orientation = WpfOrientation.Horizontal };
-        panel.Children.Add(label);
-        panel.Children.Add(row);
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        async Task Update(int? stars = null)
-        {
-            if (!row.IsEnabled) return;
-            row.IsEnabled = false;
-            try
-            {
-                var (votes, avg, mine) = await ReadRatingAsync(stars);
-                label.Text = votes == 0 ? "Rate Donut · Be the first" : $"Rate Donut · {avg:F1}/5 · {votes} {(votes == 1 ? "rating" : "ratings")}";
-                for (int i = 0; i < 5; i++)
-                    ((WpfButton)row.Children[i]).Content = i < mine ? "★" : "☆";
-            }
-            catch { label.Text = stars.HasValue ? "Could not save rating. Try again." : "Donut rating unavailable"; }
-            finally { row.IsEnabled = true; }
-        }
-        for (int i = 1; i <= 5; i++)
-        {
-            int value = i;
-            var button = new WpfButton { Content = "☆", Foreground = _accentBrush, Background = WpfBrushes.Transparent,
-                BorderThickness = new WpfThickness(0), FontSize = 23, Width = 40, Height = 36, Cursor = WpfCursors.Hand };
-            System.Windows.Automation.AutomationProperties.SetName(button, $"Rate Donut {value} out of 5");
-            button.Click += async (_, _) => await Update(value);
-            row.Children.Add(button);
-        }
-        timer.Tick += async (_, _) => await Update();
-        panel.Loaded += async (_, _) => { timer.Start(); await Update(); };
-        panel.Unloaded += (_, _) => timer.Stop();
-        return panel;
     }
 
     private void SyncState()
@@ -1571,4 +1534,53 @@ internal sealed class DonutAccountDialog : WpfWindow
 
     private static WpfSolidColorBrush BrushFrom(byte r, byte g, byte b) =>
         new(WpfColor.FromRgb(r, g, b));
+}
+
+public sealed class DonutRating : WpfStackPanel
+{
+    public WpfBrush Foreground
+    {
+        get => System.Windows.Documents.TextElement.GetForeground(this);
+        set => System.Windows.Documents.TextElement.SetForeground(this, value);
+    }
+
+    public DonutRating()
+    {
+        var panel = this;
+        Orientation = WpfOrientation.Horizontal;
+        HorizontalAlignment = WpfHorizontalAlignment.Center;
+        var label = new WpfTextBlock { Text = "Rate Donut", VerticalAlignment = WpfVerticalAlignment.Center, FontSize = 12, Margin = new WpfThickness(0,0,6,0) };
+        var row = new WpfStackPanel { Orientation = WpfOrientation.Horizontal };
+        panel.Children.Add(label);
+        panel.Children.Add(row);
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        async Task Update(int? stars = null)
+        {
+            if (!panel.IsVisible || !row.IsEnabled) return;
+            row.IsEnabled = false;
+            try
+            {
+                var (votes, avg, mine) = await DonutAccountDialog.ReadRatingAsync(stars);
+                label.Text = votes == 0 ? "Rate Donut · Be the first" : $"Rate Donut · {avg:F1}/5 · {votes} {(votes == 1 ? "rating" : "ratings")}";
+                for (int i = 0; i < 5; i++)
+                    ((WpfButton)row.Children[i]).Content = i < mine ? "★" : "☆";
+            }
+            catch { label.Text = stars.HasValue ? "Could not save rating. Try again." : "Donut rating unavailable"; }
+            finally { row.IsEnabled = true; }
+        }
+        for (int i = 1; i <= 5; i++)
+        {
+            int value = i;
+            var button = new WpfButton { Content = "☆", Foreground = WpfBrushes.DarkOrange, Style = null, Padding = new WpfThickness(0), Background = WpfBrushes.Transparent,
+                BorderThickness = new WpfThickness(0), FontSize = 19, Width = 26, Height = 29, Cursor = WpfCursors.Hand };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"Rate Donut {value} out of 5");
+            button.Click += async (_, _) => await Update(value);
+            row.Children.Add(button);
+        }
+        timer.Tick += async (_, _) => await Update();
+        panel.Loaded += async (_, _) => { timer.Start(); await Update(); };
+        panel.Unloaded += (_, _) => timer.Stop();
+        panel.IsVisibleChanged += async (_, _) => { if(panel.IsVisible && timer.IsEnabled) await Update(); };
+    }
+
 }

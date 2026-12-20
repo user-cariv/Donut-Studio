@@ -1,4 +1,4 @@
-<Window x:Class="Donut.MainWindow"
+<Window xmlns:rating="clr-namespace:Donut.Analytics" x:Class="Donut.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Donut Convert"
@@ -253,12 +253,14 @@
         </ItemsControl>
       </Grid>
 
-      <TextBlock Grid.Row="4"
-                 Text="Files stay on your computer"
+      <StackPanel Grid.Row="4" Margin="0,6,0,0">
+        <rating:DonutRating Foreground="#454545"/>
+        <TextBlock Text="Files stay on your computer"
                  FontSize="11"
                  Foreground="#A0A1A2"
                  HorizontalAlignment="Center"
-                 Margin="0,18,0,0"/>
+                 Margin="0,2,0,0"/>
+      </StackPanel>
 
       <Border Grid.RowSpan="5"
               Panel.ZIndex="10"

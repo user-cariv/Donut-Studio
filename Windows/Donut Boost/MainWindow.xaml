@@ -1,4 +1,4 @@
-<Window x:Class="DonutBoost.MainWindow"
+<Window xmlns:rating="clr-namespace:Donut.Analytics" x:Class="DonutBoost.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Donut Boost — Network Monitor and Direct Downloader"
@@ -791,6 +791,8 @@
 
         <!-- Fixed Apple Bottom Status Bar -->
         <Border x:Name="PreviewFooter" Grid.Row="2" Background="#100E15" BorderBrush="{StaticResource CardBorderBrush}" BorderThickness="0,1,0,0" Padding="24,8">
+            <StackPanel>
+            <rating:DonutRating Foreground="#E3DFEA" Margin="0,0,0,4"/>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -808,6 +810,7 @@
                     <TextBlock x:Name="FooterLiveSpeedText"/>
                     <TextBlock x:Name="FooterProgressText"/>
                 </StackPanel></Grid>
+            </StackPanel>
         </Border>
 
     </Grid>
