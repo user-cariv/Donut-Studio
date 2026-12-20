@@ -67,7 +67,10 @@ begin
   perform public.donut_social('messages',data);
   raise exception 'Pending invite leaked history';
  exception when others then if sqlerrm<>'Accept the invite first' then raise; end if; end;
+ if public.donut_social('state')->'rooms'->0->>'unread' is distinct from 'true' then raise exception 'Invite missing badge';end if;
  perform public.donut_social('join',data);
+ perform public.donut_social('messages',data);
+ if public.donut_social('state')->'rooms'->0->>'unread' is distinct from 'false' then raise exception 'Read badge stuck';end if;
  b:=(public.donut_social('messages',data)->1->>'id')::uuid;
  perform public.donut_social('react',data||jsonb_build_object('id',b,'emoji','👍'));
  perform public.donut_social('send',data||jsonb_build_object('replyTo',b,'body','Received'));
@@ -77,6 +80,7 @@ begin
  perform public.donut_social('signal',data||jsonb_build_object('session',b,'to',a,'signal',jsonb_build_object('type','offer','sdp','test')));
  perform set_config('request.jwt.claim.sub',ids[1]::text,true);
  if public.donut_social('pulse',data||jsonb_build_object('session',a))->0->'signal'->>'sdp' is distinct from 'test' then raise exception 'Offer failed'; end if;
+ if public.donut_social('state')->'rooms'->0->>'unread' is distinct from 'true' then raise exception 'Party message missing badge';end if;
  if public.donut_social('messages',data)->1->'reactions'->0->>'mine' is distinct from 'false' then raise exception 'Group reaction missing';end if;
  if public.donut_social('pulse',data||jsonb_build_object('session',a,'relay',true))->0->>'relay' is distinct from public.donut_voice_pair(b,a) then raise exception 'Invalid relay credential';end if;
  perform public.donut_social('remove',data||jsonb_build_object('peer',ids[2]));

@@ -9,6 +9,26 @@ namespace DonutLauncher.Tests;
 public sealed class LauncherTests
 {
     [Theory]
+    [InlineData("https://example.org/chat?q=123")]
+    [InlineData("http://example.net")]
+    public void ChatOpensWebLinks(string url) => Assert.True(MainWindow.ChatWebUri(url).IsAbsoluteUri);
+
+    [Theory]
+    [InlineData("file:///C:/Tools/example.exe")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("https://name@example.org")]
+    public void RejectOtherChatLinks(string url) => Assert.Throws<InvalidDataException>(() => MainWindow.ChatWebUri(url));
+
+    [Fact]
+    public void GifImportUsesOnlyMediaHosts()
+    {
+        Assert.Equal("media.giphy.com",MainWindow.ChatGifUri("https://giphy.com/gifs/example-abcdefgh").Host);
+        Assert.Equal("media.tenor.com",MainWindow.ChatGifUri("https://media.tenor.com/a/test.gif").Host);
+        Assert.Throws<InvalidDataException>(()=>MainWindow.ChatGifUri("https://media.tenor.com.example.org/a.gif"));
+        Assert.Throws<InvalidDataException>(()=>MainWindow.ChatGifUri("http://media.giphy.com/a.gif"));
+    }
+
+    [Theory]
     [InlineData("89504E470D0A1A0A00000000",".png")]
     [InlineData("FFD8FFE000104A4649460001",".jpg")]
     [InlineData("474946383961010001008000",".gif")]

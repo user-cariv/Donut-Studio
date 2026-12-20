@@ -22,6 +22,35 @@ namespace DonutLauncher;
 
 public partial class MainWindow : Window
 {
+    internal static Uri ChatWebUri(string? raw)
+    {
+        if (raw is null || raw.Length > 4096 || !Uri.TryCreate(raw, UriKind.Absolute, out var uri)
+            || (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp)
+            || string.IsNullOrEmpty(uri.Host) || !string.IsNullOrEmpty(uri.UserInfo))
+            throw new InvalidDataException();
+        return uri;
+    }
+
+    internal static Uri ChatGifUri(string? raw)
+    {
+        var uri = ChatWebUri(raw);
+        if (!uri.IsDefaultPort || uri.Scheme != Uri.UriSchemeHttps) throw new InvalidDataException();
+        if (uri.Host is "giphy.com" or "www.giphy.com")
+        {
+            var match = Regex.Match(uri.AbsolutePath, @"^/(?:gifs|stickers)/(?:[\w-]+-)?([A-Za-z0-9]{5,64})/?$");
+            if (match.Success) return new Uri("https://media.giphy.com/media/" + match.Groups[1].Value + "/giphy.gif");
+        }
+        if (!Regex.IsMatch(uri.Host, @"^media[0-9]*\.(?:giphy|tenor)\.com$") ||
+            !uri.AbsolutePath.EndsWith(".gif", StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException();
+        return uri;
+    }
+
+    private static readonly System.Net.Http.HttpClient GifClient = new(
+        new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
+    {
+        MaxResponseContentBufferSize = 3145728, Timeout = TimeSpan.FromSeconds(16)
+    };
+
     internal static string ChatImageExtension(ReadOnlySpan<byte> data)
     {
         if (data.Length < 12 || data.Length > 3145728) throw new InvalidDataException();
@@ -675,6 +704,19 @@ public partial class MainWindow : Window
                     {
                         var action = req.GetProperty("action").GetString();
                         var data = req.GetProperty("data");
+                        if (action == "openWeb")
+                        {
+                            var link = ChatWebUri(data.GetProperty("url").GetString());
+                            Process.Start(new ProcessStartInfo(link.AbsoluteUri) { UseShellExecute = true });
+                            Reply(new {}); break;
+                        }
+                        if (action == "importGif")
+                        {
+                            var uri = ChatGifUri(data.GetProperty("url").GetString());
+                            var bytes = await GifClient.GetByteArrayAsync(uri);
+                            if (ChatImageExtension(bytes) != ".gif") throw new InvalidDataException();
+                            Reply(new { data = Convert.ToBase64String(bytes) }); break;
+                        }
                         if (action == "saveImage")
                         {
                             var image = data.GetProperty("data").GetBytesFromBase64();

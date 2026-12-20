@@ -2231,6 +2231,9 @@
     html:not(.solid) #more-menu,html:not(.solid) #search-pop{background:linear-gradient(150deg,#2d3748da,#191e2be8);backdrop-filter:blur(30px) saturate(165%)}
     .solid .window .sidebar{background:#1d2532;backdrop-filter:none}
     .solid #donut-party{backdrop-filter:none!important}
+    #friends-toggle{position:relative;overflow:visible}
+    #friends-unread{position:absolute;top:-5px;right:-6px;pointer-events:none;background:#ff453a;color:white;line-height:16px;min-width:16px;padding:0 4px;font-size:10px;font-weight:700;border-radius:99px;box-shadow:0 0 0 2px #161c27}
+    #friends-unread[hidden]{display:none}
     #donut-party.viewing{inset:12px!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 24px)!important}
     #donut-party{transform-origin:90% 0;border-radius:24px!important;box-shadow:0 0 0 1px #ffffff22,0 25px 64px #0007!important}
     @media(prefers-reduced-motion:no-preference){
@@ -2329,7 +2332,7 @@
             <path d="M5.5 11h4m-2-2v4M15 12h.1M18 10h.1"/>
           </svg>
         </button>
-        <button class="icon-pill" id="friends-toggle" title="Friends" aria-label="Friends" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-modal-box" onclick="toggleSocial()">
+        <button class="icon-pill" id="friends-toggle" title="Friends" aria-label="Friends" aria-haspopup="dialog" aria-expanded="false" aria-controls="tool-modal-box" onclick="toggleSocial()"><span id="friends-unread" hidden></span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </button>
         <button class="icon-pill" title="More Tools & Updates" aria-label="More Tools and Updates" onclick="toggleMoreMenu(event)">
@@ -8123,7 +8126,12 @@
   </script>
 <script>
 let partyFrame=null,partyGeneration=0;
-function destroySocial(){partyFrame?.remove();partyFrame=null;partyGeneration++;friendsToggle.classList.remove('voice-on');friendsToggle.title='Friends';friendsToggle.setAttribute('aria-expanded','false')}
+function setFriendsBadge(count){
+ const el=document.getElementById('friends-unread');
+ el.hidden=!count;el.textContent=count>99?'99+':String(count||'');
+ friendsToggle.setAttribute('aria-label',count?'Friends, '+count+' unread conversations':'Friends')
+}
+function destroySocial(){setFriendsBadge(0);partyFrame?.remove();partyFrame=null;partyGeneration++;friendsToggle.classList.remove('voice-on');friendsToggle.title='Friends';friendsToggle.setAttribute('aria-expanded','false')}
 function showSocial(show){
  if(!partyFrame)return;
  if(!show)partyFrame.classList.remove('viewing');
@@ -8147,6 +8155,7 @@ document.addEventListener('pointerdown',e=>{
 },true);
 window.addEventListener('message',e=>{
  if(!partyFrame||e.source!==partyFrame.contentWindow||e.origin!==location.origin)return;
+ if(Number.isSafeInteger(e.data?.friendsUnread)&&e.data.friendsUnread>=0){setFriendsBadge(e.data.friendsUnread);return}
  if(typeof e.data?.photoOpen==='boolean'){partyFrame.classList.toggle('viewing',e.data.photoOpen&&!partyFrame.hidden);return}
  if(typeof e.data?.voiceBadge==='boolean'){
   friendsToggle.classList.toggle('voice-on',e.data.voiceBadge);
