@@ -149,7 +149,7 @@ public partial class MainWindow
         var options=_state.Overlay;
         if(_observed!=null || _quickOverlay!=null) _metricsTimer.Start();
         else _metricsTimer.Stop();
-        if((_observed!=null && (options.Benchmarks || _capture.Active)) || _quickOverlay!=null) _live??=new();
+        if((_observed!=null && (options.Benchmarks || _capture.Active)) ) _live??=new();
         else { _live?.Dispose(); _live=null; }
         if(_observed==null || !options.Benchmarks || !options.Pin) _hud?.Hide();
         _=ReadOverlay();
@@ -172,7 +172,7 @@ public partial class MainWindow
             int pid=_observed?.WindowPid??0;
             if(_state.Overlay.Benchmarks || _quickOverlay!=null) await Task.Run(()=>live.Sample(pid));
             if(_live!=live) return;
-            _quickOverlay?.RefreshStats(live);
+
             var opt=_state.Overlay;
             bool pinned=opt.Benchmarks && opt.Pin;
             if(_observed==null || (!pinned && !_capture.Active) || pid==0 || _quickOverlay!=null)
@@ -249,8 +249,7 @@ public partial class MainWindow
         if(!_state.Overlay.Enabled) {PostMessage(new{type="toast",text="Enable the overlay in Settings first."});return;}
         var session=_sessionTracker.Current;
         _hud?.Hide();
-        var view=new QuickOverlayWindow(_sessionTracker,_account,_state.Overlay,_capture,ApplyOverlayChoice,
-            ()=>RestoreConsoleModeToFront(),()=>RestartGame(session));
+        var view=new QuickOverlayWindow(_sessionTracker,_account,_state.Overlay);
         _quickOverlay=view;
         _controllerMonitor.OverlayVisible=_state.Overlay.Controller;
         view.Closed+=(_,_)=>{
@@ -260,18 +259,5 @@ public partial class MainWindow
         };
         view.Show();
         UpdateMonitoring();
-    }
-    private async Task RestartGame(ActiveGameSession? session)
-    {
-        if(session==null || session!=_sessionTracker.Current) return;
-        using var p=_sessionTracker.WindowProcess();
-        if(p==null || !p.CloseMainWindow()) return;
-        using var timeout=new System.Threading.CancellationTokenSource(30000);
-        try {await p.WaitForExitAsync(timeout.Token);}
-        catch(OperationCanceledException){return;}
-        if(!IsLoaded || (_sessionTracker.Current!=null && session!=_sessionTracker.Current)) return;
-        using var proc=GameAssistant.LaunchAndTrack(session.Game);
-        _sessionTracker.StartSession(session.Game,session.FromConsole,proc);
-        MonitorSession();
     }
 }

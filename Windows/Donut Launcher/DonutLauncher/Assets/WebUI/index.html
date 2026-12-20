@@ -7102,7 +7102,7 @@
       const setting=(key,label,values)=>row(label,values
         ? `<select aria-label="${label}" onchange="overlayChoice('${key}',this.value)">${values.map(v=>`<option ${o[key]===v?'selected':''}>${v}</option>`).join('')}</select>`
         : `<input aria-label="${label}" type="checkbox" ${o[key]?'checked':''} onchange="overlayChoice('${key}',this.checked)">`);
-      const panelsWin = ['Performance','Game Boost','Overlay','Benchmarks','Capture','Compatibility','Controllers','Downloads','Appearance','Notifications','Maintenance'];
+      const panelsWin = ['Performance','Game Boost','Overlay','Benchmarks','Compatibility','Controllers','Downloads','Appearance','Notifications','Maintenance'];
       if (!panelsWin.includes(section)) section = 'Performance';
       const content = {
         Performance: () => pick('cap', 'Frame limit', [0, 30, 40, 45, 60, 75, 90, 120, 144, 165, 240], v => v ? v + ' FPS' : 'Unlimited') +
@@ -7129,9 +7129,6 @@
           setting('reports','Save session reports on this PC') +
           row('Session history',action('Open reports',"winPost('overlayReports')")) +
           tip('FPS measures game presents via PresentMon. CPU, GPU and memory reflect this PC. A dash means the reading is unavailable. If Windows blocks FPS, ask an administrator about Performance Log Users access.'),
-        Capture: () => setting('quality','Video resolution',['720p','1080p']) +
-          setting('rate','Target FPS',['30','60']) + setting('replay','Replay length (seconds)',['15','30','60']) +
-          tip('Start capture from the overlay. Recordings are silent. Replay uses up to 96 MB at 720p and 15 FPS. Files go to Videos / Donut. Some games block window capture.'),
         Compatibility: () => row('Detected Windows games', action('Rescan Stores', 'rescanStores()')) + row('Game support & repair', action('Compatibility center', 'openCompatModal()')) + tip('Windows games run natively with DirectX 12, Vulkan, and OpenGL — no translation layers or Wine bottles required.'),
         Controllers: () => `<p id="live-readout" class="cc-tip" aria-live="off">Checking inputs…</p>` + pick('layout', 'Button layout', ['Xbox', 'PlayStation', 'Nintendo']) + pick('deadzone', 'Stick dead zone', [0, 5, 10, 15, 20, 25], v => v + '%') + toggle('vibrate', 'Vibration') + tip('Plug in an Xbox, DualSense, or Nintendo controller for instant Console Mode glyphs.'),
         Downloads: () => pick('limit', 'Bandwidth limit', [0, 2, 5, 10, 20, 30, 50], v => v ? v + ' MB/s' : 'Unlimited') + pick('drive', 'Primary install drive', state.drives.map((_, i) => i), i => state.drives[i].name) + row(`${drive.freeGb.toFixed(1)} GB free`, action('Storage manager', 'openStorageModal()')) + tip('Store downloads launch through your native Steam, Epic, GOG, or Xbox client.'),

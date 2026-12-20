@@ -1,9 +1,9 @@
 {
-    "latestVersion": "1.3.0",
-    "downloadUrl": "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.0/DonutLauncher.dmg",
-    "signatureUrl": "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.0/DonutLauncher.dmg.sig",
-    "dmgSha256": "f858d617b8eea8686778426af7e2cde39f65b485475c5c0b2e5d5366f381139e",
-    "releaseDate": "2026-12-20",
-    "releaseNotes": "Mac overlay with pinned Metal metrics, Friends, music, capture, replay, notes and game controls. Open Support from Manage. Requires Apple silicon and macOS 27 or later.",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
+    "latestVersion":  "1.3.1",
+    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.1/DonutLauncher.dmg",
+    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.3.1/DonutLauncher.dmg.sig",
+    "dmgSha256":  "318e905824fde85b3208d53cb318a0e0fa061c016bd0ca2aefc3d253e4f6c245",
+    "releaseDate":  "2026-12-20",
+    "releaseNotes":  "The simplified overlay opens directly to Friends. Confirm before closing a native game. Requires Apple silicon and macOS 27 or later.",
+    "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }

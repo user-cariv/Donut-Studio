@@ -46,7 +46,7 @@
     </Border.Background>
     <Grid>
       <Grid.RowDefinitions>
-        <RowDefinition Height="36"/><RowDefinition Height="47"/><RowDefinition/><RowDefinition Height="39"/>
+        <RowDefinition Height="36"/><RowDefinition Height="10"/><RowDefinition/><RowDefinition Height="39"/>
       </Grid.RowDefinitions>
       <DockPanel MouseLeftButtonDown="DragHeader" Background="Transparent">
         <Border CornerRadius="13" Width="34" Height="34" Margin="0,0,10,0">
@@ -61,7 +61,6 @@
           <TextBlock x:Name="TitleText" TextTrimming="CharacterEllipsis" FontSize="16" FontWeight="SemiBold"/>
         </StackPanel>
       </DockPanel>
-      <Border Grid.Row="1" Background="#23FFFFFF" BorderBrush="#32FFFFFF" BorderThickness="1" CornerRadius="18" VerticalAlignment="Center" Padding="2"><StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center"/></Border>
       <Border Grid.Row="2" CornerRadius="15" Padding="12,10" BorderBrush="#35FFFFFF" BorderThickness="1" Background="#15FFFFFF">
         <Grid x:Name="TransitionArea" ClipToBounds="True">
           <Image x:Name="Outgoing" IsHitTestVisible="False" Stretch="Fill" Opacity="0">

@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.0.31",
+    "latestVersion": "1.0.32",
     "releaseDate": "2026-12-20",
-    "releaseNotes": "Open Donut Studio Support directly from Manage in the sidebar.",
+    "releaseNotes": "Open Friends directly in the simplified overlay and confirm before closing a game.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.31/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.0.32/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
