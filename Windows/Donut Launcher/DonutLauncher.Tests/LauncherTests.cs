@@ -9,6 +9,20 @@ namespace DonutLauncher.Tests;
 public sealed class LauncherTests
 {
     [Theory]
+    [InlineData("Bottom left","Top left")]
+    [InlineData("Bottom right","Top right")]
+    [InlineData("Top right","Top right")]
+    [InlineData("Top left","Top left")]
+    public void BenchmarkCornerStaysAtTop(string saved,string expected)
+    {
+        var settings=new OverlayOptions{Corner=saved};
+        Assert.Equal(expected,settings.Corner);
+        Assert.False(settings.Change("corner","Bottom left"));
+        Assert.True(settings.Change("corner","Top right"));
+        Assert.Equal("Top right",settings.Corner);
+    }
+
+    [Theory]
     [InlineData("epic")]
     [InlineData("xbox")]
     public void AutomaticPurchaseSyncPreservesEarlierGamesAndSkipsEmptyResponses(string store)

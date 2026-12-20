@@ -894,6 +894,7 @@
     .social button{font:600 12px inherit;font-family:inherit;font-weight:600;cursor:pointer;border:1px solid #ffffff1a;background:#ffffff0a;color:#e5edf8;border-radius:11px;height:34px;transition:background .16s,transform .16s}
     .social button:hover{background:#ffffff20;transform:translateY(-1px)}
     .social button:focus-visible{outline:2px solid #85cafa}
+    .social button:focus,.social input:focus{outline:2px solid #92efff;outline-offset:-3px}
     .social .social-close{margin-left:auto;width:33px;border-radius:50%;font-size:21px;font-weight:400;background:#0c1a2b80}
     .social-body{padding:18px 22px 15px}
     .find-friend{border-radius:12px;background:#0d1522;border:1px solid #ffffff15;padding:0 13px;color:#97abc5}
@@ -5962,6 +5963,8 @@
         const horizontal=['left','right'].includes(command);
         const buttons=[...root.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length&&getComputedStyle(b).visibility==='visible');
         const cycle=row=>focusOn(row[(row.indexOf(current)+dir+row.length)%row.length]);
+        if(session && modal.querySelector('.social-close') && (command==='up'||!buttons.includes(current)))
+          return focusOn(modal.querySelector('.social-close'));
         if(session||root===sheet&&!sheet.matches('.keys'))return cycle(buttons);
         if(root===tv){
           if(tab===2 && current.closest('.tv-friends')){
@@ -6360,7 +6363,31 @@
         </div></section>`);
       friendsToggle.setAttribute('aria-expanded','true');
       winPost('donutFriendsPolling',{active:true,friendId:donutSocialState.activeChatId||''});
-      document.querySelector('.social-close').focus({preventScroll:true});
+      const close=document.querySelector('.social-close');
+      close.focus({preventScroll:true});
+      // Console mode has its own pad loop. Desktop Friends needs one while open.
+      let held=true;
+      function friendsPad(){
+        if(!close.isConnected||!close.closest('#tool-modal.open'))return;
+        requestAnimationFrame(friendsPad);
+        if(document.getElementById('tv')||!document.hasFocus())return;
+        const pad=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);
+        if(!pad)return;
+        const pressed=i=>pad.buttons[i]?.pressed;
+        const step=pressed(12)||pressed(14)||pad.axes[1]<-.6||pad.axes[0]<-.6?-1:
+          pressed(13)||pressed(15)||pad.axes[1]>.6||pad.axes[0]>.6?1:0;
+        const down=!!(step||pressed(0)||pressed(1));
+        if(down&&!held){
+          const controls=[...close.closest('.social').querySelectorAll('button:enabled,input:enabled')].filter(b=>b.getClientRects().length);
+          const i=controls.indexOf(document.activeElement);
+          if(pressed(1))close.click();
+          else if(i<0)close.focus();
+          else if(pressed(0))controls[i].click();
+          else controls[(i+step+controls.length)%controls.length].focus();
+        }
+        held=down;
+      }
+      requestAnimationFrame(friendsPad);
     }
     document.addEventListener('keydown',e=>{
       const dialog=document.querySelector('#tool-modal.open .social');
@@ -7045,7 +7072,7 @@
           tip('Press Xbox or PS to toggle the compact menu. If another app handles Home, use the button combination. Launch a game from Donut for the keyboard shortcut. Use the D-pad and A / Cross to select. B / Circle goes back. Borderless mode works best.'),
         Benchmarks: () => setting('benchmarks','Measure game performance') + setting('pin','Pin metrics over the game') +
           setting('detail','Readout',['Full','Compact','FPS only']) +
-          setting('corner','Position',['Top left','Top right','Bottom left','Bottom right']) +
+          setting('corner','Position',['Top left','Top right']) +
           setting('opacity','Opacity (%)',['70','80','90','100']) +
           setting('reports','Save session reports on this PC') +
           row('Session history',action('Open reports',"winPost('overlayReports')")) +

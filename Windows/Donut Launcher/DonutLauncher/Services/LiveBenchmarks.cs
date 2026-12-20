@@ -80,6 +80,7 @@ internal sealed class LiveBenchmarks : IDisposable
     private volatile bool stopped;
     private int attemptedPid;
     private readonly object gate = new();
+    public double RamPercent { get; private set; }
     public string Cpu = "—", Ram = "—", Gpu = "—", Vram = "—";
     public volatile string Info = "Waiting for a game";
     public volatile bool Denied;
@@ -126,7 +127,11 @@ internal sealed class LiveBenchmarks : IDisposable
                 oldIdle=idle;oldTotal=total;
             }
             var m=new Memory{Size=(uint)Marshal.SizeOf<Memory>()};
-            if(GlobalMemoryStatusEx(ref m)) Ram=$"{(m.Total-m.Free)/1073741824d:0.0} GB";
+            if(GlobalMemoryStatusEx(ref m) && m.Total>0)
+            {
+                RamPercent=100d*(m.Total-m.Free)/m.Total;
+                Ram=$"{(m.Total-m.Free)/1073741824d:0.0} GB";
+            }
             if(query==IntPtr.Zero && PdhOpenQuery(null,IntPtr.Zero,out query)==0)
             {
                 PdhAddEnglishCounter(query,@"\GPU Engine(*)\Utilization Percentage",IntPtr.Zero,out gpu);

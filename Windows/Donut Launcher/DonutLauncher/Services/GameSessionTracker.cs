@@ -175,17 +175,47 @@ public sealed class GameSessionTracker : IDisposable
         return null;
     }
 
+    private static Process? FindGameWindow(ActiveGameSession session)
+    {
+        var matches = FindMatchingProcesses(session);
+        Process? selected = null;
+        int candidates = 0;
+        foreach (var candidate in matches)
+        {
+            try
+            {
+                if (!Verified(candidate, session) || candidate.MainWindowHandle == IntPtr.Zero) continue;
+                if (candidate.Id == session.PrimaryPid ||
+                    string.Equals(GetProcessImagePath(candidate.Id), session.Game.ExecutablePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    selected = candidate;
+                    candidates = 1;
+                    break;
+                }
+                candidates++;
+                selected = candidate;
+            }
+            catch { }
+        }
+        if (candidates != 1) selected = null;
+        foreach (var candidate in matches) if (candidate != selected) candidate.Dispose();
+        return selected;
+    }
+
     public async Task<(bool Closed, string Message)> CloseActiveGameAsync()
     {
         if (_current is not { } session) return (false, "No active game session.");
-        using var process = WindowProcess();
-        if (process == null) return (false, "Waiting for the game window.");
+        using var process = WindowProcess() ?? await Task.Run(() => FindGameWindow(session));
+        if (_current != session) return (false, "Game session changed.");
+        if (process == null) return (false, "No verified game window found.");
         try
         {
             if (!process.CloseMainWindow()) return (false, "Close the game from its own menu.");
-            await Task.Delay(650);
-            if (process.HasExited && _current == session) CompleteSession(closedByUser: true);
-            return (true, "Close requested. Check the game for a save prompt.");
+            using var timeout = new System.Threading.CancellationTokenSource(2500);
+            try { await process.WaitForExitAsync(timeout.Token); }
+            catch (OperationCanceledException) { return (false, "Still running. Resume to check for a save prompt."); }
+            if (_current == session) CompleteSession(closedByUser: true);
+            return (true, "Game closed.");
         }
         catch { return (false, "The game could not be closed."); }
     }

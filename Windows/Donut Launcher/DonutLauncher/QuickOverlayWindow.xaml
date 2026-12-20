@@ -2,15 +2,15 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="Donut Overlay" WindowStyle="None" Background="Transparent" Topmost="True"
-    ResizeMode="NoResize" AllowsTransparency="True" ShowInTaskbar="False" Width="484" Height="350"
+    ResizeMode="NoResize" AllowsTransparency="True" ShowInTaskbar="False" Width="470" Height="356"
     FontFamily="Segoe UI Variable Text, Segoe UI" Foreground="#F5F8FC" FontSize="14"
     WindowStartupLocation="CenterScreen" PreviewKeyDown="Window_KeyDown" UseLayoutRounding="True">
   <Window.Resources>
     <Style TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Foreground" Value="#E6ECF6"/>
-      <Setter Property="Background" Value="#12FFFFFF"/>
-      <Setter Property="BorderBrush" Value="#10FFFFFF"/>
+      <Setter Property="Background" Value="#1EFFFFFF"/>
+      <Setter Property="BorderBrush" Value="#2AFFFFFF"/>
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="Margin" Value="0,0,6,0"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
@@ -23,7 +23,8 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pill" Property="Background" Value="#32FFFFFF"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Pill" Property="BorderBrush" Value="#64E9C4"/><Setter TargetName="Pill" Property="Background" Value="#263CCAAB"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Pill" Property="BorderBrush" Value="#94F4FA"/><Setter TargetName="Pill" Property="Background" Value="#263CCAAB"/></Trigger>
+              <Trigger Property="Tag" Value="nav"><Setter TargetName="Pill" Property="BorderBrush" Value="#A6F5FF"/></Trigger>
               <Trigger Property="IsPressed" Value="True"><Setter TargetName="Pill" Property="Opacity" Value="0.68"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Pill" Property="Opacity" Value="0.38"/></Trigger>
             </ControlTemplate.Triggers>
@@ -40,7 +41,7 @@
   <Border CornerRadius="22" Padding="15,12" BorderThickness="1" BorderBrush="#43FFFFFF" Margin="3">
     <Border.Background>
       <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Offset="0" Color="#FC223639"/><GradientStop Offset=".43" Color="#FC161E2B"/><GradientStop Offset="1" Color="#FC111621"/>
+        <GradientStop Offset="0" Color="#DD554F47"/><GradientStop Offset=".43" Color="#E333383D"/><GradientStop Offset="1" Color="#E22D3036"/>
       </LinearGradientBrush>
     </Border.Background>
     <Grid>
@@ -56,18 +57,23 @@
           <TextBlock x:Name="Duration" HorizontalAlignment="Right" Foreground="#A2B0C4" FontSize="12"/>
         </StackPanel>
         <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
-          <TextBlock Text="DONUT   /   OVERLAY" FontWeight="Bold" FontSize="10" Foreground="#74E2C7"/>
+          <TextBlock Text="DONUT   /   OVERLAY" FontWeight="Bold" FontSize="10" Foreground="#D4D8D9"/>
           <TextBlock x:Name="TitleText" TextTrimming="CharacterEllipsis" FontSize="16" FontWeight="SemiBold"/>
         </StackPanel>
       </DockPanel>
-      <StackPanel x:Name="Tabs" Grid.Row="1" Orientation="Horizontal" VerticalAlignment="Center"/>
-      <Border Grid.Row="2" CornerRadius="15" Padding="12,10" BorderBrush="#16FFFFFF" BorderThickness="1" Background="#09FFFFFF">
-        <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-          <StackPanel x:Name="Panel"/>
+      <Border Grid.Row="1" Background="#23FFFFFF" BorderBrush="#32FFFFFF" BorderThickness="1" CornerRadius="18" VerticalAlignment="Center" Padding="2"><StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center"/></Border>
+      <Border Grid.Row="2" CornerRadius="15" Padding="12,10" BorderBrush="#35FFFFFF" BorderThickness="1" Background="#15FFFFFF">
+        <Grid x:Name="TransitionArea" ClipToBounds="True">
+          <Image x:Name="Outgoing" IsHitTestVisible="False" Stretch="Fill" Opacity="0">
+            <Image.RenderTransform><TranslateTransform x:Name="Depart"/></Image.RenderTransform>
+          </Image>
+        <ScrollViewer x:Name="Viewport" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+          <StackPanel x:Name="Panel"><StackPanel.RenderTransform><TranslateTransform x:Name="Slide"/></StackPanel.RenderTransform></StackPanel>
         </ScrollViewer>
+        </Grid>
       </Border>
       <DockPanel Grid.Row="3" VerticalAlignment="Bottom">
-        <Button x:Name="Resume" DockPanel.Dock="Right" Click="ResumeClick" Background="#304BE9BD" Foreground="#8BFADB" Padding="13,6" Margin="0" Content="Resume"/>
+        <Button x:Name="Resume" DockPanel.Dock="Right" Click="ResumeClick" Background="#874391AF" Foreground="#EEFFFF" Padding="13,6" Margin="0" Content="Resume"/>
         <Button x:Name="Exit" DockPanel.Dock="Right" Click="ExitClick" Foreground="#FFACAC" Margin="0,0,10,0" Content="Close game"/>
         <TextBlock x:Name="Hint" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#B6C4D5" FontSize="11" Margin="0,0,8,0"/>
       </DockPanel>

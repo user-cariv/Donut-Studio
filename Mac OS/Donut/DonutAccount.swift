@@ -347,6 +347,7 @@ struct DonutAccountSheetView: View {
                 Button("Close") { closeSheet() }.keyboardShortcut(.cancelAction)
             }
 
+            DonutRatingView()
             if store.isSignedIn {
                 Divider()
                 VStack(alignment: .leading, spacing: 4) {
@@ -445,6 +446,68 @@ struct DonutAccountSheetView: View {
             note = "Password reset email sent to \(email.trimmingCharacters(in: .whitespaces))."
         } catch {
             note = error.localizedDescription
+        }
+    }
+}
+
+struct DonutRatingView: View {
+    private struct Rating: Decodable {
+        let average: Double
+        let votes: Int
+        let mine: Int
+    }
+
+    @AppStorage("donut-rating-id") private var voter = ""
+    @State private var mine = 0
+    @State private var busy = false
+    @State private var summary = "Loading ratings…"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Rate Donut · " + summary).font(.caption)
+            HStack(spacing: 6) {
+                ForEach(1...5, id: \.self) { value in
+                    Button {
+                        Task { await update(value) }
+                    } label: {
+                        Image(systemName: value <= mine ? "star.fill" : "star")
+                            .foregroundColor(.orange).frame(width: 28, height: 26)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Rate Donut \(value) out of 5")
+                }
+            }.disabled(busy)
+        }
+        .task {
+            while !Task.isCancelled {
+                await update(nil)
+                do { try await Task.sleep(nanoseconds: 30_000_000_000) }
+                catch { break }
+            }
+        }
+    }
+
+    @MainActor private func update(_ stars: Int?) async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        if voter.isEmpty { voter = UUID().uuidString }
+        do {
+            var request = URLRequest(url: URL(string: "https://qigzqfntaokxnsfcejiy.supabase.co/rest/v1/rpc/donut_rating")!)
+            request.timeoutInterval = 10
+            request.httpMethod = "POST"
+            request.setValue("sb_publishable_e4pO853gqnhrfzYp19XCNQ_h6DLr3a0", forHTTPHeaderField: "apikey")
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            var payload: [String: Any] = ["p_voter": voter]
+            if let stars { payload["p_stars"] = stars }
+            request.httpBody = try JSONSerialization.data(withJSONObject: payload)
+            let (data, _) = try await URLSession.shared.data(for: request)
+            let rating = try JSONDecoder().decode(Rating.self, from: data)
+            mine = rating.mine
+            summary = rating.votes == 0 ? "Be the first" :
+                String(format: "%.1f/5 · %d %@", rating.average, rating.votes, rating.votes == 1 ? "rating" : "ratings")
+        } catch {
+            summary = stars == nil ? "Unavailable" : "Could not save. Try again."
         }
     }
 }

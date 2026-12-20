@@ -9,6 +9,8 @@ namespace DonutLauncher.Services;
 
 public enum OverlayNavCommand
 {
+    Up,
+    Down,
     Left,
     Right,
     Select,
@@ -84,6 +86,7 @@ public sealed class ControllerMonitor : IDisposable
     private HwndSource? _hwndSource;
     private bool _rawRegistered;
     private bool _prevTriggerHeld;
+    private bool _prevNavUp, _prevNavDown;
     private bool _prevNavLeft;
     private bool _prevNavRight;
     private bool _prevNavSelect;
@@ -140,7 +143,7 @@ public sealed class ControllerMonitor : IDisposable
     private void PollXInput()
     {
         bool anyTrigger = false;
-        bool left = false, right = false, select = false, back = false;
+        bool up = false, down = false, left = false, right = false, select = false, back = false;
 
         for (uint slot = 0; slot < 4; slot++)
         {
@@ -152,8 +155,10 @@ public sealed class ControllerMonitor : IDisposable
 
             if (OverlayVisible)
             {
-                if ((st.wButtons & (GameAssistant.XInputButtonDpadLeft | GameAssistant.XInputButtonDpadUp)) != 0 || st.sThumbLX < -16000 || st.sThumbLY > 16000) left = true;
-                if ((st.wButtons & (GameAssistant.XInputButtonDpadRight | GameAssistant.XInputButtonDpadDown)) != 0 || st.sThumbLX > 16000 || st.sThumbLY < -16000) right = true;
+                if ((st.wButtons & GameAssistant.XInputButtonDpadLeft) != 0 || st.sThumbLX < -16000) left = true;
+                up |= (st.wButtons & GameAssistant.XInputButtonDpadUp)!=0 || st.sThumbLY>16000;
+                down |= (st.wButtons & GameAssistant.XInputButtonDpadDown)!=0 || st.sThumbLY< -16000;
+                if ((st.wButtons & GameAssistant.XInputButtonDpadRight) != 0 || st.sThumbLX > 16000) right = true;
                 if ((st.wButtons & GameAssistant.XInputButtonA) != 0) select = true;
                 if ((st.wButtons & GameAssistant.XInputButtonB) != 0) back = true;
             }
@@ -165,11 +170,14 @@ public sealed class ControllerMonitor : IDisposable
 
         if (OverlayVisible)
         {
+            if (up && !_prevNavUp) OverlayNavigate?.Invoke(OverlayNavCommand.Up);
+            if (down && !_prevNavDown) OverlayNavigate?.Invoke(OverlayNavCommand.Down);
             if (left && !_prevNavLeft) OverlayNavigate?.Invoke(OverlayNavCommand.Left);
             if (right && !_prevNavRight) OverlayNavigate?.Invoke(OverlayNavCommand.Right);
             if (select && !_prevNavSelect) OverlayNavigate?.Invoke(OverlayNavCommand.Select);
             if (back && !_prevNavBack) OverlayNavigate?.Invoke(OverlayNavCommand.Back);
         }
+        _prevNavUp=up; _prevNavDown=down;
         _prevNavLeft = left;
         _prevNavRight = right;
         _prevNavSelect = select;
@@ -233,8 +241,10 @@ public sealed class ControllerMonitor : IDisposable
 
                 if (OverlayVisible)
                 {
-                    if ((ds.Left && !_lastDualSense.Left) || (ds.Up && !_lastDualSense.Up)) OverlayNavigate?.Invoke(OverlayNavCommand.Left);
-                    if ((ds.Right && !_lastDualSense.Right) || (ds.Down && !_lastDualSense.Down)) OverlayNavigate?.Invoke(OverlayNavCommand.Right);
+                    if ((ds.Left && !_lastDualSense.Left)) OverlayNavigate?.Invoke(OverlayNavCommand.Left);
+                    if ((ds.Right && !_lastDualSense.Right)) OverlayNavigate?.Invoke(OverlayNavCommand.Right);
+                    if (ds.Up && !_lastDualSense.Up) OverlayNavigate?.Invoke(OverlayNavCommand.Up);
+                    if (ds.Down && !_lastDualSense.Down) OverlayNavigate?.Invoke(OverlayNavCommand.Down);
                     if (ds.Cross && !_lastDualSense.Cross) OverlayNavigate?.Invoke(OverlayNavCommand.Select);
                     if (ds.Circle && !_lastDualSense.Circle) OverlayNavigate?.Invoke(OverlayNavCommand.Back);
                 }

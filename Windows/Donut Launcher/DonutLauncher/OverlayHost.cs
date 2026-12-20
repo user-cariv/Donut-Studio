@@ -19,7 +19,12 @@ public sealed class OverlayOptions
     public bool Benchmarks { get; set; }
     public bool Pin { get; set; } = true;
     public string Shortcut { get; set; } = "Alt + D";
-    public string Corner { get; set; } = "Top left";
+    private string _corner="Top left";
+    public string Corner
+    {
+        get => _corner;
+        set => _corner=value is "Top right" or "Bottom right" ? "Top right" : "Top left";
+    }
     public string Detail { get; set; } = "Full";
     public string Opacity { get; set; } = "90";
     public string Quality { get; set; } = "720p";
@@ -59,7 +64,7 @@ public sealed class OverlayOptions
             case "pin": Pin=value=="true"; break;
             case "reports": Reports=value=="true"; break;
             case "shortcut" when TryShortcut(value,out _,out _): Shortcut=value; break;
-            case "corner" when value is "Top left" or "Top right" or "Bottom left" or "Bottom right": Corner=value; break;
+            case "corner" when value is "Top left" or "Top right": Corner=value; break;
             case "detail" when value is "Full" or "Compact" or "FPS only": Detail=value; break;
             case "opacity" when value is "70" or "80" or "90" or "100": Opacity=value; break;
             case "quality" when value is "720p" or "1080p": Quality=value; break;
@@ -200,8 +205,8 @@ public partial class MainWindow
             _hud.UpdateLayout();
             var bounds=System.Windows.Forms.Screen.FromHandle(process.MainWindowHandle).WorkingArea;
             var dpi=VisualTreeHelper.GetDpi(_hud);
-            _hud.Left=opt.Corner.EndsWith("right")?bounds.Right/dpi.DpiScaleX-_hud.ActualWidth-18:bounds.Left/dpi.DpiScaleX+18;
-            _hud.Top=opt.Corner.StartsWith("Bottom")?bounds.Bottom/dpi.DpiScaleY-_hud.ActualHeight-18:bounds.Top/dpi.DpiScaleY+18;
+            _hud.Left=opt.Corner=="Top right"?bounds.Right/dpi.DpiScaleX-_hud.ActualWidth-18:bounds.Left/dpi.DpiScaleX+18;
+            _hud.Top=bounds.Top/dpi.DpiScaleY+18;
         }
         catch(Exception ex){ Debug.WriteLine(ex.Message); }
         finally { _sampling=false; }

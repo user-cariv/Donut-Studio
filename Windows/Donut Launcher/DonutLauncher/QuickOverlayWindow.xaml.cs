@@ -9,6 +9,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Interop;
 using Donut.Analytics;
 using DonutLauncher.Services;
@@ -35,11 +37,12 @@ public partial class QuickOverlayWindow : Window
     readonly string[] pages={"Overview","Friends","Music","Mixer","Capture","Notes","Game"};
     readonly string[] icons={"\uE9D9","\uE716","\uE8D6","\uE767","\uE714","\uE70F","\uE7FC"};
     static SolidColorBrush Ink(string hex)=>new((Color)ColorConverter.ConvertFromString(hex));
-    const string Mint="#73E9C9",Muted="#ADB9CB";
+    const string Mint="#80E5EA",Muted="#CCD1D6";
     string active="";
     int revision;
     bool busy;
-    readonly TextBlock[] counters=Enumerable.Range(0,4).Select(_=>Label("—",15)).ToArray();
+    readonly TextBlock[] counters=Enumerable.Range(0,4).Select(_=>Label("—",13)).ToArray();
+    readonly Ellipse[] gauges=new Ellipse[3];
     readonly DockPanel top=new();
     readonly Grid stats=new(){Margin=new Thickness(0,2,0,4)};
     readonly TextBlock fps=Label("—",22,"#F9FCFF");
@@ -84,8 +87,19 @@ public partial class QuickOverlayWindow : Window
             var stack=new StackPanel();
             stack.Children.Add(Label(names[i],11,Muted));
             stack.Children.Add(counters[i]);
-            var card=new Border{Child=stack,CornerRadius=new CornerRadius(13),Background=Ink("#0CFFFFFF"),
-                Padding=new Thickness(9,4,9,4),Margin=new Thickness(0,0,i==3?0:9,0)};
+            var content=new Grid();
+            content.Children.Add(stack);
+            if(i<3)
+            {
+                var dial=new Grid{Width=22,Height=22,HorizontalAlignment=HorizontalAlignment.Right};
+                dial.Children.Add(new Ellipse{Stroke=Ink("#24FFFFFF"),StrokeThickness=3});
+                gauges[i]=new Ellipse{Stroke=Ink(Mint),StrokeThickness=3,StrokeDashArray=new DoubleCollection{0,22},
+                    RenderTransformOrigin=new Point(.5,.5),RenderTransform=new RotateTransform(-90)};
+                dial.Children.Add(gauges[i]);
+                content.Children.Add(dial);
+            }
+            var card=new Border{Child=content,CornerRadius=new CornerRadius(13),Background=Ink("#21FFFFFF"),
+                Padding=new Thickness(6,4,6,4),Margin=new Thickness(0,0,i==3?0:6,0)};
             Grid.SetColumn(card,i);stats.Children.Add(card);
         }
         for(int i=1;i<=3;i++)
@@ -107,10 +121,10 @@ public partial class QuickOverlayWindow : Window
             Width=Math.Min(Width,bounds.Width/dpi.DpiScaleX);
             Height=Math.Min(Height,bounds.Height/dpi.DpiScaleY);
             Left=(bounds.Left+bounds.Width/2d)/dpi.DpiScaleX-Width/2;
-            Top=Math.Max(bounds.Top/dpi.DpiScaleY,bounds.Bottom/dpi.DpiScaleY-Height-24);
+            Top=(bounds.Top+bounds.Height/2d)/dpi.DpiScaleY-Height/2;
             Activate();
             ShowPage("Overview");
-            Resume.Focus();
+            Navigate(buttons[0]);
         };
         Closed+=(_,_)=>{ revision++;ReleaseMixer(); };
     }
@@ -119,12 +133,42 @@ public partial class QuickOverlayWindow : Window
     void ResumeClick(object sender,RoutedEventArgs e)=>Close();
     void ExitClick(object sender,RoutedEventArgs e)=>Confirm(false);
 
+    void Transition(string prior,string page)
+    {
+        if(!SystemParameters.ClientAreaAnimation || prior.Length==0 ||
+           Viewport.ActualWidth<1 || Viewport.ActualHeight<1)return;
+
+        // Capture only the clipped viewport, never the entire scrollable list.
+        var dpi=VisualTreeHelper.GetDpi(Viewport);
+        var frame=new RenderTargetBitmap((int)Math.Ceiling(Viewport.ActualWidth*dpi.DpiScaleX),
+            (int)Math.Ceiling(Viewport.ActualHeight*dpi.DpiScaleY),
+            dpi.PixelsPerInchX,dpi.PixelsPerInchY,PixelFormats.Pbgra32);
+        frame.Render(TransitionArea);
+        frame.Freeze();
+        Outgoing.Source=frame;
+        int direction=Array.IndexOf(pages,page)<Array.IndexOf(pages,prior)?-1:1;
+        DoubleAnimation Motion(double from,double to,int ms)=>new(from,to,TimeSpan.FromMilliseconds(ms))
+        {
+            EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop
+        };
+        var fade=Motion(1,0,210);
+        fade.Completed+=(_,_)=>{if(Outgoing.Source==frame)Outgoing.Source=null;};
+        Outgoing.BeginAnimation(OpacityProperty,fade);
+        Depart.BeginAnimation(TranslateTransform.XProperty,Motion(0,-12*direction,210));
+        Slide.BeginAnimation(TranslateTransform.XProperty,Motion(18*direction,0,280));
+        Panel.BeginAnimation(OpacityProperty,Motion(0,1,260));
+    }
+
     void Build(string page)
     {
+        var prior=active;
         revision++;
         active=page;
+        if(prior!=page)Transition(prior,page);
+        Viewport.ScrollToTop();
         ReleaseMixer();
         buttons.Clear();
+        var widths=Tabs.Children.OfType<Button>().Select(b=>b.Width).ToArray();
         Tabs.Children.Clear();
         Panel.Children.Clear();
         captureState=null;
@@ -133,16 +177,31 @@ public partial class QuickOverlayWindow : Window
         {
             string id=pages[i];
             var b=ActionButton(id,()=>ShowPage(id),id==page);
-            b.Padding=new Thickness(10,6,10,6);
+            b.Margin=new Thickness(0);
+            b.Padding=new Thickness(5,4,5,4);
+            b.Height=27;
             b.ToolTip=id;
-            b.Width=id==page?108:48;
+            b.Width=id==page?104:53;
+            if(id==page){b.Background=Ink("#7958B9C0");b.Foreground=Brushes.White;}
             System.Windows.Automation.AutomationProperties.SetName(b,id);
-            var group=new StackPanel{Orientation=Orientation.Horizontal};
+            var group=new StackPanel{Orientation=Orientation.Horizontal,ClipToBounds=true};
             group.Children.Add(new TextBlock{Text=icons[i],FontSize=14,FontFamily=new FontFamily("Segoe MDL2 Assets"),VerticalAlignment=VerticalAlignment.Center});
-            if(id==page) group.Children.Add(new TextBlock{Text=id,Margin=new Thickness(6,0,0,0)});
+            if(id==page)
+            {
+                var title=new TextBlock{Text=id,Margin=new Thickness(6,0,0,0)};
+                if(prior!=id && SystemParameters.ClientAreaAnimation)
+                    title.BeginAnimation(OpacityProperty,new DoubleAnimation(0,1,TimeSpan.FromMilliseconds(220)));
+                group.Children.Add(title);
+            }
             b.Content=group;
+            if(widths.Length==pages.Length && widths[i]!=b.Width && SystemParameters.ClientAreaAnimation)
+            {
+                b.ClipToBounds=true;
+                b.BeginAnimation(WidthProperty,new DoubleAnimation(widths[i],b.Width,TimeSpan.FromMilliseconds(220))
+                    {EasingFunction=new CubicEase{EasingMode=EasingMode.EaseOut},FillBehavior=FillBehavior.Stop});
+            }
             Tabs.Children.Add(b);
-            if(id==page)b.Focus();
+            if(id==page)Navigate(b);
         }
     }
 
@@ -165,13 +224,22 @@ public partial class QuickOverlayWindow : Window
                         else change("pin",(!options.Pin).ToString().ToLowerInvariant());
                         ShowPage("Overview");
                     },true));
+                    var corner=ActionButton(options.Corner,()=>change("corner",options.Corner=="Top right"?"Top left":"Top right"));
+                    corner.ToolTip="Switch benchmark corner";
+                    corner.Click+=(_,_)=>corner.Content=options.Corner;
+                    row.Children.Add(corner);
                     if(session!=null)row.Children.Add(ActionButton("Screenshot",()=>StartCapture("shot")));
                     row.Children.Add(ActionButton("Console mode",()=>{Close();console();}));
+                    foreach(Button item in row.Children)item.Padding=new Thickness(7,5,7,5);
                     Panel.Children.Add(row);
                     break;
                 case "Friends": await Friends(ticket); break;
                 case "Music": await Music(ticket);break;
-                case "Mixer": Mixer();break;
+                case "Mixer":
+                    Heading("Volume","Apps on the default audio output");
+                    await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+                    if(ticket==revision)Mixer();
+                    break;
                 case "Notes": Notes();break;
                 case "Capture": CapturePage();break;
                 case "Game":
@@ -202,7 +270,7 @@ public partial class QuickOverlayWindow : Window
     {
         var v=live.Values;
         Clock.Text=DateTime.Now.ToString("t");
-        Duration.Text=session==null?"Preview":(DateTime.UtcNow-session.StartedUtc).ToString(@"hh\:mm\:ss")+" played";
+        Duration.Text=session==null?"◈  PREVIEW":(DateTime.UtcNow-session.StartedUtc).ToString(@"hh\:mm\:ss")+" played";
         if(capture.Active) Duration.Text=(capture.Buffering?"● Replay   ":"● REC   ")+Duration.Text;
         if(captureState!=null) captureState.Text=capture.Status;
         if(v.ms>0) history.Add(v.ms);
@@ -212,6 +280,11 @@ public partial class QuickOverlayWindow : Window
         metric.Text=$"{MainWindow.Value(v.ms,"0.0")} ms     Avg  {MainWindow.Value(v.avg)}     1%  {MainWindow.Value(v.low)}     0.1%  {MainWindow.Value(v.rare)}";
         counters[0].Text=live.Cpu;counters[1].Text=live.Gpu;
         counters[2].Text=live.Ram;counters[3].Text=live.Vram;
+        for(int i=0;i<gauges.Length;i++)
+        {
+            double value=i==2 ? live.RamPercent : double.TryParse(counters[i].Text.TrimEnd('%'),out var pct)?pct:0;
+            gauges[i].StrokeDashArray=new DoubleCollection{Math.Clamp(value,0,100)*Math.PI*19/300,22};
+        }
         reading.Text=live.Info;
         var peak=Math.Max(33,history.DefaultIfEmpty().Max());
         graph.Points=new PointCollection(history.Select((n,i)=>new Point(i*chart.ActualWidth/89,26-n/peak*24)));
@@ -226,11 +299,13 @@ public partial class QuickOverlayWindow : Window
         var cancel=ActionButton("Cancel",()=>ShowPage("Overview"),true);
         row.Children.Add(cancel);
         row.Children.Add(ActionButton(reboot?"Restart":"Close game",async ()=>{
-            if(busy || tracker.Current!=session)return;
+            if(busy)return;
+            if(tracker.Current!=session){Hint.Text="Game session has changed.";return;}
             busy=true;
             try
             {
                 if(reboot){Close();await restart();return;}
+                Hint.Text="Asking game to close…";
                 var result=await tracker.CloseActiveGameAsync();
                 if(result.Closed && IsVisible)Close();
                 else Hint.Text=result.Message;
@@ -238,7 +313,7 @@ public partial class QuickOverlayWindow : Window
             catch {Hint.Text="Could not complete the action.";}
             finally{busy=false;}
         }));
-        Panel.Children.Add(row);cancel.Focus();
+        Panel.Children.Add(row);Navigate(cancel);
     }
 
     void Boost(bool on)
@@ -262,11 +337,12 @@ public partial class QuickOverlayWindow : Window
 
     async Task Friends(int ticket)
     {
+        Panel.Children.Add(ActionButton("Close Friends",()=>ShowPage("Overview")));
         if(!account.IsSignedIn){Heading("Friends","Sign in to Donut to see friends.");return;}
         Heading("Friends","Loading friends…");
         var result=await DonutFriendsService.LoadBundleAsync(account);
         if(ticket!=revision)return;
-        Panel.Children.Clear();
+        Panel.Children.RemoveRange(1,Panel.Children.Count-1);
         Heading("Friends",!result.Ok?"Friends unavailable":result.Friends.Count==0?"No friends yet":$"{result.Friends.Count(x=>x.IsOnline)} online");
         foreach(var f in result.Friends.OrderByDescending(x=>x.IsOnline))
         {
@@ -318,10 +394,13 @@ public partial class QuickOverlayWindow : Window
     }
     async Task Music(int ticket)
     {
+        Heading("Music","Finding the current track…");
         var manager=await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+        if(ticket!=revision)return;
         var player=manager.GetSessions().FirstOrDefault(s=>s.SourceAppUserModelId.Contains("spotify",StringComparison.OrdinalIgnoreCase))??manager.GetCurrentSession();
         var song=player==null?null:await player.TryGetMediaPropertiesAsync();
         if(ticket!=revision)return;
+        Panel.Children.Clear();
         Heading(song?.Title??"Music",song?.Artist??"Play music in Spotify or another Windows media app.");
         var row=Row();
         if(player!=null)
@@ -353,7 +432,6 @@ public partial class QuickOverlayWindow : Window
     }
     void Mixer()
     {
-        Heading("Volume","Apps on the default audio output");
         var devices=new MMDeviceEnumerator();audio.Add(devices);
         var device=devices.GetDefaultAudioEndpoint(DataFlow.Render,Role.Multimedia);audio.Add(device);
         var sessions=device.AudioSessionManager.Sessions;
@@ -424,6 +502,15 @@ public partial class QuickOverlayWindow : Window
         }
         catch { Hint.Text="Capture unavailable."; }
     }
+    Button? cursor;
+    void Navigate(Button b)
+    {
+        if(cursor!=null)cursor.Tag=null;
+        cursor=b;
+        b.Tag="nav";
+        b.Focus();
+        b.BringIntoView();
+    }
     public void HandleNav(OverlayNavCommand command)
     {
         if(!IsVisible || busy)return;
@@ -435,14 +522,32 @@ public partial class QuickOverlayWindow : Window
         }
         var list=buttons.Concat(new[]{Resume,Exit}).Where(b=>b.IsVisible&&b.IsEnabled).ToList();
         if(list.Count==0)return;
-        int index=list.FindIndex(b=>b.IsKeyboardFocused);
-        if(command==OverlayNavCommand.Select && index>=0)
+        var current=list.FirstOrDefault(b=>b.IsKeyboardFocused) ?? cursor;
+        if(current==null || !list.Contains(current)){Navigate(list[0]);return;}
+        if(command==OverlayNavCommand.Select)
         {
-            list[index].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            current.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             return;
         }
-        var next=list[(index+list.Count+(command==OverlayNavCommand.Left?-1:1))%list.Count];
-        next.Focus();next.BringIntoView();
+        var tabs=list.Where(b=>Tabs.Children.Contains(b)).ToList();
+        var body=list.Except(tabs).Where(b=>b!=Resume && b!=Exit).ToList();
+        var footer=list.Where(b=>b==Exit || b==Resume).Reverse().ToList();
+        var sections=new[]{tabs,body,footer}.Where(group=>group.Count>0).ToList();
+        int section=sections.FindIndex(group=>group.Contains(current));
+        var row=sections[section];
+        int step=command is OverlayNavCommand.Left or OverlayNavCommand.Up ? -1 : 1;
+        int i=row.IndexOf(current)+step;
+        if(command is OverlayNavCommand.Up or OverlayNavCommand.Down)
+        {
+            int next=(section+step+sections.Count)%sections.Count;
+            var target=sections[next];
+            if(row==body && i>=0 && i<body.Count)Navigate(body[i]);
+            else Navigate(target==tabs ? tabs.FirstOrDefault(b=>Equals(b.ToolTip,active))??tabs[0] : target[0]);
+            return;
+        }
+        var button=row[(i+row.Count)%row.Count];
+        if(row==tabs)ShowPage((string)button.ToolTip);
+        else Navigate(button);
     }
     void Window_KeyDown(object sender,KeyEventArgs e)
     {
@@ -450,7 +555,7 @@ public partial class QuickOverlayWindow : Window
         if(e.OriginalSource is TextBox or Slider)return;
         if(e.Key is Key.Left or Key.Right or Key.Up or Key.Down)
         {
-            HandleNav(e.Key is Key.Left or Key.Up?OverlayNavCommand.Left:OverlayNavCommand.Right);
+            HandleNav(e.Key switch {Key.Up=>OverlayNavCommand.Up,Key.Down=>OverlayNavCommand.Down,Key.Left=>OverlayNavCommand.Left,_=>OverlayNavCommand.Right});
             e.Handled=true;
         }
     }

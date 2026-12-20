@@ -1085,6 +1085,7 @@ internal sealed class DonutAccountDialog : WpfWindow
         });
         header.Children.Add(titleStack);
         outer.Children.Add(header);
+        outer.Children.Add(BuildRating());
 
         _authPanel = new WpfBorder
         {
@@ -1257,6 +1258,58 @@ internal sealed class DonutAccountDialog : WpfWindow
             VerticalScrollBarVisibility = WpfScrollBarVisibility.Auto,
             Content = outer
         };
+    }
+
+    private static readonly HttpClient RatingClient = new() { Timeout = TimeSpan.FromSeconds(10) };
+
+    private WpfStackPanel BuildRating()
+    {
+        var panel = new WpfStackPanel { Margin = new WpfThickness(0, 0, 0, 14) };
+        var label = new WpfTextBlock { Text = "Rate Donut", Foreground = _inkBrush };
+        var row = new WpfStackPanel { Orientation = WpfOrientation.Horizontal };
+        panel.Children.Add(label);
+        panel.Children.Add(row);
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        async Task Update(int? stars = null)
+        {
+            if (!row.IsEnabled) return;
+            row.IsEnabled = false;
+            try
+            {
+                var dir = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DonutStudio"));
+                var path = Path.Combine(dir.FullName, "rating-id");
+                if (!File.Exists(path)) File.WriteAllText(path, Guid.NewGuid().ToString());
+                var body = JsonSerializer.Serialize(new { p_voter = File.ReadAllText(path), p_stars = stars });
+                using var req = new HttpRequestMessage(HttpMethod.Post, DonutAccountSession.SupabaseUrl + "/rest/v1/rpc/donut_rating");
+                req.Headers.Add("apikey", DonutAccountSession.SupabaseAnonKey);
+                req.Content = new StringContent(body, Encoding.UTF8, "application/json");
+                using var response = await RatingClient.SendAsync(req);
+                response.EnsureSuccessStatusCode();
+                using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+                var data = doc.RootElement;
+                var votes = data.GetProperty("votes").GetInt64();
+                var avg = data.GetProperty("average").GetDouble();
+                var mine = data.GetProperty("mine").GetInt32();
+                label.Text = votes == 0 ? "Rate Donut · Be the first" : $"Rate Donut · {avg:F1}/5 · {votes} {(votes == 1 ? "rating" : "ratings")}";
+                for (int i = 0; i < 5; i++)
+                    ((WpfButton)row.Children[i]).Content = i < mine ? "★" : "☆";
+            }
+            catch { label.Text = stars.HasValue ? "Could not save rating. Try again." : "Donut rating unavailable"; }
+            finally { row.IsEnabled = true; }
+        }
+        for (int i = 1; i <= 5; i++)
+        {
+            int value = i;
+            var button = new WpfButton { Content = "☆", Foreground = _accentBrush, Background = WpfBrushes.Transparent,
+                BorderThickness = new WpfThickness(0), FontSize = 23, Width = 40, Height = 36, Cursor = WpfCursors.Hand };
+            System.Windows.Automation.AutomationProperties.SetName(button, $"Rate Donut {value} out of 5");
+            button.Click += async (_, _) => await Update(value);
+            row.Children.Add(button);
+        }
+        timer.Tick += async (_, _) => await Update();
+        panel.Loaded += async (_, _) => { timer.Start(); await Update(); };
+        panel.Unloaded += (_, _) => timer.Stop();
+        return panel;
     }
 
     private void SyncState()
