@@ -1,9 +1,9 @@
 {
-    "latestVersion":  "1.5.5",
-    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.5/DonutLauncher.dmg",
-    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.5/DonutLauncher.dmg.sig",
-    "dmgSha256":  "cd2955f8b3b2b074fb3f85ca6a4112ac1584939d42b59be167c9b486ff1f8a7d",
+    "latestVersion":  "1.5.6",
+    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.6/DonutLauncher.dmg",
+    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.6/DonutLauncher.dmg.sig",
+    "dmgSha256":  "f5c09f97a9498072afab0e81804fcb31423f9511bf9d5e6757d750d1d47bc042",
     "releaseDate":  "2026-12-21",
-    "releaseNotes":  "Upgraded Friends to translucent Apple Liquid Glass, fixed stale Ringing status in DM/party headers after hangup, and improved image attachment reliability. Requires Apple silicon and macOS 27 or later.",
+    "releaseNotes":  "Fixed stream fullscreen overlay clipping, enabled screen-share audio capture and mixing with mic, and cut P2P & relay audio/video/screen-share latency. Requires Apple silicon and macOS 27 or later.",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }
