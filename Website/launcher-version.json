@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.45",
+    "latestVersion": "1.1.46",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "4K camera and screen share options, live viewer FPS and resolution, reduced audio buffering, outgoing ringing and screen sharing chimes. Shared audio continues if the microphone disconnects.",
+    "releaseNotes": "Camera and screen sharing now default to 1080p at 60 FPS. Choose 1080p or 720p at 30 or 60 FPS. Improved video clarity and reduced playback buffering.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.45/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.46/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

@@ -702,19 +702,17 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!
 <label><input type="checkbox" id="suppressNoise"> Noise suppression</label><label><input type="checkbox" id="callSounds"> Call sounds</label></fieldset>
 <fieldset><legend>Video call</legend>
 <label>Camera<select id="camDevice"></select></label>
-<div class="pair"><label>Resolution<select id="camRes"><option value="0">Automatic</option><option>360</option><option>720</option><option>1080</option><option>2160</option></select></label>
-<label>Frame rate<select id="camRate"><option value="0">Automatic</option><option>15</option><option>30</option><option>60</option></select></label></div>
+<div class="pair"><label>Resolution<select id="camRes"><option>720</option><option>1080</option></select></label>
+<label>Frame rate<select id="camRate"><option>30</option><option>60</option></select></label></div>
 <label><input type="checkbox" id="mirrorCamera"> Mirror my preview</label></fieldset>
 <fieldset><legend>Screen sharing</legend>
-<div class="pair"><label>Resolution<select id="shareRes"><option>720</option><option>1080</option><option>2160</option></select></label>
+<div class="pair"><label>Resolution<select id="shareRes"><option>720</option><option>1080</option></select></label>
 <label>Frame rate<select id="shareRate"><option>30</option><option>60</option></select></label></div><div class="sourceBox"><div id="sourceTile"><video muted autoplay playsinline id="devicePreview"></video></div>Source preview</div></fieldset></div>
 <small hidden style="display:none">Quality adapts to your connection. Device names may require permission. Use Windows sound settings if output selection is unavailable.</small>
 <div class="row"><button id="detectMic" title="Record four seconds and play back locally">Test microphone</button><button id="refreshDevices">Refresh</button><button id="detectCam">Allow camera</button><span id="mediaError" role="status"></span><button id="cancelMedia">Cancel</button><button id="saveMedia" class="blue">Apply settings</button></div>
 </dialog>
 <dialog id="qualityDialog" aria-labelledby="qualityTitle">
 <strong id="qualityTitle">Screen share quality</strong>
-<label><input type="radio" name="shareQuality" value="2160-60"><span>4K · 60 FPS<small>For powerful PCs and fast uploads</small></span></label>
-<label><input type="radio" name="shareQuality" value="2160-30"><span>4K · 30 FPS</span></label>
 <label><input type="radio" name="shareQuality" value="1080" checked><span>1080p · 60 FPS<small>For fast connections and gameplay</small></span></label>
 <label><input type="radio" name="shareQuality" value="1080-30"><span>1080p · 30 FPS</span></label>
 <label><input type="radio" name="shareQuality" value="720-60"><span>720p · 60 FPS</span></label>
@@ -981,14 +979,24 @@ function reveal(id,offset){
  if(!visible||target.hidden||document.documentElement.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  motion=target.animate([{opacity:0,transform:'translateX('+(offset*1.1)+'px) scale(.992)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'})
 }
-let prefs={callSounds:true,micDevice:'',speakerDevice:'',camDevice:'',suppressNoise:true,mirrorCamera:true,camRes:'0',camRate:'0'};
+let prefs={callSounds:true,micDevice:'',speakerDevice:'',camDevice:'',suppressNoise:true,mirrorCamera:true,camRes:'1080',camRate:'60'};
 let idleMute=true,idleDeaf=true;
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('friendsMedia')||'{}'))}catch{}
+if(!['720','1080'].includes(prefs.camRes)||!['30','60'].includes(prefs.camRate)){
+ prefs.camRes='1080';prefs.camRate='60'
+}
 function sharePreset(h,f){return h==='720'&&f==='30'||h==='1080'&&f==='60'?h:h+'-'+f}
 function shareParts(key){
- return ({'2160-60':[2160,60],'2160-30':[2160,30],'1080':[1080,60],'720-60':[720,60],'1080-30':[1080,30]})[key]||[720,30]
+ if(key==='720')return [720,30];
+ if(key==='720-60')return [720,60];
+ return [1080,key==='1080-30'?30:60]
 }
-function savedShare(){try{return localStorage.getItem('shareQuality')||'1080'}catch{return '1080'}}
+function savedShare(){
+ try{
+  const key=localStorage.getItem('shareQuality');
+  return ['720','720-60','1080','1080-30'].includes(key)?key:'1080'
+ }catch{return '1080'}
+}
 function watchMicrophone(c,track){
  track.onended=()=>{
   if(call!==c||!c.stream.getAudioTracks().includes(track))return;
@@ -1184,7 +1192,7 @@ $('detectCam').onclick=async()=>{
  }catch(e){$('mediaError').textContent=e.message}
 };
 for(const id of ['camRes','camRate','shareRes','shareRate']){
- for(const o of $(id).options)if(o.value!=='0'){o.value=o.value;o.textContent=o.value==='2160'?'4K (2160p)':o.value+(id.endsWith('Res')?'p':' FPS')}
+ for(const o of $(id).options)if(o.value!=='0'){o.value=o.value;o.textContent=o.value+(id.endsWith('Res')?'p':' FPS')}
 }
 $('refreshDevices').onclick=()=>listDevices(selectedDevices()).catch(e=>$('mediaError').textContent=e.message);
 $('mediaSettings').onclick=async()=>{
@@ -1209,7 +1217,7 @@ async function changeDevices(c,next,quality){
    mic.enabled=!c.muted
   }
   if(previous&&['camDevice','camRes','camRate'].some(k=>next[k]!==prefs[k])){
-   cam=(await navigator.mediaDevices.getUserMedia({video:cameraLimits(!c.direct,!!c.screen,next)})).getVideoTracks()[0]
+   cam=(await navigator.mediaDevices.getUserMedia({video:cameraLimits(next)})).getVideoTracks()[0]
   }
   if(call!==c||previous!==c.camera)throw Error('Call changed. Please try again.');
   if(next.speakerDevice!==prefs.speakerDevice){
@@ -2302,10 +2310,10 @@ function displayPeer(p){
 function notifyScreen(c,p){
  if(p.channel?.readyState==='open')try{p.channel.send(c.screen&&!c.paused?'on':'off')}catch{}
 }
-function cameraLimits(party,sharing,p=prefs){
- const [h,f]=party?(sharing?[540,24]:[720,30]):[1080,30];
- const height=Number(p.camRes)||h,rate=Number(p.camRate)||f;
- return {width:{ideal:Math.round(height*16/9)},height:{ideal:height},frameRate:{ideal:rate,max:rate},...(p.camDevice?{deviceId:{exact:p.camDevice}}:{})}
+function cameraLimits(p=prefs){
+ const height=p.camRes==='720'?720:1080,rate=p.camRate==='30'?30:60;
+ const target=n=>({ideal:n,max:n});
+ return {width:target(Math.round(height*16/9)),height:target(height),frameRate:target(rate),...(p.camDevice?{deviceId:{exact:p.camDevice}}:{})}
 }
 let cameraBusy=false;
 function cameraTile(track,local=false,label=''){
@@ -2341,8 +2349,9 @@ async function syncCamera(c,p){
    const params=p.cameraSender.getParameters();
    if(params.encodings?.length){
     const {height=720,frameRate=30}=track.getSettings();
-    const ceiling=height>1080?(c.direct?18000000:6000000):height>720?(c.direct?6000000:2400000):(c.direct?2700000:1050000);
+    const ceiling=height>720?(c.direct?8000000:3200000):(c.direct?2700000:1050000);
     params.encodings[0].maxBitrate=Math.round(ceiling*(frameRate>30?1.5:1));
+    params.degradationPreference=c.direct?'maintain-resolution':'balanced';
     await p.cameraSender.setParameters(params).catch(()=>{})
    }
   }
@@ -2413,7 +2422,7 @@ async function toggleCamera(id,party){
  cameraBusy=true;let track;
  try{
   if(party?room!==id:peer!==id)openChat(party?id:'',party?'':id);
-  const stream=await navigator.mediaDevices.getUserMedia({video:cameraLimits(party,!!prior?.screen),audio:false});
+  const stream=await navigator.mediaDevices.getUserMedia({video:cameraLimits(),audio:false});
   track=stream.getVideoTracks()[0];
   if(!track||!visible||document.hidden||call!==prior||(party?room!==id:peer!==id))return;
   if(!prior)await startVoice(party?id:'',false,party?'':id);
@@ -2557,7 +2566,7 @@ function chooseQuality(id,party,editing=false){
  };
  dialog.showModal()
 }
-async function shareScreen(id,party,quality='720',changing=false){
+async function shareScreen(id,party,quality=savedShare(),changing=false){
  if(picking||joining||(!changing&&call?.screen))throw Error('Finish the current share first.');
  if(call&&!(party?call.room===id:call.direct===id))throw Error('Open your current party to share there or leave the call first.');
  if(!call&&(party?room!==id:peer!==id))openChat(party?id:'',party?'':id);
@@ -2900,7 +2909,7 @@ async function connect(c,item){
   pc.onconnectionstatechange=()=>{p.disconnectedAt=pc.connectionState==='disconnected'?(p.disconnectedAt||Date.now()):0};
   pc.ontrack=e=>{
     // Let WebRTC adapt to jitter while requesting a short playout buffer.
-    try{if('jitterBufferTarget' in e.receiver)e.receiver.jitterBufferTarget=e.track.kind==='audio'?30:40}catch{}
+    try{if('jitterBufferTarget' in e.receiver)e.receiver.jitterBufferTarget=e.track.kind==='audio'?30:25}catch{}
     e.track.onunmute=()=>{if(p.view?.paused)p.view.play().catch(()=>{});if(p.cameraTile?.paused)p.cameraTile.play().catch(()=>{})};
     if(e.track.kind==='video'){
      if(p.pc.getTransceivers().find(t=>t.receiver.track.kind==='video')!==e.transceiver){
@@ -2961,7 +2970,7 @@ async function limitPartySender(sender,priority,maxBitrate){
 function balanceParty(c,list){
  if(!list.length)return;
  const [height,fps]=shareParts(c.quality);
- const budget=height>1080?(fps===60?48000000:32000000):height===1080?(fps===60?16000000:12000000):(fps===60?9500000:7200000);
+ const budget=height===1080?(fps===60?24000000:14000000):(fps===60?9500000:7200000);
  const viewers=list.filter(p=>p.pc.connectionState==='connected');
  for(const p of viewers){
   if(p.pc.signalingState!=='stable')continue;
