@@ -9,6 +9,23 @@ namespace DonutLauncher.Tests;
 public sealed class LauncherTests
 {
     [Theory]
+    [InlineData(GameStore.Steam, "990080", true)]
+    [InlineData(GameStore.Epic, "game:catalog", true)]
+    [InlineData(GameStore.Custom, "custom", false)]
+    [InlineData(GameStore.Steam, "invalid", false)]
+    [InlineData(GameStore.GOG, "123", false)]
+    public void MissingDirectGameUsesValidStoreOrNeedsRelinking(GameStore store, string id, bool fallback)
+    {
+        var game = new GameEntry { Store = store, StoreId = id, PreferDirectLaunch = true,
+            ExecutablePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".exe") };
+        Assert.False(GameAssistant.HasLaunchFile(game));
+        Assert.Equal(fallback, GameAssistant.UseStoreLaunch(game));
+        game.ExecutablePath = Environment.ProcessPath!;
+        Assert.True(GameAssistant.HasLaunchFile(game));
+        Assert.False(GameAssistant.UseStoreLaunch(game));
+    }
+
+    [Theory]
     [InlineData("https://example.org/chat?q=123")]
     [InlineData("http://example.net")]
     public void ChatOpensWebLinks(string url) => Assert.True(MainWindow.ChatWebUri(url).IsAbsoluteUri);

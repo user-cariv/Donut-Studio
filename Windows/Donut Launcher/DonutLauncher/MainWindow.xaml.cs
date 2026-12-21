@@ -107,9 +107,39 @@ public partial class MainWindow : Window
         "linear-gradient(135deg,#334155,#991b1b,#0f172a)"
     };
 
+    private System.Windows.Forms.NotifyIcon? _tray;
+    private void CreateTrayIcon()
+    {
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        void Restore()
+        {
+            Show();
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+        }
+        menu.Items.Add("Open Donut Launcher", null, (_, _) => Restore());
+        menu.Items.Add("Hide to tray", null, (_, _) => Hide());
+        menu.Items.Add("Exit Donut Launcher", null, (_, _) => Close());
+        _tray = new System.Windows.Forms.NotifyIcon
+        {
+            Text = "Donut Launcher",
+            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? System.Drawing.SystemIcons.Application,
+            ContextMenuStrip = menu,
+            Visible = true
+        };
+        _tray.DoubleClick += (_, _) => Restore();
+        Closed += (_, _) =>
+        {
+            _tray.Visible = false;
+            _tray.Dispose();
+            menu.Dispose();
+        };
+    }
+
     public MainWindow()
     {
         InitializeComponent();
+        Loaded += (_, _) => { if (_tray is null) CreateTrayIcon(); };
         SourceInitialized += (_, _) =>
         {
             // Size the outer frame in WPF units, excluding the taskbar on this monitor.
@@ -522,6 +552,31 @@ public partial class MainWindow : Window
         PostMessage(BuildHydratePayload(navigateTo));
     }
 
+    private bool LocateGameExecutable(GameEntry game)
+    {
+        var picker = new WpfOpenFileDialog
+        {
+            Filter = "Windows games (*.exe)|*.exe",
+            Title = $"Locate the game executable for {game.Title}",
+            CheckFileExists = true,
+            InitialDirectory = Directory.Exists(game.InstallPath) ? game.InstallPath : ""
+        };
+        if (picker.ShowDialog(this) != true) return false;
+        var path = picker.FileName;
+        if (!File.Exists(path) || !string.Equals(Path.GetExtension(path), ".exe", StringComparison.OrdinalIgnoreCase)
+            || !StoreScanner.IsGameExe(path))
+        {
+            PostMessage(new { type = "toast", text = "Choose the game's main .exe file." });
+            return false;
+        }
+        game.ExecutablePath = path;
+        game.InstallPath = Path.GetDirectoryName(path) ?? "";
+        GameAssistant.SaveState(_state);
+        SendStateToWeb();
+        PostMessage(new { type = "toast", text = $"Updated executable for {game.Title}" });
+        return true;
+    }
+
     private GameEntry? FindGame(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
@@ -868,6 +923,12 @@ public partial class MainWindow : Window
                                 break;
                             }
                         }
+                        if (!GameAssistant.HasLaunchFile(game) && !GameAssistant.UseStoreLaunch(game))
+                        {
+                            if (WpfMessageBox.Show(this, $"Donut can't find {game.Title}. Reconnect its drive or reinstall the game if needed.\n\nLocate the game’s .exe and launch it now?",
+                                "Game file missing", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes
+                                || !LocateGameExecutable(game)) break;
+                        }
                         var installed = Directory.Exists(game.InstallPath) || File.Exists(game.ExecutablePath);
                         using var launchedProc = GameAssistant.LaunchAndTrack(game);
                         if (!installed)
@@ -1023,21 +1084,7 @@ public partial class MainWindow : Window
                     }
                     else if (fixId == "pick_exe" && game is not null)
                     {
-                        var dlg = new WpfOpenFileDialog
-                        {
-                            Filter = "Windows games (*.exe)|*.exe",
-                            Title = $"Locate Executable for {game.Title}"
-                        };
-                        if (dlg.ShowDialog(this) == true)
-                        {
-                            var (targetPath, args, dir) = GameAssistant.ResolveShortcut(dlg.FileName);
-                            game.ExecutablePath = targetPath;
-                            if (!string.IsNullOrWhiteSpace(args)) game.LaunchArguments = args;
-                            if (string.IsNullOrWhiteSpace(game.InstallPath) && !string.IsNullOrWhiteSpace(dir)) game.InstallPath = dir;
-                            GameAssistant.SaveState(_state);
-                            SendStateToWeb();
-                            PostMessage(new { type = "toast", text = $"Updated executable for {game.Title}" });
-                        }
+                        LocateGameExecutable(game);
                     }
                     break;
                 }

@@ -754,7 +754,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!
 <img id="pastePreview" alt="Image preview"><canvas id="inkSurface" hidden aria-label="Draw on the image"></canvas><div id="inkError" role="status"></div><div class="row"><button id="pasteCancel" autofocus>Cancel</button><button class="blue" id="pasteSend">Send image</button></div></dialog>
 <dialog id="photo" aria-label="Image viewer"><div class="row" id="photoTools">
 <button id="zoomLess" aria-label="Zoom out">−</button><button id="fitPhoto" title="Fit image" aria-label="Reset zoom">Fit</button><button id="zoomMore" aria-label="Zoom in">+</button>
-<button id="downloadPhoto" class="blue">Download</button><button id="closePhoto">Close</button></div>
+<button id="downloadPhoto" class="blue">Download</button><button id="copyPhoto">Copy image</button><button id="closePhoto">Close</button></div>
 <div id="photoStage"><img id="fullImage" draggable="false" alt="Shared image"></div></dialog>
 <section id="voice" class="row panel" hidden><div id="voiceAvatar"></div><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><div class="dockActions"><button id="cameraOff" hidden><span id="cameraStatus">Camera on</span> · Turn off</button></div><button class="danger" id="hang">Leave</button></section>
 <section id="sharing" class="row" hidden><div class="shareInfoRow"><span id="shareMonitorIcon"></span><strong class="grow">Sharing with this party</strong></div><button id="stopShare" class="danger">Stop sharing</button><div class="dockActions"><button id="pauseShare">Pause</button><button id="changeScreen">Change screen</button><button id="qualityNow" title="Change share quality">Quality</button></div></section>
@@ -1233,12 +1233,13 @@ function stopTone(sound){
 function stopRingtone(){
  stopTone(ringtone);ringtone=null
 }
-function playNotes(ctx,notes){
+function playNotes(ctx,notes,level=.16){
  for(const [delay,hz,duration] of notes){
   const tone=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+delay;
   tone.frequency.value=hz;tone.connect(gain);gain.connect(ctx.destination);
   gain.gain.setValueAtTime(0,start);
-  gain.gain.linearRampToValueAtTime(.115,start+.018);
+  gain.gain.linearRampToValueAtTime(level,start+.016);
+  gain.gain.linearRampToValueAtTime(level*.68,start+duration*.45);
   gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
   tone.start(start);tone.stop(start+duration+.01)
  }
@@ -1265,12 +1266,27 @@ function syncRingtone(){
   const sound=ringtone={...soundOutput(),id};
   const ring=()=>{
    if(ringtone!==sound||sound.ctx.state!=='running')return;
-   playNotes(sound.ctx,[[0,523,.42],[.14,659,.42],[.32,784,.57],[.78,659,.44],[.94,880,.6]])
+   playNotes(sound.ctx,[[0,523,.42],[.14,659,.42],[.32,784,.57],[.78,659,.44],[.94,880,.6]],.32)
   };
   sound.ready.then(ring).catch(()=>{});
-  sound.loop=setInterval(ring,3100);
+  sound.loop=setInterval(ring,2350);
   sound.end=setTimeout(()=>{if(sound===ringtone){ignoredRing=id;stopRingtone()}},45000)
  }catch{stopRingtone()}
+}
+let controlSound=null;
+function controlChime(kind,off){
+ if(!prefs.callSounds)return;
+ const notes=kind==='mic'?[[0,554,.19],[.09,830,.26]]:[[0,392,.18],[.085,494,.19],[.17,659,.27]];
+ if(off){
+  const pitch=notes.map(n=>n[1]).reverse();
+  notes.forEach((n,i)=>n[1]=pitch[i])
+ }
+ try{
+  stopTone(controlSound);
+  const sound=controlSound=soundOutput();
+  sound.ready.then(()=>{if(controlSound===sound)playNotes(sound.ctx,notes)}).catch(()=>{});
+  sound.end=setTimeout(()=>{if(controlSound===sound){stopTone(sound);controlSound=null}},1100)
+ }catch{}
 }
 function joinChime(c,peers){
  const previous=c.soundPeers||new Set();
@@ -1285,7 +1301,7 @@ function joinChime(c,peers){
   sound.end=setTimeout(()=>{if(joinSound===sound){stopTone(sound);joinSound=null}},1500)
  }catch{}
 }
-window.addEventListener('pagehide',()=>{stopRingtone();stopTone(joinSound)});
+window.addEventListener('pagehide',()=>{stopRingtone();stopTone(joinSound);stopTone(controlSound)});
 function draw(){
  renderBar();
  const incoming=incomingDirect(),invitation=!incoming&&incomingParty();
@@ -1955,6 +1971,23 @@ viewer.onkeydown=e=>{
   e.preventDefault();zoomAt(e.key==='0'?1:zoom*(e.key==='-'?1/1.3:1.3))
  }
 };
+$('copyPhoto').onclick=async()=>{
+ const button=$('copyPhoto'),src=full.src;
+ button.disabled=true;
+ try{
+  await full.decode();
+  if(!viewer.open||full.src!==src)return;
+  const canvas=document.createElement('canvas');
+  canvas.width=full.naturalWidth;canvas.height=full.naturalHeight;
+  canvas.getContext('2d').drawImage(full,0,0);
+  const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if(!png)throw Error('Cannot copy image');
+  if(!viewer.open||full.src!==src)return;
+  await navigator.clipboard.write([new ClipboardItem({'image/png':png})]);
+  if(full.src===src)button.textContent='Copied'
+ }catch{if(full.src===src)button.textContent='Retry copy'}
+ finally{button.disabled=false}
+};
 $('downloadPhoto').onclick=async()=>{
  const b=$('downloadPhoto');b.disabled=true;
  try{
@@ -1965,7 +1998,7 @@ $('downloadPhoto').onclick=async()=>{
 };
 function expandPhoto(open){if(parent!==window)parent.postMessage({photoOpen:open},location.origin)}
 function viewPhoto(src){
- $('downloadPhoto').textContent='Download';resetPhoto();full.src=src;viewer.showModal();expandPhoto(true)
+ $('copyPhoto').textContent='Copy image';$('downloadPhoto').textContent='Download';resetPhoto();full.src=src;viewer.showModal();expandPhoto(true)
 }
 $('closePhoto').onclick=()=>viewer.close();
 viewer.onclose=()=>{expandPhoto(false);full.removeAttribute('src');resetPhoto()};
@@ -2143,21 +2176,29 @@ function receiveSlide(p,r,packet){
  };
  img.src='data:'+mime+';base64,'+packet.image
 }
+// Stay inside the existing receive limits, including older clients.
+function fitRelayImage(canvas,source,limit){
+ for(const quality of [.78,.60,.48,.36]){
+  const image=captureDataUrl(canvas,quality);
+  if(!image)return null;
+  if(image.length<=limit)return image;
+  const scale=Math.max(.48,Math.min(.88,Math.sqrt(limit/image.length)));
+  canvas.width=Math.max(1,Math.floor(canvas.width*scale));
+  canvas.height=Math.max(1,Math.floor(canvas.height*scale));
+  canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height)
+ }
+ return null
+}
 function shareSlides(c){
  if(c!==call||!c.screen||c.paused||!c.preview?.videoWidth||c.preview.readyState<2)return;
  const targets=[...c.peers.values()].filter(p=>relayLive(p)&&p.relay.ws.bufferedAmount<28000);
  if(!targets.length)return;
  const el=c.canvas??=document.createElement('canvas');
- const src=c.preview,ratio=Math.min(1,512/src.videoWidth,288/src.videoHeight);
+ const src=c.preview,ratio=Math.min(1,960/src.videoWidth,540/src.videoHeight);
  el.width=Math.max(1,Math.round(src.videoWidth*ratio));el.height=Math.max(1,Math.round(src.videoHeight*ratio));
  const ctx=el.getContext('2d');ctx.drawImage(src,0,0,el.width,el.height);
- let image=captureDataUrl(el,.44);
- if(!image||image.length>24000)image=captureDataUrl(el,.26);
- if(!image||image.length>24000){
-  el.width=Math.ceil(el.width/2);el.height=Math.ceil(el.height/2);
-  ctx.drawImage(src,0,0,el.width,el.height);image=captureDataUrl(el,.30)
- }
- if(!image||image.length>24000)return;
+ const image=fitRelayImage(el,src,33000);
+ if(!image)return;
  for(const p of targets)relaySend(p,p.relay,[],{image,share:c.shareId}).catch(()=>{})
 }
 function clearCamSlide(p){
@@ -2187,12 +2228,11 @@ function shareCameras(c){
  const targets=[...c.peers.values()].filter(p=>relayLive(p)&&p.relay.ws.bufferedAmount<20000);
  if(!targets.length)return;
  const el=c.camCanvas??=document.createElement('canvas');
- const src=c.selfTile,ratio=Math.min(1,192/src.videoWidth,108/src.videoHeight);
+ const src=c.selfTile,ratio=Math.min(1,480/src.videoWidth,270/src.videoHeight);
  el.width=Math.max(1,Math.round(src.videoWidth*ratio));el.height=Math.max(1,Math.round(src.videoHeight*ratio));
  const ctx=el.getContext('2d');ctx.drawImage(src,0,0,el.width,el.height);
- let cam=captureDataUrl(el,.42);
- if(!cam||cam.length>9000)cam=captureDataUrl(el,.25);
- if(!cam||cam.length>9000)return;
+ const cam=fitRelayImage(el,src,11500);
+ if(!cam)return;
  const camName=state.profile?.name||'';
  for(const p of targets)relaySend(p,p.relay,[],{cam,camName}).catch(()=>{})
 }
@@ -2226,7 +2266,7 @@ function notifyScreen(c,p){
  if(p.channel?.readyState==='open')try{p.channel.send(c.screen&&!c.paused?'on':'off')}catch{}
 }
 function cameraLimits(party,sharing,p=prefs){
- const [w,h,f]=sharing?(party?[320,180,12]:[640,360,15]):party?[640,360,15]:[1280,720,30];
+ const [h,f]=party?(sharing?[540,24]:[720,24]):[720,30];
  const height=Number(p.camRes)||h,rate=Number(p.camRate)||f;
  return {width:{ideal:Math.round(height*16/9)},height:{ideal:height},frameRate:{ideal:rate,max:rate},...(p.camDevice?{deviceId:{exact:p.camDevice}}:{})}
 }
@@ -2263,7 +2303,8 @@ async function syncCamera(c,p){
   if(track){
    const params=p.cameraSender.getParameters();
    if(params.encodings?.length){
-    params.encodings[0].maxBitrate=c.direct?1400000:380000;
+    const hd=(track.getSettings().height||720)>720;
+    params.encodings[0].maxBitrate=c.direct?(hd?5000000:2700000):(hd?1800000:1050000);
     await p.cameraSender.setParameters(params).catch(()=>{})
    }
   }
@@ -2417,8 +2458,8 @@ function updateDock(c){
  if(c.screen)viewerStatus(c)
 }
 $('listenToggle').onclick=()=>{
- const c=call;if(!c){idleDeaf=!idleDeaf;renderBar();return}
- c.deaf=!c.deaf;
+ const c=call;if(!c){idleDeaf=!idleDeaf;controlChime('sound',idleDeaf);renderBar();return}
+ c.deaf=!c.deaf;controlChime('sound',c.deaf);
  for(const p of c.peers.values())p.audio.muted=c.deaf;
  if(c.output)c.output.gain.value=c.deaf?0:1;
  if(!c.deaf)$('callStatus').click();
@@ -2494,7 +2535,7 @@ async function shareScreen(id,party,quality='720',changing=false){
     stream=await navigator.mediaDevices.getDisplayMedia({video:captureLimits(quality),audio:false})
    }
    track=stream.getVideoTracks()[0];screenAudio=stream.getAudioTracks()[0]||null;
-   if(track&&"contentHint" in track)track.contentHint="motion"
+   if(track&&"contentHint" in track)track.contentHint=shareParts(quality)[1]===60?"motion":"detail"
   }
   if(call!==prior||!visible||document.hidden||(!prior&&(party?room!==id:peer!==id))||(changing&&previous!==call?.screen))throw Error('Share cancelled.');
   if(!prior){
@@ -2602,7 +2643,7 @@ async function hang(){
  }
 }
 window.stopVoice=hang;window.donutPulse=()=>{pulse();refresh()};
-$('mute').onclick=async()=>{if(!call){idleMute=!idleMute;renderBar();return}
+$('mute').onclick=async()=>{if(!call){idleMute=!idleMute;controlChime('mic',idleMute);renderBar();return}
  if($('mute').disabled)return;
  $('mute').disabled=true;
  try{
@@ -2614,7 +2655,7 @@ $('mute').onclick=async()=>{if(!call){idleMute=!idleMute;renderBar();return}
    t.enabled=false;c.stream.addTrack(t);watchMicrophone(c,t);
   }catch(e){report(e);return}
  }const c=call,t=c.stream.getAudioTracks()[0];
- c.muted=!c.muted;t.enabled=!c.muted;
+ c.muted=!c.muted;t.enabled=!c.muted;controlChime('mic',c.muted);
  updateDock(c);
  $('callStatus').textContent=c.muted?'Microphone muted':'Microphone on';
  await syncOutgoingAudio(c);
@@ -2723,15 +2764,19 @@ function startPcmEncoder(c,track){
  try{
   const ctx=new AudioContext(),src=ctx.createMediaStreamSource(new MediaStream([track])),proc=ctx.createScriptProcessor(1024,1,1),mute=ctx.createGain();
   mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);ctx.resume().catch(()=>{});
-  let acc=[],targetRate=16000;
+  let acc=[],targetRate=Math.min(24000,ctx.sampleRate),offset=0;
   proc.onaudioprocess=ev=>{
    if(call!==c||!c.pcmStop)return;
    const input=ev.inputBuffer.getChannelData(0),step=Math.max(1,ctx.sampleRate/targetRate);
-   for(let pos=0;pos<input.length;pos+=step){
-    const s=Math.max(-1,Math.min(1,input[Math.floor(pos)]));
+   let pos=offset;
+   for(;pos<input.length;pos+=step){
+    const i=Math.floor(pos),fraction=pos-i;
+    const sample=input[i]+fraction*((input[i+1]??input[i])-input[i]);
+    const s=Math.max(-1,Math.min(1,sample));
     acc.push(s<0?s*32768:s*32767)
    }
-   if(acc.length>=960){
+   offset=pos-input.length;
+   if(acc.length>=targetRate*.05){
     const samples=acc.splice(0,acc.length),buf=new ArrayBuffer(samples.length*2),view=new DataView(buf);
     for(let i=0;i<samples.length;i++)view.setInt16(i*2,samples[i],true);
     const pcm=bytes64(new Uint8Array(buf));
@@ -2770,7 +2815,7 @@ async function syncEncoder(c){
   while(c.reader===reader&&c===call){
    const {value,done}=await reader.read();if(done)break;
    try{
-    if(!configured){encoder.configure({codec:'opus',numberOfChannels:value.numberOfChannels,sampleRate:value.sampleRate,bitrate:24000});configured=true}
+    if(!configured){encoder.configure({codec:'opus',numberOfChannels:value.numberOfChannels,sampleRate:value.sampleRate,bitrate:value.numberOfChannels>1?96000:64000});configured=true}
     if(encoder.encodeQueueSize<6)encoder.encode(value)
    }finally{value.close()}
   }
@@ -2866,7 +2911,7 @@ async function limitPartySender(sender,priority,maxBitrate){
 function balanceParty(c,list){
  if(c.direct||!list.length)return;
  const [height,fps]=shareParts(c.quality);
- const budget=height===1080?(fps===60?8000000:6000000):(fps===60?5000000:4000000);
+ const budget=height===1080?(fps===60?16000000:12000000):(fps===60?9500000:7200000);
  const viewers=list.filter(p=>p.pc.connectionState==='connected');
  for(const p of viewers){
   if(p.pc.signalingState!=='stable')continue;

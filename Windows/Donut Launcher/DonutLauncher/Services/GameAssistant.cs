@@ -236,20 +236,34 @@ public static class GameAssistant
 
     public static void Launch(GameEntry game) => _ = LaunchAndTrack(game);
 
+    internal static bool HasLaunchFile(GameEntry game) =>
+        Path.IsPathFullyQualified(game.ExecutablePath ?? "") && File.Exists(game.ExecutablePath);
+
+    internal static bool UseStoreLaunch(GameEntry game)
+    {
+        if (game.PreferDirectLaunch && HasLaunchFile(game)) return false;
+        return game.Store switch
+        {
+            GameStore.Steam => long.TryParse(game.StoreId, out var app) && app > 0,
+            GameStore.Epic => !string.IsNullOrEmpty(game.StoreId) && Regex.IsMatch(game.StoreId, @"^[a-zA-Z0-9._:-]+$"),
+            GameStore.GOG or GameStore.Xbox => string.IsNullOrWhiteSpace(game.ExecutablePath),
+            _ => false
+        };
+    }
+
     public static Process? LaunchAndTrack(GameEntry game)
     {
-        if (game.HighPriority && !string.IsNullOrWhiteSpace(game.ExecutablePath))
+        if (game.HighPriority && HasLaunchFile(game))
             SetHighPerformanceGpuPreference(game.ExecutablePath);
 
-        if (!game.PreferDirectLaunch && game.Store == GameStore.Steam && long.TryParse(game.StoreId, out var steamAppId))
+        if (UseStoreLaunch(game) && game.Store == GameStore.Steam && long.TryParse(game.StoreId, out var steamAppId))
         {
             var isInstalled = (!string.IsNullOrWhiteSpace(game.InstallPath) && Directory.Exists(game.InstallPath))
                 || (!string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath));
             var steamUri = isInstalled ? $"steam://rungameid/{steamAppId}" : $"steam://install/{steamAppId}";
             return Process.Start(new ProcessStartInfo(steamUri) { UseShellExecute = true });
         }
-        if (!game.PreferDirectLaunch && game.Store == GameStore.Epic && !string.IsNullOrWhiteSpace(game.StoreId)
-            && Regex.IsMatch(game.StoreId, @"^[a-zA-Z0-9._:-]+$"))
+        if (UseStoreLaunch(game) && game.Store == GameStore.Epic)
         {
             var isInstalled = (!string.IsNullOrWhiteSpace(game.InstallPath) && Directory.Exists(game.InstallPath))
                 || (!string.IsNullOrWhiteSpace(game.ExecutablePath) && File.Exists(game.ExecutablePath));
@@ -275,7 +289,7 @@ public static class GameAssistant
             return Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
         }
         if (string.IsNullOrWhiteSpace(game.ExecutablePath) || !Path.IsPathRooted(game.ExecutablePath) || !File.Exists(game.ExecutablePath))
-            throw new FileNotFoundException("Executable was not found on disk.");
+            throw new FileNotFoundException("The game file is missing. Reconnect the drive or locate the game in Game Repair Center.");
 
         var ext = Path.GetExtension(game.ExecutablePath);
         if (!ext.Equals(".exe", StringComparison.OrdinalIgnoreCase)
