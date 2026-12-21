@@ -2234,7 +2234,8 @@
     #friends-toggle{position:relative;overflow:visible}
     #friends-unread{position:absolute;top:-5px;right:-6px;pointer-events:none;background:#ff453a;color:white;line-height:16px;min-width:16px;padding:0 4px;font-size:10px;font-weight:700;border-radius:99px;box-shadow:0 0 0 2px #161c27}
     #friends-unread[hidden]{display:none}
-    #donut-party.viewing{inset:12px!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 24px)!important}
+    body #donut-party.fullFriends{inset:0!important;width:100vw!important;height:100dvh!important;border-radius:0!important}
+#donut-party.viewing{inset:12px!important;width:calc(100vw - 24px)!important;height:calc(100dvh - 24px)!important}
     #donut-party{transform-origin:90% 0;border-radius:24px!important;box-shadow:0 0 0 1px #ffffff22,0 25px 64px #0007!important}
     @media(prefers-reduced-motion:no-preference){
       .window .sidebar{transition:width .32s var(--glide),box-shadow .24s}
@@ -8131,10 +8132,15 @@ function setFriendsBadge(count){
  el.hidden=!count;el.textContent=count>99?'99+':String(count||'');
  friendsToggle.setAttribute('aria-label',count?'Friends, '+count+' unread conversations':'Friends')
 }
-function destroySocial(){setFriendsBadge(0);partyFrame?.remove();partyFrame=null;partyGeneration++;friendsToggle.classList.remove('voice-on');friendsToggle.title='Friends';friendsToggle.setAttribute('aria-expanded','false')}
+function fullFriends(active){
+ if(!partyFrame||partyFrame.classList.contains('fullFriends')===active)return;
+ partyFrame.classList.toggle('fullFriends',active);
+ winPost('friendsFullscreen',{active})
+}
+function destroySocial(){fullFriends(false);setFriendsBadge(0);partyFrame?.remove();partyFrame=null;partyGeneration++;friendsToggle.classList.remove('voice-on');friendsToggle.title='Friends';friendsToggle.setAttribute('aria-expanded','false')}
 function showSocial(show){
  if(!partyFrame)return;
- if(!show)partyFrame.classList.remove('viewing');
+ if(!show){fullFriends(false);partyFrame.classList.remove('viewing')}
  partyFrame.hidden=!show;
  friendsToggle.setAttribute('aria-expanded',String(show));
  partyFrame.contentWindow.postMessage({partyVisible:show,partyStyle:{motion:tuning.motion,glass:tuning.glass}},location.origin)
@@ -8156,6 +8162,7 @@ document.addEventListener('pointerdown',e=>{
 window.addEventListener('message',e=>{
  if(!partyFrame||e.source!==partyFrame.contentWindow||e.origin!==location.origin)return;
  if(Number.isSafeInteger(e.data?.friendsUnread)&&e.data.friendsUnread>=0){setFriendsBadge(e.data.friendsUnread);return}
+ if(typeof e.data?.friendsFullscreen==='boolean'){fullFriends(e.data.friendsFullscreen&&!partyFrame.hidden);return}
  if(typeof e.data?.photoOpen==='boolean'){partyFrame.classList.toggle('viewing',e.data.photoOpen&&!partyFrame.hidden);return}
  if(typeof e.data?.voiceBadge==='boolean'){
   friendsToggle.classList.toggle('voice-on',e.data.voiceBadge);

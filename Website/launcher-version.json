@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.7",
+    "latestVersion": "1.1.8",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Improve call recovery and relay screen sharing, confirm remote viewers, paste images, open web links, search for GIFs in your browser, and see unread conversations on Friends.",
+    "releaseNotes": "See sender names and avatars, use the three-dot message menu, expand Friends to full screen, focus a shared screen, answer with your mic off, and keep sharing when another viewer disconnects.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.7/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.8/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

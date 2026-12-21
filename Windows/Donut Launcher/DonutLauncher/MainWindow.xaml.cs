@@ -1373,6 +1373,19 @@ public partial class MainWindow : Window
                     await InstallPendingUpdateAsync();
                     break;
 
+                case "friendsFullscreen":
+                    if (Bool("active") && WindowStyle != WindowStyle.None)
+                    {
+                        _friendsOwnsFullscreen = true;
+                        SetConsoleFullscreen(true);
+                    }
+                    else if (!Bool("active") && _friendsOwnsFullscreen)
+                    {
+                        _friendsOwnsFullscreen = false;
+                        SetConsoleFullscreen(false);
+                    }
+                    break;
+
                 case "consoleFullscreen":
                     if (!Bool("active")) _lastLaunchedFromConsole = false;
                     SetConsoleFullscreen(Bool("active"));
@@ -1592,6 +1605,8 @@ public partial class MainWindow : Window
         LauncherWebView.Focus();
         PostMessage(new { type = "ensureConsoleMode", toast = toastText });
     }
+
+    private bool _friendsOwnsFullscreen;
 
     private void SetConsoleFullscreen(bool active)
     {
