@@ -544,8 +544,8 @@ main:not(.full) #mediaBar svg{width:15px!important;height:15px!important}
 main:not(.full) #mediaBar button:after{width:19px!important}
 #smile,#composeMic{width:32px!important;height:32px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#b5bac1!important;padding:0!important;flex:none!important}
 #smile:hover,#composeMic:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
-#sendBtn{width:32px!important;height:32px!important;border-radius:50%!important;color:#fff!important;background:linear-gradient(155deg,#289eff,#0a84ff)!important;border:0!important;box-shadow:inset 0 1px rgba(255,255,255,.28),0 2px 8px rgba(10,132,255,.38)!important;padding:0!important;flex:none!important}
-#sendBtn:hover{background:linear-gradient(155deg,#47adff,#1c8fff)!important;transform:scale(1.04)}
+#sendBtn{width:32px!important;height:32px!important;border-radius:50%!important;color:#111214!important;background:#f2f3f5!important;border:0!important;box-shadow:inset 0 1px #fff,0 2px 10px rgba(0,0,0,.35)!important;padding:0!important;flex:none!important}
+#sendBtn:hover{background:#fff!important;transform:scale(1.05);box-shadow:0 4px 14px rgba(255,255,255,.22)!important}
 #sendBtn svg{width:16px!important;height:16px!important;stroke-width:2.35!important}
 #emoji{background:rgba(26,27,33,.80)!important;border:1px solid var(--border-strong)!important;backdrop-filter:blur(26px) saturate(155%)!important;-webkit-backdrop-filter:blur(26px) saturate(155%)!important;box-shadow:inset 0 1px rgba(255,255,255,.11),0 16px 42px rgba(0,0,0,.60)!important;border-radius:16px!important;transform-origin:86% 100%!important;left:auto!important;right:8px!important;width:min(calc(100% - 16px),410px)!important}
 .full #emoji{left:auto!important;right:0!important;bottom:56px!important}
@@ -557,12 +557,12 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 #roster .person .danger{background:rgba(218,55,60,.18)!important;color:#ff8f92!important;border:1px solid rgba(218,55,60,.36)!important;border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:650}
 #roster .person .danger:hover{background:var(--accent-red)!important;color:#fff!important}
 #emoji .tabs button{background:transparent;color:#949ba4;border-radius:8px}
-#emoji .tabs [aria-pressed=true]{background:var(--accent-blue)!important;color:#fff!important}
+#emoji .tabs [aria-pressed=true]{background:#f2f3f5!important;color:#111214!important;font-weight:700}
 #emojiQuery,#webGif,#emojiGroup{background:#111215!important;border:1px solid var(--border-subtle)!important;color:#f2f3f5!important;box-shadow:none!important}
 #emojiQuery:focus,#webGif:focus{border-color:rgba(255,255,255,.24)!important;box-shadow:none!important}
 #lobby{background:transparent!important;border:0!important;box-shadow:none!important;color:#949ba4}
 #lobby strong{color:#f2f3f5}
-#lobby button.blue{background:var(--accent-blue)!important;border:0!important;border-radius:999px;padding:9px 18px}
+#lobby button.blue{background:#f2f3f5!important;color:#111214!important;font-weight:700;border:0!important;border-radius:999px;padding:9px 18px}
 #setup,#devices,#qualityDialog,#editPartyDialog{background:rgba(26,27,33,.82)!important;backdrop-filter:blur(28px) saturate(155%)!important;-webkit-backdrop-filter:blur(28px) saturate(155%)!important;border:1px solid var(--border-strong)!important;box-shadow:inset 0 1px rgba(255,255,255,.12),0 24px 64px rgba(0,0,0,.62)!important}
 #setup .caption,#editPartyDialog .caption{color:#949ba4}
 #content .partyRow{background:linear-gradient(180deg,rgba(44,46,54,.68),rgba(26,28,34,.74))!important;border:1px solid rgba(255,255,255,.11)!important;border-radius:16px!important;padding:7px 9px!important;gap:8px!important;box-shadow:inset 0 1px rgba(255,255,255,.11),0 8px 22px rgba(0,0,0,.28)!important}
@@ -577,13 +577,13 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 .seatDots{display:inline-flex;align-items:center;gap:3px}
 .seatDots i{width:4.5px;height:4.5px;border-radius:50%;background:rgba(255,255,255,.22);display:block}
 .seatDots i.on{background:#f2f3f5}
-.partyOpenBtn{background:linear-gradient(180deg,rgba(32,96,175,.58),rgba(20,68,132,.66))!important;border:1px solid rgba(90,165,255,.38)!important;color:#f4f7ff!important;border-radius:999px!important;padding:6px 10px!important;font:650 11.5px/1 inherit!important;flex:none;white-space:nowrap}
-.partyOpenBtn:hover{background:linear-gradient(180deg,rgba(42,116,205,.74),rgba(25,82,158,.78))!important}
+.partyOpenBtn{background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.24)!important;color:#f5f6f8!important;border-radius:999px!important;padding:6px 10px!important;font:650 11.5px/1 inherit!important;flex:none;white-space:nowrap}
+.partyOpenBtn:hover{background:#f2f3f5!important;border-color:#f2f3f5!important;color:#111214!important}
 .partyDelBtn{background:linear-gradient(180deg,rgba(135,42,48,.50),rgba(95,28,34,.56))!important;border:1px solid rgba(255,105,105,.30)!important;color:#ff6b6b!important;border-radius:999px!important;padding:6px 10px!important;font:650 11.5px/1 inherit!important;flex:none;white-space:nowrap}
 .partyDelBtn:hover{background:var(--accent-red)!important;color:#fff!important}
 .partyJoinBtn{border-radius:999px!important;padding:6px 11px!important;font:650 11.5px/1 inherit!important;flex:none}
 .partyHeadBtn{flex:1;min-width:0}
-.partyHeadBtn:hover strong{color:#8ec8ff}
+.partyHeadBtn:hover strong{color:#fff}
 #editPartyDialog{width:min(380px,92vw)}
 #editPartyDialog form,#editPartyDialog{display:grid;gap:11px}
 #editLogoStage{display:flex;align-items:center;gap:14px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border-subtle)}
@@ -593,8 +593,18 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 .editLogoActions{display:flex;gap:8px;flex-wrap:wrap}
 #quickLogos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
 #quickLogos button{height:38px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--border-subtle);padding:0;display:grid;place-items:center}
-#quickLogos button:hover,#quickLogos button.selected{background:rgba(10,132,255,.24);border-color:rgba(10,132,255,.55)}
+#quickLogos button:hover,#quickLogos button.selected{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.48)}
 #editPartyName{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;padding:8px 11px;width:100%}
+/* Console Monochrome Buttons (White / Grey / Black) */
+button.blue,.blue,#emoji #chooseGif{background:#f2f3f5!important;color:#111214!important;border:0!important;font-weight:700!important;box-shadow:inset 0 1px #fff,0 4px 16px rgba(0,0,0,.28)!important}
+button.blue:hover,.blue:hover,#emoji #chooseGif:hover{background:#fff!important;box-shadow:0 6px 20px rgba(255,255,255,.20)!important}
+#add:hover{background:#f2f3f5!important;color:#111214!important}
+#qualityDialog label{background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.10)!important}
+#qualityDialog label:has(:checked){background:rgba(255,255,255,.13)!important;border-color:rgba(255,255,255,.52)!important;box-shadow:inset 0 1px rgba(255,255,255,.14)}
+#qualityDialog input,#devices input,#choices input{accent-color:#f2f3f5!important}
+.person>.grow:hover{color:#fff!important}
+button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!important}
+#query:focus,#compose:focus-within{border-color:rgba(255,255,255,.28)!important;box-shadow:none!important}
 </style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button type="button" class="icon" id="hdrParty" data-act="create" title="Create party" aria-label="Create party">＋</button><div id="winCtrls"><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></div></header>
