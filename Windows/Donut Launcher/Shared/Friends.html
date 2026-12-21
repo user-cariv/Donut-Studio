@@ -253,7 +253,49 @@ main.full{border-radius:0;background:radial-gradient(ellipse at 80% 0%,#303e59ed
  .full #chat{width:100%;max-width:1320px;align-self:center}
 }
 @media(max-width:380px){#heading{gap:3px;padding:4px}#compose{gap:1px;padding:3px}}
-</style></head>
+/* Call controls and conversation surfaces */
+main{--rim:1px solid #e5f4ff26;--ice:linear-gradient(135deg,#edfaff12,#bad9ff06);--edge:inset 0 1px #ffffff0f,0 6px 18px #050e181c}
+#voice,#sharing{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;padding:10px;border-radius:19px;border:var(--rim);box-shadow:var(--edge);flex:none}
+#voice{background:linear-gradient(125deg,#68d9cc21,#a4d7ff0d);border-color:#8df6dc42}
+#sharing{background:linear-gradient(125deg,#80b7ff22,#b3a4ff14);border-color:#a2cfff42}
+#voice .grow{overflow:hidden}
+#voice strong,#sharing strong{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px}
+#voice strong:before,#sharing strong:before{content:'';display:inline-block;width:7px;height:7px;margin-right:7px;border-radius:50%;background:#75ebc9;box-shadow:0 0 8px #75ebc966}
+#sharing strong:before{background:#88c8ff}
+#voice #callStatus{display:block;cursor:pointer;line-height:1.35;margin-top:3px}
+.dockActions{grid-column:1/-1;grid-row:2;display:flex;gap:5px;flex-wrap:wrap}
+#voice button,#sharing button{font-size:11.5px;padding:7px 9px;min-height:31px}
+.dockActions button{flex:1 0 auto;background:#ecf6ff12;border:var(--rim);box-shadow:inset 0 1px #ffffff0b}
+.dockActions button:hover{background:#d9edff2c}
+.dockActions button[aria-pressed=true]{background:#e062633b;border-color:#ff9b9844;color:#ffd2d0}
+#voice .danger,#sharing .danger{grid-row:1;grid-column:2}
+#screens:not(:empty):not(.expanded){border-radius:20px;box-shadow:var(--edge);border:var(--rim);background:#101a2844}
+:root:not(.solid) main.full{background:radial-gradient(ellipse at 85% 8%,#5881a84d,transparent 54%),radial-gradient(ellipse at 8% 96%,#287b7852,transparent 43%),linear-gradient(145deg,#142132df,#101923ed)}
+:root:not(.solid) :is(#voice,#sharing,#compose,#heading){backdrop-filter:blur(20px) saturate(150%)}
+@media(min-width:760px){
+ main.full{grid-template-columns:clamp(350px,29vw,405px) minmax(0,1fr);gap:12px;padding:14px}
+ .full header,.full #heading,.full #messages,.full #content,.full #lobby,.full #filter{background:var(--ice);border:var(--rim);border-radius:20px;box-shadow:var(--edge);padding:10px 13px}
+ .full header{padding:7px 12px}
+ .full #directory,.full #conversation{padding:0;gap:10px;background:transparent;box-shadow:none;border:0}
+ .full #directory{overflow-y:auto;scrollbar-width:thin}
+ .full #directory>*{flex-shrink:0}
+ .full #content{flex:1 0 78px;padding:6px}
+ .full #filter{padding:7px}
+ .full #chat{gap:10px;max-width:none}
+ .full #messages{padding:12px 16px;background:linear-gradient(155deg,#e6f4ff09,#060f1e33)}
+ .full #heading{padding:10px 12px}
+ .full #compose{padding:7px;box-shadow:var(--edge)}
+ .full #chat:has(#roster:not([hidden])) #roster{background:var(--ice);box-shadow:var(--edge)}
+ .full #emoji{bottom:62px}
+}
+@media(max-width:759px){
+ main{gap:7px;padding:10px;overflow-y:auto}
+ #voice,#sharing{padding:7px 9px;gap:4px}
+ #voice button,#sharing button{min-height:27px;font-size:11px;padding:5px 8px}
+ #screens:not(.expanded):not(:empty){max-height:18vh}
+ #chat{min-height:180px}
+ #content{min-height:65px}
+}</style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></header>
 <section class="row panel" id="ring" hidden></section>
@@ -278,8 +320,8 @@ main.full{border-radius:0;background:radial-gradient(ellipse at 80% 0%,#303e59ed
 <button id="zoomLess" aria-label="Zoom out">−</button><button id="fitPhoto" title="Fit image" aria-label="Reset zoom">Fit</button><button id="zoomMore" aria-label="Zoom in">+</button>
 <button id="downloadPhoto" class="blue">Download</button><button id="closePhoto">Close</button></div>
 <div id="photoStage"><img id="fullImage" draggable="false" alt="Shared image"></div></dialog>
-<section id="voice" class="row panel" hidden><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><button id="mute">Mute</button><button class="danger" id="hang">Leave voice</button></section>
-<section id="sharing" class="row" hidden><strong class="grow">Sharing with this party</strong><button id="stopShare">Stop sharing</button></section>
+<section id="voice" class="row panel" hidden><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><div class="dockActions"><button id="mute" title="Toggle microphone">Mute</button><button id="listenToggle" title="Mute incoming voice only">Mute sound</button><button id="dockShare">Share screen</button></div><button class="danger" id="hang">Leave voice</button></section>
+<section id="sharing" class="row" hidden><strong class="grow">Sharing with this party</strong><button id="stopShare" class="danger">Stop sharing</button><div class="dockActions"><button id="pauseShare">Pause</button><button id="changeScreen">Change screen</button><button id="qualityNow" title="Change share quality">Quality</button></div></section>
 <div id="screens"></div>
 <dialog id="deleteDialog"><strong>Delete this party?</strong><p>All members will be disconnected. Group messages and attachments will be permanently deleted.</p><div class="row"><button id="cancelDelete" autofocus>Cancel</button><button id="confirmDelete" class="danger">Delete party</button></div></dialog>
 <div id="notice" role="status"></div>
@@ -367,8 +409,8 @@ const mainPanel=document.querySelector('main'),desktop=matchMedia('(min-width:76
 const directory=document.createElement('div'),conversation=document.createElement('div');
 directory.id='directory';conversation.id='conversation';
 mainPanel.append(directory,conversation);
-for(const id of ['self','filter','nav','content'])directory.append($(id));
-for(const id of ['ring','voice','sharing','screens','notice','chat'])conversation.append($(id));
+for(const id of ['self','filter','nav','content','voice','sharing'])directory.append($(id));
+for(const id of ['ring','screens','notice','chat'])conversation.append($(id));
 conversation.insertAdjacentHTML('beforeend','<div id="lobby"><strong>Choose a conversation</strong><span>Select a friend or open a party to start chatting.</span><button data-act="create" class="blue">Create party</button></div>');
 mainPanel.insertAdjacentHTML('beforeend','<button id="exitStage" hidden>Exit screen view</button>');
 const wide=()=>mainPanel.classList.contains('full')&&desktop.matches;
@@ -960,7 +1002,7 @@ function receiveSlide(p,r,packet){
  img.src='data:image/webp;base64,'+packet.image
 }
 function shareSlides(c){
- if(c!==call||!c.screen||!c.preview?.videoWidth||c.preview.readyState<2)return;
+ if(c!==call||!c.screen||c.paused||!c.preview?.videoWidth||c.preview.readyState<2)return;
  const targets=[...c.peers.values()].filter(p=>relayLive(p)&&p.relay.ws.bufferedAmount<8000);
  if(!targets.length)return;
  const el=c.canvas??=document.createElement('canvas');
@@ -978,7 +1020,7 @@ function shareSlides(c){
 function viewerStatus(c){
  if(call!==c||!c.screen)return;
  const n=[...c.peers.values()].filter(p=>Date.now()-p.viewed<6500).length;
- $('sharing').querySelector('strong').textContent=n?'Sharing · '+n+(n===1?' viewer':' viewers'):'Preview · Waiting for viewers'
+ $('sharing').querySelector('strong').textContent=c.paused?'Sharing paused':n?'Sharing · '+n+(n===1?' viewer':' viewers'):'Preview · Waiting for viewers'
 }
 function acknowledgeFrames(p,video){
  let last=0;
@@ -999,7 +1041,7 @@ function displayPeer(p){
  v.onclick=()=>focusShare(v);$('screens').prepend(v);acknowledgeFrames(p,v);v.play().catch(()=>{v.controls=true});
 }
 function notifyScreen(c,p){
- if(p.channel?.readyState==='open')p.channel.send(c.screen?'on':'off')
+ if(p.channel?.readyState==='open')p.channel.send(c.screen&&!c.paused?'on':'off')
 }
 function wire(c,p,ch){
  p.channel=ch;ch.onopen=()=>notifyScreen(c,p);
@@ -1008,30 +1050,81 @@ function wire(c,p,ch){
 }
 function stopScreen(){
  const c=call;if(!c?.screen)return;
- clearInterval(c.slides);c.canvas=null;removeShare(c.preview);c.preview=null;c.screen.stop();c.screen=null;$('sharing').hidden=true;
+ clearInterval(c.slides);c.canvas=null;removeShare(c.preview);c.preview=null;c.screen.stop();c.screen=null;c.paused=false;$('sharing').hidden=true;updateDock(c);
  if(mac){window.drawScreen=null;bridge('stopCapture').catch(report)}
  for(const p of c.peers.values()){p.viewed=0;if(relayLive(p))relaySend(p,p.relay,[],{image:null}).catch(()=>{});notifyScreen(c,p);p.video?.replaceTrack(null).catch(report)}
 }
 window.stopScreen=stopScreen;$('stopShare').onclick=stopScreen;
-function chooseQuality(id,party){
+function captureLimits(quality){
+ const [width,height,fps]=quality==='1080'?[1920,1080,60]:[1280,720,30];
+ const target=n=>({ideal:n,max:n});
+ return {width:target(width),height:target(height),frameRate:target(fps)}
+}
+function updateDock(c){
+ $('listenToggle').textContent=c.deaf?'Unmute sound':'Mute sound';
+ $('listenToggle').setAttribute('aria-pressed',String(!!c.deaf));
+ $('mute').setAttribute('aria-pressed',String(c.muted));
+ $('dockShare').hidden=!!c.screen;
+ $('pauseShare').textContent=c.paused?'Resume':'Pause';
+ $('pauseShare').setAttribute('aria-pressed',String(!!c.paused));
+ $('qualityNow').textContent=c.quality==='1080'?'1080p · 60 FPS':'720p · 30 FPS'
+}
+$('listenToggle').onclick=()=>{
+ const c=call;if(!c)return;
+ c.deaf=!c.deaf;
+ for(const p of c.peers.values())p.audio.muted=c.deaf;
+ if(c.output)c.output.gain.value=c.deaf?0:1;
+ if(!c.deaf)$('callStatus').click();
+ updateDock(c)
+};
+$('dockShare').onclick=()=>{if(call)chooseQuality(call.direct||call.room,!call.direct)};
+$('pauseShare').onclick=()=>{
+ const c=call;if(!c?.screen)return;
+ c.paused=!c.paused;c.screen.enabled=!c.paused;
+ for(const p of c.peers.values()){
+  p.viewed=0;
+  if(c.paused&&relayLive(p))relaySend(p,p.relay,[],{image:null}).catch(()=>{});
+  notifyScreen(c,p)
+ }
+ updateDock(c);viewerStatus(c)
+};
+$('changeScreen').onclick=()=>{
+ const c=call;if(c?.screen)shareScreen(c.direct||c.room,!c.direct,c.quality,true).catch(report)
+};
+$('qualityNow').onclick=()=>chooseQuality(null,false,true);
+function chooseQuality(id,party,editing=false){
  if(mac&&/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium)/.test(navigator.userAgent))return shareScreen(id,party);
- if(call?.screen||picking||joining)throw Error('Finish the current share first.');
- if(call&&(party?call.room!==id:call.direct!==id))throw Error('Open your current conversation to share there.');
+ if((call?.screen&&!editing)||picking||joining)throw Error('Finish the current share first.');
+ if(!editing&&call&&(party?call.room!==id:call.direct!==id))throw Error('Open your current conversation to share there.');
  const dialog=$('qualityDialog');
- try{if(localStorage.getItem('shareQuality')==='1080')dialog.querySelector('[value="1080"]').checked=true}catch{}
+ const c=call,track=c?.screen;
+ if(editing&&!track)return;
+ let value=editing?c.quality:'720';
+ if(!editing)try{value=localStorage.getItem('shareQuality')}catch{}
+ dialog.querySelector(value==='1080'?'[value="1080"]':'[value="720"]').checked=true;
+ $('startQuality').textContent=editing?'Apply quality':'Choose screen';
  $('cancelQuality').onclick=()=>dialog.close();
- $('startQuality').onclick=()=>{
+ $('startQuality').onclick=async()=>{
   const quality=dialog.querySelector(':checked').value;
   dialog.close();
+  if(editing){
+   if(c!==call||c.screen!==track)return;
+   try{
+    await track.applyConstraints(captureLimits(quality));
+    if(c!==call||c.screen!==track)return;
+    c.quality=quality;updateDock(c)
+   }catch(e){report(e);return}
+  }
   try{localStorage.setItem('shareQuality',quality)}catch{}
+  if(editing)return;
   shareScreen(id,party,quality).catch(report)
  };
  dialog.showModal()
 }
-async function shareScreen(id,party,quality='720'){
- if(picking||joining||call?.screen)throw Error('Finish the current share first.');
+async function shareScreen(id,party,quality='720',changing=false){
+ if(picking||joining||(!changing&&call?.screen))throw Error('Finish the current share first.');
  if(call&&!(party?call.room===id:call.direct===id))throw Error('Open your current party to share there or leave the call first.');
- picking=true;let track;const prior=call;
+ picking=true;let track;const prior=call,previous=prior?.screen;
  try{
   if(mac&&/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium)/.test(navigator.userAgent)){
    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -1040,26 +1133,27 @@ async function shareScreen(id,party,quality='720'){
    window.drawScreen=data=>{const img=new Image();img.onload=()=>{if(canvas.height!==img.height)canvas.height=img.height;ctx.drawImage(img,0,0)};img.src='data:image/jpeg;base64,'+data};
    await bridge('capture')
   }else{
-   const [width,height,fps]=quality==='1080'?[1920,1080,60]:[1280,720,30];
-   const target=n=>({ideal:n,max:n});
-   const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:target(fps),width:target(width),height:target(height)},audio:false});
+   const stream=await navigator.mediaDevices.getDisplayMedia({video:captureLimits(quality),audio:false});
    track=stream.getVideoTracks()[0];
    if(track&&"contentHint" in track)track.contentHint="motion"
   }
-  if(call!==prior||!visible)throw Error('Share cancelled.');
+  if(call!==prior||!visible||(changing&&previous!==call?.screen))throw Error('Share cancelled.');
   if(!prior){
    if(!party&&peer!==id)openChat('',id);
    await startVoice(party?id:'',true,party?'':id);
    if(!call||(party?call.room:call.direct)!==id)throw Error('Share cancelled.');
   }
   if(track.readyState!=='live')throw Error('Capture ended.');
-  const c=call;c.screen=track;c.shareId=crypto.randomUUID();c.slides=setInterval(()=>shareSlides(c),650);track.onended=()=>{if(call===c)stopScreen()};
+  const c=call;
+  const paused=changing&&c.paused;
+  if(changing)stopScreen();
+  c.paused=!!paused;track.enabled=!c.paused;c.quality=quality;c.screen=track;updateDock(c);c.shareId=crypto.randomUUID();c.slides=setInterval(()=>shareSlides(c),650);track.onended=()=>{if(call===c&&c.screen===track)stopScreen()};
   const preview=c.preview=document.createElement('video');
   preview.autoplay=preview.muted=preview.playsInline=true;preview.className='local';preview.title='Your screen preview';
   preview.srcObject=new MediaStream([track]);preview.onclick=()=>focusShare(preview);
   $('screens').append(preview);preview.play().catch(()=>{preview.controls=true});
   $('roster').hidden=$('rosterActions').hidden=true;
-  $('sharing').hidden=false;$('sharing').querySelector('strong').textContent='Preview · Waiting for viewers';
+  $('sharing').hidden=false;viewerStatus(c);
   await Promise.all([...c.peers.values()].map(async p=>{
    try{await p.video?.replaceTrack(track);if(c.screen===track)notifyScreen(c,p)}
    catch(error){if(p.pc.signalingState!=='closed')report(error)}
@@ -1086,7 +1180,7 @@ async function startVoice(r,silent=false,direct=""){
   call={session,room:r,direct,address,audioCtx,started:Date.now(),stream,peers:new Map(),muted:silent,last:Date.now()};
   if(!silent)stream.getAudioTracks()[0].onended=()=>hang();
   $('roster').hidden=$('rosterActions').hidden=true;
-  voiceBadge(true);$('voice').hidden=false;$('mute').textContent=silent?'Enable mic':'Mute';$('callStatus').textContent='Connecting…';
+  updateDock(call);voiceBadge(true);$('voice').hidden=false;$('mute').textContent=silent?'Enable mic':'Mute';$('callStatus').textContent='Connecting…';
   draw();pulse()
  }catch(e){stream?.getTracks().forEach(t=>t.stop());throw e}finally{joining=false;if(call?.audioCtx!==audioCtx)audioCtx.close()}
 }
@@ -1111,7 +1205,7 @@ $('mute').onclick=async()=>{if(!call)return;
   }catch(e){report(e);return}
  }const c=call,t=c.stream.getAudioTracks()[0];
  c.muted=!c.muted;t.enabled=!c.muted;if(c.muted)stopEncoding(c);
- $('mute').textContent=c.muted?'Unmute':'Mute';
+ updateDock(c);$('mute').textContent=c.muted?'Unmute':'Mute';
  $('callStatus').textContent=c.muted?'Microphone muted':'Microphone on';
  await Promise.all([...c.peers.values()].map(p=>p.mic?.replaceTrack(c.muted?null:t)));
  pulse()
@@ -1141,7 +1235,9 @@ function relayOutput(c,p,r,frame){
   const ctx=c.audioCtx,buffer=ctx.createBuffer(1,frame.numberOfFrames,frame.sampleRate);
   frame.copyTo(buffer.getChannelData(0),{planeIndex:0,format:'f32-planar'});
   if(r.next>ctx.currentTime+.8)return;
-  const src=ctx.createBufferSource();src.buffer=buffer;src.connect(ctx.destination);
+  const src=ctx.createBufferSource();src.buffer=buffer;
+  if(!c.output){c.output=ctx.createGain();c.output.gain.value=c.deaf?0:1;c.output.connect(ctx.destination)}
+  src.connect(c.output);
   if(!r.next||r.next<ctx.currentTime)r.next=ctx.currentTime+.09;
   src.start(r.next);r.next+=buffer.duration;r.played=true
  }finally{frame.close()}
@@ -1238,7 +1334,7 @@ async function connect(c,item){
  let p=c.peers.get(id);
  if(!p){
   const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]});
-  const audio=new Audio();audio.autoplay=true;$('audio').append(audio);
+  const audio=new Audio();audio.muted=!!c.deaf;audio.autoplay=true;$('audio').append(audio);
   p={pc,audio,working:false,round:0,attempt:Date.now(),born:Date.now()};c.peers.set(id,p);
   pc.ontrack=e=>{if(e.track.kind==='video'){p.track=e.track;displayPeer(p);return}audio.srcObject=new MediaStream([e.track]);audio.play().catch(()=>toast('Tap the call status to hear audio.'))};
   if(offer)p.mic=pc.addTransceiver(c.muted?'audio':c.stream.getAudioTracks()[0]||'audio',{direction:'sendrecv'}).sender;

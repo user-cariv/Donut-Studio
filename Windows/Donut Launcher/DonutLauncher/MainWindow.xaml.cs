@@ -1378,15 +1378,16 @@ public partial class MainWindow : Window
                     break;
 
                 case "friendsFullscreen":
-                    if (Bool("active") && WindowStyle != WindowStyle.None)
+                    if (Bool("active") && WindowStyle != WindowStyle.None && WindowState == WindowState.Normal)
                     {
-                        _friendsOwnsFullscreen = true;
-                        SetConsoleFullscreen(true);
+                        _friendsMaximizedWindow = true;
+                        WindowState = WindowState.Maximized;
                     }
-                    else if (!Bool("active") && _friendsOwnsFullscreen)
+                    else if (!Bool("active") && _friendsMaximizedWindow)
                     {
-                        _friendsOwnsFullscreen = false;
-                        SetConsoleFullscreen(false);
+                        _friendsMaximizedWindow = false;
+                        if (WindowStyle != WindowStyle.None && WindowState == WindowState.Maximized)
+                            WindowState = WindowState.Normal;
                     }
                     break;
 
@@ -1610,7 +1611,7 @@ public partial class MainWindow : Window
         PostMessage(new { type = "ensureConsoleMode", toast = toastText });
     }
 
-    private bool _friendsOwnsFullscreen;
+    private bool _friendsMaximizedWindow;
 
     private void SetConsoleFullscreen(bool active)
     {
