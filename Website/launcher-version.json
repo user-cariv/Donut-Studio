@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.11",
+    "latestVersion": "1.1.12",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Browse Shop Games in Console Mode and open Steam, Epic Games, GOG or Xbox. Removed Downloads from the sidebar and Console Mode.",
+    "releaseNotes": "Smaller image previews in direct messages and parties. Click a preview to open the full image.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.11/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.12/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
