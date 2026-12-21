@@ -379,7 +379,7 @@ header{font-size:18px;font-weight:700;letter-spacing:-.02em;padding:2px 2px 4px;
 
 #directory{gap:10px}
 @media(min-width:760px){
- main.full{display:grid;grid-template-columns:326px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0;gap:0}
+ main.full{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0;gap:0}
  .full header{grid-column:1;grid-row:1;background:rgba(24,25,30,.58)!important;border-right:1px solid var(--border-subtle)!important;padding:14px 14px 8px!important;border-radius:0!important;margin:0}
  main.full #directory{grid-column:1;grid-row:2;background:radial-gradient(ellipse at 30% 85%,rgba(128,90,62,.14),transparent 58%),linear-gradient(180deg,rgba(24,25,30,.58) 0%,rgba(18,19,24,.64) 100%)!important;border-right:1px solid var(--border-subtle)!important;padding:4px 14px 14px!important;border-radius:0!important;box-shadow:none!important}
  main.full #conversation{grid-column:2;grid-row:1 / -1;background:rgba(14,15,18,.52)!important;border:0!important;border-radius:0!important;padding:16px 22px 16px!important;gap:12px;box-shadow:none!important}
@@ -394,9 +394,10 @@ header{font-size:18px;font-weight:700;letter-spacing:-.02em;padding:2px 2px 4px;
 }
 
 /* Symmetric Filter Tabs */
-nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;padding:4px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important;box-shadow:inset 0 1px rgba(255,255,255,.05)!important;position:relative;isolation:isolate;flex:none}
-nav::before{content:"";position:absolute;z-index:-1;top:4px!important;bottom:4px!important;left:4px!important;right:auto!important;width:calc((100% - 20px)/4)!important;transform:translateX(calc(var(--tab-idx,0) * (100% + 4px)))!important;border-radius:9px!important;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.09))!important;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.22)!important;transition:transform .40s var(--ease-apple),opacity .22s ease!important}
-nav button{width:100%;min-width:0;font:600 11px/1.15 inherit!important;letter-spacing:-.015em;color:#949ba4;padding:7px 2px!important;border-radius:9px!important;text-align:center;transition:color .24s ease,transform .18s var(--ease-apple)!important}
+nav{display:flex!important;align-items:center!important;gap:2px!important;padding:4px!important;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:12px!important;box-shadow:inset 0 1px rgba(255,255,255,.05)!important;position:relative;isolation:isolate;flex:none;overflow:hidden}
+nav::before{content:"";position:absolute;z-index:-1;top:4px!important;bottom:4px!important;left:0!important;right:auto!important;width:var(--slider-w,0px)!important;transform:translateX(var(--slider-x,4px))!important;box-sizing:border-box;border-radius:9px!important;background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.09))!important;border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px rgba(255,255,255,.18),0 2px 8px rgba(0,0,0,.22)!important;transition:transform .38s var(--ease-apple),width .38s var(--ease-apple),opacity .22s ease!important}
+nav:not([data-ready="1"])::before{transition:none!important}
+nav button{flex:1 1 auto!important;width:auto!important;min-width:0!important;font:600 11px/1.2 inherit!important;letter-spacing:-.015em;color:#949ba4;padding:7px 4px!important;border-radius:9px!important;text-align:center;transition:color .24s ease,transform .18s var(--ease-apple)!important}
 nav button.selected,nav button:hover{color:#fff}
 
 /* Search Bar */
@@ -799,7 +800,7 @@ function focusShare(el){
 }
 $('exitStage').onclick=()=>focusShare(null);
 function removeShare(el){if(el?.classList.contains('focused'))focusShare(null);el?.remove();renderStageHead()}
-function setVisible(on){if(!on){$('devices').close();$('qualityDialog').close();hideMessageMenu();focusShare(null);if(mainPanel.classList.contains('full'))fullscreen(false)}visible=on;if(on)refresh();else{dismissCopy();if(viewer.open)viewer.close();if($('pasteDialog').open)$('pasteDialog').close()}}
+function setVisible(on){if(!on){$('devices').close();$('qualityDialog').close();hideMessageMenu();focusShare(null);if(mainPanel.classList.contains('full'))fullscreen(false)}visible=on;if(on){refresh();requestAnimationFrame(syncNavSlider)}else{dismissCopy();if(viewer.open)viewer.close();if($('pasteDialog').open)$('pasteDialog').close()}}
 window.setVisible=setVisible;
 let pendingIntent=null;
 function runIntent(intent){
@@ -1078,8 +1079,8 @@ function draw(){
  const pending=state.rooms.filter(x=>!x.joined).length;
  const tabs=['All','Online','Parties','Requests'];
  const counts=[state.friends.length,state.friends.filter(f=>f.isOnline).length,state.rooms.length,state.incoming.length+pending];
- $('nav').style.setProperty('--tab-idx',Math.max(0,tabs.indexOf(tab)));
  html('nav',tabs.map((t,i)=>btn('tab',t+' ('+counts[i]+')',t,t===tab?'selected':'')).join(''));
+ syncNavSlider();requestAnimationFrame(syncNavSlider);
  const rooms=state.rooms.filter(p=>!p.joined||tab==='Parties').map(p=>{
   const seatsText=p.joined?(p.unread?'● New · ':'')+p.members.length+'/5 seats':'Invited you to a party';
   const info='<button type="button" class="partyMain" data-act="editParty" data-id="'+esc(p.id)+'" title="Rename or change party logo">'+partyLogo(p)+'<span class="grow"><strong>'+esc(title(p))+'</strong><small class="partySub">'+esc(seatsText)+(p.joined?seatDots(p.members.length):'')+'</small></span></button>';
@@ -1114,6 +1115,14 @@ async function refresh(){
   state=data;unreadBadge();draw();if(pendingIntent&&state.me)runIntent(pendingIntent);if(visible)await messages()
  }catch(e){report(e)}
 }
+function syncNavSlider(){
+ const nav=$('nav'),sel=nav?.querySelector('button.selected');
+ if(!nav||!sel||!sel.offsetWidth)return;
+ nav.style.setProperty('--slider-x',sel.offsetLeft+'px');
+ nav.style.setProperty('--slider-w',sel.offsetWidth+'px');
+ if(nav.dataset.ready!=='1')requestAnimationFrame(()=>{nav.dataset.ready='1'});
+}
+try{new ResizeObserver(syncNavSlider).observe($('nav'))}catch{}
 function openChat(r='',id=''){
  reply(null);reactTo=null;shown.clear();
  if(key())drafts.set(key(),$('text').value);
