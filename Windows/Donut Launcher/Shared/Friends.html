@@ -563,8 +563,38 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 #lobby{background:transparent!important;border:0!important;box-shadow:none!important;color:#949ba4}
 #lobby strong{color:#f2f3f5}
 #lobby button.blue{background:var(--accent-blue)!important;border:0!important;border-radius:999px;padding:9px 18px}
-#setup,#devices,#qualityDialog{background:rgba(26,27,33,.82)!important;backdrop-filter:blur(28px) saturate(155%)!important;-webkit-backdrop-filter:blur(28px) saturate(155%)!important;border:1px solid var(--border-strong)!important;box-shadow:inset 0 1px rgba(255,255,255,.12),0 24px 64px rgba(0,0,0,.62)!important}
-#setup .caption{color:#949ba4}
+#setup,#devices,#qualityDialog,#editPartyDialog{background:rgba(26,27,33,.82)!important;backdrop-filter:blur(28px) saturate(155%)!important;-webkit-backdrop-filter:blur(28px) saturate(155%)!important;border:1px solid var(--border-strong)!important;box-shadow:inset 0 1px rgba(255,255,255,.12),0 24px 64px rgba(0,0,0,.62)!important}
+#setup .caption,#editPartyDialog .caption{color:#949ba4}
+#content .partyRow{background:linear-gradient(180deg,rgba(44,46,54,.68),rgba(26,28,34,.74))!important;border:1px solid rgba(255,255,255,.11)!important;border-radius:16px!important;padding:7px 9px!important;gap:8px!important;box-shadow:inset 0 1px rgba(255,255,255,.11),0 8px 22px rgba(0,0,0,.28)!important}
+#content .partyRow:hover{background:linear-gradient(180deg,rgba(52,55,65,.76),rgba(30,32,40,.80))!important;border-color:rgba(255,255,255,.18)!important}
+.partyMain,.partyHeadBtn{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:0!important;margin:0;border:0!important;background:transparent!important;text-align:left;border-radius:10px}
+.partyMain:hover .partyBadge,.partyHeadBtn:hover .partyBadge{border-color:rgba(255,255,255,.32);transform:scale(1.03)}
+.partyBadge{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,#2a2d36,#14161b);border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px rgba(255,255,255,.16),0 3px 8px rgba(0,0,0,.35);transition:border-color .2s,transform .2s}
+.partyBadge img{width:100%;height:100%;object-fit:cover;display:block}
+.partyMono{font:800 16px/1 inherit;background:linear-gradient(160deg,#f5dca0,#b88c46);-webkit-background-clip:text;color:transparent;letter-spacing:-.02em}
+.partyEmoji .glyph{width:20px;height:20px}
+.partySub{display:flex!important;align-items:center;gap:5px;color:#949ba4;font-size:11px!important;white-space:nowrap}
+.seatDots{display:inline-flex;align-items:center;gap:3px}
+.seatDots i{width:4.5px;height:4.5px;border-radius:50%;background:rgba(255,255,255,.22);display:block}
+.seatDots i.on{background:#f2f3f5}
+.partyOpenBtn{background:linear-gradient(180deg,rgba(32,96,175,.58),rgba(20,68,132,.66))!important;border:1px solid rgba(90,165,255,.38)!important;color:#f4f7ff!important;border-radius:999px!important;padding:6px 10px!important;font:650 11.5px/1 inherit!important;flex:none;white-space:nowrap}
+.partyOpenBtn:hover{background:linear-gradient(180deg,rgba(42,116,205,.74),rgba(25,82,158,.78))!important}
+.partyDelBtn{background:linear-gradient(180deg,rgba(135,42,48,.50),rgba(95,28,34,.56))!important;border:1px solid rgba(255,105,105,.30)!important;color:#ff6b6b!important;border-radius:999px!important;padding:6px 10px!important;font:650 11.5px/1 inherit!important;flex:none;white-space:nowrap}
+.partyDelBtn:hover{background:var(--accent-red)!important;color:#fff!important}
+.partyJoinBtn{border-radius:999px!important;padding:6px 11px!important;font:650 11.5px/1 inherit!important;flex:none}
+.partyHeadBtn{flex:1;min-width:0}
+.partyHeadBtn:hover strong{color:#8ec8ff}
+#editPartyDialog{width:min(380px,92vw)}
+#editPartyDialog form,#editPartyDialog{display:grid;gap:11px}
+#editLogoStage{display:flex;align-items:center;gap:14px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border-subtle)}
+#editLogoPreview .partyBadge{width:54px;height:54px;border-radius:14px}
+#editLogoPreview .partyMono{font-size:24px}
+#editLogoPreview .partyEmoji .glyph{width:30px;height:30px}
+.editLogoActions{display:flex;gap:8px;flex-wrap:wrap}
+#quickLogos{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+#quickLogos button{height:38px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--border-subtle);padding:0;display:grid;place-items:center}
+#quickLogos button:hover,#quickLogos button.selected{background:rgba(10,132,255,.24);border-color:rgba(10,132,255,.55)}
+#editPartyName{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;padding:8px 11px;width:100%}
 </style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button type="button" class="icon" id="hdrParty" data-act="create" title="Create party" aria-label="Create party">＋</button><div id="winCtrls"><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></div></header>
@@ -610,6 +640,16 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 <div id="choices"></div><div id="noResults" hidden></div>
 <div class="row partyFooter"><button type="button" id="cancelParty">Cancel</button><button class="blue" type="submit">Create Party</button></div>
 </form></dialog>
+<dialog id="editPartyDialog" aria-labelledby="editPartyTitle">
+<div class="row partyTitle"><strong class="grow" id="editPartyTitle">Customize party</strong><button type="button" id="closeEditParty" aria-label="Close">✕</button></div>
+<div id="editLogoStage"><div id="editLogoPreview"></div><div class="editLogoActions"><button type="button" id="pickPartyLogo" class="blue">Choose Logo</button><button type="button" id="resetPartyLogo">Reset</button></div></div>
+<input hidden type="file" id="partyLogoFile" accept="image/png,image/jpeg,image/webp,image/gif">
+<label class="caption" for="editPartyName">Party name</label>
+<div class="partyField"><input id="editPartyName" placeholder="Party name" maxlength="48"></div>
+<label class="caption">Quick badge icons</label>
+<div id="quickLogos"></div>
+<div class="row partyFooter"><button type="button" id="cancelEditParty">Cancel</button><button type="button" id="saveEditParty" class="blue">Save changes</button></div>
+</dialog>
 <dialog id="removeMsg"><strong>Delete this message for everyone?</strong><p>You can’t undo this.</p><div class="row"><button id="keepMsg">Cancel</button><button id="eraseMsg" class="danger">Delete</button></div></dialog>
 <button id="copySelection" hidden>Copy <small>Ctrl+C</small></button>
 <dialog id="pasteDialog"><strong>Send this image?</strong><img id="pastePreview" alt="Image preview"><div class="row"><button id="pasteCancel" autofocus>Cancel</button><button class="blue" id="pasteSend">Send image</button></div></dialog>
@@ -782,8 +822,19 @@ function person(f,actions='',open=false){
  const status=f.status||(game?'Playing '+game:online?'Online':'Offline');
  return '<div class="person">'+avatar(name,online)+'<button class="grow" '+(open?'data-act="dm" data-id="'+esc(id)+'"':'disabled')+'><strong>'+esc(name)+'</strong><small class="'+(online?'liveText':'')+'">'+esc(status)+'</small></button>'+actions+'</div>'
 }
+let partyMeta={};
+try{partyMeta=JSON.parse(localStorage.getItem('donutPartyMeta')||'{}')}catch{}
+function savePartyMeta(){try{localStorage.setItem('donutPartyMeta',JSON.stringify(partyMeta))}catch{}}
 const current=()=>state.rooms.find(x=>x.id===room);
-const title=p=>p.name||(p.host===state.me?'Your party':(p.members.find(x=>x.id===p.host)?.name||'Friend')+'’s party');
+const title=p=>partyMeta[p.id]?.name||p.name||(p.host===state.me?'Your party':(p.members.find(x=>x.id===p.host)?.name||'Friend')+'’s party');
+function partyLogo(p,override){
+ const m=override||partyMeta[p.id];
+ const inner=m?.img?'<img src="'+esc(m.img)+'" alt="">':m?.emoji?'<span class="partyEmoji">'+glyph(m.emoji)+'</span>':'<span class="partyMono">'+esc(Array.from(override?.draftName||title(p))[0]?.toUpperCase()||'P')+'</span>';
+ return '<span class="partyBadge">'+inner+'</span>'
+}
+function seatDots(count,max=5){
+ return '<span class="seatDots">'+Array.from({length:max},(_,i)=>'<i class="'+(i<count?'on':'')+'"></i>').join('')+'</span>'
+}
 const channel=()=>room?{room}:{peer};
 const key=()=>room||peer;
 const friendName=id=>state.friends.find(f=>f.userId===id)?.displayName||current()?.members.find(m=>m.id===id)?.name||'Friend';
@@ -974,8 +1025,8 @@ function draw(){
   if(room&&!p||peer&&!state.friends.some(f=>f.userId===peer)){openChat();return}
   const f=state.friends.find(f=>f.userId===peer);
   const status=p?p.members.filter(m=>m.joined).length+' joined · '+p.members.length+'/5 seats':f.isOnline?(f.currentGame?'Playing '+f.currentGame:'Online'):'Offline';
-  $('heading')&&html('heading',btn('back','‹ Back')+avatar(p?title(p):f.displayName,p||f.isOnline)+'<div class="grow"><strong>'+esc(p?title(p):f.displayName)+'</strong><small>'+esc(status)+'</small></div>'+
-   (p?callTools(room,true)+btn('members','People'):callTools(peer)));
+  const headLead=p?'<button type="button" class="partyHeadBtn" data-act="editParty" data-id="'+esc(p.id)+'" title="Rename or change party logo">'+partyLogo(p)+'<span class="grow"><strong>'+esc(title(p))+'</strong><small>'+esc(status)+'</small></span></button>':avatar(f.displayName,f.isOnline)+'<div class="grow"><strong>'+esc(f.displayName)+'</strong><small>'+esc(status)+'</small></div>';
+  $('heading')&&html('heading',btn('back','‹ Back')+headLead+(p?callTools(room,true)+btn('members','People'):callTools(peer)));
   $('text').placeholder='Message '+(p?title(p):f.displayName);
   $('watch').hidden=!p||!!call||!p.members.some(m=>m.voice&&m.id!==state.me);
   $('watch').dataset.id=room;
@@ -997,7 +1048,12 @@ function draw(){
  const counts=[state.friends.length,state.friends.filter(f=>f.isOnline).length,state.rooms.length,state.incoming.length+pending];
  $('nav').style.setProperty('--tab-idx',Math.max(0,tabs.indexOf(tab)));
  html('nav',tabs.map((t,i)=>btn('tab',t+' ('+counts[i]+')',t,t===tab?'selected':'')).join(''));
- const rooms=state.rooms.filter(p=>!p.joined||tab==='Parties').map(p=>'<div class="person"><div class="grow"><strong>'+esc(title(p))+'</strong><small>'+(p.joined?(p.unread?'● New · ':'')+p.members.length+'/5 seats':'Invited you to a party')+'</small></div>'+(p.joined?btn('party','Open',p.id)+(p.host===state.me?btn('leave','Delete',p.id,'danger'):''):btn('accept','Join',p.id,'green')+btn('decline','Decline',p.id))+'</div>').join('');
+ const rooms=state.rooms.filter(p=>!p.joined||tab==='Parties').map(p=>{
+  const seatsText=p.joined?(p.unread?'● New · ':'')+p.members.length+'/5 seats':'Invited you to a party';
+  const info='<button type="button" class="partyMain" data-act="editParty" data-id="'+esc(p.id)+'" title="Rename or change party logo">'+partyLogo(p)+'<span class="grow"><strong>'+esc(title(p))+'</strong><small class="partySub">'+esc(seatsText)+(p.joined?seatDots(p.members.length):'')+'</small></span></button>';
+  const acts=p.joined?btn('party','Open →',p.id,'partyOpenBtn')+(p.host===state.me?btn('leave','Delete',p.id,'partyDelBtn'):''):btn('accept','Join',p.id,'green partyJoinBtn')+btn('decline','Decline',p.id,'partyDelBtn');
+  return '<div class="person partyRow">'+info+acts+'</div>'
+ }).join('');
  let s='';
  if(tab==='Parties')s=btn('create','＋ Create party','','blue')+'<h3>You and up to four friends</h3>'+rooms;
  else if(tab==='Requests')s=rooms+state.incoming.map(f=>person({...f,status:'Friend request'},btn('yes','Accept',f.friendshipId,'green')+btn('no','Decline',f.friendshipId))).join('')+state.outgoing.map(f=>person({...f,status:'Request sent'})).join('');
@@ -1258,9 +1314,56 @@ $('confirmDelete').onclick=async()=>{
  $('confirmDelete').disabled=true;
  try{
   if(call?.room===id)await hang();
-  await rpc('leave',{room:id});if(room===id)openChat();
+  await rpc('leave',{room:id});delete partyMeta[id];savePartyMeta();if(room===id)openChat();
   $('deleteDialog').close();await refresh()
  }catch(e){$('deleteDialog').close();report(e)}finally{$('confirmDelete').disabled=false}
+};
+const badgePool=['🎮','🔥','⚔️','🏆','🎯','🛡️','🚀','👾','👑','⚡','🎧','💎'];
+let editingParty='',draftMeta={};
+function renderEditPreview(){
+ const p=state.rooms.find(x=>x.id===editingParty);if(!p)return;
+ $('editLogoPreview').innerHTML=partyLogo(p,{...draftMeta,draftName:$('editPartyName').value.trim()||title(p)});
+ $('quickLogos').innerHTML=badgePool.map(e=>'<button type="button" class="'+(draftMeta.emoji===e?'selected':'')+'" data-badge="'+esc(e)+'">'+glyph(e)+'</button>').join('')
+}
+function openEditParty(id){
+ const p=state.rooms.find(x=>x.id===id);if(!p)return;
+ editingParty=id;draftMeta={...(partyMeta[id]||{})};
+ $('editPartyName').value=draftMeta.name||title(p);
+ renderEditPreview();$('editPartyDialog').showModal();$('editPartyName').focus();$('editPartyName').select()
+}
+$('editPartyName').oninput=renderEditPreview;
+$('quickLogos').onclick=e=>{
+ const b=e.target.closest('[data-badge]');if(!b)return;
+ draftMeta.emoji=draftMeta.emoji===b.dataset.badge?'':b.dataset.badge;
+ if(draftMeta.emoji)delete draftMeta.img;
+ renderEditPreview()
+};
+$('pickPartyLogo').onclick=()=>$('partyLogoFile').click();
+$('partyLogoFile').onchange=e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const url=URL.createObjectURL(f),img=new Image();
+ img.onload=()=>{
+  try{
+   const s=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');
+   c.width=c.height=128;
+   c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,128,128);
+   draftMeta.img=c.toDataURL('image/webp',.88);delete draftMeta.emoji;renderEditPreview()
+  }finally{URL.revokeObjectURL(url)}
+ };
+ img.onerror=()=>URL.revokeObjectURL(url);
+ img.src=url
+};
+$('resetPartyLogo').onclick=()=>{delete draftMeta.img;delete draftMeta.emoji;renderEditPreview()};
+$('cancelEditParty').onclick=$('closeEditParty').onclick=()=>$('editPartyDialog').close();
+$('saveEditParty').onclick=()=>{
+ const p=state.rooms.find(x=>x.id===editingParty);if(!p)return;
+ const nm=$('editPartyName').value.trim();
+ const next={};
+ if(nm&&nm!==(p.name||''))next.name=nm;
+ if(draftMeta.img)next.img=draftMeta.img;
+ else if(draftMeta.emoji)next.emoji=draftMeta.emoji;
+ if(Object.keys(next).length)partyMeta[editingParty]=next;else delete partyMeta[editingParty];
+ savePartyMeta();$('editPartyDialog').close();draw()
 };
 $('cancelParty').onclick=()=>$('setup').close();
 function dockButton(id,k,label,caption=''){
@@ -1475,6 +1578,9 @@ async function action(b){
  if(a==='call'||a==='listen'){
   if(call)throw Error('End your current call first.');
   if(peer!==id)openChat('',id);return startVoice('',a==='listen',id)
+ }
+ if(a==='editParty'){
+  openEditParty(id);return
  }
  if(a==='create'){
   $('partyName').value='';
