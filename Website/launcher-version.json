@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.15",
+    "latestVersion": "1.1.17",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Access call controls from your Friends profile bar. Choose microphone, headphones, camera, resolution and FPS in Voice, video and sharing settings.",
+    "releaseNotes": "Redesigned Donut Friends UI with matte obsidian charcoal split view, docked call and screen sharing card, live stream stage header, and clean message composer.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.15/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.17/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

@@ -344,9 +344,174 @@ main{--rim:1px solid #e5f4ff26;--ice:linear-gradient(135deg,#edfaff12,#bad9ff06)
 #cameras.unmirrored .selfCamera{transform:none}
 @media(max-width:759px){#mediaBar{order:10;margin-top:auto}#voice,#sharing{order:9}#chat{flex-shrink:0}#mediaBar button{width:29px}}
 @media(max-width:340px){#mediaUser .avatar{display:none}}
+#callPanel{order:10;flex:none;margin-top:auto;overflow:hidden;border:var(--rim);border-radius:20px;background:linear-gradient(125deg,#96c9ef20,#dce8ff0d);box-shadow:var(--edge)}
+:root:not(.solid) #callPanel{backdrop-filter:blur(22px) saturate(140%)}
+#callPanel :is(#mediaBar,#voice,#sharing){margin:0;border:none;border-radius:0;box-shadow:none;background:transparent;backdrop-filter:none;padding:8px 10px}
+#callPanel :is(#voice,#sharing){border-bottom:1px solid #ffffff17;gap:5px}
+#callPanel #sharing{display:flex;align-items:center;flex-wrap:wrap}
+#callPanel #sharing .dockActions{display:contents}
+#callPanel #stopShare{order:4}
+#callPanel #sharing strong{flex:1 1 108px;font-size:12px}
+#callPanel :is(#hang,#pauseShare,#stopShare,#changeScreen,#qualityNow,#cameraOff){display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;border:0;padding:0;width:30px;height:30px;min-height:30px;border-radius:11px}
+#callPanel #qualityNow,#callPanel #cameraOff{width:auto;padding-inline:7px}
+#callPanel button:hover{background-color:#ffffff26}
+#callPanel .danger{background:#fc59662b;color:#ffa8ae}
+#callPanel svg,#setup svg{width:18px;height:18px;flex:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none}
+#callPanel #qualityNow{font-variant-numeric:tabular-nums;font-size:11px}
+#callPanel #cameraOff{max-width:100%}
+#callPanel #cameraStatus{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* === Obsidian Mockup Rebuild === */
+body{background:#111214;color:#f2f3f5}
+:root{--bg-canvas:#111214;--bg-side:#191a1e;--bg-card:#202227;--bg-card-active:#26282e;--bg-input:#111215;--bg-pill:#2b2d34;--border-subtle:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.14);--text-muted:#949ba4;--accent-blue:#0a84ff;--accent-red:#da373c;--accent-green:#23a55a}
+main,:root:not(.solid) main{background:radial-gradient(ellipse at 20% 10%,rgba(120,108,96,.12),transparent 55%),#17181c;border:1px solid var(--border-strong);border-radius:20px;padding:14px;gap:10px;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+main.full,:root:not(.solid) main.full{background:#111214;border:none;border-radius:0;padding:0;gap:0}
+#winCtrls{display:flex;align-items:center;gap:6px;margin-left:4px;flex:none}
+main.full #winCtrls{position:fixed;top:8px;right:16px;z-index:30;background:rgba(25,26,30,.82);backdrop-filter:blur(12px);padding:3px;border-radius:999px;border:1px solid var(--border-subtle)}
+#expand,#close{width:28px;height:28px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid transparent;color:#b5bac1;font-size:13px}
+#expand:hover,#close:hover{background:rgba(255,255,255,.15);color:#fff}
+header{font-size:18px;font-weight:700;letter-spacing:-.02em;padding:2px 2px 4px;gap:8px;border:0!important;background:transparent!important;box-shadow:none!important}
+#mark{color:#f2f3f5}#mark svg{width:20px;height:20px}
+#hdrParty{margin-left:auto;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.08);color:#f2f3f5;border-radius:999px;padding:6px 12px;font:600 12px/1 inherit}
+#hdrParty:hover{background:rgba(255,255,255,.17)}
+#self{display:none!important}
+
+#directory{gap:10px}
+@media(min-width:760px){
+ main.full{display:grid;grid-template-columns:326px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0;gap:0}
+ .full header{grid-column:1;grid-row:1;background:#1a1b1f!important;border-right:1px solid var(--border-subtle)!important;padding:14px 14px 8px!important;border-radius:0!important;margin:0}
+ main.full #directory{grid-column:1;grid-row:2;background:radial-gradient(ellipse at 30% 85%,rgba(128,90,62,.16),transparent 58%),linear-gradient(180deg,#1a1b1f 0%,#15161a 100%)!important;border-right:1px solid var(--border-subtle)!important;padding:4px 14px 14px!important;border-radius:0!important;box-shadow:none!important}
+ main.full #conversation{grid-column:2;grid-row:1 / -1;background:var(--bg-canvas)!important;border:0!important;border-radius:0!important;padding:42px 22px 16px!important;gap:12px;box-shadow:none!important}
+ .full #heading{padding:0 0 12px;background:transparent!important;border:0!important;border-bottom:1px solid var(--border-subtle)!important;border-radius:0!important;box-shadow:none!important}
+ .full #conversation:has(#stageHead:not([hidden])) #heading{display:none!important}
+ .full #heading [data-act="back"]{display:none}
+ .full #messages{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;padding:8px 4px}
+ .full #content,.full #filter{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important}
+}
+
+/* Filter Tabs */
+nav{background:transparent!important;box-shadow:none!important;border-bottom:1px solid var(--border-subtle);border-radius:0;padding:0 0 6px;gap:4px}
+nav::before{border-radius:8px;inset:0 auto 6px 0;background:rgba(255,255,255,.10);box-shadow:none}
+nav button{font:600 12px/1.1 inherit;color:#949ba4;padding:7px 4px;border-radius:8px}
+nav button.selected,nav button:hover{color:#fff}
+
+/* Search Bar */
+#filter{display:flex;align-items:center;gap:6px;background:var(--bg-input)!important;border:1px solid var(--border-subtle)!important;border-radius:10px!important;padding:3px 5px 3px 10px!important}
+#filter:focus-within{border-color:rgba(255,255,255,.22)!important;box-shadow:none!important}
+.searchGlyph{color:#72767d;display:grid;place-items:center;flex:none}
+.searchGlyph svg{width:15px;height:15px}
+#query{background:transparent!important;border:0!important;padding:6px 4px!important;font-size:13px;color:#f2f3f5;box-shadow:none!important}
+#query::placeholder{color:#72767d}
+#add{background:rgba(255,255,255,.08);border:1px solid transparent;color:#dcddde;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:600}
+#add:hover{background:var(--accent-blue);color:#fff}
+
+/* Friend Rows */
+#content{padding-right:2px}
+#content .person{background:rgba(255,255,255,.04);border:1px solid transparent;border-radius:12px;padding:9px 10px;margin:0 0 6px;gap:9px;border-top:0}
+#content .person:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.06)}
+#content .person.current{background:var(--bg-card-active)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:none!important}
+.avatar{width:36px;height:36px;font-size:14px;box-shadow:none}
+.avatar:after{border:2px solid #1a1b1f;width:9px;height:9px;background:#747f8d}
+.live:after{background:var(--accent-green)}
+#content .person>.grow{padding:0}
+#content .person strong{font-size:13.5px;font-weight:600;color:#f2f3f5}
+#content .person small{font-size:11.5px;color:#949ba4;margin-top:1px}
+#content .person small.liveText{color:#949ba4}
+#content .person .icon{width:28px;height:28px;border-radius:8px;background:transparent!important;border:0!important;color:#b5bac1}
+#content .person .icon:hover{background:rgba(255,255,255,.10)!important;color:#fff}
+.dmBtn{position:relative}
+.dmDot{position:absolute;top:2px;right:2px;min-width:14px;height:14px;padding:0 3px;border-radius:999px;background:var(--accent-red);color:#fff;font:700 9.5px/14px inherit;text-align:center}
+
+/* Bottom-Left Call & Media Dock */
+#callPanel{background:var(--bg-card)!important;border:1px solid var(--border-subtle)!important;border-radius:15px!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important;padding:10px 12px;display:flex;flex-direction:column;gap:9px;backdrop-filter:none!important}
+#callPanel :is(#voice,#sharing,#mediaBar){padding:0!important;border:0!important;background:transparent!important}
+#voice{display:flex!important;align-items:center;gap:9px}
+#voice .avatar{width:34px;height:34px;flex:none}
+#voice strong{font-size:13px;font-weight:650;color:#fff}
+#voice strong:before{display:none!important}
+#voice #callStatus{margin:1px 0 0;font-size:11.5px;color:#949ba4}
+#voice .dockActions{display:none}
+#cameraOff{display:none!important}
+#sharing{display:flex!important;flex-direction:column;align-items:stretch!important;gap:8px;padding-top:8px!important;border-top:1px solid rgba(255,255,255,.07)!important}
+#sharing .shareInfoRow{display:flex;align-items:center;gap:7px;font-size:12px;color:#dbdee1}
+#sharing .shareInfoRow svg{width:15px;height:15px;color:#b5bac1}
+#sharing strong{font-size:12px;font-weight:600;color:#dbdee1}
+#sharing strong:before{display:none!important}
+#sharing .dockActions{display:grid!important;grid-template-columns:1fr 1fr;gap:7px;width:100%}
+#sharing .dockActions button{background:#2d2f36!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:9px!important;height:32px;font-size:12px;font-weight:600;color:#f2f3f5;padding:0 8px!important;width:auto!important}
+#sharing .dockActions button:hover{background:#383a42!important}
+#sharing .dockActions button[aria-pressed=true]{background:#da373c28!important;border-color:#da373c66!important;color:#ffb8ba}
+#qualityNow{display:none!important}
+#mediaBar{display:flex;align-items:center;gap:6px}
+#callPanel:has(#voice:not([hidden])) #mediaUser{display:none}
+#callPanel:has(#voice:not([hidden])) #mediaBar{padding-top:6px!important;border-top:1px solid rgba(255,255,255,.07)!important}
+#callPanel:has(#sharing:not([hidden])) #dockShare{display:none!important}
+#mediaBar #hang{order:1;flex:1;height:34px!important;min-height:34px!important;border-radius:17px!important;background:var(--accent-red)!important;color:#fff!important;border:0!important;font:650 12.5px/1 inherit!important;padding:0 12px!important;width:auto!important;gap:6px;white-space:nowrap}
+#mediaBar #hang:hover{background:#e6454a!important}
+#stopShare{display:none}
+#mediaBar #stopShareDocked{order:1;display:inline-flex;flex:1;height:34px!important;min-height:34px!important;border-radius:17px!important;background:var(--accent-red)!important;color:#fff!important;border:0!important;font:650 12.5px/1 inherit!important;padding:0 12px!important;width:auto!important;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
+#mediaBar #stopShareDocked:hover{background:#e6454a!important}
+#mediaBar #stopShareDocked:before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;flex:none}
+#mediaBar button:not(#hang):not(#stopShareDocked){order:2;width:32px;height:32px;border-radius:50%;background:#2b2d34!important;color:#dbdee1!important;border:1px solid rgba(255,255,255,.06)!important}
+#mediaBar button:not(#hang):not(#stopShareDocked):hover{background:#383a42!important;color:#fff!important}
+#mediaBar button:not(#hang):not(#stopShareDocked)[aria-pressed=true]{background:#da373c33!important;color:#ff9ea1!important;border-color:#da373c66!important}
+#mediaBar :is(#barCamera,#dockShare)[aria-pressed=true]{background:rgba(35,165,90,.25)!important;color:#7ef0ab!important;border-color:rgba(35,165,90,.5)!important}
+
+/* Right Screen Share / Call Stage Card */
+#stageWrap{display:flex;flex-direction:column;gap:10px;background:#16171b;border:1px solid var(--border-subtle);border-radius:16px;padding:10px 14px;flex:none}
+#stageWrap:has(#screens:empty):has(#cameras:empty){display:none}
+#stageHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#stageHead .avatar{width:28px;height:28px;font-size:12px}
+.stageMeta{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
+.stageMeta strong{font-size:13.5px;color:#fff}
+.liveBadge{background:var(--accent-red);color:#fff;font:800 10px/1 inherit;letter-spacing:.06em;padding:3px 6px;border-radius:5px;text-transform:uppercase}
+.fpsPill{font-size:11.5px;color:#949ba4}
+.stageCtrls{display:flex;align-items:center;gap:6px}
+.stageCtrls .icon{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.07);border:0;color:#dbdee1;padding:0;display:grid;place-items:center}
+.stageCtrls .icon:hover{background:rgba(255,255,255,.14);color:#fff}
+.stageCtrls .icon.is-muted{color:#ff8f92;background:rgba(218,55,60,.18)}
+.stageStop{background:var(--accent-red)!important;color:#fff!important;border:0!important;border-radius:8px!important;padding:6px 12px!important;font:650 12px/1 inherit!important}
+.stageStop:hover{background:#e6454a!important}
+#screens:not(:empty):not(.expanded){background:#090a0c!important;border:0!important;box-shadow:none!important;border-radius:12px!important;max-height:38vh;justify-content:center}
+#screens video{border-radius:10px;background:#090a0c;max-height:38vh}
+
+/* Chat Area & Bubbles */
+#heading .icon{background:rgba(255,255,255,.07)!important;border:0!important;color:#dbdee1}
+#heading .icon:hover{background:rgba(255,255,255,.15)!important;color:#fff}
+#messages .entry{margin:4px 0}
+#messages .entry:not(.mine){padding-left:36px}
+#messages .entry:not(.mine) .senderLine .avatar{left:-36px;top:0;width:28px;height:28px;font-size:11px}
+#messages .entry .senderLine{color:#f2f3f5;font-size:13px;font-weight:600;margin:6px 0 3px}
+#messages .mine .senderLine{display:none}
+#messages .bubble{background:#23252a!important;border:0!important;box-shadow:none!important;color:#f2f3f5;border-radius:16px!important;padding:8px 13px;font-size:13.5px!important;line-height:1.42}
+#messages .mine .bubble{background:var(--accent-blue)!important;color:#fff!important;border:0!important;box-shadow:none!important;border-radius:16px!important}
+#messages .entry time{font-size:10.5px;color:#7c828d;margin-top:2px}
+#messages .messageMore{opacity:0;transition:opacity .15s}
+#messages .entry:hover .messageMore,#messages .messageMore:focus-visible{opacity:1}
+.quote{background:#1d1e23!important;border-left:2.5px solid #4e5058!important;color:#b5bac1!important;border-radius:8px!important;padding:6px 10px!important;margin-bottom:3px;font-size:12px}
+
+/* Bottom Composer */
+#compose{background:#1d1e22!important;border:1px solid var(--border-subtle)!important;border-radius:22px!important;padding:5px 8px!important;gap:6px;box-shadow:none!important;backdrop-filter:none!important}
+#compose:focus-within{border-color:rgba(255,255,255,.2)!important;box-shadow:none!important}
+#attach{width:auto!important;padding:6px 12px!important;border-radius:16px!important;background:#2b2d34!important;color:#f2f3f5!important;font:600 12px/1 inherit;gap:5px}
+#attach:hover{background:#383a42!important}
+#attach svg{width:14px;height:14px}
+#text{font-size:13.5px!important;color:#f2f3f5}
+#text::placeholder{color:#72767d!important}
+#paste{color:#8e929b;font-size:11.5px;padding:4px 7px;border-radius:8px}
+#paste:hover{color:#fff;background:rgba(255,255,255,.08)}
+#smile,#composeMic,#sendBtn{width:30px!important;height:30px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#b5bac1!important;padding:0!important}
+#smile:hover,#composeMic:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+#sendBtn{color:#f2f3f5!important;background:rgba(255,255,255,.08)!important}
+#sendBtn:hover{background:var(--accent-blue)!important;color:#fff!important}
+#lobby{background:transparent!important;border:0!important;box-shadow:none!important;color:#949ba4}
+#lobby strong{color:#f2f3f5}
+#lobby button.blue{background:var(--accent-blue)!important;border:0!important;border-radius:999px;padding:9px 18px}
+#setup,#devices,#qualityDialog{background:#1c1d22!important;border:1px solid var(--border-strong)!important}
+#setup .caption{color:#949ba4}
 </style></head>
 <body><main>
-<header><span id="mark"></span><span class="grow">Friends</span><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></header>
+<header><span id="mark"></span><span class="grow">Friends</span><button type="button" id="hdrParty" data-act="create">＋ Create Party</button><div id="winCtrls"><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></div></header>
 <section class="row panel" id="ring" hidden></section>
 <section id="mediaBar" aria-label="Call controls">
 <div id="mediaUser" class="grow"></div>
@@ -380,12 +545,14 @@ main{--rim:1px solid #e5f4ff26;--ice:linear-gradient(135deg,#edfaff12,#bad9ff06)
 <p>These are targets. Quality adapts to your device and connection. Relay mode sends occasional snapshots.</p>
 <div class="row"><button id="cancelQuality">Cancel</button><button class="blue" id="startQuality">Choose screen</button></div>
 </dialog>
-<dialog id="setup"><form id="makeParty">
-<strong>Create party</strong>
-<input id="partyName" placeholder="Party name (optional)" maxlength="48">
-<small id="slots">Invite up to four friends</small>
-<div id="choices"></div>
-<div class="row"><button type="button" id="cancelParty">Cancel</button><button class="blue" type="submit">Create party</button></div>
+<dialog id="setup" aria-labelledby="partyTitle"><form id="makeParty">
+<div class="row partyTitle"><span id="partyMark"></span><strong class="grow" id="partyTitle">Create party</strong><button type="button" id="closeSetup" aria-label="Close create party">✕</button></div>
+<label class="caption" for="partyName">Party name</label>
+<div class="partyField"><span id="nameMark"></span><input id="partyName" placeholder="Party name (optional)" maxlength="48" autofocus></div>
+<label class="caption" for="partySearch" id="slots" aria-live="polite"></label>
+<div class="partyField"><span id="searchMark"></span><input type="search" id="partySearch" placeholder="Search friends" aria-label="Search friends" autocomplete="off"></div>
+<div id="choices"></div><div id="noResults" hidden></div>
+<div class="row partyFooter"><button type="button" id="cancelParty">Cancel</button><button class="blue" type="submit">Create Party</button></div>
 </form></dialog>
 <dialog id="removeMsg"><strong>Delete this message for everyone?</strong><p>You can’t undo this.</p><div class="row"><button id="keepMsg">Cancel</button><button id="eraseMsg" class="danger">Delete</button></div></dialog>
 <button id="copySelection" hidden>Copy <small>Ctrl+C</small></button>
@@ -394,22 +561,21 @@ main{--rim:1px solid #e5f4ff26;--ice:linear-gradient(135deg,#edfaff12,#bad9ff06)
 <button id="zoomLess" aria-label="Zoom out">−</button><button id="fitPhoto" title="Fit image" aria-label="Reset zoom">Fit</button><button id="zoomMore" aria-label="Zoom in">+</button>
 <button id="downloadPhoto" class="blue">Download</button><button id="closePhoto">Close</button></div>
 <div id="photoStage"><img id="fullImage" draggable="false" alt="Shared image"></div></dialog>
-<section id="voice" class="row panel" hidden><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><div class="dockActions"><button id="cameraOff" hidden><span id="cameraStatus">Camera on</span> · Turn off</button></div><button class="danger" id="hang">Leave voice</button></section>
-<section id="sharing" class="row" hidden><strong class="grow">Sharing with this party</strong><button id="stopShare" class="danger">Stop sharing</button><div class="dockActions"><button id="pauseShare">Pause</button><button id="changeScreen">Change screen</button><button id="qualityNow" title="Change share quality">Quality</button></div></section>
-<div id="cameras" aria-label="Video call"></div><div id="screens"></div>
+<section id="voice" class="row panel" hidden><div id="voiceAvatar"></div><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><div class="dockActions"><button id="cameraOff" hidden><span id="cameraStatus">Camera on</span> · Turn off</button></div><button class="danger" id="hang">Leave</button></section>
+<section id="sharing" class="row" hidden><div class="shareInfoRow"><span id="shareMonitorIcon"></span><strong class="grow">Sharing with this party</strong></div><button id="stopShare" class="danger">Stop sharing</button><div class="dockActions"><button id="pauseShare">Pause</button><button id="changeScreen">Change screen</button><button id="qualityNow" title="Change share quality">Quality</button></div></section>
+<div id="stageWrap"><div id="stageHead" hidden></div><div id="cameras" aria-label="Video call"></div><div id="screens"></div></div>
 <dialog id="deleteDialog"><strong>Delete this party?</strong><p>All members will be disconnected. Group messages and attachments will be permanently deleted.</p><div class="row"><button id="cancelDelete" autofocus>Cancel</button><button id="confirmDelete" class="danger">Delete party</button></div></dialog>
 <div id="notice" role="status"></div>
 <section class="row panel" id="self"></section>
-<div class="row" id="filter"><input id="query" placeholder="Search friends or games…" aria-label="Search friends or games"><button class="blue" id="add">＋ Add Friend</button></div>
+<div class="row" id="filter"><span class="searchGlyph" id="searchIcon"></span><input id="query" placeholder="Search friends or games…" aria-label="Search friends or games"><button id="add" title="Add Friend">＋ Add</button></div>
 <nav id="nav"></nav><div id="content"></div>
 <section id="chat" hidden>
 <div id="heading" class="row"></div><button id="watch" data-act="watch" class="green" hidden>Join voice &amp; view screen · Mic off</button><div id="roster" hidden></div><div id="rosterActions" hidden></div>
 <div id="messages" role="log"></div>
 <section id="emoji" hidden><div class="tabs"><button id="emojiTab">Emoji</button><button id="gifTab">GIFs</button></div><div id="onlineGif" hidden><div class="row"><input id="webGif" aria-label="Search GIPHY or paste GIF link" placeholder="Search or paste GIF link"><button id="gifSearch">Search web ↗</button></div><div class="row"><button id="gifImport">Preview link</button><button id="chooseGif">Upload GIF</button></div><small id="gifHelp">Find a GIF in your browser, then paste its GIPHY or Tenor link here.</small></div><input type="file" id="gifUpload" accept="image/gif" hidden><div id="gifList" hidden></div><div class="row" id="emojiFilters"><input id="emojiQuery" type="search" placeholder="Search emoji" aria-label="Search emoji"><select id="emojiGroup" aria-label="Emoji category"><option value="">All categories</option></select></div><div id="emojiGrid"></div><small id="emojiCount"></small></section>
 <div id="replyBar" class="row" hidden><div class="grow"><strong id="replyName"></strong><small id="replyBody"></small></div><button id="cancelReply" aria-label="Cancel reply">✕</button></div><form class="row" id="compose">
-<button class="icon" type="button" id="attach" title="Photo or PDF · up to 3 MB" aria-label="Attach photo or PDF">＋</button>
-<button class="icon" type="button" id="smile" aria-label="Emojis">☺</button>
-<input id="text" autocomplete="off" maxlength="1000" placeholder="Message…" aria-label="Message"><button id="paste" type="button">Paste</button><button class="blue icon" aria-label="Send">↑</button>
+<button class="icon" type="button" id="attach" title="Photo or PDF · up to 3 MB" aria-label="Attach photo or PDF">＋ Attach</button>
+<input id="text" autocomplete="off" maxlength="1000" placeholder="Message…" aria-label="Message"><button id="paste" type="button" title="Paste from clipboard">Paste</button><button class="icon" type="button" id="smile" aria-label="Emojis">☺</button><button class="icon" type="button" id="composeMic" title="Mute / Unmute microphone" aria-label="Microphone">🎙</button><button id="sendBtn" class="icon" aria-label="Send">➤</button>
 </form><input hidden type="file" id="upload" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf">
 </section><div id="audio" hidden></div>
 <div id="messageMenu" popover="auto" role="group" aria-label="Message actions"></div></main>
@@ -462,9 +628,9 @@ authorization of the copyright holder.
 const $=s=>document.getElementById(s), mac=window.webkit?.messageHandlers?.social;
 let serial=0, waiting=new Map(), state={friends:[],rooms:[],incoming:[],outgoing:[]},tab='All',room='',peer='',visible=true,call=null,joining=false;
 let searchResults=[],lastMessages='',drafts=new Map(),errorTimer;
-const icons={mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',headphones:'M3 17v-5a9 9 0 0 1 18 0v5M3 14h4v7H5a2 2 0 0 1-2-2ZM21 14h-4v7h2a2 2 0 0 0 2-2Z',gear:'M9 4l1-2h4l1 2 2 1 2-1 2 4-1 2v4l1 2-2 4-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-4 1-2v-4L3 8l2-4 2 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',camera:'M3 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM15 10l7-4v12l-7-4Z',screen:'M2 15V5Q2 3 4 3H20Q22 3 22 5V15Q22 17 20 17H4Q2 17 2 15ZM8 21H16M12 17V21M8 11L12 7 16 11M12 7V14',friends:'M14 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 5 5v1',phone:'M6 3h2l2 5-2 2q2 4 6 6l2-2 5 2v3q0 3-4 2Q5 18 3 7 2 3 6 3Z',smile:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9h.1M15 9h.1',send:'M12 20V4M5 11l7-7 7 7',plus:'M4 12h16M12 4v16'};
+const icons={pad:'M8 6h8c3 0 4 3 5 7l1 4c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-4c1-4 2-7 5-7ZM6 11h4M8 9v4M15 12h.5M18 10h.5',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6',hang:'M2 13q10-9 20 0v3l-5 1-1-4q-4-2-8 0l-1 4-5-1Z',pause:'M8 5v14M16 5v14',resume:'M6 4l13 8-13 8Z',swap:'M4 8h16l-4-4M20 16H4l4 4',stop:'M3 4h18v13H3ZM8 21h8M12 17v4M9 8l6 6M15 8l-6 6',quality:'M3 6h5M12 6h9M3 17h11M18 17h3M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',headphones:'M3 17v-5a9 9 0 0 1 18 0v5M3 14h4v7H5a2 2 0 0 1-2-2ZM21 14h-4v7h2a2 2 0 0 0 2-2Z',gear:'M9 4l1-2h4l1 2 2 1 2-1 2 4-1 2v4l1 2-2 4-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-4 1-2v-4L3 8l2-4 2 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',camera:'M3 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM15 10l7-4v12l-7-4Z',screen:'M2 15V5Q2 3 4 3H20Q22 3 22 5V15Q22 17 20 17H4Q2 17 2 15ZM8 21H16M12 17V21M8 11L12 7 16 11M12 7V14',friends:'M14 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 5 5v1',phone:'M6 3h2l2 5-2 2q2 4 6 6l2-2 5 2v3q0 3-4 2Q5 18 3 7 2 3 6 3Z',chat:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z',smile:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9h.1M15 9h.1',send:'M22 2L11 13M22 2L15 22L11 13L2 9L22 2Z',plus:'M4 12h16M12 4v16',fullscreen:'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3'};
 function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
-$('mark').innerHTML=icon('friends');$('smile').innerHTML=icon('smile');$('attach').innerHTML=icon('plus');$('compose').lastElementChild.innerHTML=icon('send');
+$('mark').innerHTML=icon('friends');$('smile').innerHTML=icon('smile');$('attach').innerHTML=icon('plus')+'<span>Attach</span>';$('sendBtn').innerHTML=icon('send');$('searchIcon').innerHTML=icon('search');$('shareMonitorIcon').innerHTML=icon('screen');$('composeMic').innerHTML=icon('mic');$('composeMic').onclick=()=>$('mute').click();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){clearTimeout(errorTimer);$('notice').textContent=s;errorTimer=setTimeout(()=>$('notice').textContent='',6500)}
 function bridge(action,data={}){
@@ -483,8 +649,15 @@ const mainPanel=document.querySelector('main'),desktop=matchMedia('(min-width:76
 const directory=document.createElement('div'),conversation=document.createElement('div');
 directory.id='directory';conversation.id='conversation';
 mainPanel.append(directory,conversation);
-for(const id of ['self','filter','nav','content','voice','sharing','mediaBar'])directory.append($(id));
-for(const id of ['ring','cameras','screens','notice','chat'])conversation.append($(id));
+for(const id of ['self','nav','filter','content'])directory.append($(id));
+const callPanel=document.createElement('section');
+callPanel.id='callPanel';callPanel.setAttribute('aria-label','Voice, video and sharing');
+const stopShareDocked=document.createElement('button');
+stopShareDocked.type='button';stopShareDocked.id='stopShareDocked';stopShareDocked.hidden=true;stopShareDocked.textContent='Stop Sharing';stopShareDocked.onclick=()=>stopScreen();
+$('mediaBar').prepend($('hang'),stopShareDocked);
+for(const id of ['voice','sharing','mediaBar'])callPanel.append($(id));
+directory.append(callPanel);
+for(const id of ['ring','stageWrap','notice','chat'])conversation.append($(id));
 conversation.insertAdjacentHTML('beforeend','<div id="lobby"><strong>Choose a conversation</strong><span>Select a friend or open a party to start chatting.</span><button data-act="create" class="blue">Create party</button></div>');
 mainPanel.insertAdjacentHTML('beforeend','<button id="exitStage" hidden>Exit screen view</button>');
 const wide=()=>mainPanel.classList.contains('full')&&desktop.matches;
@@ -504,7 +677,7 @@ function focusShare(el){
  $('screens').classList.toggle('expanded',!!el);$('exitStage').hidden=!el
 }
 $('exitStage').onclick=()=>focusShare(null);
-function removeShare(el){if(el?.classList.contains('focused'))focusShare(null);el?.remove()}
+function removeShare(el){if(el?.classList.contains('focused'))focusShare(null);el?.remove();renderStageHead()}
 function setVisible(on){if(!on){$('devices').close();$('qualityDialog').close();hideMessageMenu();focusShare(null);if(mainPanel.classList.contains('full'))fullscreen(false)}visible=on;if(on)refresh();else{dismissCopy();if(viewer.open)viewer.close();if($('pasteDialog').open)$('pasteDialog').close()}}
 window.setVisible=setVisible;
 window.addEventListener('message',e=>{
@@ -562,9 +735,42 @@ function savedShare(){try{return localStorage.getItem('shareQuality')||'720'}cat
 function micLimits(p=prefs){
  return {echoCancellation:true,noiseSuppression:p.suppressNoise,autoGainControl:true,...(p.micDevice?{deviceId:{exact:p.micDevice}}:{})}
 }
+function renderStageHead(){
+ const head=$('stageHead');if(!head)return;
+ const screens=$('screens').children.length>0,cameras=$('cameras').children.length>0;
+ if(!screens&&!cameras){head.hidden=true;return}
+ const peers=call?[...call.peers.values()]:[];
+ const sharer=peers.find(p=>p.sharing||p.slide);
+ const directFriend=call?.direct?state.friends.find(f=>f.userId===call.direct):null;
+ const party=call?.room?state.rooms.find(r=>r.id===call.room):null;
+ const name=screens?(call?.screen&&!sharer?(directFriend?directFriend.displayName:state.profile?.name||'Your'):(sharer?friendName(sharer.id):directFriend?.displayName||'Friend')):(directFriend?.displayName||(party?title(party):state.profile?.name||'Call'));
+ const stageTitle=screens?(name==='Your'?'Your Screen Share':name+"’s Screen Share"):(directFriend?'Video Call · '+name:name);
+ const qLabel=call?.screen?shareParts(call.quality).join('p ')+' FPS':call?.quality?shareParts(call.quality).join('p ')+' FPS':'Live';
+ const muted=call?call.muted:idleMute,deaf=call?!!call.deaf:idleDeaf,cam=!!call?.camera;
+ head.hidden=false;
+ head.innerHTML=avatar(name==='Your'?(state.profile?.name||'You'):name,true)+
+  '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">LIVE</span>'+(screens?'<span class="fpsPill">'+esc(qLabel)+'</span>':'')+'</div>'+
+  '<div class="stageCtrls">'+
+  (room?'<button type="button" class="icon" data-act="members" title="People" aria-label="People">'+icon('friends')+'</button>':'')+
+  '<button type="button" class="icon" id="stageCam" title="'+(cam?'Turn off camera':'Video call')+'">'+icon('camera')+'</button>'+
+  '<button type="button" class="icon'+(muted?' is-muted':'')+'" id="stageMic" title="'+(muted?'Unmute':'Mute')+'">'+icon('mic')+'</button>'+
+  '<button type="button" class="icon'+(deaf?' is-muted':'')+'" id="stageDeaf" title="'+(deaf?'Unmute sound':'Deafen')+'">'+icon('headphones')+'</button>'+
+  '<button type="button" class="stageStop" id="stageEnd">'+(call?.screen?'Stop Sharing / Leave':'Leave Call')+'</button>'+
+  '<button type="button" class="icon" id="stageMax" title="Fullscreen stream">'+icon('fullscreen')+'</button>'+
+  '<button type="button" class="icon" id="stageGear" title="Voice, video and sharing settings">'+icon('gear')+'</button>'+
+  '</div>';
+ $('stageCam').onclick=()=>$('barCamera').click();
+ $('stageMic').onclick=()=>$('mute').click();
+ $('stageDeaf').onclick=()=>$('listenToggle').click();
+ $('stageEnd').onclick=()=>hang();
+ $('stageMax').onclick=()=>{const target=$('screens').firstElementChild;if(target)focusShare(target);else $('expand').click()};
+ $('stageGear').onclick=()=>$('mediaSettings').click();
+}
 function renderBar(){
  const name=state.profile?.name||'You';
- html('mediaUser',avatar(name,true)+'<div><strong title="'+esc(name)+'">'+esc(name)+'</strong><small>'+(call?'In call':'Online')+'</small></div>');
+ html('mediaUser',avatar(name,true)+'<div><strong title="'+esc(name)+'">'+esc(name)+'</strong><small>'+(call?'In Call':'Online')+'</small></div>');
+ $('hang').hidden=!call||!!call.screen;
+ $('stopShareDocked').hidden=!call?.screen;
  const muted=call?call.muted:idleMute,deaf=call?!!call.deaf:idleDeaf;
  for(const [id,k,label,on] of [
   ['mute','mic',muted?'Unmute microphone':'Mute microphone',muted],
@@ -576,7 +782,8 @@ function renderBar(){
   const b=$(id);if(!b.firstElementChild)b.innerHTML=icon(k);
   b.title=label;b.setAttribute('aria-label',label);if(on!==undefined)b.setAttribute('aria-pressed',String(on))
  }
- $('cameras').classList.toggle('unmirrored',!prefs.mirrorCamera)
+ $('cameras').classList.toggle('unmirrored',!prefs.mirrorCamera);
+ renderStageHead()
 }
 async function listDevices(current=prefs){
  const devices=await navigator.mediaDevices.enumerateDevices();
@@ -681,8 +888,9 @@ function draw(){
   if(room&&!p||peer&&!state.friends.some(f=>f.userId===peer)){openChat();return}
   const f=state.friends.find(f=>f.userId===peer);
   const status=p?p.members.filter(m=>m.joined).length+' joined · '+p.members.length+'/5 seats':f.isOnline?(f.currentGame?'Playing '+f.currentGame:'Online'):'Offline';
-  html('heading',btn('back','‹ Back')+avatar(p?title(p):f.displayName,p||f.isOnline)+'<div class="grow"><strong>'+esc(p?title(p):f.displayName)+'</strong><small>'+esc(status)+'</small></div>'+
+  $('heading')&&html('heading',btn('back','‹ Back')+avatar(p?title(p):f.displayName,p||f.isOnline)+'<div class="grow"><strong>'+esc(p?title(p):f.displayName)+'</strong><small>'+esc(status)+'</small></div>'+
    (p?callTools(room,true)+btn('members','People'):callTools(peer)));
+  $('text').placeholder='Message '+(p?title(p):f.displayName);
   $('watch').hidden=!p||!!call||!p.members.some(m=>m.voice&&m.id!==state.me);
   $('watch').dataset.id=room;
   if(p){
@@ -696,8 +904,9 @@ function draw(){
  html('self',person({displayName:state.profile?.name||'You',isOnline:true,currentGame:state.profile?.game},btn('create','＋ Party','','blue')));
  const pending=state.rooms.filter(x=>!x.joined).length;
  const tabs=['All','Online','Parties','Requests'];
+ const counts=[state.friends.length,state.friends.filter(f=>f.isOnline).length,state.rooms.length,state.incoming.length+pending];
  $('nav').style.setProperty('--position',Math.max(0,tabs.indexOf(tab))*100+'%');
- html('nav',['All','Online','Parties','Requests'].map((t,i)=>btn('tab',t+' '+[state.friends.length,state.friends.filter(f=>f.isOnline).length,state.rooms.length,state.incoming.length+pending][i],t,t===tab?'selected':'')).join(''));
+ html('nav',tabs.map((t,i)=>btn('tab',t+' ('+counts[i]+')',t,t===tab?'selected':'')).join(''));
  const rooms=state.rooms.filter(p=>!p.joined||tab==='Parties').map(p=>'<div class="person"><div class="grow"><strong>'+esc(title(p))+'</strong><small>'+(p.joined?(p.unread?'● New · ':'')+p.members.length+'/5 seats':'Invited you to a party')+'</small></div>'+(p.joined?btn('party','Open',p.id)+(p.host===state.me?btn('leave','Delete',p.id,'danger'):''):btn('accept','Join',p.id,'green')+btn('decline','Decline',p.id))+'</div>').join('');
  let s='';
  if(tab==='Parties')s=btn('create','＋ Create party','','blue')+'<h3>You and up to four friends</h3>'+rooms;
@@ -705,7 +914,12 @@ function draw(){
  else if(tab==='Add')s='<h3>Search by Donut username or email</h3>'+searchResults.map(f=>person({displayName:f.display_name,status:'@'+f.username},btn('add','Add',f.user_id,'blue'))).join('');
  else {
   const friends=state.friends.filter(f=>(tab==='All'||f.isOnline)&&[f.displayName,f.username,f.isOnline&&f.currentGame].join(' ').toLowerCase().includes(q)).sort((a,b)=>Number(b.isOnline)-Number(a.isOnline));
-  s=rooms+friends.map(f=>person(f,callTools(f.userId)+btn('dm',f.unreadCount?'Chat · '+f.unreadCount:'Chat',f.userId),true)).join('')
+  s=rooms+friends.map(f=>{
+   const inCall=call?.direct===f.userId;
+   const row=inCall?{...f,status:call.screen?'In Call · Screen Sharing':'In Call'}:f;
+   const dmBtn='<button type="button" class="icon dmBtn" data-act="dm" data-id="'+esc(f.userId)+'" title="Message" aria-label="Message">'+icon('chat')+(f.unreadCount?'<span class="dmDot">'+f.unreadCount+'</span>':'')+'</button>';
+   return person(row,callTools(f.userId)+dmBtn,true)
+  }).join('')
  }
  html('content',s||'<div class="empty">'+(tab==='Requests'?'No pending requests.':q?'No matches.':'No friends here yet. Use Add Friend to get started.')+'</div>')
  for(const row of $('content').querySelectorAll('.person')){
@@ -726,7 +940,7 @@ function openChat(r='',id=''){
  reply(null);reactTo=null;shown.clear();
  if(key())drafts.set(key(),$('text').value);
  room=r;peer=id;$('text').value=drafts.get(key())||'';
- $('rosterActions').hidden=$('roster').hidden=!room;$('emoji').hidden=true;
+ $('rosterActions').hidden=$('roster').hidden=!room;$('emoji').hidden=true;if(!key())$('text').placeholder='Message…';
  $('messages').replaceChildren();lastMessages='';draw();reveal(key()?'chat':'content',key()?14:-12);messages().catch(report)
 }
 let msgSeq=0;
@@ -959,9 +1173,29 @@ $('confirmDelete').onclick=async()=>{
  }catch(e){$('deleteDialog').close();report(e)}finally{$('confirmDelete').disabled=false}
 };
 $('cancelParty').onclick=()=>$('setup').close();
+function dockButton(id,k,label,caption=''){
+ const b=$(id);b.innerHTML=icon(k)+esc(caption);b.title=label;b.setAttribute('aria-label',label)
+}
+dockButton('stopShare','stop','Stop sharing');
+dockButton('changeScreen','swap','Change screen',' Change Screen');
+$('cameraOff').lastChild.remove();$('cameraOff').insertAdjacentHTML('afterbegin',icon('camera'));$('cameraOff').title='Turn off camera';
+$('partyMark').innerHTML=$('nameMark').innerHTML=icon('pad');
+$('searchMark').innerHTML=icon('search');
+$('closeSetup').onclick=()=>$('setup').close();
+$('partySearch').oninput=()=>{
+ const q=$('partySearch').value.trim().toLocaleLowerCase();
+ let count=0;
+ for(const row of $('choices').children){
+  row.hidden=!row.querySelector('strong').textContent.toLocaleLowerCase().includes(q);
+  if(!row.hidden)count++
+ }
+ $('noResults').textContent=q?'No matching friends':'Add friends to invite them.';
+ $('noResults').hidden=!!count;
+ $('choices').scrollTop=0
+};
 $('choices').onchange=()=>{
  const n=$('choices').querySelectorAll(':checked').length;
- $('slots').textContent=n+' of 4 friends selected';
+ $('slots').textContent='Friends ('+n+' of 4 selected)';
  for(const el of $('choices').querySelectorAll('input'))el.disabled=!el.checked&&n>=4
 };
 $('makeParty').onsubmit=async e=>{
@@ -1154,7 +1388,8 @@ async function action(b){
  }
  if(a==='create'){
   $('partyName').value='';
-  $('choices').innerHTML=state.friends.map(f=>'<label class="row"><input type="checkbox" value="'+esc(f.userId)+'">'+esc(f.displayName)+'</label>').join('');
+  $('choices').innerHTML=state.friends.map(f=>'<label class="row">'+avatar(f.displayName,f.isOnline)+'<span class="grow"><strong>'+esc(f.displayName)+'</strong><small>'+esc(f.isOnline?(f.currentGame?'Playing '+f.currentGame:'Online'):'Offline')+'</small></span><input type="checkbox" value="'+esc(f.userId)+'"></label>').join('');
+  $('partySearch').value='';$('partySearch').oninput();
   $('choices').onchange();$('setup').showModal();return
  }
  if(a==='leave'&&state.rooms.find(p=>p.id===id)?.host===state.me){
@@ -1187,7 +1422,7 @@ function receiveSlide(p,r,packet){
  img.onload=()=>{
   if(p.relay!==r||r.lastImage!==packet.seq)return;
   if(p.slide){img.classList.toggle('focused',p.slide.classList.contains('focused'));p.slide.replaceWith(img)}else $('screens').prepend(img);
-  p.slide=img;img.onclick=()=>focusShare(img);
+  p.slide=img;img.onclick=()=>focusShare(img);renderStageHead();
   clearTimeout(p.expire);p.expire=setTimeout(()=>clearSlide(p),5500);
   if(!r.lastAck||Date.now()-r.lastAck>2200){
    r.lastAck=Date.now();relaySend(p,r,[],{seen:packet.share}).catch(()=>{})
@@ -1213,8 +1448,9 @@ function shareSlides(c){
 }
 function viewerStatus(c){
  if(call!==c||!c.screen)return;
+ const q=shareParts(c.quality).join('p ')+' FPS';
  const n=[...c.peers.values()].filter(p=>Date.now()-p.viewed<6500).length;
- $('sharing').querySelector('strong').textContent=c.paused?'Sharing paused':n?'Sharing · '+n+(n===1?' viewer':' viewers'):'Preview · Waiting for viewers'
+ $('sharing').querySelector('strong').textContent=c.paused?'Screen Sharing · Paused':'Screen Sharing · '+q+(n?' · '+n+(n===1?' viewer':' viewers'):'')
 }
 function acknowledgeFrames(p,video){
  let last=0;
@@ -1228,11 +1464,11 @@ function acknowledgeFrames(p,video){
  video.requestVideoFrameCallback(ping)
 }
 function displayPeer(p){
- if(!p.sharing||!p.track){removeShare(p.view);p.view=null;return}
+ if(!p.sharing||!p.track){removeShare(p.view);p.view=null;renderStageHead();return}
  if(p.view)return;
  const v=p.view=document.createElement('video');
  v.autoplay=v.muted=v.playsInline=true;v.srcObject=new MediaStream([p.track]);
- v.onclick=()=>focusShare(v);$('screens').prepend(v);acknowledgeFrames(p,v);v.play().catch(()=>{v.controls=true});
+ v.onclick=()=>focusShare(v);$('screens').prepend(v);acknowledgeFrames(p,v);renderStageHead();v.play().catch(()=>{v.controls=true});
 }
 function notifyScreen(c,p){
  if(p.channel?.readyState==='open')p.channel.send(c.screen&&!c.paused?'on':'off')
@@ -1252,10 +1488,11 @@ function cameraTile(track,local=false){
  v.onclick=()=>v.classList.toggle('largeCamera');
  $('cameras').append(v);
  v.play().catch(()=>{v.controls=true});
+ renderStageHead();
  return v
 }
 function renderCamera(p){
- if(!p.cameraOn||!p.cameraTrack){p.cameraTile?.remove();p.cameraTile=null;return}
+ if(!p.cameraOn||!p.cameraTrack){p.cameraTile?.remove();p.cameraTile=null;renderStageHead();return}
  if(!p.cameraTile)p.cameraTile=cameraTile(p.cameraTrack)
 }
 function cameraSend(p,data){
@@ -1371,9 +1608,10 @@ function updateDock(c){
  $('listenToggle').setAttribute('aria-pressed',String(!!c.deaf));
  $('mute').setAttribute('aria-pressed',String(c.muted));
 
- $('pauseShare').textContent=c.paused?'Resume':'Pause';
+ dockButton('pauseShare',c.paused?'resume':'pause',c.paused?'Resume sharing':'Pause sharing',c.paused?' Resume':' Pause');
  $('pauseShare').setAttribute('aria-pressed',String(!!c.paused));
- $('qualityNow').textContent=shareParts(c.quality).join('p · ')+' FPS'
+ dockButton('qualityNow','quality','Change screen sharing quality',shareParts(c.quality).join('p · ')+' FPS');
+ if(c.screen)viewerStatus(c)
 }
 $('listenToggle').onclick=()=>{
  const c=call;if(!c){idleDeaf=!idleDeaf;renderBar();return}
@@ -1462,7 +1700,7 @@ async function shareScreen(id,party,quality='720',changing=false){
   preview.srcObject=new MediaStream([track]);preview.onclick=()=>focusShare(preview);
   $('screens').append(preview);preview.play().catch(()=>{preview.controls=true});
   $('roster').hidden=$('rosterActions').hidden=true;
-  $('sharing').hidden=false;viewerStatus(c);
+  $('sharing').hidden=false;viewerStatus(c);renderStageHead();
   await Promise.all([...c.peers.values()].map(async p=>{
    try{await p.video?.replaceTrack(track);if(c.screen===track)notifyScreen(c,p)}
    catch(error){if(p.pc.signalingState!=='closed')report(error)}
@@ -1485,9 +1723,11 @@ async function startVoice(r,silent=false,direct=""){
   const address=direct?{peer:direct}:{room:r};
   const {session}=await rpc(direct?'direct':'voice',address);
   if(!visible||room!==r||(direct&&peer!==direct)){stream.getTracks().forEach(t=>t.stop());await rpc('hangup',{...address,session});return}
-  $('voice').querySelector('strong').textContent=direct?'Call · '+state.friends.find(f=>f.userId===direct).displayName:'Party voice';
-  $('hang').textContent=direct?'End call':'Leave voice';
-  $('sharing').querySelector('strong').textContent=direct?'Sharing in DM':'Sharing with this party';
+  const targetName=direct?friendName(direct):title(state.rooms.find(x=>x.id===r)||{members:[],host:state.me});
+  $('voiceAvatar').innerHTML=avatar(targetName,true);
+  $('voice').querySelector('strong').textContent=direct?'In Call · '+targetName:'In Call · '+targetName;
+  dockButton('hang','hang',direct?'Leave':'Leave',' Leave');
+  $('sharing').querySelector('strong').textContent='Screen Sharing · '+shareParts(savedShare()).join('p ')+' FPS';
   call={session,room:r,direct,address,audioCtx,started:Date.now(),stream,peers:new Map(),muted:silent,deaf:idleDeaf,last:Date.now()};
   if(!silent)stream.getAudioTracks()[0].onended=()=>hang();
   $('roster').hidden=$('rosterActions').hidden=true;
