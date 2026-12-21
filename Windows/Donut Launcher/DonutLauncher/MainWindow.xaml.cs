@@ -364,7 +364,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void PostMessage(object payload)
+    private void PostMessage(object payload, Action? onSendError = null)
     {
         if (!_webReady || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished) return;
         var json = JsonSerializer.Serialize(payload, BridgeJson);
@@ -372,7 +372,8 @@ public partial class MainWindow : Window
         {
             Dispatcher.BeginInvoke(() =>
             {
-                try { LauncherWebView.CoreWebView2?.PostWebMessageAsJson(json); } catch { }
+                try { LauncherWebView.CoreWebView2?.PostWebMessageAsJson(json); }
+                catch { onSendError?.Invoke(); }
             });
         }
         catch { }
@@ -710,7 +711,8 @@ public partial class MainWindow : Window
                     int generation = root.GetProperty("generation").GetInt32();
                     string owner = Str("owner");
                     void Reply(object? value, string? error = null) =>
-                        PostMessage(new { type="partyReply", generation, id, value, error });
+                        PostMessage(new { type="partyReply", generation, id, value, error },
+                            error is null ? () => PostMessage(new { type="partyReply", generation, id, value=(object?)null, error="Could not deliver attachment." }) : null);
                     if (!_account.IsSignedIn || owner != _account.UserId) { Reply(null, "Sign in to Donut."); break; }
                     try
                     {
@@ -754,7 +756,8 @@ public partial class MainWindow : Window
                             Reply(new {}); break;
                         }
                         var res=await _account.CallSupabaseAsync(System.Net.Http.HttpMethod.Post,
-                            "/rest/v1/rpc/donut_social",new {p_action=action,p_data=data});
+                            "/rest/v1/rpc/donut_social",new {p_action=action,p_data=data},
+                            extendedTimeout: action is "file" or "send");
                         if(owner!=_account.UserId)break;
                         if(!res.Ok)Reply(null,DonutFriendsService.ExtractError(res.Body,"Friends unavailable."));
                         else Reply(JsonSerializer.Deserialize<JsonElement>(res.Body));

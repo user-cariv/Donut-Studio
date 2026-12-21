@@ -53,6 +53,7 @@ internal sealed class DonutAccountSession
     public const string RedirectUrl = "https://user-cariv.github.io/Donut-Studio/";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly HttpClient LargeHttp = new() { Timeout = TimeSpan.FromSeconds(60) };
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -689,7 +690,7 @@ internal sealed class DonutAccountSession
         catch { return false; }
     }
 
-    public async Task<(bool Ok, int StatusCode, string Body)> CallSupabaseAsync(HttpMethod method, string relativeUrl, object? jsonBody = null)
+    public async Task<(bool Ok, int StatusCode, string Body)> CallSupabaseAsync(HttpMethod method, string relativeUrl, object? jsonBody = null, bool extendedTimeout = false)
     {
         StoredAccount? snapshot;
         lock (_sync) { snapshot = _current; }
@@ -698,6 +699,7 @@ internal sealed class DonutAccountSession
             return (false, 401, "{\"message\":\"Sign in to your Donut Studio account first.\"}");
         }
 
+        var client = extendedTimeout ? LargeHttp : Http;
         async Task<(int Status, string Body)> SendOnce(string token)
         {
             using var req = new HttpRequestMessage(method, SupabaseUrl + relativeUrl);
@@ -709,7 +711,7 @@ internal sealed class DonutAccountSession
                 req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
                 req.Headers.TryAddWithoutValidation("Prefer", "return=representation");
             }
-            using var resp = await Http.SendAsync(req).ConfigureAwait(false);
+            using var resp = await client.SendAsync(req).ConfigureAwait(false);
             var body = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
             return ((int)resp.StatusCode, body);
         }

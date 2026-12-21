@@ -227,6 +227,7 @@ main.full{border-radius:0;background:radial-gradient(ellipse at 80% 0%,#303e59ed
 #messages .mine .bubble{border:0;background:linear-gradient(160deg,#198bfa,#0870d5);border-radius:19px 19px 6px 19px}
 #messages .entry .picture{max-width:min(100%,480px);border-radius:17px;box-shadow:0 4px 14px #0002}
 #messages .entry button[data-act="picture"]{width:fit-content;max-width:min(80%,240px);border-radius:13px}
+#messages .entry button[data-act="picture"]:not(:has(img)){padding:6px 11px}
 #messages .entry button[data-act="picture"] img{width:auto;height:auto;max-width:100%;max-height:min(180px,32vh)}
 @media(min-width:760px){
  .full #messages .entry button[data-act="picture"]{max-width:min(75%,360px)}
@@ -842,7 +843,7 @@ function bridge(action,data={}){
  const req={action,data,id:++serial};
  if(mac)return mac.postMessage(req);
  return new Promise((resolve,reject)=>{
-  const timer=setTimeout(()=>{waiting.delete(req.id);reject(Error('Connection timed out. Try again.'))},action==='saveImage'?300000:30000);
+  const timer=setTimeout(()=>{waiting.delete(req.id);reject(Error('Connection timed out. Try again.'))},action==='saveImage'?300000:action==='file'||action==='send'?60000:30000);
   waiting.set(req.id,r=>{clearTimeout(timer);waiting.delete(req.id);r.error?reject(Error(r.error)):resolve(r.value)});
   parent.postMessage({donutSocial:req},location.origin);
  });
@@ -1315,7 +1316,11 @@ async function messages(){
  const last=JSON.stringify([items,names]);
  shown=new Map(items.map(x=>[x.id,x]));
  if(replyTo&&!shown.has(replyTo))reply(null);
- if(last===lastMessages)return;
+ if(last===lastMessages){
+  const list=$('messages');
+  if(list.querySelector('button[data-act="picture"]:not(:has(img))'))showPictures(list,false);
+  return
+ }
  const list=$('messages'),bottom=list.scrollHeight-list.scrollTop-list.clientHeight<80||!lastMessages;
  const oldTop=list.scrollTop;
  const arrived=lastMessages&&items.length&&list.dataset.newest!==items.at(-1).id;list.dataset.newest=items.at(-1)?.id||'';
@@ -1574,9 +1579,9 @@ ink.onpointermove=e=>{
 $('inkUndo').onclick=()=>{pasted.lines.pop();paintInk()};
 $('inkClear').onclick=()=>{pasted.lines=[];paintInk()};
 async function markedImage(){
- for(const [type,q] of [['image/png'],['image/webp',.9],['image/jpeg',.88],['image/webp',.72],['image/jpeg',.68]]){
+ for(const [type,q,cap] of [['image/png',undefined,1048576],['image/webp',.92,3145728],['image/jpeg',.9,3145728],['image/webp',.75,3145728],['image/jpeg',.72,3145728],['image/png',undefined,3145728]]){
   const blob=await new Promise(resolve=>ink.toBlob(resolve,type,q));
-  if(blob&&blob.size<=3145728)return new File([blob],'marked-image.'+blob.type.split('/')[1],{type:blob.type})
+  if(blob&&(q===undefined||blob.type===type)&&blob.size<=cap)return new File([blob],'marked-image.'+blob.type.split('/')[1],{type:blob.type})
  }
  throw Error('Marked image exceeds 3 MB. Try a smaller image.')
 }
@@ -1896,22 +1901,34 @@ const pictures=new Map();
 async function picture(id){
  if(!pictures.has(id)){
   pictures.set(id,rpc('file',{id}).then(f=>{
-   if(!['image/png','image/jpeg','image/webp','image/gif'].includes(f.mime))throw Error('Image unavailable');
+   if(!f||!['image/png','image/jpeg','image/webp','image/gif'].includes(f.mime)||!f.data)throw Error('Image unavailable');
    return 'data:'+f.mime+';base64,'+f.data
   }).catch(e=>{pictures.delete(id);throw e}));
   if(pictures.size>12)pictures.delete(pictures.keys().next().value)
  }
  return pictures.get(id)
 }
+function renderPictureButton(b,src,list,bottom){
+ const label=b.textContent,img=new Image();img.alt=label;
+ img.onload=()=>{if(bottom&&b.isConnected)list.scrollTop=list.scrollHeight};
+ img.onerror=()=>{if(b.isConnected&&label)b.textContent=label};
+ img.src=src;b.replaceChildren(img)
+}
 async function showPictures(list,bottom){
- for(const b of [...list.querySelectorAll('.picture')].reverse()){
-  if(!b.isConnected)return;
-  try{
-   const src=await picture(b.dataset.id);
-   const img=new Image();img.alt=b.textContent;img.onload=()=>{if(bottom&&b.isConnected)list.scrollTop=list.scrollHeight};
-   img.src=src;b.replaceChildren(img)
-  }catch{}
- }
+ const queue=[...list.querySelectorAll('button[data-act="picture"]')].filter(b=>!b.querySelector('img')&&b.dataset.loading!=='1').reverse();
+ if(!queue.length)return;
+ const worker=async()=>{
+  while(queue.length){
+   const b=queue.shift();
+   if(!b.isConnected||b.querySelector('img')||b.dataset.loading==='1')continue;
+   b.dataset.loading='1';
+   try{
+    const src=await picture(b.dataset.id);
+    if(b.isConnected&&!b.querySelector('img'))renderPictureButton(b,src,list,bottom)
+   }catch{}finally{delete b.dataset.loading}
+  }
+ };
+ await Promise.all(Array.from({length:Math.min(3,queue.length)},worker))
 }
 const messageMenu=$('messageMenu');
 function hideMessageMenu(){if(messageMenu.matches(':popover-open'))messageMenu.hidePopover()}
@@ -1940,7 +1957,7 @@ async function action(b){
  if(a==='viewGif'&&Object.hasOwn(gifData,id))return viewPhoto('data:image/gif;base64,'+gifData[id]);
  if(a==='picture'){
   const src=b.querySelector('img')?.src||await picture(id);
-  if(b.isConnected)viewPhoto(src);return
+  if(b.isConnected){if(!b.querySelector('img'))renderPictureButton(b,src,$('messages'),false);viewPhoto(src)}return
  }
  if(a==='tab'){if(tab===id)return;const tabs=['All','Online','Parties','Requests'],offset=tabs.indexOf(id)>tabs.indexOf(tab)?10:-10;tab=id;$('query').value='';$('query').placeholder='Search friends or games…';draw();$('content').scrollTop=0;reveal('content',offset);return}
  if(a==='back')return openChat();

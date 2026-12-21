@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.39",
+    "latestVersion": "1.1.40",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Full cross-platform Mac and Windows Friends parity: universal PCM/Opus relay audio, JPEG/WebP camera and screen relay compatibility, and WebRTC video play reliability.",
+    "releaseNotes": "Fixed image attachment thumbnails failing or stalling behind large uploads, extended attachment transfer timeouts, and improved cross-platform Mac and Windows Friends parity.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.39/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.40/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
