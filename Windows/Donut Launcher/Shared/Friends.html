@@ -204,7 +204,8 @@ main.full{border-radius:0;background:radial-gradient(ellipse at 80% 0%,#303e59ed
 .senderLine .avatar:after{display:none}
 .senderLine bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mine .senderLine{flex-direction:row-reverse;color:#aedaff}
-#qualityDialog{width:350px}
+#qualityDialog{width:min(350px,94vw);max-height:92vh;overflow:auto}
+#qualityDialog .row{position:sticky;bottom:0;background:#1a1b21;border-radius:14px;padding:5px;justify-content:flex-end}
 #qualityDialog>strong{font-size:17px}
 #qualityDialog label{display:flex;align-items:center;gap:10px;padding:12px;margin:10px 0;border:1px solid #ffffff24;border-radius:14px;cursor:pointer;background:#ffffff08}
 #qualityDialog label:has(:checked){background:#2488ff24;border-color:#58acff}
@@ -701,17 +702,19 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!
 <label><input type="checkbox" id="suppressNoise"> Noise suppression</label><label><input type="checkbox" id="callSounds"> Call sounds</label></fieldset>
 <fieldset><legend>Video call</legend>
 <label>Camera<select id="camDevice"></select></label>
-<div class="pair"><label>Resolution<select id="camRes"><option value="0">Automatic</option><option>360</option><option>720</option><option>1080</option></select></label>
+<div class="pair"><label>Resolution<select id="camRes"><option value="0">Automatic</option><option>360</option><option>720</option><option>1080</option><option>2160</option></select></label>
 <label>Frame rate<select id="camRate"><option value="0">Automatic</option><option>15</option><option>30</option><option>60</option></select></label></div>
 <label><input type="checkbox" id="mirrorCamera"> Mirror my preview</label></fieldset>
 <fieldset><legend>Screen sharing</legend>
-<div class="pair"><label>Resolution<select id="shareRes"><option>720</option><option>1080</option></select></label>
+<div class="pair"><label>Resolution<select id="shareRes"><option>720</option><option>1080</option><option>2160</option></select></label>
 <label>Frame rate<select id="shareRate"><option>30</option><option>60</option></select></label></div><div class="sourceBox"><div id="sourceTile"><video muted autoplay playsinline id="devicePreview"></video></div>Source preview</div></fieldset></div>
 <small hidden style="display:none">Quality adapts to your connection. Device names may require permission. Use Windows sound settings if output selection is unavailable.</small>
 <div class="row"><button id="detectMic" title="Record four seconds and play back locally">Test microphone</button><button id="refreshDevices">Refresh</button><button id="detectCam">Allow camera</button><span id="mediaError" role="status"></span><button id="cancelMedia">Cancel</button><button id="saveMedia" class="blue">Apply settings</button></div>
 </dialog>
 <dialog id="qualityDialog" aria-labelledby="qualityTitle">
 <strong id="qualityTitle">Screen share quality</strong>
+<label><input type="radio" name="shareQuality" value="2160-60"><span>4K · 60 FPS<small>For powerful PCs and fast uploads</small></span></label>
+<label><input type="radio" name="shareQuality" value="2160-30"><span>4K · 30 FPS</span></label>
 <label><input type="radio" name="shareQuality" value="1080" checked><span>1080p · 60 FPS<small>For fast connections and gameplay</small></span></label>
 <label><input type="radio" name="shareQuality" value="1080-30"><span>1080p · 30 FPS</span></label>
 <label><input type="radio" name="shareQuality" value="720-60"><span>720p · 60 FPS</span></label>
@@ -886,7 +889,8 @@ function focusShare(el){
  old?.classList.remove('focused');
  if(old===el)el=null;
  el?.classList.add('focused');
- $('screens').classList.toggle('expanded',!!el);$('stageWrap').classList.toggle('stage-full',!!el);$('exitStage').hidden=!el
+ $('screens').classList.toggle('expanded',!!el);$('stageWrap').classList.toggle('stage-full',!!el);$('exitStage').hidden=!el;
+ renderStageHead()
 }
 $('exitStage').onclick=()=>{focusShare(null);$('stageWrap').classList.remove('stage-full');$('exitStage').hidden=true};
 function removeShare(el){if(el?.classList.contains('focused'))focusShare(null);el?.remove();renderStageHead()}
@@ -982,14 +986,14 @@ let idleMute=true,idleDeaf=true;
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('friendsMedia')||'{}'))}catch{}
 function sharePreset(h,f){return h==='720'&&f==='30'||h==='1080'&&f==='60'?h:h+'-'+f}
 function shareParts(key){
- return ({'1080':[1080,60],'720-60':[720,60],'1080-30':[1080,30]})[key]||[720,30]
+ return ({'2160-60':[2160,60],'2160-30':[2160,30],'1080':[1080,60],'720-60':[720,60],'1080-30':[1080,30]})[key]||[720,30]
 }
-function savedShare(){try{return localStorage.getItem('shareQuality')||'720'}catch{return '720'}}
+function savedShare(){try{return localStorage.getItem('shareQuality')||'1080'}catch{return '1080'}}
 function watchMicrophone(c,track){
  track.onended=()=>{
   if(call!==c||!c.stream.getAudioTracks().includes(track))return;
   c.muted=true;stopEncoding(c);c.stream.removeTrack(track);
-  for(const p of c.peers.values())p.mic?.replaceTrack(null).catch(report);
+  syncOutgoingAudio(c).catch(report);
   updateDock(c);pulse();toast('Microphone disconnected. Select a microphone in Settings, then unmute.')
  }
 }
@@ -1002,12 +1006,36 @@ $('floatCam').onclick=()=>$('barCamera').click();
 $('floatGear').onclick=()=>$('mediaSettings').click();
 $('floatEnd').onclick=()=>hang();
 $('collapseCams').onclick=()=>{const w=$('stageWrap');w.classList.add('cams-collapsed');renderStageHead()};
+// Measure playback at the viewer rather than reporting requested capture FPS.
+const playbackSamples=new WeakMap();
+function receivedQuality(video){
+ if(!video?.videoHeight)return 'Live';
+ const now=performance.now(),stats=video.getVideoPlaybackQuality?.();
+ const count=stats?stats.totalVideoFrames-stats.droppedVideoFrames:0;
+ let sample=playbackSamples.get(video);
+ if(!sample||now-sample.at>=900){
+  const fps=stats&&sample?Math.max(0,Math.round((count-sample.count)*1000/(now-sample.at))):null;
+  sample={at:now,count,fps};playbackSamples.set(video,sample)
+ }
+ return video.videoWidth+'×'+video.videoHeight+(sample.fps===null?'':' · '+sample.fps+' FPS')
+}
+function activeShare(peers){
+ if(call?.preview?.classList.contains('focused'))return null;
+ return peers.find(p=>p.view?.classList.contains('focused')||p.slide?.classList.contains('focused'))||peers.find(p=>p.sharing||p.slide)
+}
+setInterval(()=>{
+ if(!visible||!call)return;
+ const pill=$('stageHead').querySelector('.fpsPill');
+ if(!pill)return;
+ const sharer=activeShare([...call.peers.values()]);
+ if(sharer?.view&&!sharer.slide)pill.textContent=receivedQuality(sharer.view)
+},1000);
 function renderStageHead(){
  const head=$('stageHead'),wrap=$('stageWrap');if(!head||!wrap)return;
  const screens=$('screens').children.length>0,camCount=$('cameras').children.length,cameras=camCount>0;
  if(!screens&&!cameras){head.hidden=true;$('shareFloatBar').hidden=true;$('webcamsHead').hidden=true;$('exitStage').hidden=true;wrap.classList.remove('cams-collapsed','grid-cams','stage-full');return}
  const peers=call?[...call.peers.values()]:[];
- const sharer=peers.find(p=>p.sharing||p.slide);
+ const sharer=activeShare(peers);
  const directFriend=call?.direct?state.friends.find(f=>f.userId===call.direct):null;
  const party=call?.room?state.rooms.find(r=>r.id===call.room):null;
  const sharerLabel=call?.screen&&!sharer?(state.profile?.name||'Your'):(sharer?(sharer.name||friendName(sharer.userId||sharer.id)):(directFriend?.displayName||'Friend'));
@@ -1026,7 +1054,7 @@ function renderStageHead(){
  }
  head.hidden=false;
  head.innerHTML=avatar(name==='Your'?(state.profile?.name||'You'):name,true)+
-  '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">'+(isSharer&&!sharer?(call.paused?'PAUSED':peers.some(p=>Date.now()-p.viewed<6500)?'LIVE':'PREVIEW'):'LIVE')+'</span>'+(screens?'<span class="fpsPill">'+esc(sharer?.slide?'Relay · snapshots':sharer?'Live':isSharer?'Target '+qLabel:qLabel)+'</span>':'')+'</div>'+
+  '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">'+(isSharer&&!sharer?(call.paused?'PAUSED':peers.some(p=>Date.now()-p.viewed<6500)?'LIVE':'PREVIEW'):'LIVE')+'</span>'+(screens?'<span class="fpsPill">'+esc(sharer?.slide?'Relay · snapshots':sharer?receivedQuality(sharer.view):isSharer?'Target '+qLabel:qLabel)+'</span>':'')+'</div>'+
   '<div class="stageCtrls">'+
   (screens&&cameras?'<div class="stageSeg"><button type="button" id="stageSplitBtn" class="'+(!isGrid?'is-active':'')+'">Split View</button><button type="button" id="stageGridBtn" class="'+(isGrid?'is-active':'')+'">Grid View</button></div>':'')+
   (collapsed&&cameras?'<button type="button" class="stageCamsChip" id="stageShowCams">Webcams · '+camCount+'</button>':'')+
@@ -1156,7 +1184,7 @@ $('detectCam').onclick=async()=>{
  }catch(e){$('mediaError').textContent=e.message}
 };
 for(const id of ['camRes','camRate','shareRes','shareRate']){
- for(const o of $(id).options)if(o.value!=='0'){o.value=o.value;o.textContent=o.value+(id.endsWith('Res')?'p':' FPS')}
+ for(const o of $(id).options)if(o.value!=='0'){o.value=o.value;o.textContent=o.value==='2160'?'4K (2160p)':o.value+(id.endsWith('Res')?'p':' FPS')}
 }
 $('refreshDevices').onclick=()=>listDevices(selectedDevices()).catch(e=>$('mediaError').textContent=e.message);
 $('mediaSettings').onclick=async()=>{
@@ -1188,7 +1216,10 @@ async function changeDevices(c,next,quality){
    await Promise.all([routeSound(c.audioCtx,next.speakerDevice),...[...c.peers.values()].map(p=>routeSound(p.audio,next.speakerDevice))])
   }
   if(c.screen&&quality!==c.quality){
-   await c.screen.applyConstraints(captureLimits(quality));c.quality=quality;updateDock(c)
+   const screen=c.screen;
+   await applyShareQuality(screen,quality);
+   if(call!==c||c.screen!==screen)throw Error('Screen sharing changed. Please try again.');
+   c.quality=quality;updateDock(c)
   }
   if(call!==c||previous!==c.camera)throw Error('Call changed. Please try again.');
   if(mic){
@@ -1256,7 +1287,8 @@ function incomingParty(){
 }
 function syncRingtone(){
  const direct=incomingDirect(),party=!direct&&incomingParty();
- const id=direct?.session||(party&&'party:'+party.id+':'+party.partyCall.starter);
+ const outgoing=call?.direct&&!call.answering&&!call.answeredAt;
+ const id=outgoing?'outgoing:'+call.session:direct?.session||(party&&'party:'+party.id+':'+party.partyCall.starter);
  if(!id||!prefs.callSounds||id===ignoredRing){
   stopRingtone();if(!id&&!call&&!joining)ignoredRing='';return
  }
@@ -1266,7 +1298,7 @@ function syncRingtone(){
   const sound=ringtone={...soundOutput(),id};
   const ring=()=>{
    if(ringtone!==sound||sound.ctx.state!=='running')return;
-   playNotes(sound.ctx,[[0,523,.42],[.14,659,.42],[.32,784,.57],[.78,659,.44],[.94,880,.6]],.32)
+   playNotes(sound.ctx,[[0,523,.42],[.14,659,.42],[.32,784,.57],[.78,659,.44],[.94,880,.6]],outgoing ? .19 : .32)
   };
   sound.ready.then(ring).catch(()=>{});
   sound.loop=setInterval(ring,2350);
@@ -1276,7 +1308,12 @@ function syncRingtone(){
 let controlSound=null;
 function controlChime(kind,off){
  if(!prefs.callSounds)return;
- const notes=kind==='mic'?[[0,554,.19],[.09,830,.26]]:[[0,392,.18],[.085,494,.19],[.17,659,.27]];
+ const notes={
+  mic:[[0,554,.19],[.09,830,.26]],
+  sound:[[0,392,.18],[.085,494,.19],[.17,659,.27]],
+  share:[[0,440,.22],[.10,659,.24],[.21,880,.34]],
+  pause:[[0,587,.16],[.13,740,.22]]
+ }[kind];
  if(off){
   const pitch=notes.map(n=>n[1]).reverse();
   notes.forEach((n,i)=>n[1]=pitch[i])
@@ -2266,7 +2303,7 @@ function notifyScreen(c,p){
  if(p.channel?.readyState==='open')try{p.channel.send(c.screen&&!c.paused?'on':'off')}catch{}
 }
 function cameraLimits(party,sharing,p=prefs){
- const [h,f]=party?(sharing?[540,24]:[720,24]):[720,30];
+ const [h,f]=party?(sharing?[540,24]:[720,30]):[1080,30];
  const height=Number(p.camRes)||h,rate=Number(p.camRate)||f;
  return {width:{ideal:Math.round(height*16/9)},height:{ideal:height},frameRate:{ideal:rate,max:rate},...(p.camDevice?{deviceId:{exact:p.camDevice}}:{})}
 }
@@ -2303,8 +2340,9 @@ async function syncCamera(c,p){
   if(track){
    const params=p.cameraSender.getParameters();
    if(params.encodings?.length){
-    const hd=(track.getSettings().height||720)>720;
-    params.encodings[0].maxBitrate=c.direct?(hd?5000000:2700000):(hd?1800000:1050000);
+    const {height=720,frameRate=30}=track.getSettings();
+    const ceiling=height>1080?(c.direct?18000000:6000000):height>720?(c.direct?6000000:2400000):(c.direct?2700000:1050000);
+    params.encodings[0].maxBitrate=Math.round(ceiling*(frameRate>30?1.5:1));
     await p.cameraSender.setParameters(params).catch(()=>{})
    }
   }
@@ -2433,16 +2471,21 @@ async function syncOutgoingAudio(c){
  }
  await Promise.all([...c.peers.values()].map(p=>p.mic?.replaceTrack(out||null).catch(report)))
 }
-function stopScreen(){
+function stopScreen(silent=false){
  const c=call;if(!c?.screen)return;
+ if(silent!==true)controlChime('share',true);
  clearInterval(c.slides);c.canvas=null;removeShare(c.preview);c.preview=null;c.screen.stop();c.screen=null;c.paused=false;stopScreenAudio(c);$('sharing').hidden=true;updateDock(c);
  if(mac){window.drawScreen=null;bridge('stopCapture').catch(report)}
  syncOutgoingAudio(c).catch(report);
  for(const p of c.peers.values()){p.viewed=0;if(relayLive(p))relaySend(p,p.relay,[],{image:null}).catch(()=>{});notifyScreen(c,p);p.video?.replaceTrack(null).catch(report)}
 }
 window.stopScreen=stopScreen;$('stopShare').onclick=stopScreen;
+async function applyShareQuality(track,quality){
+ await track.applyConstraints(captureLimits(quality));
+ if('contentHint' in track)track.contentHint=shareParts(quality)[1]===60?'motion':'detail'
+}
 function captureLimits(quality){
- const [height,fps]=shareParts(quality),width=height===1080?1920:1280;
+ const [height,fps]=shareParts(quality),width=Math.round(height*16/9);
  const target=n=>({ideal:n,max:n});
  return {width:target(width),height:target(height),frameRate:target(fps)}
 }
@@ -2455,7 +2498,7 @@ function updateDock(c){
  dockButton('pauseShare',c.paused?'resume':'pause',c.paused?'Resume sharing':'Pause sharing',c.paused?' Resume':' Pause');
  $('pauseShare').setAttribute('aria-pressed',String(!!c.paused));
  dockButton('qualityNow','quality','Change screen sharing quality',shareParts(c.quality).join('p · ')+' FPS');
- if(c.screen)viewerStatus(c)
+ if(c.screen){viewerStatus(c);renderStageHead()}
 }
 $('listenToggle').onclick=()=>{
  const c=call;if(!c){idleDeaf=!idleDeaf;controlChime('sound',idleDeaf);renderBar();return}
@@ -2472,6 +2515,7 @@ $('dockShare').onclick=()=>{
 $('pauseShare').onclick=()=>{
  const c=call;if(!c?.screen)return;
  c.paused=!c.paused;c.screen.enabled=!c.paused;
+ controlChime('pause',c.paused);
  if(c.screenAudio)c.screenAudio.enabled=!c.paused;
  syncOutgoingAudio(c).catch(report);
  for(const p of c.peers.values()){
@@ -2492,9 +2536,8 @@ function chooseQuality(id,party,editing=false){
  const dialog=$('qualityDialog');
  const c=call,track=c?.screen;
  if(editing&&!track)return;
- let value=editing?c.quality:'720';
- if(!editing)try{value=localStorage.getItem('shareQuality')}catch{}
- ([...dialog.querySelectorAll('input')].find(i=>i.value===value)||dialog.querySelector('input')).checked=true;
+ const value=editing?c.quality:savedShare();
+ ([...dialog.querySelectorAll('input')].find(i=>i.value===value)||dialog.querySelector('input[value="1080"]')).checked=true;
  $('startQuality').textContent=editing?'Apply quality':'Choose screen';
  $('cancelQuality').onclick=()=>dialog.close();
  $('startQuality').onclick=async()=>{
@@ -2503,7 +2546,7 @@ function chooseQuality(id,party,editing=false){
   if(editing){
    if(c!==call||c.screen!==track)return;
    try{
-    await track.applyConstraints(captureLimits(quality));
+    await applyShareQuality(track,quality);
     if(c!==call||c.screen!==track)return;
     c.quality=quality;updateDock(c)
    }catch(e){report(e);return}
@@ -2546,7 +2589,7 @@ async function shareScreen(id,party,quality='720',changing=false){
   if(track.readyState!=='live')throw Error('Capture ended.');
   const c=call;
   const paused=changing&&c.paused;
-  if(changing)stopScreen();
+  if(changing)stopScreen(true);
   c.paused=!!paused;track.enabled=!c.paused;c.quality=quality;c.screen=track;c.screenAudio=screenAudio||null;if(screenAudio){screenAudio.enabled=!c.paused;screenAudio.onended=()=>{if(call===c&&c.screenAudio===screenAudio){stopScreenAudio(c);syncOutgoingAudio(c).catch(report)}}}
   updateDock(c);c.shareId=crypto.randomUUID();c.slides=setInterval(()=>shareSlides(c),110);track.onended=()=>{if(call===c&&c.screen===track)stopScreen()};
   const preview=c.preview=document.createElement('video');
@@ -2560,8 +2603,9 @@ async function shareScreen(id,party,quality='720',changing=false){
    try{await p.video?.replaceTrack(track);if(c.screen===track)notifyScreen(c,p)}
    catch(error){if(p.pc.signalingState!=='closed')report(error)}
   }))
+  if(!changing&&call===c&&c.screen===track)controlChime('share',false)
  }catch(e){
-  if(track&&call?.screen===track)stopScreen();
+  if(track&&call?.screen===track)stopScreen(true);
   else {track?.stop();screenAudio?.stop();if(mac&&track){window.drawScreen=null;bridge('stopCapture').catch(report)}}
   throw e
  }finally{picking=false}
@@ -2622,7 +2666,7 @@ function updatePartyLabel(){
 }
 setInterval(()=>{if(call?.direct)updateDirectLabel(call);updatePartyLabel()},1000);
 async function hang(){
- stopTone(joinSound);joinSound=null;
+ stopRingtone();stopTone(joinSound);joinSound=null;
  const endedAt=performance.now();
  stopCamera(call);stopScreen();const c=call;call=null;if(!c)return;stopEncoding(c);c.audioMixer?.stop?.();c.audioMixer=null;stopScreenAudio(c);c.audioCtx?.close();
  c.stream.getTracks().forEach(t=>t.stop());for(const p of c.peers.values())disposePeer(p);
@@ -2680,12 +2724,19 @@ async function relaySend(p,r,frames,extra={}){
  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv},r.key,data);
  if(p.relay===r&&r.ws.readyState===1)r.ws.send(JSON.stringify({topic:r.topic,event:'broadcast',payload:{type:'broadcast',event:'audio',payload:{iv:bytes64(iv),body:bytes64(new Uint8Array(ciphertext))}},ref:String(r.seq+1)}))
 }
+function scheduleAudio(r,ctx){
+ // Never schedule over already queued speech when a burst arrives.
+ const now=ctx.currentTime;
+ if(r.next>now+.16)return false;
+ if(!r.next||r.next<now)r.next=now+.025;
+ return true
+}
 function relayOutput(c,p,r,frame){
  try{
   if(p.relay!==r||call!==c||p.pc.connectionState==='connected')return;
   const ctx=c.audioCtx,buffer=ctx.createBuffer(1,frame.numberOfFrames,frame.sampleRate);
   frame.copyTo(buffer.getChannelData(0),{planeIndex:0,format:'f32-planar'});
-  if(!r.next||r.next<ctx.currentTime||r.next>ctx.currentTime+.22)r.next=ctx.currentTime+.035;
+  if(!scheduleAudio(r,ctx))return;
   const src=ctx.createBufferSource();src.buffer=buffer;
   if(!c.output){c.output=ctx.createGain();c.output.gain.value=c.deaf?0:1;c.output.connect(ctx.destination)}
   src.connect(c.output);
@@ -2699,7 +2750,7 @@ function relayPcmOutput(c,p,r,b64,rate){
   if(!len)return;
   const view=new DataView(raw.buffer,raw.byteOffset,len*2),ctx=c.audioCtx,buf=ctx.createBuffer(1,len,sr),ch=buf.getChannelData(0);
   for(let i=0;i<len;i++)ch[i]=view.getInt16(i*2,true)/32768;
-  if(!r.next||r.next<ctx.currentTime||r.next>ctx.currentTime+.22)r.next=ctx.currentTime+.035;
+  if(!scheduleAudio(r,ctx))return;
   const src=ctx.createBufferSource();src.buffer=buf;
   if(!c.output){c.output=ctx.createGain();c.output.gain.value=c.deaf?0:1;c.output.connect(ctx.destination)}
   src.connect(c.output);
@@ -2776,7 +2827,7 @@ function startPcmEncoder(c,track){
     acc.push(s<0?s*32768:s*32767)
    }
    offset=pos-input.length;
-   if(acc.length>=targetRate*.05){
+   if(acc.length>=targetRate*.035){
     const samples=acc.splice(0,acc.length),buf=new ArrayBuffer(samples.length*2),view=new DataView(buf);
     for(let i=0;i<samples.length;i++)view.setInt16(i*2,samples[i],true);
     const pcm=bytes64(new Uint8Array(buf));
@@ -2800,23 +2851,20 @@ async function syncEncoder(c){
  if(!needOpus){c.reader?.cancel().catch(()=>{});c.reader=null;return}
  if(c.reader)return;
  const reader=c.reader=new MediaStreamTrackProcessor({track}).readable.getReader();
- let batch=[],encoder;
+ let encoder;
  try{
   encoder=new AudioEncoder({error:()=>reader.cancel(),output:chunk=>{
    if(c.reader!==reader||call!==c)return;
    const bytes=new Uint8Array(chunk.byteLength);chunk.copyTo(bytes);
-   batch.push([chunk.timestamp,bytes64(bytes)]);
-   if(batch.length>=2){
-    for(const peer of c.peers.values())if(relayLive(peer)&&!peer.relay.remoteWantPcm)relaySend(peer,peer.relay,batch).catch(()=>closeRelay(peer));
-    batch=[]
-   }
+   const frames=[[chunk.timestamp,bytes64(bytes)]];
+   for(const peer of c.peers.values())if(relayLive(peer)&&!peer.relay.remoteWantPcm)relaySend(peer,peer.relay,frames).catch(()=>closeRelay(peer))
   }});
   let configured=false;
   while(c.reader===reader&&c===call){
    const {value,done}=await reader.read();if(done)break;
    try{
     if(!configured){encoder.configure({codec:'opus',numberOfChannels:value.numberOfChannels,sampleRate:value.sampleRate,bitrate:value.numberOfChannels>1?96000:64000});configured=true}
-    if(encoder.encodeQueueSize<6)encoder.encode(value)
+    if(encoder.encodeQueueSize<3)encoder.encode(value)
    }finally{value.close()}
   }
  }finally{if(encoder?.state==='configured')encoder.close();if(c.reader===reader){c.reader=null}}
@@ -2851,6 +2899,8 @@ async function connect(c,item){
   p={pc,audio,initiator:offer,userId:item.userId||item.user||item.id||c.direct||'',working:false,round:0,attempt:Date.now(),born:Date.now(),disconnectedAt:0};c.peers.set(id,p);
   pc.onconnectionstatechange=()=>{p.disconnectedAt=pc.connectionState==='disconnected'?(p.disconnectedAt||Date.now()):0};
   pc.ontrack=e=>{
+    // Let WebRTC adapt to jitter while requesting a short playout buffer.
+    try{if('jitterBufferTarget' in e.receiver)e.receiver.jitterBufferTarget=e.track.kind==='audio'?30:40}catch{}
     e.track.onunmute=()=>{if(p.view?.paused)p.view.play().catch(()=>{});if(p.cameraTile?.paused)p.cameraTile.play().catch(()=>{})};
     if(e.track.kind==='video'){
      if(p.pc.getTransceivers().find(t=>t.receiver.track.kind==='video')!==e.transceiver){
@@ -2898,26 +2948,26 @@ $('callStatus').onclick=resumeCallAudio;
 const partyLimits=new WeakMap();
 async function limitPartySender(sender,priority,maxBitrate){
  if(!sender?.track||typeof sender.setParameters!=='function')return;
- const key=priority+maxBitrate;
+ const key=priority+maxBitrate+sender.track.contentHint;
  if(partyLimits.get(sender)===key)return;
  const params=sender.getParameters(),encoding=params.encodings?.[0];
  if(!encoding)return;
  if(priority==='high')encoding.priority=priority;
  if(maxBitrate)encoding.maxBitrate=maxBitrate;
- if('degradationPreference'in params)params.degradationPreference='maintain-framerate';
+ if(sender.track.kind==='video')params.degradationPreference=sender.track.contentHint==='detail'?'maintain-resolution':'balanced';
  await sender.setParameters(params);
  partyLimits.set(sender,key)
 }
 function balanceParty(c,list){
- if(c.direct||!list.length)return;
+ if(!list.length)return;
  const [height,fps]=shareParts(c.quality);
- const budget=height===1080?(fps===60?16000000:12000000):(fps===60?9500000:7200000);
+ const budget=height>1080?(fps===60?48000000:32000000):height===1080?(fps===60?16000000:12000000):(fps===60?9500000:7200000);
  const viewers=list.filter(p=>p.pc.connectionState==='connected');
  for(const p of viewers){
   if(p.pc.signalingState!=='stable')continue;
   // Failed updates during negotiation are retried on the next pulse.
   limitPartySender(p.mic,'high',0).catch(()=>{});
-  limitPartySender(p.video,'low',Math.floor(budget/viewers.length)).catch(()=>{})
+  limitPartySender(p.video,'low',c.direct?0:Math.floor(budget/viewers.length)).catch(()=>{})
  }
 }
 async function pulse(){
@@ -2933,9 +2983,9 @@ async function pulse(){
   }
   joinChime(c,peers);
   if(c.direct&&peers.length&&!c.answeredAt){
-   c.answeredAt=performance.now();updateDirectLabel(c)
+   c.answeredAt=performance.now();stopRingtone();updateDirectLabel(c)
   }
-  if(c.direct&&!peers.length&&(c.peers.size||Date.now()-c.started>45000)){await hang();toast('Call ended');return}
+  if(c.direct&&!peers.length&&(c.answering||c.answeredAt||c.peers.size||Date.now()-c.started>45000)){await hang();toast('Call ended');return}
   for(const [id,p] of c.peers)if(!peers.some(x=>x.session===id)){disposePeer(p);c.peers.delete(id)}
   for(const x of peers)connect(c,x).catch(()=>{if(call===c)toast('Voice connection failed. Leave voice and rejoin.')});
   syncEncoder(c).catch(()=>toast('Voice fallback unavailable on this device.'));

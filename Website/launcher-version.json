@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.44",
+    "latestVersion": "1.1.45",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Higher quality voice, camera and screen sharing, louder incoming calls, tray controls and mute/deafen chimes. Includes Copy image and recovery for missing game files.",
+    "releaseNotes": "4K camera and screen share options, live viewer FPS and resolution, reduced audio buffering, outgoing ringing and screen sharing chimes. Shared audio continues if the microphone disconnects.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.44/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.45/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
