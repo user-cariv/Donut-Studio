@@ -446,6 +446,8 @@ nav button.selected,nav button:hover{color:#fff}
 #mediaBar button{width:32px;height:32px;border-radius:50%;background:#2b2d34!important;color:#dbdee1!important;border:1px solid rgba(255,255,255,.06)!important}
 #mediaBar button:hover{background:#383a42!important;color:#fff!important}
 #mediaBar button[aria-pressed=true]{background:#da373c33!important;color:#ff9ea1!important;border-color:#da373c66!important}
+#mediaBar #barCamera[aria-pressed=false]{background:#da373c33!important;color:#ff9ea1!important;border-color:#da373c66!important}
+#mediaBar #barCamera[aria-pressed=false]:after{content:'';height:2px;width:24px;transform:rotate(-45deg);background:currentColor;position:absolute;box-shadow:0 1px #223041}
 #mediaBar :is(#barCamera,#dockShare)[aria-pressed=true]{background:rgba(35,165,90,.25)!important;color:#7ef0ab!important;border-color:rgba(35,165,90,.5)!important}
 
 /* Right Screen Share / Call Stage Card */
@@ -458,9 +460,11 @@ nav button.selected,nav button:hover{color:#fff}
 .liveBadge{background:var(--accent-red);color:#fff;font:800 10px/1 inherit;letter-spacing:.06em;padding:3px 6px;border-radius:5px;text-transform:uppercase}
 .fpsPill{font-size:11.5px;color:#949ba4}
 .stageCtrls{display:flex;align-items:center;gap:6px}
-.stageCtrls .icon{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.07);border:0;color:#dbdee1;padding:0;display:grid;place-items:center}
+.stageCtrls .icon{position:relative;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.07);border:0;color:#dbdee1;padding:0;display:grid;place-items:center}
 .stageCtrls .icon:hover{background:rgba(255,255,255,.14);color:#fff}
-.stageCtrls .icon.is-muted{color:#ff8f92;background:rgba(218,55,60,.18)}
+.stageCtrls .icon.is-muted,.stageCtrls .icon.is-off{color:#ff9ea1;background:rgba(218,55,60,.20)}
+.stageCtrls .icon.is-muted:after,.stageCtrls .icon.is-off:after{content:'';height:2px;width:22px;transform:rotate(-45deg);background:currentColor;position:absolute;box-shadow:0 1px #16171b}
+.stageCtrls .icon.is-on{color:#7ef0ab;background:rgba(35,165,90,.25)}
 .stageStop{background:var(--accent-red)!important;color:#fff!important;border:0!important;border-radius:8px!important;padding:6px 12px!important;font:650 12px/1 inherit!important}
 .stageStop:hover{background:#e6454a!important}
 #screens:not(:empty):not(.expanded){background:#090a0c!important;border:0!important;box-shadow:none!important;border-radius:12px!important;max-height:38vh;justify-content:center}
@@ -755,7 +759,7 @@ function renderStageHead(){
   '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">LIVE</span>'+(screens?'<span class="fpsPill">'+esc(qLabel)+'</span>':'')+'</div>'+
   '<div class="stageCtrls">'+
   (room?'<button type="button" class="icon" data-act="members" title="People" aria-label="People">'+icon('friends')+'</button>':'')+
-  '<button type="button" class="icon" id="stageCam" title="'+(cam?'Turn off camera':'Video call')+'">'+icon('camera')+'</button>'+
+  '<button type="button" class="icon '+(cam?'is-on':'is-off')+'" id="stageCam" title="'+(cam?'Turn off camera':'Video call')+'">'+icon('camera')+'</button>'+
   '<button type="button" class="icon'+(muted?' is-muted':'')+'" id="stageMic" title="'+(muted?'Unmute':'Mute')+'">'+icon('mic')+'</button>'+
   '<button type="button" class="icon'+(deaf?' is-muted':'')+'" id="stageDeaf" title="'+(deaf?'Unmute sound':'Deafen')+'">'+icon('headphones')+'</button>'+
   '<button type="button" class="stageStop" id="stageEnd">'+(call?.screen?'Stop Sharing':'Leave Call')+'</button>'+
