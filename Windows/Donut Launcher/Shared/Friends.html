@@ -868,7 +868,9 @@ function fullscreen(on){
  mainPanel.classList.toggle('full',on);
  const b=$('expand');b.textContent=on?'↙':'⛶';b.title=on?'Restore panel':'Full screen';
  b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(on));
- parent.postMessage({friendsFullscreen:on},location.origin);draw()
+ if(mac)bridge('fullscreen',{active:!!on}).catch(()=>{});
+ else parent.postMessage({friendsFullscreen:on},location.origin);
+ draw()
 }
 $('expand').onclick=()=>fullscreen(!mainPanel.classList.contains('full'));
 function focusShare(el){
@@ -1385,8 +1387,8 @@ async function startNote(){
  label.textContent='Opening mic…';label.classList.remove('live');
  $('noteCancel').disabled=false;$('noteSend').disabled=true;
  try{
-  const mimeType='audio/webm;codecs=opus';
-  if(!window.MediaRecorder?.isTypeSupported(mimeType))throw Error('Voice recording unavailable');
+  const mimeType=['audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder?.isTypeSupported?.(t));
+  if(!mimeType)throw Error('Voice recording unavailable');
   const stream=await navigator.mediaDevices.getUserMedia({audio:micLimits()});
   if(n!==voiceNote||!visible||document.hidden){if(n===voiceNote)cancelNote();stream.getTracks().forEach(t=>t.stop());return}
   n.stream=stream;
@@ -1572,7 +1574,7 @@ ink.onpointermove=e=>{
 $('inkUndo').onclick=()=>{pasted.lines.pop();paintInk()};
 $('inkClear').onclick=()=>{pasted.lines=[];paintInk()};
 async function markedImage(){
- for(const [type,q] of [['image/png'],['image/webp',.9],['image/webp',.72]]){
+ for(const [type,q] of [['image/png'],['image/webp',.9],['image/jpeg',.88],['image/webp',.72],['image/jpeg',.68]]){
   const blob=await new Promise(resolve=>ink.toBlob(resolve,type,q));
   if(blob&&blob.size<=3145728)return new File([blob],'marked-image.'+blob.type.split('/')[1],{type:blob.type})
  }
@@ -2021,9 +2023,22 @@ function clearSlide(p){
  clearTimeout(p.expire);if(!p.slide)return;
  removeShare(p.slide);p.slide=null;renderStageHead()
 }
+function captureDataUrl(canvas,q){
+ const webp=canvas.toDataURL('image/webp',q);
+ if(webp.startsWith('data:image/webp;base64,'))return webp.slice(23);
+ const jpeg=canvas.toDataURL('image/jpeg',q);
+ return jpeg.startsWith('data:image/jpeg;base64,')?jpeg.slice(23):''
+}
+function relayImageMime(b64){
+ if(typeof b64!=='string')return '';
+ if(b64.startsWith('UklGR'))return 'image/webp';
+ if(b64.startsWith('/9j/'))return 'image/jpeg';
+ return ''
+}
 function receiveSlide(p,r,packet){
  if(!packet.image){clearSlide(p);return}
- if(typeof packet.image!=='string'||packet.image.length>34000||!packet.image.startsWith('UklGR'))return;
+ const mime=relayImageMime(packet.image);
+ if(!mime||packet.image.length>34000)return;
  const img=new Image();img.alt='Shared screen via relay';img.className='relayImage';
  img.onload=()=>{
   if(p.relay!==r||r.lastImage!==packet.seq)return;
@@ -2034,7 +2049,7 @@ function receiveSlide(p,r,packet){
    r.lastAck=Date.now();relaySend(p,r,[],{seen:packet.share}).catch(()=>{})
   }
  };
- img.src='data:image/webp;base64,'+packet.image
+ img.src='data:'+mime+';base64,'+packet.image
 }
 function shareSlides(c){
  if(c!==call||!c.screen||c.paused||!c.preview?.videoWidth||c.preview.readyState<2)return;
@@ -2044,12 +2059,13 @@ function shareSlides(c){
  const src=c.preview,ratio=Math.min(1,640/src.videoWidth,400/src.videoHeight);
  el.width=Math.max(1,Math.round(src.videoWidth*ratio));el.height=Math.max(1,Math.round(src.videoHeight*ratio));
  const ctx=el.getContext('2d');ctx.drawImage(src,0,0,el.width,el.height);
- let image=el.toDataURL('image/webp',.55).split(',')[1];
- if(image.length>33000)image=el.toDataURL('image/webp',.22).split(',')[1];
- if(image.length>33000){
+ let image=captureDataUrl(el,.55);
+ if(!image||image.length>33000)image=captureDataUrl(el,.25);
+ if(!image||image.length>33000){
   el.width=Math.ceil(el.width/2);el.height=Math.ceil(el.height/2);
-  ctx.drawImage(src,0,0,el.width,el.height);image=el.toDataURL('image/webp',.33).split(',')[1]
+  ctx.drawImage(src,0,0,el.width,el.height);image=captureDataUrl(el,.33)
  }
+ if(!image||image.length>33000)return;
  for(const p of targets)relaySend(p,p.relay,[],{image,share:c.shareId}).catch(()=>{})
 }
 function clearCamSlide(p){
@@ -2058,7 +2074,8 @@ function clearCamSlide(p){
 }
 function receiveCam(p,r,packet){
  if(!packet.cam){clearCamSlide(p);return}
- if(typeof packet.cam!=='string'||packet.cam.length>12000||!packet.cam.startsWith('UklGR'))return;
+ const mime=relayImageMime(packet.cam);
+ if(!mime||packet.cam.length>12000)return;
  if(packet.camName)p.name=String(packet.camName).slice(0,40);
  const label=(p.name||friendName(p.userId||p.id))+' · Relay';
  const img=p.camSlide||document.createElement('img');
@@ -2071,7 +2088,7 @@ function receiveCam(p,r,packet){
   const tag=img.closest('.camCard')?.querySelector('.camName');if(tag)tag.textContent=label
  }
  img.onload=()=>{if(p.relay!==r)return;clearTimeout(p.camExpire);p.camExpire=setTimeout(()=>clearCamSlide(p),5500)};
- img.src='data:image/webp;base64,'+packet.cam
+ img.src='data:'+mime+';base64,'+packet.cam
 }
 function shareCameras(c){
  if(c!==call||!c.camera||!c.selfTile?.videoWidth||c.selfTile.readyState<2)return;
@@ -2081,9 +2098,9 @@ function shareCameras(c){
  const src=c.selfTile,ratio=Math.min(1,256/src.videoWidth,144/src.videoHeight);
  el.width=Math.max(1,Math.round(src.videoWidth*ratio));el.height=Math.max(1,Math.round(src.videoHeight*ratio));
  const ctx=el.getContext('2d');ctx.drawImage(src,0,0,el.width,el.height);
- let cam=el.toDataURL('image/webp',.48).split(',')[1];
- if(cam.length>11000)cam=el.toDataURL('image/webp',.25).split(',')[1];
- if(cam.length>11000)return;
+ let cam=captureDataUrl(el,.48);
+ if(!cam||cam.length>11000)cam=captureDataUrl(el,.25);
+ if(!cam||cam.length>11000)return;
  const camName=state.profile?.name||'';
  for(const p of targets)relaySend(p,p.relay,[],{cam,camName}).catch(()=>{})
 }
@@ -2492,9 +2509,24 @@ function relayOutput(c,p,r,frame){
   src.start(r.next);r.next+=buffer.duration;r.played=true
  }finally{frame.close()}
 }
+function relayPcmOutput(c,p,r,b64,rate){
+ try{
+  if(p.relay!==r||call!==c||p.pc.connectionState==='connected'||typeof b64!=='string'||b64.length>28000)return;
+  const raw=from64(b64),sr=Math.max(8000,Math.min(48000,Number(rate)||12000)),len=Math.floor(raw.byteLength/2);
+  if(!len)return;
+  const view=new DataView(raw.buffer,raw.byteOffset,len*2),ctx=c.audioCtx,buf=ctx.createBuffer(1,len,sr),ch=buf.getChannelData(0);
+  for(let i=0;i<len;i++)ch[i]=view.getInt16(i*2,true)/32768;
+  if(r.next>ctx.currentTime+.8)return;
+  const src=ctx.createBufferSource();src.buffer=buf;
+  if(!c.output){c.output=ctx.createGain();c.output.gain.value=c.deaf?0:1;c.output.connect(ctx.destination)}
+  src.connect(c.output);
+  if(!r.next||r.next<ctx.currentTime)r.next=ctx.currentTime+.09;
+  src.start(r.next);r.next+=buf.duration;r.played=true
+ }catch{}
+}
 async function openRelay(c,p,item){
  if(!item.relay||p.relay||Date.now()<p.retryAt)return;
- const r=p.relay={seq:p.outgoing??0,received:p.incoming??0,heard:0,local:c.session,remote:item.session};
+ const r=p.relay={seq:p.outgoing??0,received:p.incoming??0,heard:0,local:c.session,remote:item.session,remoteWantPcm:false};
  try{
   const raw=from64(item.relay);
   r.key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
@@ -2508,6 +2540,7 @@ async function openRelay(c,p,item){
     r.decoder.configure({codec:'opus',sampleRate:48000,numberOfChannels:1});
    }catch{r.decoder=null}
   }
+  const wantPcm=!r.decoder;
   const w=r.ws=new WebSocket(relayUrl);
   w.onopen=()=>w.send(JSON.stringify({topic:r.topic,event:'phx_join',ref:'1',payload:{config:{broadcast:{ack:false,self:false},presence:{enabled:false},private:false}}}));
   w.onerror=w.onclose=fail;
@@ -2517,7 +2550,7 @@ async function openRelay(c,p,item){
     const msg=JSON.parse(e.data);if(msg.topic!==r.topic)return;
     if(msg.event==='phx_reply'&&msg.ref==='1'){
      if(msg.payload.status!=='ok')return fail();
-     r.joined=true;await relaySend(p,r,[]);return
+     r.joined=true;await relaySend(p,r,[],{wantPcm});return
     }
     if(msg.event!=='broadcast'||msg.payload.event!=='audio')return;
     const data=msg.payload.payload;
@@ -2525,9 +2558,11 @@ async function openRelay(c,p,item){
     const packet=JSON.parse(new TextDecoder().decode(clear));
     if(p.relay!==r||packet.src!==r.remote||packet.seq<=r.received||packet.frames.length>12)return;
     r.received=packet.seq;r.heard=Date.now();
+    if('wantPcm' in packet&&r.remoteWantPcm!==!!packet.wantPcm){r.remoteWantPcm=!!packet.wantPcm;syncEncoder(c).catch(()=>{})}
     if(packet.seen&&c.screen&&packet.seen===c.shareId){p.viewed=Date.now();viewerStatus(c)}
     if('image' in packet){r.lastImage=packet.seq;receiveSlide(p,r,packet)}
     if('cam' in packet){receiveCam(p,r,packet)}
+    if(packet.pcm){relayPcmOutput(c,p,r,packet.pcm,packet.rate)}
     if(r.decoder?.state==='configured')for(const f of packet.frames)r.decoder.decode(new EncodedAudioChunk({type:'key',timestamp:f[0],data:from64(f[1])}))
    }catch{}
   };
@@ -2536,15 +2571,46 @@ async function openRelay(c,p,item){
    if(Date.now()-(r.heard||opened)>18000)return fail();
    if(w.readyState===1){
     w.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:'hb'}));
-    relaySend(p,r,[]).catch(fail)
+    relaySend(p,r,[],{wantPcm}).catch(fail)
    }
   },3000)
  }catch{p.retryAt=Date.now()+10000;closeRelay(p)}
 }
-function stopEncoding(c){c.reader?.cancel().catch(()=>{});c.reader=null}
+function stopEncoding(c){c.reader?.cancel().catch(()=>{});c.reader=null;c.pcmStop?.();c.pcmStop=null}
+function startPcmEncoder(c,track){
+ if(c.pcmStop)return;
+ try{
+  const ctx=new AudioContext(),src=ctx.createMediaStreamSource(new MediaStream([track])),proc=ctx.createScriptProcessor(2048,1,1),mute=ctx.createGain();
+  mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(ctx.destination);ctx.resume().catch(()=>{});
+  let acc=[],targetRate=12000;
+  proc.onaudioprocess=ev=>{
+   if(call!==c||c.muted||!c.pcmStop)return;
+   const input=ev.inputBuffer.getChannelData(0),step=Math.max(1,ctx.sampleRate/targetRate);
+   for(let pos=0;pos<input.length;pos+=step){
+    const s=Math.max(-1,Math.min(1,input[Math.floor(pos)]));
+    acc.push(s<0?s*32768:s*32767)
+   }
+   if(acc.length>=2000){
+    const samples=acc.splice(0,acc.length),buf=new ArrayBuffer(samples.length*2),view=new DataView(buf);
+    for(let i=0;i<samples.length;i++)view.setInt16(i*2,samples[i],true);
+    const pcm=bytes64(new Uint8Array(buf));
+    for(const peer of c.peers.values())if(relayLive(peer)&&(peer.relay.remoteWantPcm||!window.AudioEncoder||!window.MediaStreamTrackProcessor)){
+     relaySend(peer,peer.relay,[],{pcm,rate:targetRate}).catch(()=>closeRelay(peer))
+    }
+   }
+  };
+  c.pcmStop=()=>{try{proc.disconnect();src.disconnect();mute.disconnect()}catch{}ctx.close().catch(()=>{});proc.onaudioprocess=null}
+ }catch{}
+}
 async function syncEncoder(c){
  const track=c.stream.getAudioTracks()[0];
- if(!track||c.muted||!window.AudioEncoder||!window.MediaStreamTrackProcessor||![...c.peers.values()].some(relayLive)){stopEncoding(c);return}
+ const live=[...c.peers.values()].filter(relayLive);
+ if(!track||c.muted||!live.length){stopEncoding(c);return}
+ const canOpus=!!(window.AudioEncoder&&window.MediaStreamTrackProcessor);
+ const needPcm=!canOpus||live.some(p=>p.relay.remoteWantPcm);
+ const needOpus=canOpus&&live.some(p=>!p.relay.remoteWantPcm);
+ if(needPcm)startPcmEncoder(c,track);else if(c.pcmStop){c.pcmStop();c.pcmStop=null}
+ if(!needOpus){c.reader?.cancel().catch(()=>{});c.reader=null;return}
  if(c.reader)return;
  const reader=c.reader=new MediaStreamTrackProcessor({track}).readable.getReader();
  let batch=[],encoder;
@@ -2554,7 +2620,7 @@ async function syncEncoder(c){
    const bytes=new Uint8Array(chunk.byteLength);chunk.copyTo(bytes);
    batch.push([chunk.timestamp,bytes64(bytes)]);
    if(batch.length>=5){
-    for(const peer of c.peers.values())if(relayLive(peer))relaySend(peer,peer.relay,batch).catch(()=>closeRelay(peer));
+    for(const peer of c.peers.values())if(relayLive(peer)&&!peer.relay.remoteWantPcm)relaySend(peer,peer.relay,batch).catch(()=>closeRelay(peer));
     batch=[]
    }
   }});
@@ -2566,7 +2632,7 @@ async function syncEncoder(c){
     if(!c.muted&&encoder.encodeQueueSize<10)encoder.encode(value)
    }finally{value.close()}
   }
- }finally{if(encoder?.state==='configured')encoder.close();if(c.reader===reader)stopEncoding(c)}
+ }finally{if(encoder?.state==='configured')encoder.close();if(c.reader===reader){c.reader=null}}
 }
 async function signal(c,remote,p,offer){
  const pc=p.pc;
@@ -2596,11 +2662,16 @@ async function connect(c,item){
   const audio=new Audio();if(prefs.speakerDevice)routeSound(audio,prefs.speakerDevice).catch(report);audio.muted=!!c.deaf;audio.autoplay=true;$('audio').append(audio);
   p={pc,audio,initiator:offer,userId:item.userId||item.user||item.id||c.direct||'',working:false,round:0,attempt:Date.now(),born:Date.now(),disconnectedAt:0};c.peers.set(id,p);
   pc.onconnectionstatechange=()=>{p.disconnectedAt=pc.connectionState==='disconnected'?(p.disconnectedAt||Date.now()):0};
-  pc.ontrack=e=>{if(e.track.kind==='video'){
-    if(p.pc.getTransceivers().find(t=>t.receiver.track.kind==='video')!==e.transceiver){
-     p.cameraTrack=e.track;renderCamera(p);return
+  pc.ontrack=e=>{
+    e.track.onunmute=()=>{if(p.view?.paused)p.view.play().catch(()=>{});if(p.cameraTile?.paused)p.cameraTile.play().catch(()=>{})};
+    if(e.track.kind==='video'){
+     if(p.pc.getTransceivers().find(t=>t.receiver.track.kind==='video')!==e.transceiver){
+      p.cameraTrack=e.track;renderCamera(p);return
+     }
+     p.track=e.track;displayPeer(p);return
     }
-    p.track=e.track;displayPeer(p);return}audio.srcObject=new MediaStream([e.track]);audio.play().catch(()=>toast('Tap the call status to hear audio.'))};
+    audio.srcObject=e.streams?.[0]||new MediaStream([e.track]);audio.play().catch(()=>toast('Tap the call status to hear audio.'))
+  };
   if(offer)p.mic=pc.addTransceiver(c.muted?'audio':c.stream.getAudioTracks()[0]||'audio',{direction:'sendrecv'}).sender;
   if(offer)p.video=pc.addTransceiver(c.screen||'video',{direction:'sendrecv'}).sender;
   if(offer)wire(c,p,pc.createDataChannel('screen'));else pc.ondatachannel=e=>wire(c,p,e.channel);
