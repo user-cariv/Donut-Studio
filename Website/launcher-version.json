@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.40",
+    "latestVersion": "1.1.41",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Fixed image attachment thumbnails failing or stalling behind large uploads, extended attachment transfer timeouts, and improved cross-platform Mac and Windows Friends parity.",
+    "releaseNotes": "Upgraded Friends to translucent Apple Liquid Glass, fixed stale Ringing status in DM/party headers after hangup, and improved image attachment reliability.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.40/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.41/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
