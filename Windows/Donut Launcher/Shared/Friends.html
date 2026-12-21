@@ -801,6 +801,27 @@ $('exitStage').onclick=()=>focusShare(null);
 function removeShare(el){if(el?.classList.contains('focused'))focusShare(null);el?.remove();renderStageHead()}
 function setVisible(on){if(!on){$('devices').close();$('qualityDialog').close();hideMessageMenu();focusShare(null);if(mainPanel.classList.contains('full'))fullscreen(false)}visible=on;if(on)refresh();else{dismissCopy();if(viewer.open)viewer.close();if($('pasteDialog').open)$('pasteDialog').close()}}
 window.setVisible=setVisible;
+let pendingIntent=null;
+function runIntent(intent){
+ if(!intent)return;
+ if(!state.me||!Array.isArray(state.friends)){pendingIntent=intent;return}
+ pendingIntent=null;
+ const id=String(intent.peer||'');
+ if(!id){openChat('','');return}
+ if(call&&call.direct!==id&&intent.type!=='open'){
+  openChat('',call.direct||'');
+  toast('Finish the active call before starting a new one.');
+  return;
+ }
+ openChat('',id);
+ if(intent.type==='call'){
+  if(!call)startVoice('',false,id).catch(report);
+ }else if(intent.type==='camera'){
+  toggleCamera(id,false).catch(report);
+ }else if(intent.type==='share'){
+  chooseQuality(id,false).catch(report);
+ }
+}
 window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==location.origin)return;
  const res=e.data?.donutReply;if(res)waiting.get(res.id)?.(res);
@@ -812,6 +833,7 @@ window.addEventListener('message',e=>{
   if(style.motion===false)motion?.cancel()
  }
  if(typeof e.data?.partyVisible==='boolean')setVisible(e.data.partyVisible);
+ if(e.data?.partyIntent)runIntent(e.data.partyIntent);
 });
 async function rpc(action,data){const v=await bridge(action,data);return typeof v==='string'?JSON.parse(v):v}
 function report(e){toast(e.message||String(e))}
@@ -1089,7 +1111,7 @@ async function refresh(){
  try{
   const data=await rpc('state');if(seq!==sequence)return;
   if(state.me&&state.me!==data.me){await hang();location.reload();return}
-  state=data;unreadBadge();draw();if(visible)await messages()
+  state=data;unreadBadge();draw();if(pendingIntent&&state.me)runIntent(pendingIntent);if(visible)await messages()
  }catch(e){report(e)}
 }
 function openChat(r='',id=''){

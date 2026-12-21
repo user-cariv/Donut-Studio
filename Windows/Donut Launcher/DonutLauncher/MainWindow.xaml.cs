@@ -161,7 +161,7 @@ public partial class MainWindow : Window
         };
         presence.Start();
         Closed += (_,_)=>presence.Stop();
-        _friendsPollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4.5) };
+        _friendsPollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _friendsPollTimer.Tick += async (_, _) =>
         {
             if (!_friendsPollActive || !_account.IsSignedIn) return;

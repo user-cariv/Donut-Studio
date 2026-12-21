@@ -1376,13 +1376,13 @@
     .tv-card-ps5 strong{display:block;font-size:15px;margin-bottom:3px}
     .tv-card-ps5 span{font-size:12.5px;color:rgba(255,255,255,.68)}
     /* PS5 Console Mode Downloads Panel (Fixed 3-col Grid & Flush Edges) */
-    #tv .tv-friends{grid-row:2/4;display:grid;grid-template-columns:minmax(300px,34%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:clamp(16px,3vh,32px) 3.2vw;padding:4.5vh 4.6vw 4vh;min-height:0}
-    #tv:has(.tv-friends:not([hidden])) .tv-art{background:radial-gradient(ellipse at 78% 42%,color-mix(in srgb,var(--social-color,#7fbaff) 25%,transparent),transparent 65%),#080e19}
-    #tv .tv-friends h2{grid-column:1/-1;font:400 clamp(30px,5.6vh,56px) "Segoe UI",sans-serif;letter-spacing:-1px}
-    #tv .tv-friends h2 span{font:400 15px "Segoe UI",sans-serif;letter-spacing:0;color:#d4dce8;display:flex;align-items:center;gap:8px}
-    .tv-friends h2 span:before,.tv-face:after{content:"";border-radius:50%;background:var(--presence,#62eabb);width:8px;height:8px}
-    .tv-social-empty{grid-column:1/-1;place-self:center;text-align:center;font:400 clamp(16px,2.4vh,24px) "Segoe UI",sans-serif;color:#bec9d8}
-    .tv-social-empty strong{display:block;color:white;font-size:1.45em;font-weight:500;margin-bottom:10px}
+    #tv .tv-friends{grid-row:2/4;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:clamp(10px,1.8vh,18px);padding:2.2vh 4.4vw 3.2vh;min-height:0}
+    #tv:has(.tv-friends:not([hidden])) .tv-art{background:radial-gradient(ellipse at 72% 38%,rgba(255,255,255,.07),transparent 62%),radial-gradient(ellipse at 24% 80%,rgba(148,163,184,.08),transparent 58%),#070b12}
+    #tv .tv-friends h2{grid-column:1/-1;font:500 clamp(26px,4.4vh,42px) "Segoe UI",sans-serif;letter-spacing:-.8px;margin:0;display:flex;align-items:baseline;justify-content:space-between;gap:14px;flex-wrap:wrap}
+    #tv .tv-friends h2 span{font:500 12.5px "Segoe UI",sans-serif;letter-spacing:.02em;color:rgba(226,232,240,.72);display:inline-flex;align-items:center;gap:8px}
+    .tv-friends h2 span:before,.tv-face:after{content:"";border-radius:50%;background:var(--presence,#4ade80);width:8px;height:8px;box-shadow:0 0 8px rgba(74,222,128,.65)}
+    .tv-social-empty{grid-column:1/-1;place-self:stretch center;text-align:left;font:400 14px "Segoe UI",sans-serif;color:#d6dee9;min-height:0}
+    .tv-social-empty strong{color:white;font-weight:600}
     .tv-roster{display:flex;flex-direction:column;gap:6px;overflow:auto;scrollbar-width:thin;padding:6px;margin:-6px}
     #tv .tv-roster button{flex:1;min-height:64px;max-height:120px;display:flex;gap:17px;align-items:center;padding:8px 20px;border-radius:17px;text-align:left;background:transparent;border:1px solid transparent;font:500 19px "Segoe UI",sans-serif;transition:background .2s,border-color .2s}
     #tv .tv-roster button:hover{background:#ffffff0d}
@@ -1548,11 +1548,11 @@
     #tv .keys .query-line{grid-column:1/-1;display:flex;align-items:center;gap:15px;background:#04091155;border:1px solid #ffffff21;border-radius:17px;padding:0 19px;height:clamp(48px,10vh,74px);margin-bottom:1.6vh}
     #tv .query-line svg{width:23px;flex:none}
     #tv .query-line output{flex:1;min-width:0;overflow:hidden;white-space:pre;font:400 clamp(18px,3.5vh,26px) "Segoe UI",sans-serif}
-    #tv .query-line output:empty:before{content:"Search games";color:#cad3de}
+    #tv .query-line output:empty:before{content:attr(data-placeholder);color:#cad3de}
     #tv .query-line em{font:400 14px system-ui;color:#c4cfdd;white-space:nowrap}
     #tv .keys button{margin:0;padding:0;text-align:center;height:clamp(34px,8vh,62px);border-radius:12px;background:#ffffff14;box-shadow:inset 0 1px #ffffff16;backdrop-filter:none;font:500 clamp(15px,3vh,22px) "Segoe UI",sans-serif}
     #tv .keys button.command{font-size:15px;background:#050b174f;grid-column:span 2}
-    #tv .keys button.submit{background:#abcfff38}
+    #tv .keys button.submit{background:rgba(255,255,255,.24);border:1px solid rgba(255,255,255,.35)}
     #tv .keys button:is(:focus,:hover){outline:none;color:#101522;background:#f6faff;box-shadow:0 4px 18px #0004,0 0 18px #b5dfff38;transform:scale(1.04)}
     #tv .tv-sheet.preferences{inset:0;margin:auto 4vw auto auto;width:min(490px,92vw);height:fit-content;max-height:92vh;padding:clamp(18px,4vh,36px)}
     #tv .preferences small,#tv .preferences p:empty{display:none}
@@ -2060,7 +2060,45 @@
     .source-links button:hover,.sync-link:hover{background:#ffffff20}
     .social-names{overflow:auto;max-height:30vh;text-align:left;scrollbar-width:thin}
     .social-names div{padding:10px 4px;border-bottom:1px solid #ffffff12;overflow-wrap:anywhere}
-    #tv .tv-social-empty{max-height:100%;width:min(590px,100%);overflow:auto;scrollbar-width:thin}
+    #tv .tv-social-empty{width:min(1180px,100%);height:100%;max-height:100%;overflow:hidden;display:flex;flex-direction:column;scrollbar-width:thin}
+    .tv-df-shell{display:grid;grid-template-columns:minmax(290px,360px) minmax(0,1fr);gap:18px;flex:1;min-height:0;height:100%}
+    .tv-df-sidebar,.tv-df-main{display:flex;flex-direction:column;gap:12px;min-height:0;border-radius:22px;padding:16px;background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(26px) saturate(135%);box-shadow:inset 0 1px rgba(255,255,255,.08),0 18px 46px rgba(0,0,0,.38)}
+    .tv-df-sidebar-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.09)}
+    .tv-df-add-inline{display:flex;gap:8px;align-items:center}
+    .tv-df-add-inline input{flex:1;min-width:0;padding:9px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.15);background:rgba(10,13,20,.68);color:#fff;font-size:13px;outline:none}
+    .tv-df-add-inline input:focus{border-color:rgba(255,255,255,.55)}
+    .tv-df-friends{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:2px;scrollbar-width:thin}
+    #tv .tv-df-friend{width:100%;display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:15px;text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);color:#f1f5f9;cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
+    #tv .tv-df-friend:hover{background:rgba(255,255,255,.095);border-color:rgba(255,255,255,.22)}
+    #tv .tv-df-friend.active{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.36)}
+    #tv .tv-df-friend:focus{background:#f8fafc;color:#090d14;border-color:#fff;outline:2px solid #fff;outline-offset:2px}
+    #tv .tv-df-friend:focus b,#tv .tv-df-friend:focus .df-row-sub{color:#090d14}
+    #tv .tv-df-friend:focus .df-plat{background:rgba(9,13,20,.14);color:#090d14}
+    .tv-df-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 15px system-ui;color:#f8fafc;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);flex:none}
+    .tv-df-peer-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+    .tv-df-peer-meta{display:flex;align-items:center;gap:12px;min-width:0}
+    .tv-df-peer-meta b{display:block;font-size:17px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tv-df-peer-meta small{display:block;font-size:12px;color:#a8b3c2;margin-top:2px}
+    .tv-df-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    #tv .tv-df-pill{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);color:#f8fafc;font:600 12.5px system-ui;cursor:pointer;white-space:nowrap;transition:background .16s,color .16s,transform .16s,border-color .16s}
+    #tv .tv-df-pill.primary{background:#f8fafc;color:#090d14;border-color:#fff}
+    #tv .tv-df-pill.good{background:rgba(74,222,128,.18);border-color:rgba(74,222,128,.45);color:#bbf7d0}
+    #tv .tv-df-pill.bad{background:rgba(248,113,113,.16);border-color:rgba(248,113,113,.38);color:#fecaca}
+    #tv .tv-df-pill:hover{background:rgba(255,255,255,.2)}
+    #tv .tv-df-pill.primary:hover{background:#e2e8f0}
+    #tv .tv-df-pill:focus{background:#ffffff;color:#090d14;border-color:#ffffff;outline:2px solid #ffffff;outline-offset:2px;transform:scale(1.03)}
+    .tv-df-pill svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+    #tv .tv-df-main .df-chat-log{flex:1;min-height:0;height:auto;padding:8px 6px;border-radius:14px;background:rgba(6,9,15,.45);border:1px solid rgba(255,255,255,.07)}
+    #tv .tv-df-main .df-msg{background:rgba(255,255,255,.1);color:#f1f5f9;font-size:13.5px;padding:9px 13px}
+    #tv .tv-df-main .df-msg.me{background:#f8fafc;color:#090d14;font-weight:500}
+    .tv-df-quick{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .tv-df-quick span{font-size:11px;font-weight:600;color:rgba(226,232,240,.58);margin-right:2px;letter-spacing:.03em;text-transform:uppercase}
+    #tv .tv-df-quick button{padding:6px 12px;font-size:12px}
+    .tv-df-compose{display:flex;align-items:center;gap:8px}
+    .tv-df-compose input{flex:1;min-width:0;padding:10px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(10,13,20,.65);color:#fff;font-size:13.5px;outline:none}
+    .tv-df-compose input:focus{border-color:rgba(255,255,255,.55)}
+    .tv-df-empty-pane{flex:1;display:grid;place-items:center;text-align:center;padding:24px;color:#b6c2d2}
+    @media(max-width:860px){.tv-df-shell{grid-template-columns:1fr;overflow:auto}}
     #tv .source-links{justify-content:center}
     #tv .social-names{max-height:none}
     #tv .social-names div:focus{outline:1px solid white;outline-offset:-2px;border-radius:10px}
@@ -5380,7 +5418,10 @@
       function exit(){
         if(exiting)return;
         exiting=true;
-        if(typeof winPost==='function')winPost('consoleFullscreen',{active:false});
+        if(typeof winPost==='function'){
+          winPost('consoleFullscreen',{active:false});
+          winPost('donutFriendsPolling',{active:false,friendId:''});
+        }
         clearTimeout(bannerTimer);audioCtx?.close();tvThumbObserver.disconnect();clearTimeout(libBackdropTimer);
         cancelAnimationFrame(frame);cancelAnimationFrame(railAnim);clearInterval(clock);
         delete window._tvLibFilter;delete window._tvLibPick;
@@ -5519,8 +5560,12 @@
         if(tab===2){
           shelf.hidden=stage.hidden=libPane.hidden=shopPane.hidden=true;
           backdrop(null);
+          if(!donutSocialState.activeChatId && donutSocialState.friends.length){
+            donutSocialState.activeChatId=donutSocialState.friends[0].userId;
+            if(isWinHost) winPost('donutFriendsPolling',{active:true,friendId:donutSocialState.activeChatId});
+          }
           social.querySelector('.tv-social-empty').innerHTML=socialContent(true);
-          focusOn(social.querySelector('button')||tabs[2]);
+          focusOn(social.querySelector('.tv-df-friend.active,.tv-df-friend,button')||tabs[2]);
           if(smooth())social.animate([{opacity:0,transform:'translateX('+tDir*24+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
           return;
         }
@@ -5589,9 +5634,13 @@
         el.focus({preventScroll:true});
         if(!rail.contains(el))el.scrollIntoView({block:'nearest',inline:'nearest'});
       }
+      let originFocusKey='';
       function dismiss(){
+        keyboardOnType=null;
         sheet.close();
-        focusOn(origin?.isConnected?origin:tabs[tab]);
+        const fallback=originFocusKey&&tv.querySelector(`[data-focus-key="${originFocusKey}"]`);
+        focusOn(origin?.isConnected?origin:(fallback||tabs[tab]));
+        originFocusKey='';
         if(pendingRefresh)refreshInstalled();
       }
       let sheetBack=dismiss;
@@ -5784,38 +5833,77 @@
       bell.onclick=()=>inbox();
       find('.tv-settings').onclick=()=>settings();
       saveConsole();
-      function search(){
-        draft=query;
+      let keyboardOnType=null;
+      function openTvKeyboard({label='Search games',placeholder='',initial='',lowercase=false,chars="1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ-.'/",submitLabel='Search',statusFn=()=>'',onSubmit=()=>{}}){
+        draft=lowercase?String(initial||''):String(initial||'').toUpperCase();
         origin=document.activeElement;
+        originFocusKey=origin?.dataset?.focusKey||'';
         banner.hidden=true;
         sheetBack=dismiss;
         sheet.className='tv-sheet keys';
-        sheet.setAttribute('aria-label','Search games');
+        sheet.setAttribute('aria-label',label);
         sheet.innerHTML='<div class="query-line"><output></output><em aria-live="polite"></em></div>';
+        const outEl=sheet.querySelector('output');
+        outEl.dataset.placeholder=placeholder||label;
         sheet.firstElementChild.prepend(find('.tv-search svg').cloneNode(true));
-        function addKey(label,fn,cls=''){
-          const key=document.createElement('button');
-          key.className=cls;key.textContent=label;key.onclick=fn;sheet.append(key);
+        function addKey(lbl,fn,cls=''){
+          const keyBtn=document.createElement('button');
+          keyBtn.className=cls;keyBtn.textContent=lbl;keyBtn.onclick=fn;sheet.append(keyBtn);
         }
-        for(const c of "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZ-.'/")addKey(c,()=>typeSearch(draft+c));
+        function updateValue(value){
+          draft=lowercase?String(value||'').slice(0,240):String(value||'').slice(0,40).toUpperCase();
+          const out=sheet.querySelector('output');
+          out.textContent=draft;
+          out.scrollLeft=out.scrollWidth;
+          sheet.querySelector('em').textContent=statusFn(draft)||'';
+        }
+        keyboardOnType=updateValue;
+        for(const c of chars)addKey(c,()=>updateValue(draft+c));
         addKey('Back',dismiss,'command');
-        addKey('Clear',()=>typeSearch(''),'command');
-        addKey('Space',()=>typeSearch(draft+' '),'command');
-        addKey('Delete',()=>typeSearch(draft.slice(0,-1)),'command');
-        addKey('Search',()=>{query=draft.trim();dismiss();libFilter='all';collection(1)},'command submit');
+        addKey('Clear',()=>updateValue(''),'command');
+        addKey('Space',()=>updateValue(draft+' '),'command');
+        addKey('Delete',()=>updateValue(draft.slice(0,-1)),'command');
+        addKey(submitLabel,()=>{const val=draft.trim();dismiss();onSubmit(val)},'command submit');
         sheet.showModal();
-        typeSearch(draft);
-        focusOn(sheet.querySelectorAll('button')[10]);
+        updateValue(draft);
+        focusOn(sheet.querySelectorAll('button')[10]||sheet.querySelector('button'));
         if(smooth())sheet.animate([{opacity:0,transform:'translateY(14px) scale(.98)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'});
       }
-      function typeSearch(value){
-        draft=value.slice(0,40).toUpperCase();
-        const out=sheet.querySelector('output');
-        out.textContent=draft;
-        out.scrollLeft=out.scrollWidth;
-        const count=state.games.filter(g=>g.title.toUpperCase().includes(draft.trim())).length;
-        sheet.querySelector('em').textContent=count+(count===1?' match':' matches');
+      function search(){
+        openTvKeyboard({
+          label:'Search games',
+          placeholder:'Search games',
+          initial:query,
+          lowercase:false,
+          submitLabel:'Search',
+          statusFn:v=>{const n=state.games.filter(g=>g.title.toUpperCase().includes(v.trim().toUpperCase())).length;return n+(n===1?' match':' matches')},
+          onSubmit:v=>{query=v;libFilter='all';collection(1)}
+        });
       }
+      window.tvOpenAddFriendSheet=()=>openTvKeyboard({
+        label:'Add Donut Friend',
+        placeholder:'Username or email...',
+        initial:donutSocialState.searchQuery||'',
+        lowercase:true,
+        chars:"1234567890abcdefghijklmnopqrstuvwxyz@._-",
+        submitLabel:'Add Friend',
+        statusFn:v=>v.trim()?'Username or email':'Type username or email',
+        onSubmit:v=>{if(v)dfAddFriend(v)}
+      });
+      window.tvOpenChatKeyboard=(friendId)=>{
+        const friend=donutSocialState.friends.find(f=>f.userId===friendId);
+        const inp=document.getElementById('tv-df-chat-input');
+        openTvKeyboard({
+          label:'Message '+(friend?.displayName||friend?.username||'Friend'),
+          placeholder:'Type message...',
+          initial:inp?.value||'',
+          lowercase:true,
+          chars:"1234567890abcdefghijklmnopqrstuvwxyz?!.,",
+          submitLabel:'Send',
+          statusFn:v=>v.trim().length?v.trim().length+'/1000':'Ready to send',
+          onSubmit:v=>{if(v)dfSendQuickMsg(friendId,v)}
+        });
+      };
 
       find('.tv-social').onclick=()=>collection(2);
       find('.tv-performance').onclick=()=>settings();
@@ -5922,6 +6010,10 @@
           if(root.contains(current)&&current.matches('button'))current.click();
           return;
         }
+        if(typeof partyFrame!=='undefined'&&partyFrame&&!partyFrame.hidden){
+          if(command==='back'){showSocial(false);}
+          return;
+        }
         if(root===tv){
           if(command==='notifications')return inbox();
           if(command==='settings')return settings();
@@ -5941,12 +6033,40 @@
         if(session||root===sheet&&!sheet.matches('.keys'))return cycle(buttons);
         if(root===tv){
           if(tab===2 && current.closest('.tv-friends')){
-            const list=Array.from(find('.tv-friends').querySelectorAll('button,[tabindex]'));
-            return focusOn(list[list.indexOf(current)+dir] || tabs[2]);
+            if(command==='right' && current.closest('.tv-df-sidebar')){
+              const rowBtns=buttons.filter(b=>b.closest('.tv-df-sidebar-head, .tv-df-add-inline'));
+              if(current.closest('.tv-df-sidebar-head, .tv-df-add-inline') && rowBtns.indexOf(current) < rowBtns.length-1){
+                return focusOn(rowBtns[rowBtns.indexOf(current)+1]);
+              }
+              return focusOn(find('.tv-df-actions button')||find('.tv-df-main button')||tabs[2]);
+            }
+            if(command==='left' && current.closest('.tv-df-main')){
+              const rowEl=current.closest('.tv-df-actions, .tv-df-quick, .tv-df-compose');
+              const rowList=rowEl?buttons.filter(b=>rowEl.contains(b)):[];
+              if(rowList.indexOf(current)>0)return focusOn(rowList[rowList.indexOf(current)-1]);
+              return focusOn(find('.tv-df-friend.active')||find('.tv-df-friend')||find('.tv-df-sidebar button')||tabs[2]);
+            }
+            if(!horizontal){
+              const colSel=current.closest('.tv-df-sidebar')?'.tv-df-sidebar':'.tv-df-main';
+              const colBtns=buttons.filter(b=>b.closest(colSel));
+              const colRows=[];
+              for(const b of colBtns){
+                const y=Math.round(b.getBoundingClientRect().top/24);
+                if(colRows.at(-1)?.y!==y)colRows.push({y,list:[]});
+                colRows.at(-1).list.push(b);
+              }
+              const cr=colRows.findIndex(row=>row.list.includes(current));
+              if(cr>=0){
+                const targetRow=colRows[cr+dir]?.list;
+                if(!targetRow)return dir<0?focusOn(tabs[2]):null;
+                const d=b=>Math.abs(b.getBoundingClientRect().left-current.getBoundingClientRect().left);
+                return focusOn(targetRow.slice().sort((a,b)=>d(a)-d(b))[0]);
+              }
+            }
           }
           if(current.closest('header')&& !horizontal){
             if(command==='up')return current.closest('nav')?focusOn(find('.tv-search')):null;
-            return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?find('.tv-friends button')||tabs[2]:find('.tv-shop button')||tabs[3]);
+            return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?(find('.tv-df-friend.active')||find('.tv-friends button')||tabs[2]):find('.tv-shop button')||tabs[3]);
           }
           if(rail.contains(current))return horizontal?select(index+dir):focusOn(dir<0?tabs[tab]:play);
           const actions=buttons.filter(b=>b.closest('.tv-buttons,.tv-activities'));
@@ -5984,11 +6104,19 @@
       find('.tv-search').onclick=()=>search();
       let lastPadSig='kbd';
       function key(event){
+        if(typeof partyFrame!=='undefined'&&partyFrame&&!partyFrame.hidden){
+          if(event.key==='Escape'){event.preventDefault();event.stopPropagation();showSocial(false);}
+          return;
+        }
         const k = event.key.length === 1 ? event.key.toLowerCase() : event.key;
         if(sheet.open&&sheet.matches('.keys')&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&(k.length===1||k==='Backspace')){
           event.preventDefault();event.stopPropagation();
-          typeSearch(k==='Backspace'?draft.slice(0,-1):draft+k);
+          keyboardOnType?.(k==='Backspace'?draft.slice(0,-1):draft+event.key);
           focusOn(sheet.querySelector('.submit'));return;
+        }
+        if(!sheet.open && event.target?.matches('input,textarea,select')){
+          if(event.key==='Escape'){event.preventDefault();event.stopPropagation();event.target.blur();tv.restoreFocus();}
+          return;
         }
         const cmd={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Escape:'back',n:'notifications',s:'settings',m:'search',x:'options',ContextMenu:'options',q:'prev',e:'next',f:'favorite',Enter:'select',' ':'select'}[k];
         if(!cmd||event.ctrlKey||event.altKey||event.metaKey)return;
@@ -6180,29 +6308,49 @@
       refreshOpenFriendsPanels();
       winPost('donutFriendsPolling', { active: true, friendId: userId || '' });
     };
-    window.dfSendMsg = function(e, friendId) {
-      if (e) e.preventDefault();
-      const inp = document.getElementById('df-chat-input') || document.getElementById('tv-df-chat-input');
-      const body = (inp?.value || '').trim();
+    window.dfSendQuickMsg = function(friendId, text) {
+      const body = String(text || '').trim();
       if (!body || !friendId) return;
-      inp.value = '';
       const list = donutSocialState.messagesByFriend[friendId] || [];
       list.push({ senderId: state.account?.userId || 'me', recipientId: friendId, body, createdAt: new Date().toISOString() });
       donutSocialState.messagesByFriend[friendId] = list;
       refreshOpenFriendsPanels();
       winPost('donutFriendsSend', { friendId, body });
     };
+    window.tvLaunchFriendAction = function(type, friendId) {
+      if (!isWinHost || !donutSocialState.ownerId) {
+        toast('Sign in with your Donut Studio account to call or share your screen.');
+        return;
+      }
+      const intent = { type, peer: friendId || '' };
+      window._pendingPartyIntent = intent;
+      if (!partyFrame) toggleSocial(true);
+      showSocial(true);
+      fullFriends(true);
+      if (partyFrame?.contentWindow) {
+        try { partyFrame.contentWindow.postMessage({ partyVisible: true, partyIntent: intent }, location.origin); } catch {}
+      }
+    };
+    window.dfSendMsg = function(e, friendId) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('df-chat-input') || document.getElementById('tv-df-chat-input');
+      const body = (inp?.value || '').trim();
+      if (!body || !friendId) return;
+      inp.value = '';
+      dfSendQuickMsg(friendId, body);
+    };
     function refreshOpenFriendsPanels() {
       function refresh(panel, consoleMode) {
         if (!panel) return;
         const active = panel.contains(document.activeElement) ? document.activeElement : null;
+        const activeFocusKey = active?.dataset?.focusKey || '';
         const oldLog = panel.querySelector('.df-chat-log');
         const sameChat = oldLog && oldLog.dataset.friend === donutSocialState.activeChatId;
         const atBottom = !sameChat || oldLog.scrollHeight - oldLog.scrollTop - oldLog.clientHeight < 12;
         const draft = sameChat ? panel.querySelector('.df-compose input')?.value : '';
-        const positions = Array.from(panel.querySelectorAll('.df-list'), list => list.scrollTop);
+        const positions = Array.from(panel.querySelectorAll('.df-list,.tv-df-friends'), list => list.scrollTop);
         panel.innerHTML = socialContent(consoleMode);
-        panel.querySelectorAll('.df-list').forEach((list,i) => list.scrollTop = positions[i] || 0);
+        panel.querySelectorAll('.df-list,.tv-df-friends').forEach((list,i) => list.scrollTop = positions[i] || 0);
         const log = panel.querySelector('.df-chat-log');
         if (log) {
           log.scrollTop = atBottom ? log.scrollHeight : oldLog.scrollTop;
@@ -6212,32 +6360,129 @@
           const input = document.getElementById(active.id);
           input?.focus({preventScroll:true});
           if (input && active.selectionStart != null) input.setSelectionRange(active.selectionStart,active.selectionEnd);
+        } else if (activeFocusKey) {
+          const el = Array.from(panel.querySelectorAll('[data-focus-key]')).find(node => node.dataset.focusKey === activeFocusKey);
+          el?.focus({preventScroll:true});
         }
       }
       refresh(document.querySelector('#tool-modal.open .social-body'), false);
       refresh(document.querySelector('#tv .tv-friends:not([hidden]) .tv-social-empty'), true);
     }
     function socialContent(consoleMode=false){
-      const names=state.steamFriends || [];
       const meName=state.account?.name||'Donut User';
       const meEmail=state.account?.email||'';
       const addInputId=consoleMode?'tv-df-add-input':'df-add-input';
       const chatInputId=consoleMode?'tv-df-chat-input':'df-chat-input';
-      const activeFriend=donutSocialState.friends.find(f=>f.userId===donutSocialState.activeChatId);
-      const msgs=activeFriend?(donutSocialState.messagesByFriend[activeFriend.userId]||[]):[];
       const myId=state.account?.userId||'';
+
+      if (consoleMode) {
+        const tvHead = document.querySelector('#tv .tv-friends h2');
+        if (tvHead) tvHead.innerHTML = `Donut Friends<span>${safeText(meName)} · Auto-sync every 5s</span>`;
+        if (!state.account) {
+          return `<div class="df-note" style="margin:auto;max-width:460px;text-align:center;font-size:14px;padding:18px">Sign in with your Donut Studio account to message, call, video chat, and screen share with friends across Windows &amp; macOS.</div>`;
+        }
+        if (!donutSocialState.activeChatId && donutSocialState.friends.length) {
+          donutSocialState.activeChatId = donutSocialState.friends[0].userId;
+          if (isWinHost) winPost('donutFriendsPolling', { active: true, friendId: donutSocialState.activeChatId });
+        }
+        const activeFriend = donutSocialState.friends.find(f => f.userId === donutSocialState.activeChatId) || donutSocialState.friends[0] || null;
+        const msgs = activeFriend ? (donutSocialState.messagesByFriend[activeFriend.userId] || []) : [];
+        const callSvg = `<svg viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 4.2 2 2 0 0 1 5.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.4 2.1L9.1 9.7a16 16 0 0 0 5.2 5.2l1.3-1.3a2 2 0 0 1 2.1-.4c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2z"/></svg>`;
+        const camSvg = `<svg viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="m16 10 6-3v10l-6-3z"/></svg>`;
+        const shareSvg = `<svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3M9 11l3-3 3 3M12 8v7"/></svg>`;
+        const partySvg = `<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>`;
+        const kbdSvg = `<svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h8"/></svg>`;
+        const quickReplies = ['GG!', 'Ready to play?', 'Join my party!', 'Calling you', 'On my way'];
+
+        return `<div class="tv-df-shell">
+          <div class="tv-df-sidebar">
+            <div class="tv-df-sidebar-head">
+              <div class="df-me">
+                <span class="df-dot"></span>
+                <div class="df-me-meta"><b>${safeText(meName)}</b><small>Donut Friends · ${donutSocialState.friends.filter(f=>f.isOnline).length} online</small></div>
+              </div>
+              <button type="button" class="tv-df-pill primary" data-focus-key="add-kbd" onclick="tvOpenAddFriendSheet()">+ Add Friend</button>
+            </div>
+            <form class="tv-df-add-inline" onsubmit="event.preventDefault();dfAddFriend()">
+              <input id="${addInputId}" value="${escAttr(donutSocialState.searchQuery)}" oninput="dfSearchInput(this.value)" placeholder="Search Donut email or username…" />
+              <button type="submit" class="tv-df-pill" data-focus-key="add-submit">Add</button>
+            </form>
+            ${donutSocialState.searchResults.length?`<div class="df-list">${donutSocialState.searchResults.map(u=>`
+              <div class="df-row">
+                <div class="df-row-info">
+                  <div class="df-row-top"><b>${safeText(u.displayName||u.username)}</b>${dfPlatformBadge(u.platform)}</div>
+                  <div class="df-row-sub">@${safeText(u.username)}</div>
+                </div>
+                <button type="button" class="tv-df-pill primary" data-focus-key="sr-${escAttr(u.userId)}" onclick="dfAddFriend('${handlerArg(u.userId)}')">Send Request</button>
+              </div>`).join('')}</div>`:''}
+            ${donutSocialState.incoming.length?`<div class="df-list">${donutSocialState.incoming.map(r=>`
+              <div class="df-row">
+                <span class="df-dot"></span>
+                <div class="df-row-info">
+                  <div class="df-row-top"><b>${safeText(r.displayName||r.username)}</b>${dfPlatformBadge(r.platform)}</div>
+                  <div class="df-row-sub">Friend request</div>
+                </div>
+                <button type="button" class="tv-df-pill good" data-focus-key="acc-${escAttr(r.friendshipId)}" onclick="dfRespond('${handlerArg(r.friendshipId)}',true)">Accept</button>
+                <button type="button" class="tv-df-pill bad" data-focus-key="dec-${escAttr(r.friendshipId)}" onclick="dfRespond('${handlerArg(r.friendshipId)}',false)">Decline</button>
+              </div>`).join('')}</div>`:''}
+            <div class="tv-df-friends">
+              ${donutSocialState.friends.length?donutSocialState.friends.map(f=>`
+                <button type="button" class="tv-df-friend ${activeFriend?.userId===f.userId?'active':''}" data-focus-key="fr-${escAttr(f.userId)}" onclick="dfOpenChat('${handlerArg(f.userId)}')">
+                  <span class="tv-df-avatar">${safeText((f.displayName||f.username||'F').slice(0,1).toUpperCase())}</span>
+                  <div class="df-row-info">
+                    <div class="df-row-top"><span class="df-dot ${f.isOnline?'':'off'}"></span><b>${safeText(f.displayName||f.username)}</b>${dfPlatformBadge(f.platform)}${f.unreadCount?`<span class="df-unread">${f.unreadCount}</span>`:''}</div>
+                    <div class="df-row-sub">${f.currentGame?('Playing '+safeText(f.currentGame)):(f.lastMessage?safeText(f.lastMessage):(f.isOnline?'Online':'Offline'))}</div>
+                  </div>
+                </button>`).join(''):`<div class="df-note">No Donut Friends yet. Press <b>+ Add Friend</b> to type a friend's Donut Studio username with your controller.</div>`}
+            </div>
+            ${donutSocialState.outgoing.length?`<div class="df-note">Pending sent: ${donutSocialState.outgoing.map(o=>safeText(o.displayName||o.username)).join(', ')}</div>`:''}
+          </div>
+          <div class="tv-df-main">
+            ${activeFriend?`
+              <div class="tv-df-peer-head">
+                <div class="tv-df-peer-meta">
+                  <span class="tv-df-avatar">${safeText((activeFriend.displayName||activeFriend.username||'F').slice(0,1).toUpperCase())}</span>
+                  <div>
+                    <div class="df-row-top"><span class="df-dot ${activeFriend.isOnline?'':'off'}"></span><b>${safeText(activeFriend.displayName||activeFriend.username)}</b>${dfPlatformBadge(activeFriend.platform)}</div>
+                    <small>${activeFriend.currentGame?('Playing '+safeText(activeFriend.currentGame)):(activeFriend.isOnline?'Online on Donut Launcher':'Offline')}</small>
+                  </div>
+                </div>
+                <div class="tv-df-actions">
+                  <button type="button" class="tv-df-pill primary" data-focus-key="act-call" onclick="tvLaunchFriendAction('call','${handlerArg(activeFriend.userId)}')">${callSvg} Call</button>
+                  <button type="button" class="tv-df-pill" data-focus-key="act-cam" onclick="tvLaunchFriendAction('camera','${handlerArg(activeFriend.userId)}')">${camSvg} Video</button>
+                  <button type="button" class="tv-df-pill" data-focus-key="act-share" onclick="tvLaunchFriendAction('share','${handlerArg(activeFriend.userId)}')">${shareSvg} Share Screen</button>
+                  <button type="button" class="tv-df-pill" data-focus-key="act-party" onclick="tvLaunchFriendAction('open','${handlerArg(activeFriend.userId)}')">${partySvg} Parties</button>
+                </div>
+              </div>
+              <div class="df-chat-log" data-friend="${escAttr(activeFriend.userId)}">
+                ${msgs.length?msgs.map(m=>`<div class="df-msg ${m.senderId===myId||m.senderId==='me'?'me':''}">${safeText(m.body)}<small>${m.createdAt?displayTime(new Date(m.createdAt)):''}</small></div>`).join(''):'<div class="df-note" style="text-align:center;margin:auto">Use quick replies or Type Message below to chat with your controller.</div>'}
+              </div>
+              <div class="tv-df-quick">
+                <span>Quick Send</span>
+                ${quickReplies.map((q,i)=>`<button type="button" class="tv-df-pill" data-focus-key="qr-${i}" onclick="dfSendQuickMsg('${handlerArg(activeFriend.userId)}','${handlerArg(q)}')">${safeText(q)}</button>`).join('')}
+              </div>
+              <form class="tv-df-compose df-compose" onsubmit="dfSendMsg(event,'${handlerArg(activeFriend.userId)}')">
+                <button type="button" class="tv-df-pill primary" data-focus-key="chat-kbd" onclick="tvOpenChatKeyboard('${handlerArg(activeFriend.userId)}')">${kbdSvg} Type Message</button>
+                <input id="${chatInputId}" maxlength="1000" placeholder="Or type message with keyboard…" autocomplete="off" />
+                <button type="submit" class="tv-df-pill" data-focus-key="chat-send">Send</button>
+              </form>
+            `:`<div class="tv-df-empty-pane"><div><strong style="font-size:20px;display:block;margin-bottom:8px">Welcome to Donut Friends</strong><p style="margin:0 0 16px;color:#9aa8bc">Select <b>+ Add Friend</b> on the left to add friends on Windows or macOS, then text, voice call, video call, or share your screen right with your controller.</p><button type="button" class="tv-df-pill primary" data-focus-key="empty-add" onclick="tvOpenAddFriendSheet()">+ Add Friend</button></div></div>`}
+          </div>
+        </div>`;
+      }
 
       let donutSection='';
       if(!state.account){
         donutSection=`<div class="df-note">Sign in with your Donut Studio account to add friends and chat across macOS &amp; Windows.</div>`;
       } else {
+        const activeFriend=donutSocialState.friends.find(f=>f.userId===donutSocialState.activeChatId);
+        const msgs=activeFriend?(donutSocialState.messagesByFriend[activeFriend.userId]||[]):[];
         donutSection=`
           <div class="df-header-bar">
             <div class="df-me">
               <span class="df-dot"></span>
-              <div class="df-me-meta"><b>${safeText(meName)} · Donut Friends</b><small>Windows &amp; macOS cross-platform · ${safeText(meEmail)}</small></div>
+              <div class="df-me-meta"><b>${safeText(meName)} · Donut Friends</b><small>Auto-sync every 5s · ${safeText(meEmail)}</small></div>
             </div>
-            <button type="button" class="df-btn" onclick="winPost('donutFriendsLoad')">Sync ↻</button>
           </div>
           <form class="df-add-row" onsubmit="event.preventDefault();dfAddFriend()">
             <input id="${addInputId}" value="${escAttr(donutSocialState.searchQuery)}" oninput="dfSearchInput(this.value)" placeholder="Add friend by Donut email or username…" />
@@ -6294,15 +6539,7 @@
         `;
       }
 
-      return `<div class="df-wrap">${donutSection}
-        <div class="df-divider"></div>
-        <strong>${names.length?'Steam &amp; Store Friends ('+names.length+')':'Store Friends'}</strong>
-        <div class="source-links">
-          <button onclick="signInWinStore('steam')">Sync Steam</button>
-          ${['steam','epic','xbox'].map(key=>`<button onclick="winPost('storeClient',{store:'${key}'})">${storeMark({store:key})} ${shopStores[key]} &nearr;</button>`).join('')}
-        </div>
-        ${names.length?`<div class="social-names">${names.map(name=>`<div${consoleMode?' tabindex="0"':''}>${safeText(name)}</div>`).join('')}</div>`:''}
-      </div>`;
+      return `<div class="df-wrap">${donutSection}</div>`;
     }
     const friendsToggle=document.getElementById('friends-toggle');
     function positionFriends(){
@@ -8050,14 +8287,22 @@ function showSocial(show){
  if(!show){fullFriends(false);partyFrame.classList.remove('viewing')}
  partyFrame.hidden=!show;
  friendsToggle.setAttribute('aria-expanded',String(show));
- partyFrame.contentWindow.postMessage({partyVisible:show,partyStyle:{motion:tuning.motion,glass:tuning.glass}},location.origin)
+ partyFrame.contentWindow.postMessage({partyVisible:show,partyStyle:{motion:tuning.motion,glass:tuning.glass}},location.origin);
+ if(!show && document.getElementById('tv'))document.getElementById('tv')?.restoreFocus?.();
 }
 function toggleSocial(background=false){
  if(!isWinHost||!donutSocialState.ownerId){if(!background)openFriendsModal();return}
  if(!partyFrame){
   if(!background)closeModal();
   partyFrame=document.createElement('iframe');
-  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone; camera; speaker-selection; display-capture; clipboard-read; clipboard-write';partyFrame.onload=()=>showSocial(!partyFrame.hidden);
+  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone; camera; speaker-selection; display-capture; clipboard-read; clipboard-write';
+  partyFrame.onload=()=>{
+   showSocial(!partyFrame.hidden);
+   if(window._pendingPartyIntent && !partyFrame.hidden){
+    partyFrame.contentWindow.postMessage({partyVisible:true,partyIntent:window._pendingPartyIntent},location.origin);
+    window._pendingPartyIntent=null;
+   }
+  };
   partyFrame.style.cssText='position:fixed;right:20px;top:72px;width:min(396px,calc(100vw - 34px));height:min(730px,calc(100dvh - 88px));border:none;border-radius:21px;backdrop-filter:blur(30px) saturate(140%);box-shadow:0 20px 70px #0008;z-index:2147483640;color-scheme:normal';
   partyFrame.src='https://donut.app/friends.html';partyFrame.hidden=true;document.body.append(partyFrame)
  }
