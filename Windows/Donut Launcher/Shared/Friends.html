@@ -295,7 +295,27 @@ main{--rim:1px solid #e5f4ff26;--ice:linear-gradient(135deg,#edfaff12,#bad9ff06)
  #screens:not(.expanded):not(:empty){max-height:18vh}
  #chat{min-height:180px}
  #content{min-height:65px}
-}</style></head>
+}#cameras:empty{display:none}
+#cameras{display:flex;gap:6px;flex:none;overflow:auto;scroll-snap-type:x proximity;max-height:25vh;border-radius:18px}
+#cameras video{flex:1 0 40%;min-width:0;width:100%;object-fit:contain;background:#080f19;border-radius:16px;cursor:zoom-in;scroll-snap-align:start}
+#cameras .selfCamera{transform:scaleX(-1);border:1px solid #7edbc7}
+#cameras:has(.largeCamera) video:not(.largeCamera){display:none}
+#cameras .largeCamera{cursor:zoom-out}
+#cameraOff{background:#17664f;color:#c1ffef;order:5;flex-basis:100%}
+#heading [title="Turn off camera"],#content [title="Turn off camera"]{background:#167958}
+@media(min-width:760px){
+ .full #cameras{max-height:36vh}
+ .full #cameras video{flex-basis:18%}
+ .full #conversation:has(#screens:not(:empty)) #cameras{max-height:17vh}
+ .full #conversation:has(#cameras:not(:empty)) #screens:not(.expanded){max-height:23vh}
+}
+@media(max-width:440px){
+ #heading{gap:3px;padding:5px}
+ #heading .icon,#content .person .icon{width:29px;height:29px}
+ #content .person{gap:4px}
+ #cameras{max-height:18vh}
+}
+</style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></header>
 <section class="row panel" id="ring" hidden></section>
@@ -320,9 +340,9 @@ main{--rim:1px solid #e5f4ff26;--ice:linear-gradient(135deg,#edfaff12,#bad9ff06)
 <button id="zoomLess" aria-label="Zoom out">−</button><button id="fitPhoto" title="Fit image" aria-label="Reset zoom">Fit</button><button id="zoomMore" aria-label="Zoom in">+</button>
 <button id="downloadPhoto" class="blue">Download</button><button id="closePhoto">Close</button></div>
 <div id="photoStage"><img id="fullImage" draggable="false" alt="Shared image"></div></dialog>
-<section id="voice" class="row panel" hidden><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><div class="dockActions"><button id="mute" title="Toggle microphone">Mute</button><button id="listenToggle" title="Mute incoming voice only">Mute sound</button><button id="dockShare">Share screen</button></div><button class="danger" id="hang">Leave voice</button></section>
+<section id="voice" class="row panel" hidden><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><div class="dockActions"><button id="mute" title="Toggle microphone">Mute</button><button id="listenToggle" title="Mute incoming voice only">Mute sound</button><button id="cameraOff" hidden><span id="cameraStatus">Camera on</span> · Turn off</button><button id="dockShare">Share screen</button></div><button class="danger" id="hang">Leave voice</button></section>
 <section id="sharing" class="row" hidden><strong class="grow">Sharing with this party</strong><button id="stopShare" class="danger">Stop sharing</button><div class="dockActions"><button id="pauseShare">Pause</button><button id="changeScreen">Change screen</button><button id="qualityNow" title="Change share quality">Quality</button></div></section>
-<div id="screens"></div>
+<div id="cameras" aria-label="Video call"></div><div id="screens"></div>
 <dialog id="deleteDialog"><strong>Delete this party?</strong><p>All members will be disconnected. Group messages and attachments will be permanently deleted.</p><div class="row"><button id="cancelDelete" autofocus>Cancel</button><button id="confirmDelete" class="danger">Delete party</button></div></dialog>
 <div id="notice" role="status"></div>
 <section class="row panel" id="self"></section>
@@ -388,7 +408,7 @@ authorization of the copyright holder.
 const $=s=>document.getElementById(s), mac=window.webkit?.messageHandlers?.social;
 let serial=0, waiting=new Map(), state={friends:[],rooms:[],incoming:[],outgoing:[]},tab='All',room='',peer='',visible=true,call=null,joining=false;
 let searchResults=[],lastMessages='',drafts=new Map(),errorTimer;
-const icons={screen:'M2 15V5Q2 3 4 3H20Q22 3 22 5V15Q22 17 20 17H4Q2 17 2 15ZM8 21H16M12 17V21M8 11L12 7 16 11M12 7V14',friends:'M14 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 5 5v1',phone:'M6 3h2l2 5-2 2q2 4 6 6l2-2 5 2v3q0 3-4 2Q5 18 3 7 2 3 6 3Z',smile:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9h.1M15 9h.1',send:'M12 20V4M5 11l7-7 7 7',plus:'M4 12h16M12 4v16'};
+const icons={camera:'M3 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM15 10l7-4v12l-7-4Z',screen:'M2 15V5Q2 3 4 3H20Q22 3 22 5V15Q22 17 20 17H4Q2 17 2 15ZM8 21H16M12 17V21M8 11L12 7 16 11M12 7V14',friends:'M14 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 5 5v1',phone:'M6 3h2l2 5-2 2q2 4 6 6l2-2 5 2v3q0 3-4 2Q5 18 3 7 2 3 6 3Z',smile:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9h.1M15 9h.1',send:'M12 20V4M5 11l7-7 7 7',plus:'M4 12h16M12 4v16'};
 function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
 $('mark').innerHTML=icon('friends');$('smile').innerHTML=icon('smile');$('attach').innerHTML=icon('plus');$('compose').lastElementChild.innerHTML=icon('send');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -410,7 +430,7 @@ const directory=document.createElement('div'),conversation=document.createElemen
 directory.id='directory';conversation.id='conversation';
 mainPanel.append(directory,conversation);
 for(const id of ['self','filter','nav','content','voice','sharing'])directory.append($(id));
-for(const id of ['ring','screens','notice','chat'])conversation.append($(id));
+for(const id of ['ring','cameras','screens','notice','chat'])conversation.append($(id));
 conversation.insertAdjacentHTML('beforeend','<div id="lobby"><strong>Choose a conversation</strong><span>Select a friend or open a party to start chatting.</span><button data-act="create" class="blue">Create party</button></div>');
 mainPanel.insertAdjacentHTML('beforeend','<button id="exitStage" hidden>Exit screen view</button>');
 const wide=()=>mainPanel.classList.contains('full')&&desktop.matches;
@@ -454,7 +474,8 @@ function avatar(name,live){
 }
 function tool(a,k,label,id){return '<button type="button" class="icon" data-act="'+a+'" data-id="'+esc(id)+'" title="'+label+'" aria-label="'+label+'">'+icon(k)+'</button>'}
 function callTools(id,party=false){
- return (party&&call?.room===id?'':tool(party?'voice':'call','phone',party?'Join voice':'Call',id))+tool(party?'shareParty':'share','screen','Share screen',id)
+ const on=call?.camera&&(party?call.room===id:call.direct===id);
+ return (party&&call?.room===id?'':tool(party?'voice':'call','phone',party?'Join voice':'Call',id))+tool(party?'partyCamera':'camera','camera',on?'Turn off camera':'Video call',id)+tool(party?'shareParty':'share','screen','Share screen',id)
 }
 function person(f,actions='',open=false){
  const name=f.displayName||f.name||f.username||'Donut friend', id=f.userId||f.id;
@@ -954,6 +975,7 @@ async function action(b){
  if(a==='watch')return startVoice(id,true);
  if(a==='voice')return startVoice(id);
  if(a==='share'||a==='shareParty')return chooseQuality(id,a==='shareParty');
+ if(a==='camera'||a==='partyCamera')return toggleCamera(id,a==='partyCamera');
  if(a==='call'||a==='listen'){
   if(call)throw Error('End your current call first.');
   if(peer!==id)openChat('',id);return startVoice('',a==='listen',id)
@@ -1043,10 +1065,121 @@ function displayPeer(p){
 function notifyScreen(c,p){
  if(p.channel?.readyState==='open')p.channel.send(c.screen&&!c.paused?'on':'off')
 }
+function cameraLimits(party,sharing){
+ const [w,h,f]=sharing?(party?[320,180,12]:[640,360,15]):party?[640,360,15]:[1280,720,30];
+ return {width:{ideal:w},height:{ideal:h},frameRate:{ideal:f,max:f}}
+}
+let cameraBusy=false;
+function cameraTile(track,local=false){
+ const v=document.createElement('video');
+ v.className=local?'selfCamera':'remoteCamera';
+ v.autoplay=v.muted=v.playsInline=true;
+ v.srcObject=new MediaStream([track]);
+ v.title=local?'Your camera':'Participant camera';
+ v.onclick=()=>v.classList.toggle('largeCamera');
+ $('cameras').append(v);
+ v.play().catch(()=>{v.controls=true});
+ return v
+}
+function renderCamera(p){
+ if(!p.cameraOn||!p.cameraTrack){p.cameraTile?.remove();p.cameraTile=null;return}
+ if(!p.cameraTile)p.cameraTile=cameraTile(p.cameraTrack)
+}
+function cameraSend(p,data){
+ if(p.channel?.readyState==='open')p.channel.send('camera:'+JSON.stringify(data))
+}
+async function syncCamera(c,p){
+ if(c!==call||!p.cameraReady||p.channel?.readyState!=='open')return;
+ if(p.cameraSender){
+  const track=c.camera||null;
+  await p.cameraSender.replaceTrack(track);
+  if(track){
+   const params=p.cameraSender.getParameters();
+   if(params.encodings?.length){
+    params.encodings[0].maxBitrate=c.direct?1400000:380000;
+    await p.cameraSender.setParameters(params).catch(()=>{})
+   }
+  }
+  if(call===c&&track===(c.camera||null))cameraSend(p,{on:!!track});
+  return
+ }
+ if(!c.camera&&!p.cameraOn)return;
+ if(!p.initiator){cameraSend(p,{request:true});return}
+ if(p.cameraNegotiating||p.pc.signalingState!=='stable')return;
+ p.cameraNegotiating=true;
+ const t=p.pc.addTransceiver('video',{direction:'sendrecv'});
+ p.cameraSender=t.sender;
+ await p.pc.setLocalDescription(await p.pc.createOffer());
+ cameraSend(p,{description:p.pc.localDescription})
+}
+async function cameraMessage(c,p,data){
+ if(data.ready||data.request){
+  p.cameraReady=true;
+  if(data.request)p.cameraOn=true;
+  return syncCamera(c,p)
+ }
+ if(typeof data.on==='boolean'){p.cameraOn=data.on;renderCamera(p);return}
+ const d=data.description;
+ if(!d||d.type!==(p.initiator?'answer':'offer'))return;
+ await p.pc.setRemoteDescription(d);
+ if(call!==c)return;
+ if(!p.initiator){
+  const t=p.pc.getTransceivers().find(x=>x.receiver.track.kind==='video'&&x.sender!==p.video);
+  if(!t)return;
+  t.direction='sendrecv';p.cameraSender=t.sender;
+  await p.pc.setLocalDescription(await p.pc.createAnswer());
+  cameraSend(p,{description:p.pc.localDescription})
+ }
+ p.cameraNegotiating=false;
+ await syncCamera(c,p)
+}
+function cameraStatus(c){
+ if(c!==call)return;
+ $('cameraOff').hidden=!c.camera;
+ if(!c.camera)return;
+ const peers=[...c.peers.values()];
+ $('cameraStatus').textContent=peers.some(p=>relayLive(p))?'Camera on · Direct connections only':
+ peers.some(p=>p.channel?.readyState==='open'&&!p.cameraReady)?'Camera on · Other caller needs an update':'Camera on'
+}
+function stopCamera(c){
+ if(!c?.camera)return;
+ const track=c.camera;c.camera=null;track.stop();c.selfTile?.remove();c.selfTile=null;
+ for(const p of c.peers.values()){
+  cameraSend(p,{on:false});p.cameraSender?.replaceTrack(null).catch(()=>{})
+ }
+ cameraStatus(c);draw()
+}
+$('cameraOff').onclick=()=>stopCamera(call);
+async function toggleCamera(id,party){
+ if(cameraBusy||joining)return;
+ const prior=call;
+ if(prior&&(party?prior.room!==id:prior.direct!==id))throw Error('Leave the current call first.');
+ if(prior?.camera){stopCamera(prior);return}
+ if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera unavailable.');
+ cameraBusy=true;let track;
+ try{
+  if(party?room!==id:peer!==id)openChat(party?id:'',party?'':id);
+  const stream=await navigator.mediaDevices.getUserMedia({video:cameraLimits(party,!!prior?.screen),audio:false});
+  track=stream.getVideoTracks()[0];
+  if(!track||!visible||call!==prior||(party?room!==id:peer!==id))return;
+  if(!prior)await startVoice(party?id:'',false,party?'':id);
+  const c=call;
+  if(!c||!visible||track.readyState!=='live'||(party?c.room!==id:c.direct!==id))return;
+  c.camera=track;c.selfTile=cameraTile(track,true);
+  track.onended=()=>{if(c.camera===track)stopCamera(c)};
+  cameraStatus(c);draw();
+  for(const p of c.peers.values())syncCamera(c,p).catch(report)
+ }catch(e){throw Error(e.name==='NotAllowedError'?'Camera or microphone permission denied.':e.message||'Camera unavailable.')}
+ finally{if(track&&call?.camera!==track)track.stop();cameraBusy=false}
+}
 function wire(c,p,ch){
- p.channel=ch;ch.onopen=()=>notifyScreen(c,p);
- ch.onmessage=e=>{if(call!==c||p.pc.signalingState==='closed')return;if(e.data==='viewed'){if(c.screen){p.viewed=Date.now();viewerStatus(c)}return}p.sharing=e.data==='on';displayPeer(p)};
- ch.onclose=()=>{p.sharing=false;displayPeer(p)}
+ p.channel=ch;ch.onopen=()=>{cameraSend(p,{ready:true});notifyScreen(c,p)};
+ ch.onmessage=e=>{if(call!==c||p.pc.signalingState==='closed')return;if(typeof e.data==='string'&&e.data.startsWith('camera:')){
+   p.cameraQueue=(p.cameraQueue||Promise.resolve()).then(()=>{if(call===c)return cameraMessage(c,p,JSON.parse(e.data.slice(7)))}).catch(()=>toast('Video unavailable. Rejoin the call to retry.'));
+   return
+  }
+  if(e.data==='viewed'){if(c.screen){p.viewed=Date.now();viewerStatus(c)}return}p.sharing=e.data==='on';displayPeer(p)};
+ ch.onclose=()=>{p.cameraOn=false;renderCamera(p);p.sharing=false;displayPeer(p)}
 }
 function stopScreen(){
  const c=call;if(!c?.screen)return;
@@ -1184,9 +1317,9 @@ async function startVoice(r,silent=false,direct=""){
   draw();pulse()
  }catch(e){stream?.getTracks().forEach(t=>t.stop());throw e}finally{joining=false;if(call?.audioCtx!==audioCtx)audioCtx.close()}
 }
-function disposePeer(p){closeRelay(p);p.sharing=false;displayPeer(p);p.pc.close();p.audio.srcObject=null;p.audio.remove()}
+function disposePeer(p){p.cameraOn=false;renderCamera(p);closeRelay(p);p.sharing=false;displayPeer(p);p.pc.close();p.audio.srcObject=null;p.audio.remove()}
 async function hang(){
- stopScreen();const c=call;call=null;if(!c)return;stopEncoding(c);c.audioCtx?.close();
+ stopCamera(call);stopScreen();const c=call;call=null;if(!c)return;stopEncoding(c);c.audioCtx?.close();
  c.stream.getTracks().forEach(t=>t.stop());for(const p of c.peers.values())disposePeer(p);
  voiceBadge(false);$('voice').hidden=true;draw();
  try{await rpc('hangup',{session:c.session,...c.address})}catch{}
@@ -1335,8 +1468,12 @@ async function connect(c,item){
  if(!p){
   const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]});
   const audio=new Audio();audio.muted=!!c.deaf;audio.autoplay=true;$('audio').append(audio);
-  p={pc,audio,working:false,round:0,attempt:Date.now(),born:Date.now()};c.peers.set(id,p);
-  pc.ontrack=e=>{if(e.track.kind==='video'){p.track=e.track;displayPeer(p);return}audio.srcObject=new MediaStream([e.track]);audio.play().catch(()=>toast('Tap the call status to hear audio.'))};
+  p={pc,audio,initiator:offer,working:false,round:0,attempt:Date.now(),born:Date.now()};c.peers.set(id,p);
+  pc.ontrack=e=>{if(e.track.kind==='video'){
+    if(p.pc.getTransceivers().find(t=>t.receiver.track.kind==='video')!==e.transceiver){
+     p.cameraTrack=e.track;renderCamera(p);return
+    }
+    p.track=e.track;displayPeer(p);return}audio.srcObject=new MediaStream([e.track]);audio.play().catch(()=>toast('Tap the call status to hear audio.'))};
   if(offer)p.mic=pc.addTransceiver(c.muted?'audio':c.stream.getAudioTracks()[0]||'audio',{direction:'sendrecv'}).sender;
   if(offer)p.video=pc.addTransceiver(c.screen||'video',{direction:'sendrecv'}).sender;
   if(offer)wire(c,p,pc.createDataChannel('screen'));else pc.ondatachannel=e=>wire(c,p,e.channel);
@@ -1363,7 +1500,7 @@ async function connect(c,item){
   for(const t of p.pc.getTransceivers()){
    t.direction='sendrecv';
    if(t.receiver.track.kind==='audio'){p.mic=t.sender;await p.mic.replaceTrack(c.muted?null:c.stream.getAudioTracks()[0]||null)}
-   else {p.video=t.sender;await p.video.replaceTrack(c.screen||null)}
+   else if(!p.video||p.video===t.sender){p.video=t.sender;await p.video.replaceTrack(c.screen||null)}
   }
   await signal(c,id,p,false)
  }}finally{p.working=false}
@@ -1380,7 +1517,7 @@ async function pulse(){
   for(const x of peers)connect(c,x).catch(()=>{if(call===c)toast('Voice connection failed. Leave voice and rejoin.')});
   syncEncoder(c).catch(()=>toast('Voice fallback unavailable on this device.'));
   const list=[...c.peers.values()],relayed=list.filter(relayLive).length,connected=list.filter(p=>p.pc.connectionState==='connected').length;
-  viewerStatus(c);
+  viewerStatus(c);cameraStatus(c);
   $('callStatus').textContent=(relayed?(c.audioCtx?.state==='suspended'?'Tap to hear voice':(connected+relayed)+' of '+peers.length+' · Voice relay'):!peers.length?(c.direct?'Calling…':'Waiting for friends'):list.some(p=>p.pc.connectionState==='failed')?(list.some(p=>p.round<2)?'Reconnecting…':'Connecting via relay…'):connected+' of '+peers.length+' connected')+(c.muted?' · Muted':' · Mic on')
  }catch(e){if(call===c&&(Date.now()-c.last>12000||/session ended|not in this party|Party ended|sign in/i.test(e.message))){hang();report(e)}}finally{pulseBusy=false}
 }

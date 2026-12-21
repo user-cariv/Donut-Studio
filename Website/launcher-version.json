@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.13",
+    "latestVersion": "1.1.14",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Expanded Friends keeps the Windows taskbar visible. Use separate glass panels to mute your mic or incoming sound, pause sharing, switch screens and adjust quality.",
+    "releaseNotes": "Start video calls in DMs and parties with the camera button between Call and Share Screen. Camera video requires a direct connection and updated launchers.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.13/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.14/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

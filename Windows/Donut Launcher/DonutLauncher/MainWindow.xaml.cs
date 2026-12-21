@@ -310,14 +310,15 @@ public partial class MainWindow : Window
 
         core.PermissionRequested += (_, permission) =>
         {
-            if(permission.PermissionKind!=CoreWebView2PermissionKind.Microphone)return;
+            var camera = permission.PermissionKind == CoreWebView2PermissionKind.Camera;
+            if(!camera && permission.PermissionKind!=CoreWebView2PermissionKind.Microphone)return;
             permission.SavesInProfile=false;
             permission.State=CoreWebView2PermissionState.Deny;
             if(!permission.Uri.StartsWith("https://donut.app/",StringComparison.OrdinalIgnoreCase))return;
             var deferral=permission.GetDeferral();
             Dispatcher.BeginInvoke(new Action(()=>{
                 try {
-                    if(IsLoaded && WpfMessageBox.Show(this,"Allow microphone access for this voice call?","Donut Friends",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
+                    if(IsLoaded && WpfMessageBox.Show(this,camera ? "Allow camera access for this call? Everyone in the call can see your video." : "Allow microphone access for this voice call?","Donut Friends",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
                         permission.State=CoreWebView2PermissionState.Allow;
                 }finally{deferral.Complete();}
             }));
