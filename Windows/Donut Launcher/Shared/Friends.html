@@ -498,7 +498,7 @@ nav button.selected,nav button:hover{color:#fff}
 #cameras{max-height:none!important;border-radius:0!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;overflow:auto;padding-right:2px}
 .camCard{position:relative;width:100%;aspect-ratio:16/10;border-radius:11px;overflow:hidden;background:#0d0e11;border:1px solid rgba(255,255,255,.10);cursor:zoom-in}
 .camCard:has(.largeCamera){grid-column:1/-1;aspect-ratio:16/9}
-.camCard video{width:100%!important;height:100%!important;object-fit:cover!important;display:block;border-radius:0!important;border:0!important;background:#0d0e11}
+.camCard :is(video,img.relayCam){width:100%!important;height:100%!important;object-fit:cover!important;display:block;border-radius:0!important;border:0!important;background:#0d0e11}
 .camCard .camName{position:absolute;left:7px;bottom:7px;padding:2px 8px;border-radius:6px;background:rgba(12,13,16,.74);backdrop-filter:blur(6px);color:#f2f3f5;font:600 11px/1.3 inherit;max-width:calc(100% - 14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 #screens:not(:empty):not(.expanded){background:#090a0c!important;border:0!important;box-shadow:none!important;border-radius:12px!important;max-height:48vh!important;justify-content:center}
 #screens:not(.expanded) video{border-radius:10px;background:#090a0c;max-height:48vh!important;border:0!important;width:100%!important}
@@ -1764,7 +1764,7 @@ function dockButton(id,k,label,caption=''){
  const b=$(id);b.innerHTML=icon(k)+esc(caption);b.title=label;b.setAttribute('aria-label',label)
 }
 dockButton('stopShare','stop','Stop sharing',' Stop');
-dockButton('changeScreen','swap','Change screen',' Change Screen');
+dockButton('changeScreen','swap','Change screen');
 $('cameraOff').lastChild.remove();$('cameraOff').insertAdjacentHTML('afterbegin',icon('camera'));$('cameraOff').title='Turn off camera';
 $('partyMark').innerHTML=$('nameMark').innerHTML=icon('pad');
 $('searchMark').innerHTML=icon('search');
@@ -2052,6 +2052,41 @@ function shareSlides(c){
  }
  for(const p of targets)relaySend(p,p.relay,[],{image,share:c.shareId}).catch(()=>{})
 }
+function clearCamSlide(p){
+ clearTimeout(p.camExpire);if(!p.camSlide)return;
+ p.camSlide.closest('.camCard')?.remove()||p.camSlide.remove();p.camSlide=null;renderStageHead()
+}
+function receiveCam(p,r,packet){
+ if(!packet.cam){clearCamSlide(p);return}
+ if(typeof packet.cam!=='string'||packet.cam.length>12000||!packet.cam.startsWith('UklGR'))return;
+ if(packet.camName)p.name=String(packet.camName).slice(0,40);
+ const label=(p.name||friendName(p.userId||p.id))+' · Relay';
+ const img=p.camSlide||document.createElement('img');
+ if(!p.camSlide){
+  img.alt=label;img.className='remoteCamera relayCam';img.onclick=()=>img.classList.toggle('largeCamera');
+  const card=document.createElement('div');card.className='camCard';
+  const tag=document.createElement('span');tag.className='camName';tag.textContent=label;
+  card.append(img,tag);$('cameras').append(card);p.camSlide=img;renderStageHead()
+ }else{
+  const tag=img.closest('.camCard')?.querySelector('.camName');if(tag)tag.textContent=label
+ }
+ img.onload=()=>{if(p.relay!==r)return;clearTimeout(p.camExpire);p.camExpire=setTimeout(()=>clearCamSlide(p),5500)};
+ img.src='data:image/webp;base64,'+packet.cam
+}
+function shareCameras(c){
+ if(c!==call||!c.camera||!c.selfTile?.videoWidth||c.selfTile.readyState<2)return;
+ const targets=[...c.peers.values()].filter(p=>relayLive(p)&&p.relay.ws.bufferedAmount<7000);
+ if(!targets.length)return;
+ const el=c.camCanvas??=document.createElement('canvas');
+ const src=c.selfTile,ratio=Math.min(1,256/src.videoWidth,144/src.videoHeight);
+ el.width=Math.max(1,Math.round(src.videoWidth*ratio));el.height=Math.max(1,Math.round(src.videoHeight*ratio));
+ const ctx=el.getContext('2d');ctx.drawImage(src,0,0,el.width,el.height);
+ let cam=el.toDataURL('image/webp',.48).split(',')[1];
+ if(cam.length>11000)cam=el.toDataURL('image/webp',.25).split(',')[1];
+ if(cam.length>11000)return;
+ const camName=state.profile?.name||'';
+ for(const p of targets)relaySend(p,p.relay,[],{cam,camName}).catch(()=>{})
+}
 function viewerStatus(c){
  if(call!==c||!c.screen)return;
  const q='Target '+shareParts(c.quality).join('p ')+' FPS';
@@ -2168,14 +2203,15 @@ function cameraStatus(c){
  $('cameraOff').hidden=!c.camera;
  if(!c.camera)return;
  const peers=[...c.peers.values()];
- $('cameraStatus').textContent=peers.some(p=>relayLive(p))?'Camera on · Direct connections only':
+ $('cameraStatus').textContent=peers.some(p=>relayLive(p))?'Camera on · Encrypted relay':
  peers.some(p=>p.channel?.readyState==='open'&&!p.cameraReady)?'Camera on · Other caller needs an update':'Camera on'
 }
 function stopCamera(c){
  if(!c?.camera)return;
+ clearInterval(c.camSlides);c.camSlides=null;c.camCanvas=null;
  const track=c.camera;c.camera=null;track.stop();c.selfTile?.closest('.camCard')?.remove()||c.selfTile?.remove();c.selfTile=null;
  for(const p of c.peers.values()){
-  cameraSend(p,{on:false});p.cameraSender?.replaceTrack(null).catch(()=>{})
+  cameraSend(p,{on:false});if(relayLive(p))relaySend(p,p.relay,[],{cam:null}).catch(()=>{});p.cameraSender?.replaceTrack(null).catch(()=>{})
  }
  cameraStatus(c);draw()
 }
@@ -2196,6 +2232,7 @@ async function toggleCamera(id,party){
   const c=call;
   if(!c||!visible||track.readyState!=='live'||(party?c.room!==id:c.direct!==id))return;
   c.camera=track;c.selfTile=cameraTile(track,true,state.profile?.name||'You');
+  clearInterval(c.camSlides);c.camSlides=setInterval(()=>shareCameras(c),500);
   track.onended=()=>{if(c.camera===track)stopCamera(c)};
   cameraStatus(c);draw();
   for(const p of c.peers.values())syncCamera(c,p).catch(report)
@@ -2316,7 +2353,7 @@ async function shareScreen(id,party,quality='720',changing=false){
   const c=call;
   const paused=changing&&c.paused;
   if(changing)stopScreen();
-  c.paused=!!paused;track.enabled=!c.paused;c.quality=quality;c.screen=track;updateDock(c);c.shareId=crypto.randomUUID();c.slides=setInterval(()=>shareSlides(c),650);track.onended=()=>{if(call===c&&c.screen===track)stopScreen()};
+  c.paused=!!paused;track.enabled=!c.paused;c.quality=quality;c.screen=track;updateDock(c);c.shareId=crypto.randomUUID();c.slides=setInterval(()=>shareSlides(c),450);track.onended=()=>{if(call===c&&c.screen===track)stopScreen()};
   const preview=c.preview=document.createElement('video');
   preview.autoplay=preview.muted=preview.playsInline=true;preview.className='local';preview.title='Your screen preview';
   preview.srcObject=new MediaStream([track]);preview.onclick=()=>focusShare(preview);
@@ -2431,7 +2468,7 @@ const bytes64=bytes=>btoa(String.fromCharCode(...bytes));
 const from64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 function closeRelay(p){
  const r=p.relay;if(!r)return;
- clearSlide(p);p.outgoing=r.seq;p.incoming=r.received;p.relay=null;clearInterval(r.timer);r.ws?.close();
+ clearSlide(p);clearCamSlide(p);p.outgoing=r.seq;p.incoming=r.received;p.relay=null;clearInterval(r.timer);r.ws?.close();
  if(r.decoder?.state==='configured')r.decoder.close();
 }
 function relayLive(p){return p.relay?.joined&&Date.now()-p.relay.heard<8000}
@@ -2456,7 +2493,7 @@ function relayOutput(c,p,r,frame){
  }finally{frame.close()}
 }
 async function openRelay(c,p,item){
- if(!item.relay||p.relay||!window.AudioEncoder||!window.AudioDecoder||!window.MediaStreamTrackProcessor||Date.now()<p.retryAt)return;
+ if(!item.relay||p.relay||Date.now()<p.retryAt)return;
  const r=p.relay={seq:p.outgoing??0,received:p.incoming??0,heard:0,local:c.session,remote:item.session};
  try{
   const raw=from64(item.relay);
@@ -2465,8 +2502,12 @@ async function openRelay(c,p,item){
   if(call!==c||p.relay!==r)return;
   c.audioCtx??=new AudioContext();c.audioCtx.resume().catch(()=>{});
   const fail=()=>{if(p.relay===r){p.retryAt=Date.now()+2300;closeRelay(p)}};
-  r.decoder=new AudioDecoder({output:f=>relayOutput(c,p,r,f),error:fail});
-  r.decoder.configure({codec:'opus',sampleRate:48000,numberOfChannels:1});
+  if(window.AudioDecoder){
+   try{
+    r.decoder=new AudioDecoder({output:f=>relayOutput(c,p,r,f),error:()=>{}});
+    r.decoder.configure({codec:'opus',sampleRate:48000,numberOfChannels:1});
+   }catch{r.decoder=null}
+  }
   const w=r.ws=new WebSocket(relayUrl);
   w.onopen=()=>w.send(JSON.stringify({topic:r.topic,event:'phx_join',ref:'1',payload:{config:{broadcast:{ack:false,self:false},presence:{enabled:false},private:false}}}));
   w.onerror=w.onclose=fail;
@@ -2486,7 +2527,8 @@ async function openRelay(c,p,item){
     r.received=packet.seq;r.heard=Date.now();
     if(packet.seen&&c.screen&&packet.seen===c.shareId){p.viewed=Date.now();viewerStatus(c)}
     if('image' in packet){r.lastImage=packet.seq;receiveSlide(p,r,packet)}
-    for(const f of packet.frames)r.decoder.decode(new EncodedAudioChunk({type:'key',timestamp:f[0],data:from64(f[1])}))
+    if('cam' in packet){receiveCam(p,r,packet)}
+    if(r.decoder?.state==='configured')for(const f of packet.frames)r.decoder.decode(new EncodedAudioChunk({type:'key',timestamp:f[0],data:from64(f[1])}))
    }catch{}
   };
   const opened=Date.now();
@@ -2502,7 +2544,7 @@ async function openRelay(c,p,item){
 function stopEncoding(c){c.reader?.cancel().catch(()=>{});c.reader=null}
 async function syncEncoder(c){
  const track=c.stream.getAudioTracks()[0];
- if(!track||c.muted||![...c.peers.values()].some(relayLive)){stopEncoding(c);return}
+ if(!track||c.muted||!window.AudioEncoder||!window.MediaStreamTrackProcessor||![...c.peers.values()].some(relayLive)){stopEncoding(c);return}
  if(c.reader)return;
  const reader=c.reader=new MediaStreamTrackProcessor({track}).readable.getReader();
  let batch=[],encoder;
@@ -2548,9 +2590,12 @@ async function connect(c,item){
  const id=item.session,offer=c.session<id;
  let p=c.peers.get(id);
  if(!p){
-  const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]});
+  const defaultIceServers=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun.cloudflare.com:3478','stun:global.stun.twilio.com:3478']}];
+  const iceServers=Array.isArray(state.iceServers)&&state.iceServers.length?state.iceServers:defaultIceServers;
+  const pc=new RTCPeerConnection({iceServers,iceCandidatePoolSize:2});
   const audio=new Audio();if(prefs.speakerDevice)routeSound(audio,prefs.speakerDevice).catch(report);audio.muted=!!c.deaf;audio.autoplay=true;$('audio').append(audio);
-  p={pc,audio,initiator:offer,userId:item.userId||item.user||item.id||c.direct||'',working:false,round:0,attempt:Date.now(),born:Date.now()};c.peers.set(id,p);
+  p={pc,audio,initiator:offer,userId:item.userId||item.user||item.id||c.direct||'',working:false,round:0,attempt:Date.now(),born:Date.now(),disconnectedAt:0};c.peers.set(id,p);
+  pc.onconnectionstatechange=()=>{p.disconnectedAt=pc.connectionState==='disconnected'?(p.disconnectedAt||Date.now()):0};
   pc.ontrack=e=>{if(e.track.kind==='video'){
     if(p.pc.getTransceivers().find(t=>t.receiver.track.kind==='video')!==e.transceiver){
      p.cameraTrack=e.track;renderCamera(p);return
@@ -2562,8 +2607,8 @@ async function connect(c,item){
   pc.addEventListener('signalingstatechange',()=>{if(call===c&&pc.signalingState==='stable'&&(c.camera||p.cameraRequested)&&p.cameraReady&&!p.cameraSender&&!p.cameraNegotiating)syncCamera(c,p).catch(report)});
   if(offer){p.working=true;try{await signal(c,id,p,true)}finally{p.working=false}return}
  }
- if(p.pc.connectionState==='connected'){closeRelay(p);p.born=Date.now();if((c.camera||p.cameraRequested)&&p.cameraReady&&!p.cameraSender&&!p.cameraNegotiating&&p.pc.signalingState==='stable')syncCamera(c,p).catch(report)}
- else if(item.relay&&(p.pc.connectionState==='failed'||Date.now()-p.born>6500))openRelay(c,p,item);
+ if(p.pc.connectionState==='connected'){closeRelay(p);p.born=Date.now();p.disconnectedAt=0;if((c.camera||p.cameraRequested)&&p.cameraReady&&!p.cameraSender&&!p.cameraNegotiating&&p.pc.signalingState==='stable')syncCamera(c,p).catch(report)}
+ else if(item.relay&&(p.pc.connectionState==='failed'||(p.disconnectedAt&&Date.now()-p.disconnectedAt>3500)||Date.now()-p.born>4500))openRelay(c,p,item);
  if(p.working)return;
  if(p.pending){
   p.working=true;try{await publishSignal(c,id,p)}finally{p.working=false}return
