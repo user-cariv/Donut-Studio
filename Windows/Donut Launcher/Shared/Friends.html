@@ -191,10 +191,25 @@ main.full{border-radius:0;background:radial-gradient(ellipse at 80% 0%,#303e59ed
 .senderLine .avatar:after{display:none}
 .senderLine bdi{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mine .senderLine{flex-direction:row-reverse;color:#aedaff}
+#qualityDialog{width:350px}
+#qualityDialog>strong{font-size:17px}
+#qualityDialog label{display:flex;align-items:center;gap:10px;padding:12px;margin:10px 0;border:1px solid #ffffff24;border-radius:14px;cursor:pointer;background:#ffffff08}
+#qualityDialog label:has(:checked){background:#2488ff24;border-color:#58acff}
+#qualityDialog input{width:16px;height:16px;flex:none;accent-color:#3299ff}
+#qualityDialog small{display:block;margin-top:3px}
+#qualityDialog p{color:#c2cde0;font-size:12px;line-height:1.45}
+#qualityDialog .row{justify-content:flex-end}
 </style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></header>
 <section class="row panel" id="ring" hidden></section>
+<dialog id="qualityDialog" aria-labelledby="qualityTitle">
+<strong id="qualityTitle">Screen share quality</strong>
+<label><input type="radio" name="shareQuality" value="720" checked><span>720p · 30 FPS<small>Uses less bandwidth</small></span></label>
+<label><input type="radio" name="shareQuality" value="1080"><span>1080p · 60 FPS<small>For fast connections and gameplay</small></span></label>
+<p>These are targets. Quality adapts to your device and connection. Relay mode sends occasional snapshots.</p>
+<div class="row"><button id="cancelQuality">Cancel</button><button class="blue" id="startQuality">Choose screen</button></div>
+</dialog>
 <dialog id="setup"><form id="makeParty">
 <strong>Create party</strong>
 <input id="partyName" placeholder="Party name (optional)" maxlength="48">
@@ -320,7 +335,7 @@ function focusShare(el){
 }
 $('exitStage').onclick=()=>focusShare(null);
 function removeShare(el){if(el?.classList.contains('focused'))focusShare(null);el?.remove()}
-function setVisible(on){if(!on){hideMessageMenu();focusShare(null);if(mainPanel.classList.contains('full'))fullscreen(false)}visible=on;if(on)refresh();else{dismissCopy();if(viewer.open)viewer.close();if($('pasteDialog').open)$('pasteDialog').close()}}
+function setVisible(on){if(!on){$('qualityDialog').close();hideMessageMenu();focusShare(null);if(mainPanel.classList.contains('full'))fullscreen(false)}visible=on;if(on)refresh();else{dismissCopy();if(viewer.open)viewer.close();if($('pasteDialog').open)$('pasteDialog').close()}}
 window.setVisible=setVisible;
 window.addEventListener('message',e=>{
  if(e.source!==parent||e.origin!==location.origin)return;
@@ -835,7 +850,7 @@ async function action(b){
  if(a==='party'){openChat(id);return}
  if(a==='watch')return startVoice(id,true);
  if(a==='voice')return startVoice(id);
- if(a==='share'||a==='shareParty')return shareScreen(id,a==='shareParty');
+ if(a==='share'||a==='shareParty')return chooseQuality(id,a==='shareParty');
  if(a==='call'||a==='listen'){
   if(call)throw Error('End your current call first.');
   if(peer!==id)openChat('',id);return startVoice('',a==='listen',id)
@@ -937,7 +952,22 @@ function stopScreen(){
  for(const p of c.peers.values()){p.viewed=0;if(relayLive(p))relaySend(p,p.relay,[],{image:null}).catch(()=>{});notifyScreen(c,p);p.video?.replaceTrack(null).catch(report)}
 }
 window.stopScreen=stopScreen;$('stopShare').onclick=stopScreen;
-async function shareScreen(id,party){
+function chooseQuality(id,party){
+ if(mac&&/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium)/.test(navigator.userAgent))return shareScreen(id,party);
+ if(call?.screen||picking||joining)throw Error('Finish the current share first.');
+ if(call&&(party?call.room!==id:call.direct!==id))throw Error('Open your current conversation to share there.');
+ const dialog=$('qualityDialog');
+ try{if(localStorage.getItem('shareQuality')==='1080')dialog.querySelector('[value="1080"]').checked=true}catch{}
+ $('cancelQuality').onclick=()=>dialog.close();
+ $('startQuality').onclick=()=>{
+  const quality=dialog.querySelector(':checked').value;
+  dialog.close();
+  try{localStorage.setItem('shareQuality',quality)}catch{}
+  shareScreen(id,party,quality).catch(report)
+ };
+ dialog.showModal()
+}
+async function shareScreen(id,party,quality='720'){
  if(picking||joining||call?.screen)throw Error('Finish the current share first.');
  if(call&&!(party?call.room===id:call.direct===id))throw Error('Open your current party to share there or leave the call first.');
  picking=true;let track;const prior=call;
@@ -949,8 +979,11 @@ async function shareScreen(id,party){
    window.drawScreen=data=>{const img=new Image();img.onload=()=>{if(canvas.height!==img.height)canvas.height=img.height;ctx.drawImage(img,0,0)};img.src='data:image/jpeg;base64,'+data};
    await bridge('capture')
   }else{
-   const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:15,max:24},width:{ideal:1280}},audio:false});
-   track=stream.getVideoTracks()[0]
+   const [width,height,fps]=quality==='1080'?[1920,1080,60]:[1280,720,30];
+   const target=n=>({ideal:n,max:n});
+   const stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:target(fps),width:target(width),height:target(height)},audio:false});
+   track=stream.getVideoTracks()[0];
+   if(track&&"contentHint" in track)track.contentHint="motion"
   }
   if(call!==prior||!visible)throw Error('Share cancelled.');
   if(!prior){

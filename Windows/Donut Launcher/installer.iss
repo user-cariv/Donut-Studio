@@ -1,6 +1,6 @@
 #define MyAppName "Donut Launcher"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.1.8"
+  #define MyAppVersion "1.1.9"
 #endif
 #define MyAppPublisher "Donut Studio"
 #define MyAppURL "https://user-cariv.github.io/Donut-Studio/launcher.html"

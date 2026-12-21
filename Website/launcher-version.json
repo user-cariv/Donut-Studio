@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.8",
+    "latestVersion": "1.1.9",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "See sender names and avatars, use the three-dot message menu, expand Friends to full screen, focus a shared screen, answer with your mic off, and keep sharing when another viewer disconnects.",
+    "releaseNotes": "Choose 720p at 30 FPS or 1080p at 60 FPS before sharing in a DM or party. Donut remembers your preferred target.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.8/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.9/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
