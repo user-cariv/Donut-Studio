@@ -310,6 +310,13 @@ public partial class MainWindow : Window
 
         core.PermissionRequested += (_, permission) =>
         {
+            if (permission.PermissionKind == CoreWebView2PermissionKind.Autoplay &&
+                permission.Uri.StartsWith("https://donut.app/", StringComparison.OrdinalIgnoreCase))
+            {
+                permission.SavesInProfile = false;
+                permission.State = CoreWebView2PermissionState.Allow;
+                return;
+            }
             var camera = permission.PermissionKind == CoreWebView2PermissionKind.Camera;
             if(!camera && permission.PermissionKind!=CoreWebView2PermissionKind.Microphone)return;
             permission.SavesInProfile=false;

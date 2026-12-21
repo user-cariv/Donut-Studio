@@ -473,7 +473,7 @@ nav button.selected,nav button:hover{color:#fff}
 .stageStop{background:var(--accent-red)!important;color:#fff!important;border:0!important;border-radius:8px!important;padding:6px 12px!important;font:650 12px/1 inherit!important}
 .stageStop:hover{background:#e6454a!important}
 #screens:not(:empty):not(.expanded){background:#090a0c!important;border:0!important;box-shadow:none!important;border-radius:12px!important;max-height:38vh;justify-content:center}
-#screens video{border-radius:10px;background:#090a0c;max-height:38vh}
+#screens:not(.expanded) video{border-radius:10px;background:#090a0c;max-height:38vh}
 
 /* Chat Area & Bubbles */
 #heading .icon{background:rgba(255,255,255,.07)!important;border:0!important;color:#dbdee1}
@@ -755,16 +755,21 @@ function renderStageHead(){
   '<button type="button" class="icon" id="stageCam" title="'+(cam?'Turn off camera':'Video call')+'">'+icon('camera')+'</button>'+
   '<button type="button" class="icon'+(muted?' is-muted':'')+'" id="stageMic" title="'+(muted?'Unmute':'Mute')+'">'+icon('mic')+'</button>'+
   '<button type="button" class="icon'+(deaf?' is-muted':'')+'" id="stageDeaf" title="'+(deaf?'Unmute sound':'Deafen')+'">'+icon('headphones')+'</button>'+
-  '<button type="button" class="stageStop" id="stageEnd">'+(call?.screen?'Stop Sharing / Leave':'Leave Call')+'</button>'+
+  '<button type="button" class="stageStop" id="stageEnd">'+(call?.screen?'Stop Sharing':'Leave Call')+'</button>'+
   '<button type="button" class="icon" id="stageMax" title="Fullscreen stream">'+icon('fullscreen')+'</button>'+
   '<button type="button" class="icon" id="stageGear" title="Voice, video and sharing settings">'+icon('gear')+'</button>'+
   '</div>';
  $('stageCam').onclick=()=>$('barCamera').click();
  $('stageMic').onclick=()=>$('mute').click();
  $('stageDeaf').onclick=()=>$('listenToggle').click();
- $('stageEnd').onclick=()=>hang();
+ $('stageEnd').onclick=()=>call?.screen?stopScreen():hang();
  $('stageMax').onclick=()=>{const target=$('screens').firstElementChild;if(target)focusShare(target);else $('expand').click()};
  $('stageGear').onclick=()=>$('mediaSettings').click();
+}
+function resumeCallAudio(){
+ if(!call)return;
+ call.audioCtx?.resume().catch(()=>{});
+ for(const p of call.peers.values())p.audio.play().catch(()=>{})
 }
 function renderBar(){
  const name=state.profile?.name||'You';
@@ -1513,19 +1518,21 @@ async function syncCamera(c,p){
   if(call===c&&track===(c.camera||null))cameraSend(p,{on:!!track});
   return
  }
- if(!c.camera&&!p.cameraOn)return;
+ if(!c.camera&&!p.cameraOn&&!p.cameraRequested)return;
  if(!p.initiator){cameraSend(p,{request:true});return}
  if(p.cameraNegotiating||p.pc.signalingState!=='stable')return;
  p.cameraNegotiating=true;
- const t=p.pc.addTransceiver('video',{direction:'sendrecv'});
- p.cameraSender=t.sender;
- await p.pc.setLocalDescription(await p.pc.createOffer());
- cameraSend(p,{description:p.pc.localDescription})
+ try{
+  const t=p.pc.addTransceiver('video',{direction:'sendrecv'});
+  p.cameraSender=t.sender;
+  await p.pc.setLocalDescription(await p.pc.createOffer());
+  cameraSend(p,{description:p.pc.localDescription})
+ }catch(e){p.cameraNegotiating=false;throw e}
 }
 async function cameraMessage(c,p,data){
  if(data.ready||data.request){
   p.cameraReady=true;
-  if(data.request)p.cameraOn=true;
+  if(data.request)p.cameraRequested=true;
   return syncCamera(c,p)
  }
  if(typeof data.on==='boolean'){p.cameraOn=data.on;renderCamera(p);return}
@@ -1849,7 +1856,7 @@ async function syncEncoder(c){
    if(c.reader!==reader||call!==c||c.muted)return;
    const bytes=new Uint8Array(chunk.byteLength);chunk.copyTo(bytes);
    batch.push([chunk.timestamp,bytes64(bytes)]);
-   if(batch.length>=10){
+   if(batch.length>=5){
     for(const peer of c.peers.values())if(relayLive(peer))relaySend(peer,peer.relay,batch).catch(()=>closeRelay(peer));
     batch=[]
    }
@@ -1868,9 +1875,11 @@ async function signal(c,remote,p,offer){
  const pc=p.pc;
  await pc.setLocalDescription(offer?await pc.createOffer({iceRestart:p.round>0}):await pc.createAnswer());
  if(pc.iceGatheringState!=='complete')await new Promise(done=>{
-   const finish=()=>{pc.removeEventListener('icegatheringstatechange',check);clearTimeout(t);done()};
+   let settle;
+   const finish=()=>{pc.removeEventListener('icegatheringstatechange',check);pc.removeEventListener('icecandidate',cand);clearTimeout(t);clearTimeout(settle);done()};
    const check=()=>{if(pc.iceGatheringState==='complete')finish()};
-   const t=setTimeout(finish,8500);pc.addEventListener('icegatheringstatechange',check)
+   const cand=e=>{if(!e.candidate){finish();return}if(/srflx|relay/.test(e.candidate.candidate||'')&&!settle)settle=setTimeout(finish,950)};
+   const t=setTimeout(finish,3500);pc.addEventListener('icegatheringstatechange',check);pc.addEventListener('icecandidate',cand)
  });
  if(c!==call||pc.signalingState==='closed')return;
  p.pending={type:pc.localDescription.type,sdp:pc.localDescription.sdp,round:p.round};
@@ -1895,9 +1904,10 @@ async function connect(c,item){
   if(offer)p.mic=pc.addTransceiver(c.muted?'audio':c.stream.getAudioTracks()[0]||'audio',{direction:'sendrecv'}).sender;
   if(offer)p.video=pc.addTransceiver(c.screen||'video',{direction:'sendrecv'}).sender;
   if(offer)wire(c,p,pc.createDataChannel('screen'));else pc.ondatachannel=e=>wire(c,p,e.channel);
+  pc.addEventListener('signalingstatechange',()=>{if(call===c&&pc.signalingState==='stable'&&(c.camera||p.cameraRequested)&&p.cameraReady&&!p.cameraSender&&!p.cameraNegotiating)syncCamera(c,p).catch(report)});
   if(offer){p.working=true;try{await signal(c,id,p,true)}finally{p.working=false}return}
  }
- if(p.pc.connectionState==='connected'){closeRelay(p);p.born=Date.now()}
+ if(p.pc.connectionState==='connected'){closeRelay(p);p.born=Date.now();if((c.camera||p.cameraRequested)&&p.cameraReady&&!p.cameraSender&&!p.cameraNegotiating&&p.pc.signalingState==='stable')syncCamera(c,p).catch(report)}
  else if(item.relay&&(p.pc.connectionState==='failed'||Date.now()-p.born>6500))openRelay(c,p,item);
  if(p.working)return;
  if(p.pending){
@@ -1905,7 +1915,7 @@ async function connect(c,item){
  }
  const status=p.pc.connectionState;
  if(status==='connected')p.attempt=Date.now();
- if(offer&&status!=='connected'&&p.round<2&&Date.now()-p.attempt>(status==='failed'?3500:20000)){
+ if(offer&&status!=='connected'&&p.round<2&&Date.now()-p.attempt>(status==='failed'?3500:25000)){
   p.working=true;p.round++;
   try{await signal(c,id,p,true)}finally{p.working=false}return
  }
@@ -1923,8 +1933,9 @@ async function connect(c,item){
   await signal(c,id,p,false)
  }}finally{p.working=false}
 }
-$('callStatus').onclick=()=>{call?.audioCtx?.resume();if(call)for(const p of call.peers.values())p.audio.play().catch(report)};
+$('callStatus').onclick=resumeCallAudio;
 async function pulse(){
+ resumeCallAudio();
  const c=call;if(!c||pulseBusy)return;
  pulseBusy=true;
  try{
