@@ -8057,7 +8057,7 @@ function toggleSocial(background=false){
  if(!partyFrame){
   if(!background)closeModal();
   partyFrame=document.createElement('iframe');
-  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone; camera; display-capture; clipboard-read; clipboard-write';partyFrame.onload=()=>showSocial(!partyFrame.hidden);
+  partyFrame.title='Donut Friends';partyFrame.id='donut-party';partyFrame.allow='microphone; camera; speaker-selection; display-capture; clipboard-read; clipboard-write';partyFrame.onload=()=>showSocial(!partyFrame.hidden);
   partyFrame.style.cssText='position:fixed;right:20px;top:72px;width:min(396px,calc(100vw - 34px));height:min(730px,calc(100dvh - 88px));border:none;border-radius:21px;backdrop-filter:blur(30px) saturate(140%);box-shadow:0 20px 70px #0008;z-index:2147483640;color-scheme:normal';
   partyFrame.src='https://donut.app/friends.html';partyFrame.hidden=true;document.body.append(partyFrame)
  }
