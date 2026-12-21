@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.24",
+    "latestVersion": "1.1.25",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Removed the Paste button from both compact and fullscreen composer bars, simplified Attach to a circular + icon, and compacted the bottom dock card in the popup view.",
+    "releaseNotes": "Split-view party stage with a collapsible right-hand Webcams column, participant name tags, and floating mute, camera, and stop controls shown only to the active screen sharer.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.24/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.25/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

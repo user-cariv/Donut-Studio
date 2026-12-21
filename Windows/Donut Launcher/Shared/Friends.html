@@ -299,7 +299,7 @@ main{--rim:1px solid #e5f4ff26;--ice:linear-gradient(135deg,#edfaff12,#bad9ff06)
 #cameras{display:flex;gap:6px;flex:none;overflow:auto;scroll-snap-type:x proximity;max-height:25vh;border-radius:18px}
 #cameras video{flex:1 0 40%;min-width:0;width:100%;object-fit:contain;background:#080f19;border-radius:16px;cursor:zoom-in;scroll-snap-align:start}
 #cameras .selfCamera{transform:scaleX(-1);border:1px solid #7edbc7}
-#cameras:has(.largeCamera) video:not(.largeCamera){display:none}
+#cameras:has(.largeCamera) .camCard:not(:has(.largeCamera)){display:none}
 #cameras .largeCamera{cursor:zoom-out}
 #cameraOff{background:#17664f;color:#c1ffef;order:5;flex-basis:100%}
 #heading [title="Turn off camera"],#content [title="Turn off camera"]{background:#167958}
@@ -451,7 +451,7 @@ nav button.selected,nav button:hover{color:#fff}
 #mediaBar :is(#barCamera,#dockShare)[aria-pressed=true]{background:rgba(35,165,90,.25)!important;color:#7ef0ab!important;border-color:rgba(35,165,90,.5)!important}
 
 /* Right Screen Share / Call Stage Card */
-#stageWrap{display:flex;flex-direction:column;gap:10px;background:#16171b;border:1px solid var(--border-subtle);border-radius:16px;padding:10px 14px;flex:none}
+#stageWrap{display:flex;flex-direction:column;gap:10px;background:#16171b;border:1px solid var(--border-subtle);border-radius:16px;padding:12px 14px;flex:none}
 #stageWrap:has(#screens:empty):has(#cameras:empty){display:none}
 #stageHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 #stageHead .avatar{width:28px;height:28px;font-size:12px}
@@ -459,16 +459,48 @@ nav button.selected,nav button:hover{color:#fff}
 .stageMeta strong{font-size:13.5px;color:#fff}
 .liveBadge{background:var(--accent-red);color:#fff;font:800 10px/1 inherit;letter-spacing:.06em;padding:3px 6px;border-radius:5px;text-transform:uppercase}
 .fpsPill{font-size:11.5px;color:#949ba4}
-.stageCtrls{display:flex;align-items:center;gap:6px}
+.stageCtrls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .stageCtrls .icon{position:relative;width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.07);border:0;color:#dbdee1;padding:0;display:grid;place-items:center}
 .stageCtrls .icon:hover{background:rgba(255,255,255,.14);color:#fff}
-.stageCtrls .icon.is-muted,.stageCtrls .icon.is-off{color:#ff9ea1;background:rgba(218,55,60,.20)}
-.stageCtrls .icon.is-muted:after,.stageCtrls .icon.is-off:after{content:'';height:2px;width:22px;transform:rotate(-45deg);background:currentColor;position:absolute;box-shadow:0 1px #16171b}
-.stageCtrls .icon.is-on{color:#7ef0ab;background:rgba(35,165,90,.25)}
-.stageStop{background:var(--accent-red)!important;color:#fff!important;border:0!important;border-radius:8px!important;padding:6px 12px!important;font:650 12px/1 inherit!important}
-.stageStop:hover{background:#e6454a!important}
-#screens:not(:empty):not(.expanded){background:#090a0c!important;border:0!important;box-shadow:none!important;border-radius:12px!important;max-height:38vh;justify-content:center}
-#screens:not(.expanded) video{border-radius:10px;background:#090a0c;max-height:38vh}
+.stageSeg{display:inline-flex;align-items:center;gap:2px;background:#111215;border:1px solid var(--border-subtle);border-radius:9px;padding:2px}
+.stageSeg button{background:transparent;border:0;color:#949ba4;border-radius:7px;padding:5px 9px;font:600 11.5px/1 inherit}
+.stageSeg button:hover{color:#fff}
+.stageSeg button.is-active{background:rgba(255,255,255,.12);color:#fff}
+.stageCamsChip{background:rgba(255,255,255,.08);border:1px solid var(--border-subtle);color:#f2f3f5;border-radius:8px;padding:5px 9px;font:600 11.5px/1 inherit}
+.stageCamsChip:hover{background:rgba(255,255,255,.14)}
+#stageGrid{display:flex;flex-direction:column;gap:10px;min-height:0}
+#stageScreenArea{position:relative;min-width:0;display:flex;flex-direction:column}
+#stageScreenArea:has(#screens:empty){display:none}
+#webcamsCol{display:flex;flex-direction:column;gap:8px;min-width:0}
+#webcamsCol:has(#cameras:empty),#stageWrap.cams-collapsed #webcamsCol{display:none!important}
+#webcamsHead{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:650;color:#dbdee1;padding:0 2px}
+#webcamsHead[hidden]{display:none!important}
+#collapseCams{background:transparent;border:0;color:#949ba4;font-size:11.5px;padding:3px 6px;border-radius:6px}
+#collapseCams:hover{color:#fff;background:rgba(255,255,255,.08)}
+#cameras{max-height:none!important;border-radius:0!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;overflow:auto;padding-right:2px}
+.camCard{position:relative;width:100%;aspect-ratio:16/10;border-radius:11px;overflow:hidden;background:#0d0e11;border:1px solid rgba(255,255,255,.10);cursor:zoom-in}
+.camCard:has(.largeCamera){grid-column:1/-1;aspect-ratio:16/9}
+.camCard video{width:100%!important;height:100%!important;object-fit:cover!important;display:block;border-radius:0!important;border:0!important;background:#0d0e11}
+.camCard .camName{position:absolute;left:7px;bottom:7px;padding:2px 8px;border-radius:6px;background:rgba(12,13,16,.74);backdrop-filter:blur(6px);color:#f2f3f5;font:600 11px/1.3 inherit;max-width:calc(100% - 14px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#screens:not(:empty):not(.expanded){background:#090a0c!important;border:0!important;box-shadow:none!important;border-radius:12px!important;max-height:48vh!important;justify-content:center}
+#screens:not(.expanded) video{border-radius:10px;background:#090a0c;max-height:48vh!important;border:0!important;width:100%!important}
+@media(min-width:760px){
+ .full #stageWrap:has(#screens:not(:empty)):has(#cameras:not(:empty)):not(.grid-cams):not(.cams-collapsed) #stageGrid{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:12px;align-items:start}
+ .full #stageWrap:has(#screens:not(:empty)):has(#cameras:not(:empty)):not(.grid-cams):not(.cams-collapsed) #webcamsCol{background:#121317;border:1px solid var(--border-subtle);border-radius:12px;padding:8px;max-height:48vh;overflow:hidden}
+ .full #stageWrap:has(#screens:not(:empty)):has(#cameras:not(:empty)):not(.grid-cams):not(.cams-collapsed) #cameras{display:flex!important;flex-direction:column!important;overflow-y:auto!important;gap:8px;max-height:calc(48vh - 38px)!important}
+ .full #stageWrap:has(#screens:not(:empty)):has(#cameras:not(:empty)):not(.grid-cams):not(.cams-collapsed) .camCard{flex:none;aspect-ratio:16/10}
+}
+#shareFloatBar[hidden]{display:none!important}
+#shareFloatBar{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:4;display:inline-flex;align-items:center;gap:6px;padding:5px 7px;border-radius:999px;background:rgba(18,19,24,.88);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.55)}
+#shareFloatBar .stageStop{border-radius:999px!important;padding:7px 14px!important;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#shareFloatBar .stageStop:before{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
+#shareFloatBar .icon{position:relative;width:32px;height:32px;border-radius:50%;background:#2b2d34;border:1px solid rgba(255,255,255,.08);color:#f2f3f5;padding:0;display:grid;place-items:center}
+#shareFloatBar .icon:hover{background:#383a42;color:#fff}
+#shareFloatBar .icon.is-muted,#shareFloatBar .icon.is-off{color:#ff9ea1;background:rgba(218,55,60,.24);border-color:rgba(218,55,60,.45)}
+#shareFloatBar .icon.is-muted:after,#shareFloatBar .icon.is-off:after{content:'';height:2px;width:20px;transform:rotate(-45deg);background:currentColor;position:absolute;box-shadow:0 1px #16171b}
+#shareFloatBar .icon.is-on{color:#7ef0ab;background:rgba(35,165,90,.25);border-color:rgba(35,165,90,.5)}
+#shareFloatBar .floatClose{background:rgba(218,55,60,.22);color:#ff9ea1;border-color:rgba(218,55,60,.4);font-size:13px;font-weight:700}
+#shareFloatBar .floatClose:hover{background:var(--accent-red);color:#fff}
 
 /* Chat Area & Bubbles */
 #heading .icon{background:rgba(255,255,255,.07)!important;border:0!important;color:#dbdee1}
@@ -582,7 +614,25 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 <div id="photoStage"><img id="fullImage" draggable="false" alt="Shared image"></div></dialog>
 <section id="voice" class="row panel" hidden><div id="voiceAvatar"></div><div class="grow"><strong>Party voice</strong><small id="callStatus"></small></div><div class="dockActions"><button id="cameraOff" hidden><span id="cameraStatus">Camera on</span> · Turn off</button></div><button class="danger" id="hang">Leave</button></section>
 <section id="sharing" class="row" hidden><div class="shareInfoRow"><span id="shareMonitorIcon"></span><strong class="grow">Sharing with this party</strong></div><button id="stopShare" class="danger">Stop sharing</button><div class="dockActions"><button id="pauseShare">Pause</button><button id="changeScreen">Change screen</button><button id="qualityNow" title="Change share quality">Quality</button></div></section>
-<div id="stageWrap"><div id="stageHead" hidden></div><div id="cameras" aria-label="Video call"></div><div id="screens"></div></div>
+<div id="stageWrap">
+ <div id="stageHead" hidden></div>
+ <div id="stageGrid">
+  <div id="stageScreenArea">
+   <div id="screens"></div>
+   <div id="shareFloatBar" hidden>
+    <button type="button" class="stageStop" id="floatStop">Stop Sharing</button>
+    <button type="button" class="icon" id="floatMic" title="Mute"></button>
+    <button type="button" class="icon" id="floatCam" title="Camera"></button>
+    <button type="button" class="icon" id="floatGear" title="Voice, video and sharing settings"></button>
+    <button type="button" class="icon floatClose" id="floatEnd" title="End Call" aria-label="End Call">✕</button>
+   </div>
+  </div>
+  <div id="webcamsCol">
+   <div id="webcamsHead" hidden><span id="webcamsCount">Webcams</span><button type="button" id="collapseCams">« Collapse</button></div>
+   <div id="cameras" aria-label="Video call"></div>
+  </div>
+ </div>
+</div>
 <dialog id="deleteDialog"><strong>Delete this party?</strong><p>All members will be disconnected. Group messages and attachments will be permanently deleted.</p><div class="row"><button id="cancelDelete" autofocus>Cancel</button><button id="confirmDelete" class="danger">Delete party</button></div></dialog>
 <div id="notice" role="status"></div>
 <section class="row panel" id="self"></section>
@@ -751,36 +801,47 @@ function savedShare(){try{return localStorage.getItem('shareQuality')||'720'}cat
 function micLimits(p=prefs){
  return {echoCancellation:true,noiseSuppression:p.suppressNoise,autoGainControl:true,...(p.micDevice?{deviceId:{exact:p.micDevice}}:{})}
 }
+$('floatStop').onclick=()=>stopScreen();
+$('floatMic').onclick=()=>$('mute').click();
+$('floatCam').onclick=()=>$('barCamera').click();
+$('floatGear').onclick=()=>$('mediaSettings').click();
+$('floatEnd').onclick=()=>hang();
+$('collapseCams').onclick=()=>{const w=$('stageWrap');w.classList.add('cams-collapsed');renderStageHead()};
 function renderStageHead(){
- const head=$('stageHead');if(!head)return;
- const screens=$('screens').children.length>0,cameras=$('cameras').children.length>0;
- if(!screens&&!cameras){head.hidden=true;return}
+ const head=$('stageHead'),wrap=$('stageWrap');if(!head||!wrap)return;
+ const screens=$('screens').children.length>0,camCount=$('cameras').children.length,cameras=camCount>0;
+ if(!screens&&!cameras){head.hidden=true;$('shareFloatBar').hidden=true;$('webcamsHead').hidden=true;wrap.classList.remove('cams-collapsed','grid-cams');return}
  const peers=call?[...call.peers.values()]:[];
  const sharer=peers.find(p=>p.sharing||p.slide);
  const directFriend=call?.direct?state.friends.find(f=>f.userId===call.direct):null;
  const party=call?.room?state.rooms.find(r=>r.id===call.room):null;
- const name=screens?(call?.screen&&!sharer?(directFriend?directFriend.displayName:state.profile?.name||'Your'):(sharer?friendName(sharer.id):directFriend?.displayName||'Friend')):(directFriend?.displayName||(party?title(party):state.profile?.name||'Call'));
+ const sharerLabel=call?.screen&&!sharer?(state.profile?.name||'Your'):(sharer?(sharer.name||friendName(sharer.userId||sharer.id)):(directFriend?.displayName||'Friend'));
+ const name=screens?sharerLabel:(directFriend?.displayName||(party?title(party):state.profile?.name||'Call'));
  const stageTitle=screens?(name==='Your'?'Your Screen Share':name+"’s Screen Share"):(directFriend?'Video Call · '+name:name);
  const qLabel=call?.screen?shareParts(call.quality).join('p ')+' FPS':call?.quality?shareParts(call.quality).join('p ')+' FPS':'Live';
- const muted=call?call.muted:idleMute,deaf=call?!!call.deaf:idleDeaf,cam=!!call?.camera;
+ const muted=call?call.muted:idleMute,cam=!!call?.camera,isSharer=!!call?.screen,collapsed=wrap.classList.contains('cams-collapsed'),isGrid=wrap.classList.contains('grid-cams');
+ $('webcamsHead').hidden=!(screens&&cameras);
+ if(screens&&cameras)$('webcamsCount').textContent='Webcams · '+camCount;
+ const floatBar=$('shareFloatBar');
+ floatBar.hidden=!(screens&&isSharer);
+ if(screens&&isSharer){
+  $('floatMic').innerHTML=icon('mic');$('floatMic').className='icon'+(muted?' is-muted':'');$('floatMic').title=muted?'Unmute':'Mute';
+  $('floatCam').innerHTML=icon('camera');$('floatCam').className='icon '+(cam?'is-on':'is-off');$('floatCam').title=cam?'Turn off camera':'Turn on camera';
+  $('floatGear').innerHTML=icon('gear')
+ }
  head.hidden=false;
  head.innerHTML=avatar(name==='Your'?(state.profile?.name||'You'):name,true)+
   '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">LIVE</span>'+(screens?'<span class="fpsPill">'+esc(qLabel)+'</span>':'')+'</div>'+
   '<div class="stageCtrls">'+
+  (screens&&cameras?'<div class="stageSeg"><button type="button" id="stageSplitBtn" class="'+(!isGrid?'is-active':'')+'">Split View</button><button type="button" id="stageGridBtn" class="'+(isGrid?'is-active':'')+'">Grid View</button></div>':'')+
+  (collapsed&&cameras?'<button type="button" class="stageCamsChip" id="stageShowCams">Webcams · '+camCount+'</button>':'')+
   (room?'<button type="button" class="icon" data-act="members" title="People" aria-label="People">'+icon('friends')+'</button>':'')+
-  '<button type="button" class="icon '+(cam?'is-on':'is-off')+'" id="stageCam" title="'+(cam?'Turn off camera':'Video call')+'">'+icon('camera')+'</button>'+
-  '<button type="button" class="icon'+(muted?' is-muted':'')+'" id="stageMic" title="'+(muted?'Unmute':'Mute')+'">'+icon('mic')+'</button>'+
-  '<button type="button" class="icon'+(deaf?' is-muted':'')+'" id="stageDeaf" title="'+(deaf?'Unmute sound':'Deafen')+'">'+icon('headphones')+'</button>'+
-  '<button type="button" class="stageStop" id="stageEnd">'+(call?.screen?'Stop Sharing':'Leave Call')+'</button>'+
   '<button type="button" class="icon" id="stageMax" title="Fullscreen stream">'+icon('fullscreen')+'</button>'+
-  '<button type="button" class="icon" id="stageGear" title="Voice, video and sharing settings">'+icon('gear')+'</button>'+
   '</div>';
- $('stageCam').onclick=()=>$('barCamera').click();
- $('stageMic').onclick=()=>$('mute').click();
- $('stageDeaf').onclick=()=>$('listenToggle').click();
- $('stageEnd').onclick=()=>call?.screen?stopScreen():hang();
+ if($('stageSplitBtn'))$('stageSplitBtn').onclick=()=>{wrap.classList.remove('grid-cams','cams-collapsed');renderStageHead()};
+ if($('stageGridBtn'))$('stageGridBtn').onclick=()=>{wrap.classList.add('grid-cams');wrap.classList.remove('cams-collapsed');renderStageHead()};
+ if($('stageShowCams'))$('stageShowCams').onclick=()=>{wrap.classList.remove('cams-collapsed');renderStageHead()};
  $('stageMax').onclick=()=>{const target=$('screens').firstElementChild;if(target)focusShare(target);else $('expand').click()};
- $('stageGear').onclick=()=>$('mediaSettings').click();
 }
 function resumeCallAudio(){
  if(!call)return;
@@ -1503,21 +1564,26 @@ function cameraLimits(party,sharing,p=prefs){
  return {width:{ideal:Math.round(height*16/9)},height:{ideal:height},frameRate:{ideal:rate,max:rate},...(p.camDevice?{deviceId:{exact:p.camDevice}}:{})}
 }
 let cameraBusy=false;
-function cameraTile(track,local=false){
+function cameraTile(track,local=false,label=''){
+ const card=document.createElement('div');
+ card.className='camCard'+(local?' is-self':'');
  const v=document.createElement('video');
  v.className=local?'selfCamera':'remoteCamera';
  v.autoplay=v.muted=v.playsInline=true;
  v.srcObject=new MediaStream([track]);
- v.title=local?'Your camera':'Participant camera';
+ v.title=label||(local?'Your camera':'Participant camera');
  v.onclick=()=>v.classList.toggle('largeCamera');
- $('cameras').append(v);
+ const tag=document.createElement('span');
+ tag.className='camName';tag.textContent=label||(local?(state.profile?.name||'You'):'Friend');
+ card.append(v,tag);
+ $('cameras').append(card);
  v.play().catch(()=>{v.controls=true});
  renderStageHead();
  return v
 }
 function renderCamera(p){
- if(!p.cameraOn||!p.cameraTrack){p.cameraTile?.remove();p.cameraTile=null;renderStageHead();return}
- if(!p.cameraTile)p.cameraTile=cameraTile(p.cameraTrack)
+ if(!p.cameraOn||!p.cameraTrack){p.cameraTile?.closest('.camCard')?.remove()||p.cameraTile?.remove();p.cameraTile=null;renderStageHead();return}
+ if(!p.cameraTile)p.cameraTile=cameraTile(p.cameraTrack,false,p.name||friendName(p.userId||p.id))
 }
 function cameraSend(p,data){
  if(p.channel?.readyState==='open')p.channel.send('camera:'+JSON.stringify(data))
@@ -1549,6 +1615,11 @@ async function syncCamera(c,p){
  }catch(e){p.cameraNegotiating=false;throw e}
 }
 async function cameraMessage(c,p,data){
+ if(data.name){
+  p.name=String(data.name).slice(0,40);
+  const lbl=p.cameraTile?.closest('.camCard')?.querySelector('.camName');
+  if(lbl)lbl.textContent=p.name
+ }
  if(data.ready||data.request){
   p.cameraReady=true;
   if(data.request)p.cameraRequested=true;
@@ -1579,7 +1650,7 @@ function cameraStatus(c){
 }
 function stopCamera(c){
  if(!c?.camera)return;
- const track=c.camera;c.camera=null;track.stop();c.selfTile?.remove();c.selfTile=null;
+ const track=c.camera;c.camera=null;track.stop();c.selfTile?.closest('.camCard')?.remove()||c.selfTile?.remove();c.selfTile=null;
  for(const p of c.peers.values()){
   cameraSend(p,{on:false});p.cameraSender?.replaceTrack(null).catch(()=>{})
  }
@@ -1601,7 +1672,7 @@ async function toggleCamera(id,party){
   if(!prior)await startVoice(party?id:'',false,party?'':id);
   const c=call;
   if(!c||!visible||track.readyState!=='live'||(party?c.room!==id:c.direct!==id))return;
-  c.camera=track;c.selfTile=cameraTile(track,true);
+  c.camera=track;c.selfTile=cameraTile(track,true,state.profile?.name||'You');
   track.onended=()=>{if(c.camera===track)stopCamera(c)};
   cameraStatus(c);draw();
   for(const p of c.peers.values())syncCamera(c,p).catch(report)
@@ -1609,7 +1680,7 @@ async function toggleCamera(id,party){
  finally{if(track&&call?.camera!==track)track.stop();cameraBusy=false}
 }
 function wire(c,p,ch){
- p.channel=ch;ch.onopen=()=>{cameraSend(p,{ready:true});notifyScreen(c,p)};
+ p.channel=ch;ch.onopen=()=>{cameraSend(p,{ready:true,name:state.profile?.name||''});notifyScreen(c,p)};
  ch.onmessage=e=>{if(call!==c||p.pc.signalingState==='closed')return;if(typeof e.data==='string'&&e.data.startsWith('camera:')){
    p.cameraQueue=(p.cameraQueue||Promise.resolve()).then(()=>{if(call===c)return cameraMessage(c,p,JSON.parse(e.data.slice(7)))}).catch(()=>toast('Video unavailable. Rejoin the call to retry.'));
    return
@@ -1914,7 +1985,7 @@ async function connect(c,item){
  if(!p){
   const pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}]});
   const audio=new Audio();if(prefs.speakerDevice)routeSound(audio,prefs.speakerDevice).catch(report);audio.muted=!!c.deaf;audio.autoplay=true;$('audio').append(audio);
-  p={pc,audio,initiator:offer,working:false,round:0,attempt:Date.now(),born:Date.now()};c.peers.set(id,p);
+  p={pc,audio,initiator:offer,userId:item.userId||item.user||item.id||c.direct||'',working:false,round:0,attempt:Date.now(),born:Date.now()};c.peers.set(id,p);
   pc.ontrack=e=>{if(e.track.kind==='video'){
     if(p.pc.getTransceivers().find(t=>t.receiver.track.kind==='video')!==e.transceiver){
      p.cameraTrack=e.track;renderCamera(p);return
