@@ -1329,7 +1329,7 @@
     .tv-art img{object-fit:cover;object-position:70% 24%;height:100%;filter:brightness(.92) saturate(1.06)}
     .tv-art:after{content:"";background:linear-gradient(0deg,#050811 8%,rgba(5,8,17,.84) 28%,rgba(5,8,17,.18) 68%,rgba(5,8,17,.65) 100%),linear-gradient(90deg,rgba(4,7,15,.94) 0%,rgba(5,9,20,.68) 40%,transparent 82%)}
     #tv header,#tv footer,#tv nav,#tv h2,.tv-buttons,.tv-meta,.tv-rail,.tv-right{display:flex;align-items:center;gap:14px}
-    #tv header,#tv footer,.tv-active-tag,.tv-stage,.tv-downloads{padding-inline:4.6vw}
+    #tv header,#tv footer,.tv-active-tag,.tv-stage,.tv-shop{padding-inline:4.6vw}
     #tv header{padding-block:clamp(16px,2.8vh,28px) 6px;justify-content:space-between}
     #tv h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.2px;gap:10px;color:rgba(255,255,255,.86)}
     #tv h2 img{width:30px;height:30px;border-radius:8px}
@@ -1416,32 +1416,22 @@
     #tv .tv-presence button:focus{box-shadow:none;outline:2px solid white}
     @media(max-width:1060px){.tv-presence{gap:10px;font-size:16px;padding:12px}.tv-presence img{display:none}}
     @media(max-width:820px){#tv .tv-friends{grid-template-columns:1fr}.tv-friend-view{display:none}}
-    .tv-downloads{grid-row:2/4;padding-block:clamp(30px,7vh,90px) 28px;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:thin}
-    .tv-downloads>*{width:min(100%,1100px);margin-inline:auto;flex:none}
-    .tv-shelf[hidden],.tv-stage[hidden],.tv-downloads[hidden]{display:none}
-    #tv:has(.tv-downloads:not([hidden])) .tv-art{background:radial-gradient(ellipse at 80% 18%,#233755,#0a1221 62%,#050810)}
-    #tv:has(.tv-downloads:not([hidden])) .tv-art:after{background:linear-gradient(90deg,#070d19e8,transparent 95%),linear-gradient(0deg,#050810 2%,#070f1c77 58%,#05081070)}
-    .tv-dl-summary{display:flex;align-items:center;justify-content:flex-start;gap:14px;color:#bfc9d9;font-size:15px;padding:0 0 22px}
-    #tv .tv-dl-summary h2{font-size:clamp(32px,3vw,50px);font-weight:300;letter-spacing:-1px;color:white;margin:0 0 6px}
-    .tv-dl-card{display:grid;grid-template-columns:90px minmax(0,1fr) 230px;align-items:center;gap:26px;padding:24px;border-top:1px solid #ffffff25;background:#080e1b77;transition:background .2s}
-    .tv-dl-card:last-child{border-bottom:1px solid #ffffff25}
-    .tv-dl-card:focus-within{background:linear-gradient(105deg,#b3d2ff29,#9bb9eb13)}
-    .tv-dl-cover{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:7px;background:#26354a;font-size:32px;overflow:hidden}
-    .tv-dl-cover img{position:absolute;width:100%;height:100%;object-fit:cover}
-    .tv-dl-body{min-width:0}
-    .tv-dl-body h3{margin:0;font-size:23px;font-weight:500;letter-spacing:-.4px;overflow-wrap:anywhere}
-    .tv-dl-body small{display:block;margin:4px 0 15px;font-size:14px;color:#c2ccda}
-    .tv-dl-meta{display:flex;justify-content:space-between;font-size:14px;color:#dce4f1;font-variant-numeric:tabular-nums;margin-top:7px}
-    .tv-dl-meta b{font-weight:500}
-    .tv-dl-bar{height:4px;background:#ffffff24;overflow:hidden}
-    .tv-dl-bar div{height:100%;background:#9baabd;transition:width .55s ease}
-    .is-active .tv-dl-bar div{background:#a8dcff;box-shadow:0 0 10px #76c6ff77}
-    .tv-dl-actions{display:flex;gap:14px;justify-content:flex-end;align-items:center}
-    #tv .tv-dl-actions button{padding:11px 18px;min-width:102px;background:#ffffff17;font:500 15px system-ui}
-    #tv .tv-dl-actions button:is(:hover,:focus){background:#f8faff;color:#101624;box-shadow:none;outline:2px solid #ffffffda;outline-offset:4px}
-    .tv-dl-empty{text-align:center;padding:50px 16px;color:#c6cedd}
-    .tv-dl-empty h3{color:white;font-size:25px;margin:12px 0 5px}
-    @media(max-width:760px){.tv-dl-card{padding:18px;gap:16px}}
+    .tv-shop{grid-row:2/4;padding-block:clamp(30px,7vh,90px) 28px;overflow-y:auto;display:flex;flex-direction:column;scrollbar-width:thin}
+    .tv-shop>*{width:min(100%,1100px);margin-inline:auto;flex:none}
+    .tv-shelf[hidden],.tv-stage[hidden],.tv-shop[hidden]{display:none}
+    #tv:has(.tv-shop:not([hidden])) .tv-art{background:radial-gradient(ellipse at 80% 18%,#233755,#0a1221 62%,#050810)}
+    #tv:has(.tv-shop:not([hidden])) .tv-art:after{background:linear-gradient(90deg,#070d19e8,transparent 95%),linear-gradient(0deg,#050810 2%,#070f1c77 58%,#05081070)}
+    #tv .tv-shop h2{font:600 clamp(26px,3vw,44px) system-ui;letter-spacing:-1px;margin-bottom:20px}
+    .tv-stores,.tv-offers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.5vw,24px)}
+    #tv .tv-shop button{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 8px;border-radius:17px;background:#ffffff12;border:1px solid #ffffff22;font:600 clamp(14px,1.25vw,20px) system-ui;scroll-margin:24px}
+    #tv .tv-shop button:is(:hover,:focus){background:#326aae;outline:3px solid white;outline-offset:4px}
+    #tv .tv-stores :is(svg,img){width:24px;height:24px}
+    #tv .tv-shop p{margin-block:26px 16px;font-size:20px}
+    #tv .tv-offers button{align-items:stretch;justify-content:flex-start;flex-direction:column;text-align:left;padding:0 0 14px;overflow:hidden}
+    .tv-offers img{width:100%;aspect-ratio:2.14;object-fit:cover;background:#263449}
+    .tv-offers :is(strong,small){padding-inline:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .tv-offers small{opacity:.8;font-weight:400}
+    @media(max-width:850px){.tv-stores,.tv-offers{grid-template-columns:repeat(2,minmax(0,1fr))}}
     /* PS5 Game Library Grid (Tab 1) */
     .tv-library{grid-row:2 / 4;padding:14px 4.6vw 28px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.16) transparent}
     .tv-library[hidden]{display:none}
@@ -1468,9 +1458,7 @@
     .tv-lib-sub{font:500 11.5px system-ui;color:rgba(255,255,255,.5);padding-inline:3px;margin-top:2px;transition:color .2s ease}
     #tv .tv-lib-card:hover .tv-lib-title,#tv .tv-lib-card:focus .tv-lib-title{color:#ffffff}
     #tv .tv-lib-card:hover .tv-lib-sub,#tv .tv-lib-card:focus .tv-lib-sub{color:rgba(255,255,255,.72)}
-    @media(max-width:760px){.tv-dl-card{grid-template-columns:56px 1fr}.tv-dl-actions{grid-column:1 / -1;justify-content:flex-start}}
     body:has(#tv) .toast{right:4.6vw;bottom:64px}
-    #tv .tv-dl-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#38bdf8;color:#050811;font:800 11px system-ui;margin-left:7px;vertical-align:middle}
     #tv footer{justify-content:flex-end;gap:18px;padding-block:12px 16px;color:rgba(255,255,255,.72);font-size:12.5px;background:linear-gradient(0deg,rgba(5,8,17,.88),transparent)}
     #tv footer>span{display:inline-flex;align-items:center}
     #tv footer span:first-child{margin-right:auto;color:#93c5fd;font-weight:560;gap:7px}
@@ -1585,7 +1573,6 @@
     @media(max-width:760px){#tv header{flex-wrap:wrap}}
 
     #tv .tv-lib-bar{flex-shrink:0}
-    #tv .tv-dl-card{flex-shrink:0}
     #tv .tv-lib-card{position:relative}
     #tv .tv-lib-grid{align-content:start}
     #tv .tv-lib-title{color:inherit}
@@ -2301,10 +2288,6 @@
         </button>
 
         <div class="nav-section">MANAGE</div>
-        <button class="nav-btn" data-nav="downloads" onclick="navigate('downloads')">
-          <span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-3-3 3 3 3-3"/></svg><span class="rail-label">Downloads</span></span>
-          <span id="dl-pill" class="count-pill">2</span>
-        </button>
         <button class="nav-btn" data-nav="accounts" onclick="navigate('accounts')">
           <span class="nav-left"><svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><span class="rail-label">Accounts</span></span>
         </button>
@@ -5066,7 +5049,6 @@
       tv.setAttribute('role','dialog');
       tv.setAttribute('aria-modal','true');
       tv.setAttribute('aria-label','Console Mode');
-      const dlCount=state.downloads.length;
       tv.innerHTML=`
         <div class="tv-art"></div>
         <header>
@@ -5075,7 +5057,7 @@
             <button data-tab="0">Installed</button>
             <button data-tab="1">Library</button>
             <button data-tab="2">Friends</button>
-            <button data-tab="3">Downloads<span class="tv-dl-badge" ${dlCount?"":"hidden"}>${dlCount}</span></button>
+            <button data-tab="3">Shop Games</button>
           </nav>
           <div class="tv-right">
             <time></time>
@@ -5117,7 +5099,7 @@
         </div>
         <section class="tv-library" hidden aria-label="PS5 Game Library"></section>
         <section class="tv-friends" hidden aria-label="Friends"><h2>Friends</h2><div class="tv-social-empty"> </div></section>
-        <section class="tv-downloads" hidden aria-label="Console Downloads"></section>
+        <section class="tv-shop" hidden aria-label="Shop Games"></section>
         <footer><span class="tv-input" data-kind="kbd">Keyboard</span></footer>`;
       function spawnConsoleVeil(message){
         for(const old of document.querySelectorAll('.tv-veil'))old.remove();
@@ -5308,111 +5290,47 @@
           if(tuning.transfers)launcherNotice(g.title+' added to downloads','downloads');
           state.downloads.unshift({id:'d-'+Date.now(),title:g.title,store:g.storeLabel,progress:4,status:'Downloading'});
           for(let n=1;n<state.downloads.length;n++)if(state.downloads[n].status.startsWith('Downloading'))state.downloads[n].status='Queued';
-          const badge=find('.tv-dl-badge');
-          if(badge){badge.textContent=state.downloads.length;badge.hidden=false;}
         }
         
-        collection(3);
       };
-      function renderConsoleDownloads(withFlip=false){
-        const priorCard=document.activeElement.closest('[data-tv-dl]')?.dataset.tvDl;
-        const dlPane=find('.tv-downloads');
-        if(!dlPane)return;
-        const before=new Map();
-        if(withFlip&&smooth()){
-          for(const el of dlPane.querySelectorAll('[data-tv-dl]'))before.set(el.dataset.tvDl,el.getBoundingClientRect());
+      function renderConsoleShop(){
+        const pane=find('.tv-shop');
+        if(pane.childElementCount)return;
+        pane.innerHTML='<h2>Shop Games</h2><div class="tv-stores"></div><p role="status"></p><div class="tv-offers"></div>';
+        const stores=pane.querySelector('.tv-stores'),grid=pane.querySelector('.tv-offers'),status=pane.querySelector('p');
+        const open=url=>winPost('openUrl',{url});
+        const urls={steam:'https://store.steampowered.com/',epic:'https://store.epicgames.com/en-US/browse',gog:'https://www.gog.com/en/games',xbox:'https://www.xbox.com/en-US/games/all-games'};
+        for(const [store,url] of Object.entries(urls)){
+          const button=document.createElement('button');
+          button.innerHTML=storeMark({store})+'<span>'+safeText(shopStores[store])+' ↗</span>';
+          button.onclick=()=>open(url);
+          stores.append(button);
         }
-        const badge=find('.tv-dl-badge');
-        if(badge){badge.textContent=state.downloads.length;badge.hidden=!state.downloads.length;}
-        const active=state.downloads.find(d=>d.status.startsWith('Downloading'))||state.downloads[0];
-        const bgGame=active?state.games.find(x=>x.title===active.title):null;
-        backdrop(bgGame?.hero,.36);
-        const running=state.downloads.find(d=>d.status.startsWith('Downloading'));
-        const pausedCount=state.downloads.filter(d=>d.status==='Paused').length;
-        const queued=state.downloads.length-pausedCount-Number(!!running);
-        const summary=[running&&'1 active',queued&&queued+' queued',pausedCount&&pausedCount+' paused'].filter(Boolean).join(' · ');
-        const heading=`<div class="tv-dl-summary">
-          <div><h2>Downloads</h2>${summary}</div>
-        </div>`;
-        if(!state.downloads.length){
-          dlPane.innerHTML=heading+'<div class="tv-dl-empty"><h3>All caught up</h3>No downloads in the queue.</div>';
-          if(priorCard)focusOn(tabs[3]);
-          return;
-        }
-        dlPane.innerHTML=heading+state.downloads.map((d,i)=>{
-          const g=state.games.find(x=>x.title===d.title);
-          const live=d===running,paused=d.status==='Paused';
-          const size=d.id==='d1'?60:28,speed=Math.min(tuning.limit||Infinity,d.id==='d1'?42:34);
-          const mins=Math.max(1,Math.ceil(size*(1-d.progress/100)*1000/speed/60));
-          const cls=live?'is-active':paused?'paused':'queued';
-          const stateTxt=live?`Downloading · ${speed} MB/s · ${mins} min left`:paused?'Paused':'Queued';
-          return `<article class="tv-dl-card ${cls}" data-tv-dl="${d.id}">
-            <div class="tv-dl-cover" aria-hidden="true">${safeText(d.title[0])}${g?.poster?`<img src="${g.poster}" alt="" onerror="this.remove()">`:''}</div>
-            <div class="tv-dl-body">
-              <h3>${safeText(d.title)}</h3>
-              <small>${stateTxt} · ${safeText(d.store)}</small>
-              <div class="tv-dl-bar"><div style="width:${d.progress.toFixed(1)}%"></div></div>
-              <div class="tv-dl-meta"><span>${(size*d.progress/100).toFixed(1)} GB of ${size} GB</span><b>${Math.round(d.progress)}%</b></div>
-            </div>
-            <div class="tv-dl-actions">
-              ${!live&&!paused?`<button onclick="window._tvStartDl(${i})">Start Now</button>`:''}
-              <button onclick="window._tvToggleDl(${i})">${paused?"Resume":"Pause"}</button>
-            </div>
-          </article>`;
-        }).join('');
-        if(priorCard)focusOn([...dlPane.querySelectorAll('[data-tv-dl]')].find(b=>b.dataset.tvDl===priorCard)?.querySelector('button:last-child')||dlPane.querySelector('button'));
-        if(before.size&&smooth()){
-          for(const el of dlPane.querySelectorAll('[data-tv-dl]')){
-            const prev=before.get(el.dataset.tvDl),next=el.getBoundingClientRect();
-            if(!prev)continue;
-            const dy=prev.top-next.top;
-            if(Math.abs(dy)>1){
-              el.animate([{transform:`translateY(${dy}px)`,opacity:.85},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
-            }else{
-              el.animate([{opacity:.82,transform:'scale(.99)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
-            }
+        const pending=new Set();
+        pane.receive=msg=>{
+          if(!pending.delete(msg.request))return;
+          const store=msg.request.split(':')[1];
+          for(const item of (msg.catalog?.items||[]).slice(0,12)){
+            let url;
+            try{url=new URL(item.url)}catch{continue}
+            if(url.protocol!=='https:'||url.hostname!==new URL(urls[store]).hostname)continue;
+            const card=document.createElement('button');
+            const image=new Image();image.alt='';image.loading='lazy';
+            if(item.image||item.fallbackImage)image.src=item.image||item.fallbackImage;
+            const name=document.createElement('strong'),price=document.createElement('small');
+            name.textContent=item.name;
+            price.textContent=[shopStores[store],item.discount,item.price].filter(Boolean).join(' · ');
+            card.append(image,name,price);card.onclick=()=>open(url.href);grid.append(card);
           }
+          status.textContent=grid.childElementCount?'Featured games':pending.size?'Loading games…':'Open a store above to browse games.';
+        };
+        status.textContent='Loading games…';
+        for(const store of ['steam','gog']){
+          const request='console:'+store+':'+Date.now();
+          pending.add(request);
+          winPost('browseShop',{request,store,query:'',page:'1',country:region,filter:'all'});
         }
       }
-      window._tvStartDl=i=>{
-        startPreview(i);
-        renderConsoleDownloads(true);
-      };
-      window._tvToggleDl=i=>{
-        toggleDl(i);
-        renderConsoleDownloads(true);
-      };
-      const tvDlTicker=setInterval(()=>{
-        if(!tv.isConnected)return;
-        const active=state.downloads.find(d=>d.status.startsWith('Downloading'));
-        if(!active)return;
-        const size=active.id==='d1'?60:28;
-        const rate=Math.min(tuning.limit||Infinity,active.id==='d1'?42:34);
-        active.progress=Math.min(100,active.progress+rate*.95/(size*10));
-        const card=find(`[data-tv-dl="${active.id}"]`);
-        if(card){
-          const speed=Math.min(tuning.limit||Infinity,active.id==='d1'?42:34);
-          const mins=Math.max(1,Math.ceil(size*(1-active.progress/100)*1000/speed/60));
-          card.querySelector('small').textContent='Downloading · '+speed+' MB/s · '+mins+' min left · '+active.store;
-          const fill=card.querySelector('.tv-dl-bar div');
-          const meta=card.querySelector('.tv-dl-meta');
-          if(fill)fill.style.width=active.progress.toFixed(1)+'%';
-          if(meta)meta.innerHTML=`<span>${(size*active.progress/100).toFixed(1)} GB of ${size} GB</span><b>${Math.round(active.progress)}%</b>`;
-        }
-        if(active.progress>=100){
-          const idx=state.downloads.indexOf(active);
-          if(idx>=0){
-            const finished=state.downloads.splice(idx,1)[0];
-            const gm=state.games.find(x=>x.title===finished.title);
-            if(gm)gm.installed=true;
-            if(state.downloads.length&&state.downloads[0].status!=='Paused')state.downloads[0].status='Downloading';
-            if(tuning.transfers)launcherNotice(finished.title+' is ready to play','library');
-            const badge=find('.tv-dl-badge');
-            badge.textContent=state.downloads.length;badge.hidden=!state.downloads.length;
-            refreshInstalled();
-          }
-        }
-      },950);
       let pendingRefresh=false;
       tv.refreshMedia=refreshInstalled;
       function refreshInstalled(){
@@ -5420,9 +5338,8 @@
         if(pendingRefresh)return;
         const old=document.activeElement;
         if(tab===2)return;
-        if(tab===3){
-          renderConsoleDownloads();
-        }else if(tab===0){
+        if(tab===3)return;
+        if(tab===0){
           const wasTile=rail.contains(old);
           collection(0,index);
           if(!wasTile)focusOn(old);
@@ -5465,8 +5382,8 @@
         exiting=true;
         if(typeof winPost==='function')winPost('consoleFullscreen',{active:false});
         clearTimeout(bannerTimer);audioCtx?.close();tvThumbObserver.disconnect();clearTimeout(libBackdropTimer);
-        cancelAnimationFrame(frame);cancelAnimationFrame(railAnim);clearInterval(clock);clearInterval(tvDlTicker);
-        delete window._tvStartDl;delete window._tvToggleDl;delete window._tvLibFilter;delete window._tvLibPick;
+        cancelAnimationFrame(frame);cancelAnimationFrame(railAnim);clearInterval(clock);
+        delete window._tvLibFilter;delete window._tvLibPick;
         document.removeEventListener('keydown',key,true);
         shell.classList.remove('tv-receded');
         shell.inert=false;
@@ -5552,7 +5469,7 @@
           + `<span><i class="kbd-btn">${kind==="kbd"?"M":kind==="ps5"?"R3":"RS"}</i>Search</span>`
           + `<span><i class="kbd-btn">${kind==="kbd"?"S":kind==="ps5"?"L3":"LS"}</i>Settings</span>`
           + (kind==="kbd" ? `<span><i class="kbd-btn">N</i>Alerts</span>` : (tab>=2?"":`<span><i class="kbd-btn">${kind==="ps5"?"Options":kind==="xbox"?"Menu":kind==="nintendo"?"+":"Start"}</i>Options</span>`));
-        const pAct = tab === 2 ? 'Select' : tab === 3 ? 'Start / Pause' : tab === 1 ? 'Play / Download' : 'Select / Play';
+        const pAct = tab === 2 ? 'Select' : tab === 3 ? 'Select' : tab === 1 ? 'Play / Download' : 'Select / Play';
         if (kind === 'ps5') {
           foot.innerHTML = left
             + `<span><i class="ps-btn ps-x">✕</i>${pAct}</span>`
@@ -5593,14 +5510,14 @@
         const tDir=tab>=prevTab?1:-1;
         tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===tab)));
         requestAnimationFrame(syncTvNavThumb);
-        const shelf=find('.tv-shelf'),stage=find('.tv-stage'),libPane=find('.tv-library'),dlPane=find('.tv-downloads');
-        for(const pane of [shelf,stage,libPane,dlPane])pane.getAnimations().forEach(a=>a.cancel());
+        const shelf=find('.tv-shelf'),stage=find('.tv-stage'),libPane=find('.tv-library'),shopPane=find('.tv-shop');
+        for(const pane of [shelf,stage,libPane,shopPane])pane.getAnimations().forEach(a=>a.cancel());
         renderConsoleFooter(activePad);
         const social=find('.tv-friends');
         social.hidden=tab!==2;
         if(isWinHost) winPost('donutFriendsPolling',{active:tab===2,friendId:donutSocialState.activeChatId||''});
         if(tab===2){
-          shelf.hidden=stage.hidden=libPane.hidden=dlPane.hidden=true;
+          shelf.hidden=stage.hidden=libPane.hidden=shopPane.hidden=true;
           backdrop(null);
           social.querySelector('.tv-social-empty').innerHTML=socialContent(true);
           focusOn(social.querySelector('button')||tabs[2]);
@@ -5608,18 +5525,18 @@
           return;
         }
         if(tab===1){
-          shelf.hidden=true;stage.hidden=true;dlPane.hidden=true;libPane.hidden=false;
+          shelf.hidden=true;stage.hidden=true;shopPane.hidden=true;libPane.hidden=false;
           renderConsoleLibrary();focusOn(find(".tv-lib-card")||pill());
           if(smooth())libPane.animate([{opacity:0,transform:`translateX(${tDir*24}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
           return;
         }
         if(tab===3){
-          shelf.hidden=true;stage.hidden=true;libPane.hidden=true;dlPane.hidden=false;
-          renderConsoleDownloads();focusOn(find(".tv-downloads button")||tabs[3]);
-          if(smooth())dlPane.animate([{opacity:0,transform:`translateX(${tDir*24}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
+          shelf.hidden=true;stage.hidden=true;libPane.hidden=true;shopPane.hidden=false;
+          renderConsoleShop();focusOn(find(".tv-shop button")||tabs[3]);
+          if(smooth())shopPane.animate([{opacity:0,transform:`translateX(${tDir*24}px)`},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});
           return;
         }
-        libPane.hidden=true;dlPane.hidden=true;shelf.hidden=false;stage.hidden=false;
+        libPane.hidden=true;shopPane.hidden=true;shelf.hidden=false;stage.hidden=false;
         if(smooth()&&prevTab!==tab){
           shelf.animate([{opacity:.25,transform:`translateX(${tDir*20}px)`},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'});
           stage.animate([{opacity:.25,transform:`translateX(${tDir*20}px)`},{opacity:1,transform:'none'}],{duration:360,easing:'cubic-bezier(.22,1,.36,1)'});
@@ -5802,7 +5719,7 @@
               dismiss();libFilter='all';query='';collection(1);
               const game=state.games.find(g=>g.id===n.gameId||n.text.includes(g.title));
               if(game)focusOn([...tv.querySelectorAll('.tv-lib-card')].find(b=>b.dataset.game===String(game.id)));
-            }else if(n.target==='downloads'){dismiss();collection(3)}
+            }else if(n.target==='downloads'){dismiss();collection(1)}
             else if(n.target==='update'&&state.updateAvailable){
               dismiss();openUpdateModal();tv.inert=true;modal.querySelector('#upd-later')?.focus();
             }else inbox(data.inbox.indexOf(n)+2);
@@ -5828,9 +5745,7 @@
           ['Controller',[
             ['repeat','Held direction repeat',[150,100,220],' ms'],['deadzone','Stick dead zone',[10,20,30,40,50,60],'%']]],
           ['Games and performance',[
-            ['hud','Performance overlay'],['latency','Low latency'],['cap','Frame rate limit',[0,30,60,90,120,144],' FPS'],['scale','Render scale',[75,90,100,110,125],'%']]],
-          ['Downloads',[
-            ['pause','Pause downloads during play'],['limit','Speed limit',[0,5,10,20,30,40],' MB/s']]]
+            ['hud','Performance overlay'],['latency','Low latency'],['cap','Frame rate limit',[0,30,60,90,120,144],' FPS'],['scale','Render scale',[75,90,100,110,125],'%']]]
         ];
         function category(i,selected=0){
           const [title,fields]=groups[i];
@@ -5848,7 +5763,6 @@
             'D-pad or left stick   ·   Navigate','Cross / A   ·   Select','Circle / B   ·   Back','Square / X   ·   Game options','Triangle / Y   ·   Favorite',
             'L1 / R1 or LB / RB   ·   Switch tabs','Options / Menu / Start   ·   Game options','Right stick click   ·   Search','Share / View   ·   Notifications','Left stick click   ·   Settings'
           ].join('\n'),[],()=>category(i,2))],['Connected controllers',()=>{dismiss();focusOn(padButton);showDevices(true)}]);
-          if(i===4)rows.push(['View downloads',()=>{dismiss();collection(3)}]);
           systemPage(title,'',rows,()=>settings(i,back),selected);
           sheet.classList.add('preferences');
           sheet.querySelectorAll('button').forEach((b,j)=>{
@@ -5911,10 +5825,9 @@
         const media=gameMedia[g.appId],sessions=profile(g).sessions;
         const transfer=state.downloads.find(d=>d.title===g.title);
         const entries=[
-          [g.installed?'Play Game':transfer?'View Download':'Install via '+g.storeLabel,()=>{
+          [g.installed?'Play Game':'Install via '+g.storeLabel,()=>{
             dismiss();
-            if(!g.installed&&state.downloads.some(d=>d.title===g.title))collection(3);
-            else window._tvLibPick(g.id);
+            window._tvLibPick(g.id);
           }],
           [g.favorite?'Remove from Favorites':'Add to Favorites',()=>{dismiss();favorite(g)}],
           ['Game Information',()=>{
@@ -5951,8 +5864,6 @@
               g.installed=false;
               data.pinned=(data.pinned||[]).filter(id=>id!==g.id);
               saveConsole();
-              const badge=find('.tv-dl-badge');
-              badge.hidden=!state.downloads.length;badge.textContent=state.downloads.length;
               if(tab===0)collection(0,index);
               else refreshInstalled();
               render();
@@ -6035,7 +5946,7 @@
           }
           if(current.closest('header')&& !horizontal){
             if(command==='up')return current.closest('nav')?focusOn(find('.tv-search')):null;
-            return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?find('.tv-friends button')||tabs[2]:find('.tv-downloads button')||tabs[3]);
+            return focusOn(tab===0?selected()||tabs[0]:tab===1?pill():tab===2?find('.tv-friends button')||tabs[2]:find('.tv-shop button')||tabs[3]);
           }
           if(rail.contains(current))return horizontal?select(index+dir):focusOn(dir<0?tabs[tab]:play);
           const actions=buttons.filter(b=>b.closest('.tv-buttons,.tv-activities'));
@@ -6049,7 +5960,7 @@
         // Group wrapped grids by layout coordinates, independent of hover transforms.
         const rows=[];
         for(const b of buttons){
-          const group=b.closest('header,.tv-buttons,.tv-dl-card');
+          const group=b.closest('header,.tv-buttons');
           const y=group||b.offsetTop;
           if(rows.at(-1)?.key!==y)rows.push({key:y,list:[]});
           rows.at(-1).list.push(b);
@@ -7663,11 +7574,6 @@
       stopStream();
       const root = document.getElementById('main-scroll');
       const q = isWinHost ? '' : (document.getElementById('search-input').value || '').trim().toLowerCase();
-      const dlPill = document.getElementById('dl-pill');
-      if (dlPill) {
-        dlPill.style.display = state.downloads.length ? 'inline-block' : 'none';
-        dlPill.textContent = String(state.downloads.length);
-      }
 
       if (state.selectedId && shopSelection?.id===state.selectedId) {renderDetail(root,shopSelection);return;}
       if (state.selectedId && isWinHost && !state.games.some(x => x.id === state.selectedId)) {
@@ -7982,6 +7888,7 @@
           return;
         }
         if (msg.type === 'shopPage') {
+          if(String(msg.request).startsWith('console:')){document.querySelector('#tv .tv-shop')?.receive?.(msg);return}
           document.querySelector('.catalog-pages')?.receive?.(msg);
           return;
         }

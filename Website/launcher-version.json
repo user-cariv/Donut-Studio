@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.10",
+    "latestVersion": "1.1.11",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Refresh Friends with a translucent sidebar, rounded chat bubbles, link cards and a floating message bar in compact and full-screen views.",
+    "releaseNotes": "Browse Shop Games in Console Mode and open Steam, Epic Games, GOG or Xbox. Removed Downloads from the sidebar and Console Mode.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.10/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.11/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

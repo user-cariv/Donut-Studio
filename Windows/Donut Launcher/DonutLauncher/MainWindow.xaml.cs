@@ -613,9 +613,13 @@ public partial class MainWindow : Window
                     var request = Str("request");
                     var store = Str("store");
                     var country = Str("country");
-                    _catalogRequest?.Cancel();
                     using var current = new System.Threading.CancellationTokenSource();
-                    _catalogRequest = current;
+                    // Console Mode loads both featured shelves alongside the desktop catalog.
+                    if (!request.StartsWith("console:", StringComparison.Ordinal))
+                    {
+                        _catalogRequest?.Cancel();
+                        _catalogRequest = current;
+                    }
                     try
                     {
                         var filter = Str("filter");
