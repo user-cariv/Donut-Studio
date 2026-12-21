@@ -443,7 +443,12 @@ nav button.selected,nav button:hover{color:#fff}
 #sharing .shareInfoRow svg{width:15px;height:15px;color:#b5bac1}
 #sharing strong{font-size:12px;font-weight:600;color:#dbdee1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sharing strong:before{display:none!important}
-#sharing .dockActions,#pauseShare,#changeScreen,#qualityNow{display:none!important}
+#callPanel #sharing .dockActions{display:flex;order:5;flex:1 0 100%;gap:5px}
+#callPanel #sharing .dockActions button{flex:1;width:auto;min-width:0;white-space:nowrap;font-size:11px;gap:4px}
+#callPanel #sharing .dockActions svg{width:15px;height:15px}
+#callPanel #changeScreen{max-width:46px}
+#callPanel #qualityNow{flex-grow:1.35}
+#callPanel #sharing .shareInfoRow{flex:1 1 0}
 #callPanel #hang,#callPanel #stopShare{width:auto!important;height:30px!important;min-height:30px!important;border-radius:15px!important;background:var(--accent-red)!important;color:#fff!important;border:0!important;font:650 11.5px/1 inherit!important;padding:0 11px!important;gap:5px;white-space:nowrap;flex:none}
 #callPanel #hang:hover,#callPanel #stopShare:hover{background:#e6454a!important}
 #callPanel #stopShare:before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;flex:none}
@@ -837,7 +842,7 @@ function runIntent(intent){
  }else if(intent.type==='camera'){
   toggleCamera(id,false).catch(report);
  }else if(intent.type==='share'){
-  chooseQuality(id,false).catch(report);
+  try{chooseQuality(id,false)}catch(e){report(e)}
  }
 }
 window.addEventListener('message',e=>{
@@ -904,6 +909,14 @@ function shareParts(key){
  return ({'1080':[1080,60],'720-60':[720,60],'1080-30':[1080,30]})[key]||[720,30]
 }
 function savedShare(){try{return localStorage.getItem('shareQuality')||'720'}catch{return '720'}}
+function watchMicrophone(c,track){
+ track.onended=()=>{
+  if(call!==c||!c.stream.getAudioTracks().includes(track))return;
+  c.muted=true;stopEncoding(c);c.stream.removeTrack(track);
+  for(const p of c.peers.values())p.mic?.replaceTrack(null).catch(report);
+  updateDock(c);pulse();toast('Microphone disconnected. Select a microphone in Settings, then unmute.')
+ }
+}
 function micLimits(p=prefs){
  return {echoCancellation:true,noiseSuppression:p.suppressNoise,autoGainControl:true,...(p.micDevice?{deviceId:{exact:p.micDevice}}:{})}
 }
@@ -937,7 +950,7 @@ function renderStageHead(){
  }
  head.hidden=false;
  head.innerHTML=avatar(name==='Your'?(state.profile?.name||'You'):name,true)+
-  '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">LIVE</span>'+(screens?'<span class="fpsPill">'+esc(qLabel)+'</span>':'')+'</div>'+
+  '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">'+(isSharer&&!sharer?(call.paused?'PAUSED':peers.some(p=>Date.now()-p.viewed<6500)?'LIVE':'PREVIEW'):'LIVE')+'</span>'+(screens?'<span class="fpsPill">'+esc(sharer?.slide?'Relay · snapshots':sharer?'Live':isSharer?'Target '+qLabel:qLabel)+'</span>':'')+'</div>'+
   '<div class="stageCtrls">'+
   (screens&&cameras?'<div class="stageSeg"><button type="button" id="stageSplitBtn" class="'+(!isGrid?'is-active':'')+'">Split View</button><button type="button" id="stageGridBtn" class="'+(isGrid?'is-active':'')+'">Grid View</button></div>':'')+
   (collapsed&&cameras?'<button type="button" class="stageCamsChip" id="stageShowCams">Webcams · '+camCount+'</button>':'')+
@@ -1033,7 +1046,7 @@ async function changeDevices(c,next,quality){
   if(call!==c||previous!==c.camera)throw Error('Call changed. Please try again.');
   if(mic){
    stopEncoding(c);old.onended=null;c.stream.removeTrack(old);old.stop();
-   mic.enabled=!c.muted;mic.onended=()=>hang();c.stream.addTrack(mic);mic=null
+   mic.enabled=!c.muted;c.stream.addTrack(mic);watchMicrophone(c,mic);mic=null
   }
   if(cam){
    previous.onended=null;previous.stop();c.camera=cam;cam=null;
@@ -1712,7 +1725,7 @@ let pulseBusy=false;
 let picking=false;
 function clearSlide(p){
  clearTimeout(p.expire);if(!p.slide)return;
- removeShare(p.slide);p.slide=null
+ removeShare(p.slide);p.slide=null;renderStageHead()
 }
 function receiveSlide(p,r,packet){
  if(!packet.image){clearSlide(p);return}
@@ -1747,9 +1760,11 @@ function shareSlides(c){
 }
 function viewerStatus(c){
  if(call!==c||!c.screen)return;
- const q=shareParts(c.quality).join('p ')+' FPS';
+ const q='Target '+shareParts(c.quality).join('p ')+' FPS';
  const n=[...c.peers.values()].filter(p=>Date.now()-p.viewed<6500).length;
- $('sharing').querySelector('strong').textContent=c.paused?'Screen Sharing · Paused':'Screen Sharing · '+q+(n?' · '+n+(n===1?' viewer':' viewers'):'')
+ $('sharing').querySelector('strong').textContent=c.paused?'Screen Sharing · Paused':'Screen Sharing · '+q+(n?' · '+n+(n===1?' viewer':' viewers'):' · Waiting for viewers');
+ const badge=$('stageHead').querySelector('.liveBadge');
+ if(badge&&![...c.peers.values()].some(p=>p.sharing||p.slide))badge.textContent=c.paused?'PAUSED':n?'LIVE':'PREVIEW'
 }
 function acknowledgeFrames(p,video){
  let last=0;
@@ -2029,7 +2044,14 @@ async function startVoice(r,silent=false,direct=""){
  joining=true;let stream;const audioCtx=new AudioContext();audioCtx.resume().catch(()=>{});
  if(prefs.speakerDevice)routeSound(audioCtx,prefs.speakerDevice).catch(report);
  try{
-  stream=silent?new MediaStream():await navigator.mediaDevices.getUserMedia({audio:micLimits(),video:false});
+  stream=new MediaStream();
+  if(!silent){
+   try{stream=await navigator.mediaDevices.getUserMedia({audio:micLimits(),video:false})}
+   catch(e){
+    if(!['NotAllowedError','NotFoundError','NotReadableError','OverconstrainedError'].includes(e.name))throw e;
+    silent=true;toast('Microphone unavailable. Joined muted. Check your device or permissions.')
+   }
+  }
   if(!visible||room!==r||(direct&&peer!==direct))throw Error('Call cancelled.');
   const address=direct?{peer:direct}:{room:r};
   const {session}=await rpc(direct?'direct':'voice',address);
@@ -2040,7 +2062,7 @@ async function startVoice(r,silent=false,direct=""){
   dockButton('hang','hang',direct?'Leave':'Leave',' Leave');
   $('sharing').querySelector('strong').textContent='Screen Sharing · '+shareParts(savedShare()).join('p ')+' FPS';
   call={session,room:r,direct,address,audioCtx,started:Date.now(),stream,peers:new Map(),muted:silent,deaf:idleDeaf,last:Date.now()};
-  if(!silent)stream.getAudioTracks()[0].onended=()=>hang();
+  if(!silent)watchMicrophone(call,stream.getAudioTracks()[0]);
   $('roster').hidden=$('rosterActions').hidden=true;
   updateDock(call);voiceBadge(true);$('voice').hidden=false;$('callStatus').textContent='Connecting…';
   draw();pulse()
@@ -2063,7 +2085,7 @@ $('mute').onclick=async()=>{if(!call){idleMute=!idleMute;renderBar();return}
   try{
    const [t]=(await navigator.mediaDevices.getUserMedia({audio:micLimits()})).getAudioTracks();
    if(call!==c||c.stream.getAudioTracks().length){t.stop();return}
-   t.enabled=false;c.stream.addTrack(t);t.onended=()=>hang();
+   t.enabled=false;c.stream.addTrack(t);watchMicrophone(c,t);
   }catch(e){report(e);return}
  }const c=call,t=c.stream.getAudioTracks()[0];
  c.muted=!c.muted;t.enabled=!c.muted;if(c.muted)stopEncoding(c);
@@ -2219,7 +2241,7 @@ async function connect(c,item){
  }
  const status=p.pc.connectionState;
  if(status==='connected')p.attempt=Date.now();
- if(offer&&status!=='connected'&&p.round<2&&Date.now()-p.attempt>(status==='failed'?3500:25000)){
+ if(offer&&status!=='connected'&&p.round<2&&Date.now()-p.attempt>(status==='failed'?3500:!p.pc.remoteDescription&&p.round===0?8500:25000)){
   p.working=true;p.round++;
   try{await signal(c,id,p,true)}finally{p.working=false}return
  }
@@ -2251,7 +2273,7 @@ async function pulse(){
   syncEncoder(c).catch(()=>toast('Voice fallback unavailable on this device.'));
   const list=[...c.peers.values()],relayed=list.filter(relayLive).length,connected=list.filter(p=>p.pc.connectionState==='connected').length;
   viewerStatus(c);cameraStatus(c);
-  $('callStatus').textContent=(relayed?(c.audioCtx?.state==='suspended'?'Tap to hear voice':(connected+relayed)+' of '+peers.length+' · Voice relay'):!peers.length?(c.direct?'Calling…':'Waiting for friends'):list.some(p=>p.pc.connectionState==='failed')?(list.some(p=>p.round<2)?'Reconnecting…':'Connecting via relay…'):connected+' of '+peers.length+' connected')+(c.muted?' · Muted':' · Mic on')
+  $('callStatus').textContent=(relayed?(c.audioCtx?.state==='suspended'?'Tap to hear voice':(connected+relayed)+' of '+peers.length+' · Voice relay'):!peers.length?(c.direct?'Calling…':'Waiting for friends'):list.some(p=>p.pc.connectionState==='failed')?(list.some(p=>p.round<2)?'Reconnecting…':'Connecting via relay…'):connected+' of '+peers.length+' connected')+(c.muted?' · Mic off':' · Mic on')+(c.deaf?' · Sound off':'')
  }catch(e){if(call===c&&(Date.now()-c.last>12000||/session ended|not in this party|Party ended|sign in/i.test(e.message))){hang();report(e)}}finally{pulseBusy=false}
 }
 window.addEventListener('pagehide',hang);
