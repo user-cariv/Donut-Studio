@@ -585,8 +585,9 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 .partyJoinBtn{border-radius:999px!important;padding:6px 11px!important;font:650 11.5px/1 inherit!important;flex:none}
 .partyHeadBtn{flex:1;min-width:0}
 .partyHeadBtn:hover strong{color:#fff}
-#editPartyDialog{width:min(380px,92vw)}
-#editPartyDialog form,#editPartyDialog{display:grid;gap:11px}
+dialog:not([open]){display:none!important}
+#editPartyDialog{width:min(380px,92vw);max-height:92vh;overflow:auto}
+#editPartyDialog[open],#editPartyDialog form{display:grid;gap:11px}
 #editLogoStage{display:flex;align-items:center;gap:14px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border-subtle)}
 #editLogoPreview .partyBadge{width:54px;height:54px;border-radius:14px}
 #editLogoPreview .partyMono{font-size:24px}
