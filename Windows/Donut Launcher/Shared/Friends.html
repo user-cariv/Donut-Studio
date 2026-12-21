@@ -621,6 +621,39 @@ button.blue:hover,.blue:hover,#emoji #chooseGif:hover{background:#fff!important;
 .person>.grow:hover{color:#fff!important}
 button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!important}
 #query:focus,#compose:focus-within{border-color:rgba(255,255,255,.28)!important;box-shadow:none!important}
+#devices{width:min(1090px,96vw);padding:0;border-radius:11px;color:#f9fafc;font:13px "Segoe UI",sans-serif}
+#devices::backdrop{background:#03050b99;backdrop-filter:blur(6px)}
+.deviceHead,#devices .row,.sourceBox,#devices legend,#devices label:has(input){display:flex;align-items:center;gap:9px}
+.deviceHead{padding:17px 24px;justify-content:space-between;font-size:19px;border-bottom:var(--rim)}
+.deviceGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:24px}
+#devices fieldset{display:grid;align-content:start;gap:16px;margin:0;border-radius:10px;padding:16px;background:#ffffff0a;border:1px solid #ffffff14}
+#devices legend{float:left;padding:0;color:white;font-size:15px}
+#devices svg{width:17px;height:17px;stroke:currentColor;stroke-width:1.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#devices label,.sourceBox{margin:0;font-weight:400;color:#d1d3da}
+#devices select{height:32px;margin:7px 0 0;padding:0 8px;background:#ffffff12;border:1px solid #ffffff08;border-radius:6px;font:13px "Segoe UI"}
+#devices option{background:#282930}
+#devices .pair{gap:15px}
+.deviceSelect{display:block;position:relative}
+#devices .deviceSelect select{padding-left:34px}
+.deviceSelect svg{position:absolute;left:10px;top:7px;pointer-events:none}
+#devices #micDevice{padding-right:90px}
+#micLevel{position:absolute;pointer-events:none;right:32px;top:12px;width:52px;height:8px;background:linear-gradient(to right,white var(--level,0%),#ffffff27 0);mask:repeating-linear-gradient(to right,black 0 2px,transparent 2px 4px)}
+#devices input[type=checkbox]{appearance:none;flex:0 0 37px;width:37px;height:19px;padding:2px;border:1px solid #ffffff88;border-radius:20px;margin:0;background:#0002;cursor:pointer}
+#devices input:checked{background:#1679e6}
+#devices input:before{content:'';display:block;border-radius:50%;width:13px;height:13px;background:white;transition:transform .16s}
+#devices input:checked:before{transform:translateX(18px)}
+#devices label:has(input){color:white;font-size:13px}
+.sourceBox{gap:16px;font-size:12px}
+#sourceTile{display:grid;place-items:center;position:relative;background:#0003;border:var(--rim);border-radius:8px;width:48%;height:92px;overflow:hidden}
+#sourceTile svg{width:30px;height:30px}
+#devicePreview{position:absolute;width:100%;height:100%;object-fit:contain;background:#101116}
+#devices .row{margin:0;bottom:0;padding:16px 24px;background:#202126;flex-wrap:wrap}
+#devices button{font:500 13px "Segoe UI";border-radius:6px;padding:0 13px;height:32px}
+#devices #saveMedia{background:white;color:#111;font-weight:600}
+#devices #dismissDevices{background:none;border:none;font-size:22px;padding:0;width:32px}
+#devices #mediaError{margin-right:auto;max-width:300px;color:#b8dafa}
+#devices button:hover{filter:brightness(1.2);background:#ffffff22}
+@media(max-width:930px){.deviceGrid{grid-template-columns:1fr;padding:12px}#devices{width:min(450px,96vw)}#devices .row,.deviceHead{padding:10px;gap:5px}#devices button{font-size:12px;padding:0 7px}#devices #mediaError{flex-basis:100%}}
 </style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button type="button" class="icon" id="hdrParty" data-act="create" title="Create party" aria-label="Create party">＋</button><div id="winCtrls"><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></div></header>
@@ -630,7 +663,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!
 <button id="mute"></button><button id="listenToggle"></button><button id="barCamera"></button><button id="dockShare"></button><button id="mediaSettings"></button>
 </section>
 <dialog id="devices" aria-labelledby="mediaTitle">
-<strong id="mediaTitle">Voice, video &amp; sharing</strong>
+<div class="deviceHead"><strong id="mediaTitle">Voice, video &amp; sharing</strong><button id="dismissDevices" aria-label="Close">×</button></div><div class="deviceGrid">
 <fieldset><legend>Voice</legend>
 <label>Microphone<select id="micDevice"></select></label>
 <label>Speakers or headphones<select id="speakerDevice"></select></label>
@@ -642,11 +675,9 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!
 <label><input type="checkbox" id="mirrorCamera"> Mirror my preview</label></fieldset>
 <fieldset><legend>Screen sharing</legend>
 <div class="pair"><label>Resolution<select id="shareRes"><option>720</option><option>1080</option></select></label>
-<label>Frame rate<select id="shareRate"><option>30</option><option>60</option></select></label></div></fieldset>
-<small>Quality adapts to your connection. Device names may require permission. Use Windows sound settings if output selection is unavailable.</small>
-<button id="refreshDevices">Refresh</button> <button id="detectMic">Allow mic</button> <button id="detectCam">Allow camera</button>
-<p id="mediaError" role="status"></p>
-<div class="row"><button id="cancelMedia">Cancel</button><button id="saveMedia" class="blue">Apply settings</button></div>
+<label>Frame rate<select id="shareRate"><option>30</option><option>60</option></select></label></div><div class="sourceBox"><div id="sourceTile"><video muted autoplay playsinline id="devicePreview"></video></div>Source preview</div></fieldset></div>
+<small hidden style="display:none">Quality adapts to your connection. Device names may require permission. Use Windows sound settings if output selection is unavailable.</small>
+<div class="row"><button id="detectMic" title="Record four seconds and play back locally">Test microphone</button><button id="refreshDevices">Refresh</button><button id="detectCam">Allow camera</button><span id="mediaError" role="status"></span><button id="cancelMedia">Cancel</button><button id="saveMedia" class="blue">Apply settings</button></div>
 </dialog>
 <dialog id="qualityDialog" aria-labelledby="qualityTitle">
 <strong id="qualityTitle">Screen share quality</strong>
@@ -1001,9 +1032,80 @@ async function listDevices(current=prefs){
 }
 const deviceKeys=['micDevice','speakerDevice','camDevice'];
 function selectedDevices(){return Object.fromEntries(deviceKeys.map(id=>[id,$(id).value]))}
-for(const id of ['detectMic','detectCam'])$(id).onclick=async()=>{
+for(const [i,k] of ['mic','camera','screen'].entries()){
+ const title=$('devices').querySelectorAll('legend')[i];
+ title.insertAdjacentHTML('afterbegin',icon(k))
+}
+for(const [id,k] of [['micDevice','mic'],['speakerDevice','headphones'],['camDevice','camera']]){
+ const el=$(id),wrap=document.createElement('span');
+ el.before(wrap);wrap.className='deviceSelect';wrap.innerHTML=icon(k);wrap.append(el);
+ if(id==='micDevice')wrap.insertAdjacentHTML('beforeend','<span id="micLevel"></span>')
+}
+function syncDevicePreview(){
+ const v=$('devicePreview'),t=$('devices').open&&!call?.paused?call?.screen:null;
+ if(!t||t.readyState!=='live'){v.srcObject=null;v.hidden=true}
+ else if(v.srcObject?.getVideoTracks()[0]!==t){v.hidden=false;v.srcObject=new MediaStream([t])}
+}
+$('sourceTile').insertAdjacentHTML('afterbegin',icon('screen'));
+$('dismissDevices').onclick=()=>$('devices').close();
+let micCheck=null;
+function finishCheck(test,message=''){
+ if(!test||test!==micCheck)return;
+ micCheck=null;
+ clearTimeout(test.timer);cancelAnimationFrame(test.frame);
+ if(test.rec?.state==='recording')test.rec.stop();
+ test.stream?.getTracks().forEach(t=>t.stop());
+ test.ctx?.close().catch(()=>{});
+ test.player?.pause();
+ if(test.url)URL.revokeObjectURL(test.url);
+ $('micLevel').style.setProperty('--level','0%');
+ $('mediaError').textContent=message;$('detectMic').textContent='Test microphone'
+}
+$('devices').addEventListener('close',()=>{finishCheck(micCheck);syncDevicePreview()});
+window.addEventListener('pagehide',()=>finishCheck(micCheck));
+$('devices').addEventListener('change',()=>finishCheck(micCheck));
+$('detectMic').onclick=async()=>{
+ if(micCheck)return finishCheck(micCheck);
+ const test=micCheck={},chunks=[],fail=e=>finishCheck(test,e.message||'Microphone test failed');
+ $('detectMic').textContent='Stop test';$('mediaError').textContent='Waiting for microphone…';
  try{
-  const stream=await navigator.mediaDevices.getUserMedia(id==='detectMic'?{audio:true}:{video:true});
+  const stream=await navigator.mediaDevices.getUserMedia({audio:micLimits({...selectedDevices(),suppressNoise:$('suppressNoise').checked})});
+  if(test!==micCheck||!$('devices').open){stream.getTracks().forEach(t=>t.stop());return}
+  test.stream=stream;
+  listDevices(selectedDevices()).catch(()=>{});
+  const ctx=test.ctx=new AudioContext(),meter=ctx.createAnalyser();
+  ctx.createMediaStreamSource(stream).connect(meter);
+  const data=new Float32Array(meter.fftSize);
+  function tick(){
+   meter.getFloatTimeDomainData(data);
+   const rms=Math.sqrt(data.reduce((n,x)=>n+x*x,0)/data.length);
+   $('micLevel').style.setProperty('--level',Math.min(100,Math.sqrt(rms)*200)+'%');
+   test.frame=requestAnimationFrame(tick)
+  }
+  tick();
+  const rec=test.rec=new MediaRecorder(stream);
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onerror=fail;
+  rec.onstop=async()=>{
+   if(test!==micCheck)return;
+   stream.getTracks().forEach(t=>t.stop());cancelAnimationFrame(test.frame);
+   $('micLevel').style.setProperty('--level','0%');
+   try{
+    const player=test.player=new Audio(test.url=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType})));
+    player.onended=()=>finishCheck(test);player.onerror=fail;
+    test.timer=setTimeout(()=>finishCheck(test),10000);
+    await routeSound(player,$('speakerDevice').value);
+    if(test!==micCheck)return;
+    $('mediaError').textContent='Playing back locally…';await player.play()
+   }catch(e){fail(e)}
+  };
+  rec.start();$('mediaError').textContent='Speak now · 4 seconds';
+  test.timer=setTimeout(()=>{if(rec.state==='recording')rec.stop()},4000)
+ }catch(e){fail(e)}
+};
+$('detectCam').onclick=async()=>{
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({video:true});
   stream.getTracks().forEach(t=>t.stop());
   await listDevices(selectedDevices());$('mediaError').textContent=''
  }catch(e){$('mediaError').textContent=e.message}
@@ -1018,7 +1120,7 @@ $('mediaSettings').onclick=async()=>{
  for(const id of ['camRes','camRate'])$(id).value=prefs[id];
  const [h,f]=shareParts(call?.quality&&call.screen?call.quality:savedShare());
  $('shareRes').value=h;$('shareRate').value=f;
- $('devices').showModal();$('devices').scrollTop=0;$('saveMedia').disabled=true;
+ $('devices').showModal();syncDevicePreview();$('devices').scrollTop=0;$('saveMedia').disabled=true;
  try{await listDevices()}catch(e){$('mediaError').textContent=e.message}finally{$('saveMedia').disabled=false}
 };
 $('cancelMedia').onclick=()=>$('devices').close();
@@ -1060,6 +1162,7 @@ async function changeDevices(c,next,quality){
  }finally{mic?.stop();cam?.stop()}
 }
 $('saveMedia').onclick=async()=>{
+ finishCheck(micCheck);
  const next={...selectedDevices(),camRes:$('camRes').value,camRate:$('camRate').value,suppressNoise:$('suppressNoise').checked,mirrorCamera:$('mirrorCamera').checked};
  const quality=sharePreset($('shareRes').value,$('shareRate').value);
  $('saveMedia').disabled=true;
@@ -1930,6 +2033,7 @@ function captureLimits(quality){
  return {width:target(width),height:target(height),frameRate:target(fps)}
 }
 function updateDock(c){
+ syncDevicePreview();
  renderBar();
  $('listenToggle').setAttribute('aria-pressed',String(!!c.deaf));
  $('mute').setAttribute('aria-pressed',String(c.muted));
