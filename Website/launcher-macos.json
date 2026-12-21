@@ -1,9 +1,9 @@
 {
-    "latestVersion":  "1.5.3",
-    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.3/DonutLauncher.dmg",
-    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.3/DonutLauncher.dmg.sig",
-    "dmgSha256":  "d0856f7def5223ebd3095b0d2d64573738cff1e75d1e9737f7f386e21146ae31",
+    "latestVersion":  "1.5.4",
+    "downloadUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.4/DonutLauncher.dmg",
+    "signatureUrl":  "https://github.com/user-cariv/Donut-Studio/releases/download/launcher-v1.5.4/DonutLauncher.dmg.sig",
+    "dmgSha256":  "96e549be20a4a9fe3885d133c07b0aa4f3adb237ce2ea3d8b066db04d8969768",
     "releaseDate":  "2026-12-21",
-    "releaseNotes":  "Full cross-platform Mac and Windows Friends parity: cameras and video calls, photo markup, call history, fullscreen chat, and universal PCM/Opus + JPEG/WebP firewall relay. Requires Apple silicon and macOS 27 or later.",
+    "releaseNotes":  "Fixed image attachment thumbnails failing or stalling behind large uploads, plus full cross-platform Mac and Windows Friends parity. Requires Apple silicon and macOS 27 or later.",
     "fallbackUrl":  "https://user-cariv.github.io/Donut-Studio/launcher/#downloads"
 }
