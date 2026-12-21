@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.36",
+    "latestVersion": "1.1.37",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Party calls prioritize voice and share screen upload bandwidth across connected participants as they join and leave.",
+    "releaseNotes": "Friends adds voice messages, separate DM and party call history, game status, photo markup, a wider party dialog and media privacy fixes.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.36/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.37/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

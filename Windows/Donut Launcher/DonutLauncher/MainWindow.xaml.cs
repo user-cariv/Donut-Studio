@@ -325,7 +325,7 @@ public partial class MainWindow : Window
             var deferral=permission.GetDeferral();
             Dispatcher.BeginInvoke(new Action(()=>{
                 try {
-                    if(IsLoaded && WpfMessageBox.Show(this,camera ? "Allow camera access for this call? Everyone in the call can see your video." : "Allow microphone access for this voice call?","Donut Friends",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
+                    if(IsLoaded && WpfMessageBox.Show(this,camera ? "Allow Donut Friends to use your camera? During a video call, other participants can see you." : "Allow Donut Friends to use your microphone for the requested call, voice message or microphone test?","Donut Friends",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)
                         permission.State=CoreWebView2PermissionState.Allow;
                 }finally{deferral.Complete();}
             }));
