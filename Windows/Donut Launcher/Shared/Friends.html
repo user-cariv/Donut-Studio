@@ -698,7 +698,7 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!
 <fieldset><legend>Voice</legend>
 <label>Microphone<select id="micDevice"></select></label>
 <label>Speakers or headphones<select id="speakerDevice"></select></label>
-<label><input type="checkbox" id="suppressNoise"> Noise suppression</label></fieldset>
+<label><input type="checkbox" id="suppressNoise"> Noise suppression</label><label><input type="checkbox" id="callSounds"> Call sounds</label></fieldset>
 <fieldset><legend>Video call</legend>
 <label>Camera<select id="camDevice"></select></label>
 <div class="pair"><label>Resolution<select id="camRes"><option value="0">Automatic</option><option>360</option><option>720</option><option>1080</option></select></label>
@@ -977,7 +977,7 @@ function reveal(id,offset){
  if(!visible||target.hidden||document.documentElement.classList.contains('still')||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
  motion=target.animate([{opacity:0,transform:'translateX('+(offset*1.1)+'px) scale(.992)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'})
 }
-let prefs={micDevice:'',speakerDevice:'',camDevice:'',suppressNoise:true,mirrorCamera:true,camRes:'0',camRate:'0'};
+let prefs={callSounds:true,micDevice:'',speakerDevice:'',camDevice:'',suppressNoise:true,mirrorCamera:true,camRes:'0',camRate:'0'};
 let idleMute=true,idleDeaf=true;
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('friendsMedia')||'{}'))}catch{}
 function sharePreset(h,f){return h==='720'&&f==='30'||h==='1080'&&f==='60'?h:h+'-'+f}
@@ -1161,7 +1161,7 @@ for(const id of ['camRes','camRate','shareRes','shareRate']){
 $('refreshDevices').onclick=()=>listDevices(selectedDevices()).catch(e=>$('mediaError').textContent=e.message);
 $('mediaSettings').onclick=async()=>{
  $('mediaError').textContent='';
- for(const id of ['suppressNoise','mirrorCamera'])$(id).checked=prefs[id];
+ for(const id of ['suppressNoise','mirrorCamera','callSounds'])$(id).checked=prefs[id];
  for(const id of ['camRes','camRate'])$(id).value=prefs[id];
  const [h,f]=shareParts(call?.quality&&call.screen?call.quality:savedShare());
  $('shareRes').value=h;$('shareRate').value=f;
@@ -1208,12 +1208,12 @@ async function changeDevices(c,next,quality){
 }
 $('saveMedia').onclick=async()=>{
  finishCheck(micCheck);
- const next={...selectedDevices(),camRes:$('camRes').value,camRate:$('camRate').value,suppressNoise:$('suppressNoise').checked,mirrorCamera:$('mirrorCamera').checked};
+ const next={...selectedDevices(),callSounds:$('callSounds').checked,camRes:$('camRes').value,camRate:$('camRate').value,suppressNoise:$('suppressNoise').checked,mirrorCamera:$('mirrorCamera').checked};
  const quality=sharePreset($('shareRes').value,$('shareRate').value);
  $('saveMedia').disabled=true;
  try{
   if(call)await changeDevices(call,next,quality);
-  prefs=next;renderBar();
+  prefs=next;stopRingtone();syncRingtone();renderBar();
   localStorage.setItem('friendsMedia',JSON.stringify(prefs));localStorage.setItem('shareQuality',quality);
   $('devices').close()
  }catch(e){$('mediaError').textContent=e.message||'Could not apply settings.'}
@@ -1223,11 +1223,75 @@ $('barCamera').onclick=()=>{
  if(!call&&!key())return toast('Open a friend or party first.');
  toggleCamera(call?.direct||call?.room||peer||room,call?!call.direct:!!room).catch(report)
 };
+// Keep notifications out of the outgoing microphone and screen audio mixers.
+let ringtone=null,ignoredRing='',joinSound=null;
+function stopTone(sound){
+ if(!sound)return;
+ clearInterval(sound.loop);clearTimeout(sound.end);
+ sound.ctx.close().catch(()=>{})
+}
+function stopRingtone(){
+ stopTone(ringtone);ringtone=null
+}
+function playNotes(ctx,notes){
+ for(const [delay,hz,duration] of notes){
+  const tone=ctx.createOscillator(),gain=ctx.createGain(),start=ctx.currentTime+delay;
+  tone.frequency.value=hz;tone.connect(gain);gain.connect(ctx.destination);
+  gain.gain.setValueAtTime(0,start);
+  gain.gain.linearRampToValueAtTime(.115,start+.018);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  tone.start(start);tone.stop(start+duration+.01)
+ }
+}
+function soundOutput(){
+ const ctx=new AudioContext();
+ return {ctx,ready:Promise.all([ctx.resume(),routeSound(ctx,prefs.speakerDevice||'').catch(()=>{})])}
+}
+function incomingDirect(){
+ return !call&&!joining&&state.calls?.find(x=>state.friends.some(f=>f.userId===x.peer))
+}
+function incomingParty(){
+ return !call&&!joining&&state.rooms.find(p=>p.joined&&p.partyCall&&!p.partyCall.answered&&p.partyCall.starter!==state.me&&p.partyCall.elapsed<45)
+}
+function syncRingtone(){
+ const direct=incomingDirect(),party=!direct&&incomingParty();
+ const id=direct?.session||(party&&'party:'+party.id+':'+party.partyCall.starter);
+ if(!id||!prefs.callSounds||id===ignoredRing){
+  stopRingtone();if(!id&&!call&&!joining)ignoredRing='';return
+ }
+ if(ringtone?.id===id)return;
+ stopRingtone();
+ try{
+  const sound=ringtone={...soundOutput(),id};
+  const ring=()=>{
+   if(ringtone!==sound||sound.ctx.state!=='running')return;
+   playNotes(sound.ctx,[[0,523,.42],[.14,659,.42],[.32,784,.57],[.78,659,.44],[.94,880,.6]])
+  };
+  sound.ready.then(ring).catch(()=>{});
+  sound.loop=setInterval(ring,3100);
+  sound.end=setTimeout(()=>{if(sound===ringtone){ignoredRing=id;stopRingtone()}},45000)
+ }catch{stopRingtone()}
+}
+function joinChime(c,peers){
+ const previous=c.soundPeers||new Set();
+ c.soundPeers=new Set(peers.map(x=>x.session));
+ if(!prefs.callSounds||!peers.some(x=>!previous.has(x.session)))return;
+ try{
+  stopTone(joinSound);
+  const sound=joinSound=soundOutput();
+  sound.ready.then(()=>{
+   if(joinSound===sound&&call===c)playNotes(sound.ctx,[[0,622,.29],[.105,932,.48]])
+  }).catch(()=>{});
+  sound.end=setTimeout(()=>{if(joinSound===sound){stopTone(sound);joinSound=null}},1500)
+ }catch{}
+}
+window.addEventListener('pagehide',()=>{stopRingtone();stopTone(joinSound)});
 function draw(){
  renderBar();
- const incoming=!call&&!joining&&state.calls?.find(x=>state.friends.some(f=>f.userId===x.peer));
- $('ring').hidden=!incoming;
- html('ring',incoming?'<strong class="grow">'+esc(state.friends.find(f=>f.userId===incoming.peer).displayName)+' is calling</strong>'+btn('call','Answer',incoming.peer,'green')+btn('listen','Mic off',incoming.peer)+btn('reject','Decline',incoming.peer,'danger'):'');
+ const incoming=incomingDirect(),invitation=!incoming&&incomingParty();
+ syncRingtone();
+ $('ring').hidden=!incoming&&!invitation;
+ html('ring',incoming?'<strong class="grow">'+esc(state.friends.find(f=>f.userId===incoming.peer).displayName)+' is calling</strong>'+btn('call','Answer',incoming.peer,'green')+btn('listen','Mic off',incoming.peer)+btn('reject','Decline',incoming.peer,'danger'):invitation?'<strong class="grow">'+esc(title(invitation))+' is calling</strong>'+btn('joinRing','Join',invitation.id,'green')+btn('quietRing',ignoredRing==='party:'+invitation.id+':'+invitation.partyCall.starter?'Silenced':'Silence',invitation.id):'');
  const p=current(),chat=!!key(),q=$('query').value.toLowerCase().trim();
  for(const id of ['self','filter','nav','content'])$(id).hidden=chat&&!wide();
  $('lobby').hidden=chat||!!call;
@@ -1295,7 +1359,7 @@ async function refresh(){
  const seq=++sequence;
  try{
   const data=await rpc('state');if(seq!==sequence)return;
-  if(state.me&&state.me!==data.me){cancelNote();state.me=data.me;await hang();location.reload();return}
+  if(state.me&&state.me!==data.me){stopRingtone();cancelNote();state.me=data.me;await hang();location.reload();return}
   state=data;for(const p of state.rooms)if(p.partyCall)p.partyCall.since=performance.now()-p.partyCall.elapsed*1000;unreadBadge();draw();if(pendingIntent&&state.me)runIntent(pendingIntent);if(visible)await messages()
  }catch(e){report(e)}
 }
@@ -1957,7 +2021,9 @@ async function action(b){
  if(a==='more')return showMessageMenu(b,id);
  if(messageMenu.contains(b)){hideMessageMenu();if(!shown.has(id))return}
  if(a==='copyBody')return copyText(shown.get(id).body);
- if(a==='reject'){await rpc('declineDirect',{peer:id,session:state.calls.find(x=>x.peer===id)?.session});return refresh()}
+ if(a==='quietRing'){ignoredRing=ringtone?.id||'';stopRingtone();b.textContent='Silenced';return}
+ if(a==='joinRing'){openChat(id);return startVoice(id)}
+ if(a==='reject'){ignoredRing=state.calls.find(x=>x.peer===id)?.session;stopRingtone();await rpc('declineDirect',{peer:id,session:state.calls.find(x=>x.peer===id)?.session});return refresh()}
  if(a==='erase'){
   const payload={...channel(),id};
   $('eraseMsg').onclick=async()=>{try{$('removeMsg').close();await rpc('deleteMessage',payload);await messages()}catch(e){report(e)}};
@@ -2463,7 +2529,7 @@ async function startVoice(r,silent=false,direct=""){
  if(joining||call)throw Error('Leave the current call first.');
  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)throw Error('Microphone unavailable. Check app permissions.');
  silent=silent||idleMute;
- joining=true;let stream;const audioCtx=new AudioContext();audioCtx.resume().catch(()=>{});
+ stopRingtone();joining=true;let stream;const audioCtx=new AudioContext();audioCtx.resume().catch(()=>{});
  if(prefs.speakerDevice)routeSound(audioCtx,prefs.speakerDevice).catch(report);
  try{
   stream=new MediaStream();
@@ -2490,7 +2556,7 @@ async function startVoice(r,silent=false,direct=""){
   updateDock(call);voiceBadge(true);$('voice').hidden=false;$('callStatus').textContent='Connecting…';
   if(direct)updateDirectLabel(call);
   draw();pulse();if(r)refresh().catch(report)
- }catch(e){stream?.getTracks().forEach(t=>t.stop());throw e}finally{joining=false;if(call?.audioCtx!==audioCtx)audioCtx.close()}
+ }catch(e){stream?.getTracks().forEach(t=>t.stop());throw e}finally{joining=false;if(call?.audioCtx!==audioCtx){audioCtx.close();draw()}}
 }
 function disposePeer(p){p.cameraOn=false;renderCamera(p);closeRelay(p);p.sharing=false;displayPeer(p);p.pc.close();p.audio.srcObject=null;p.audio.remove()}
 function callDuration(ms){
@@ -2515,9 +2581,14 @@ function updatePartyLabel(){
 }
 setInterval(()=>{if(call?.direct)updateDirectLabel(call);updatePartyLabel()},1000);
 async function hang(){
+ stopTone(joinSound);joinSound=null;
  const endedAt=performance.now();
  stopCamera(call);stopScreen();const c=call;call=null;if(!c)return;stopEncoding(c);c.audioMixer?.stop?.();c.audioMixer=null;stopScreenAudio(c);c.audioCtx?.close();
  c.stream.getTracks().forEach(t=>t.stop());for(const p of c.peers.values())disposePeer(p);
+ if(c.room){
+  const active=state.rooms.find(p=>p.id===c.room);
+  if(active?.partyCall&&!active.partyCall.answered)active.partyCall=null
+ }
  if(c.direct&&state.calls)state.calls=state.calls.filter(x=>x.peer!==c.direct);
  voiceBadge(false);$('voice').hidden=true;draw();
  try{await rpc('hangup',{session:c.session,...c.address})}catch{}
@@ -2815,6 +2886,7 @@ async function pulse(){
    const clock=state.rooms.find(p=>p.id===c.room)?.partyCall;
    if(clock&&!clock.answered&&clock.starter===state.me){await hang();toast('No one joined the party call');return}
   }
+  joinChime(c,peers);
   if(c.direct&&peers.length&&!c.answeredAt){
    c.answeredAt=performance.now();updateDirectLabel(c)
   }
