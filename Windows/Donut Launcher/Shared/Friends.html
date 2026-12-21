@@ -565,8 +565,8 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 #lobby{background:transparent!important;border:0!important;box-shadow:none!important;color:#949ba4}
 #lobby strong{color:#f2f3f5}
 #lobby button.blue{background:#f2f3f5!important;color:#111214!important;font-weight:700;border:0!important;border-radius:999px;padding:9px 18px}
-#setup,#devices,#qualityDialog,#editPartyDialog{background:rgba(26,27,33,.82)!important;backdrop-filter:blur(28px) saturate(155%)!important;-webkit-backdrop-filter:blur(28px) saturate(155%)!important;border:1px solid var(--border-strong)!important;box-shadow:inset 0 1px rgba(255,255,255,.12),0 24px 64px rgba(0,0,0,.62)!important}
-#setup .caption,#editPartyDialog .caption{color:#949ba4}
+#setup,#devices,#qualityDialog,#editPartyDialog,#addFriendDialog{background:rgba(26,27,33,.82)!important;backdrop-filter:blur(28px) saturate(155%)!important;-webkit-backdrop-filter:blur(28px) saturate(155%)!important;border:1px solid var(--border-strong)!important;box-shadow:inset 0 1px rgba(255,255,255,.12),0 24px 64px rgba(0,0,0,.62)!important}
+#setup .caption,#editPartyDialog .caption,#addFriendDialog .caption{color:#949ba4}
 #content .partyRow{background:linear-gradient(180deg,rgba(44,46,54,.68),rgba(26,28,34,.74))!important;border:1px solid rgba(255,255,255,.11)!important;border-radius:16px!important;padding:7px 9px!important;gap:8px!important;box-shadow:inset 0 1px rgba(255,255,255,.11),0 8px 22px rgba(0,0,0,.28)!important}
 #content .partyRow:hover{background:linear-gradient(180deg,rgba(52,55,65,.76),rgba(30,32,40,.80))!important;border-color:rgba(255,255,255,.18)!important}
 .partyMain,.partyHeadBtn{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding:0!important;margin:0;border:0!important;background:transparent!important;text-align:left;border-radius:10px}
@@ -588,7 +588,15 @@ main:not(.full) #mediaBar button:after{width:19px!important}
 .partyHeadBtn:hover strong{color:#fff}
 dialog:not([open]){display:none!important}
 #editPartyDialog{width:min(380px,92vw);max-height:92vh;overflow:auto}
-#editPartyDialog[open],#editPartyDialog form{display:grid;gap:11px}
+#editPartyDialog[open],#editPartyDialog form,#addFriendDialog[open],#addFriendDialog form{display:grid;gap:11px}
+#addFriendDialog{width:min(380px,92vw);max-height:88vh;overflow:auto}
+#addFriendQuery{background:var(--bg-input);border:1px solid var(--border-subtle);border-radius:10px;padding:8px 11px;width:100%}
+#addFriendResults{display:grid;gap:6px;max-height:36vh;overflow:auto}
+.rosterInviteHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 2px 6px}
+.rosterInviteHead h3{margin:0}
+.rosterAddBtn{padding:4px 10px!important;border-radius:999px!important;font-size:11px!important;font-weight:650!important;background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.22)!important;color:#f2f3f5!important}
+.rosterAddBtn:hover{background:#f2f3f5!important;color:#111214!important}
+.rosterEmptyNote{font-size:11.5px;color:#949ba4;line-height:1.4;padding:4px 2px}
 #editLogoStage{display:flex;align-items:center;gap:14px;padding:10px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border-subtle)}
 #editLogoPreview .partyBadge{width:54px;height:54px;border-radius:14px}
 #editLogoPreview .partyMono{font-size:24px}
@@ -663,6 +671,13 @@ button:focus-visible,input:focus-visible{outline:2px solid rgba(255,255,255,.6)!
 <div id="quickLogos"></div>
 <div class="row partyFooter"><button type="button" id="cancelEditParty">Cancel</button><button type="button" id="saveEditParty" class="blue">Save changes</button></div>
 </dialog>
+<dialog id="addFriendDialog" aria-labelledby="addFriendTitle"><form id="addFriendForm">
+<div class="row partyTitle"><strong class="grow" id="addFriendTitle">Add friends</strong><button type="button" id="closeAddFriend" aria-label="Close">✕</button></div>
+<label class="caption" for="addFriendQuery">Donut username or email</label>
+<div class="row"><input id="addFriendQuery" placeholder="Search username or email…" autocomplete="off"><button type="submit" id="sendFriendReq" class="blue">Send</button></div>
+<div id="addFriendResults"></div>
+<div class="row partyFooter"><button type="button" id="doneAddFriend">Done</button></div>
+</form></dialog>
 <dialog id="removeMsg"><strong>Delete this message for everyone?</strong><p>You can’t undo this.</p><div class="row"><button id="keepMsg">Cancel</button><button id="eraseMsg" class="danger">Delete</button></div></dialog>
 <button id="copySelection" hidden>Copy <small>Ctrl+C</small></button>
 <dialog id="pasteDialog"><strong>Send this image?</strong><img id="pastePreview" alt="Image preview"><div class="row"><button id="pasteCancel" autofocus>Cancel</button><button class="blue" id="pasteSend">Send image</button></div></dialog>
@@ -1072,7 +1087,11 @@ function draw(){
      const acts=m.id===state.me?(owner?btn('leave','Delete party',room,'danger'):btn('leave','Leave party',room,'danger')):(owner?btn('remove','Remove',m.id):'');
      return person({...m,status:!m.joined?'Invited':(m.voice?(m.muted?'Muted':'In voice')+' · ':'')+(m.game?'Playing '+m.game:'In party')},acts)
     }).join('');
-    if(owner&&p.members.length<5)people+='<h3>Invite friends</h3>'+state.friends.filter(f=>!p.members.some(m=>m.id===f.userId)).map(f=>person(f,btn('invite','Invite',f.userId))).join('');
+    if(owner&&p.members.length<5){
+     const uninvited=state.friends.filter(f=>!p.members.some(m=>m.id===f.userId));
+     people+='<div class="rosterInviteHead"><h3>Invite friends</h3><button type="button" class="rosterAddBtn" data-act="openAdd" title="Add more Donut friends">＋ Add friends</button></div>';
+     people+=uninvited.length?uninvited.map(f=>person(f,btn('invite','Invite',f.userId))).join(''):'<div class="rosterEmptyNote">No more friends to invite yet. Click ＋ Add friends above to add people.</div>';
+    }
     html('roster',people);html('rosterActions','');
   }
   if(!wide())return
@@ -1086,7 +1105,7 @@ function draw(){
  const rooms=state.rooms.filter(p=>!p.joined||tab==='Parties').map(p=>{
   const seatsText=p.joined?(p.unread?'● New · ':'')+p.members.length+'/5 seats':'Invited you to a party';
   const info='<button type="button" class="partyMain" data-act="editParty" data-id="'+esc(p.id)+'" title="Rename or change party logo">'+partyLogo(p)+'<span class="grow"><strong>'+esc(title(p))+'</strong><small class="partySub">'+esc(seatsText)+(p.joined?seatDots(p.members.length):'')+'</small></span></button>';
-  const acts=p.joined?btn('party','Open →',p.id,'partyOpenBtn')+(p.host===state.me?btn('leave','Delete',p.id,'partyDelBtn'):''):btn('accept','Join',p.id,'green partyJoinBtn')+btn('decline','Decline',p.id,'partyDelBtn');
+  const acts=p.joined?btn('party','Open',p.id,'partyOpenBtn')+(p.host===state.me?btn('leave','Delete',p.id,'partyDelBtn'):''):btn('accept','Join',p.id,'green partyJoinBtn')+btn('decline','Decline',p.id,'partyDelBtn');
   return '<div class="person partyRow">'+info+acts+'</div>'
  }).join('');
  let s='';
@@ -1409,6 +1428,46 @@ $('saveEditParty').onclick=()=>{
  savePartyMeta();$('editPartyDialog').close();draw()
 };
 $('cancelParty').onclick=()=>$('setup').close();
+let addSearchDelay;
+function renderAddResults(items){
+ const box=$('addFriendResults'),q=$('addFriendQuery').value.trim();
+ if(q.length<2){box.innerHTML='<div class="rosterEmptyNote">Type at least 2 characters to search Donut users, or enter an exact username/email and press Send.</div>';return}
+ if(!items.length){box.innerHTML='<div class="rosterEmptyNote">No matching users found. You can still press Send to request by exact email or username.</div>';return}
+ box.innerHTML=items.map(f=>{
+  const already=state.friends.some(x=>x.userId===f.user_id);
+  const inParty=room&&current()?.members.some(m=>m.id===f.user_id);
+  const act=inParty?'<span class="partySub">Invited</span>':already?(room?btn('invite','Invite',f.user_id,'blue'):'<span class="partySub">Friends</span>'):btn('add','＋ Add',f.user_id,'blue');
+  return person({displayName:f.display_name||f.username,status:'@'+f.username},act);
+ }).join('');
+}
+function openAddFriend(){
+ $('addFriendQuery').value='';
+ renderAddResults([]);
+ $('addFriendDialog').showModal();
+ $('addFriendQuery').focus();
+}
+$('add').onclick=openAddFriend;
+$('query').oninput=()=>draw();
+$('closeAddFriend').onclick=$('doneAddFriend').onclick=()=>$('addFriendDialog').close();
+$('addFriendQuery').oninput=()=>{
+ clearTimeout(addSearchDelay);
+ const query=$('addFriendQuery').value.trim();
+ if(query.length<2){renderAddResults([]);return}
+ addSearchDelay=setTimeout(async()=>{
+  try{const x=await rpc('search',{query});if($('addFriendQuery').value.trim()===query)renderAddResults(Array.isArray(x)?x:[])}
+  catch(e){report(e)}
+ },260);
+};
+$('addFriendForm').onsubmit=async e=>{
+ e.preventDefault();
+ const query=$('addFriendQuery').value.trim();if(!query)return;
+ const submit=$('sendFriendReq');submit.disabled=true;
+ try{
+  const res=await rpc('add',{query});
+  toast(res.status==='pending'?'Friend request sent':'Friends updated');
+  $('addFriendQuery').value='';renderAddResults([]);await refresh();
+ }catch(err){report(err)}finally{submit.disabled=false}
+};
 function dockButton(id,k,label,caption=''){
  const b=$(id);b.innerHTML=icon(k)+esc(caption);b.title=label;b.setAttribute('aria-label',label)
 }
@@ -1622,6 +1681,7 @@ async function action(b){
   if(call)throw Error('End your current call first.');
   if(peer!==id)openChat('',id);return startVoice('',a==='listen',id)
  }
+ if(a==='openAdd'){openAddFriend();return}
  if(a==='editParty'){
   openEditParty(id);return
  }
@@ -1640,7 +1700,7 @@ async function action(b){
  }else if(a==='accept'){await rpc('join',{room:id});await refresh();openChat(id);return}
  else if(a==='invite'||a==='remove')await rpc(a,{room,peer:id});
  else if(a==='yes'||a==='no')await rpc('reply',{id,accept:a==='yes'});
- else if(a==='add'){const res=await rpc('add',{query:id});toast(res.status==='pending'?'Request sent':'Friends updated');tab='Requests'}
+ else if(a==='add'){const res=await rpc('add',{query:id});toast(res.status==='pending'?'Request sent':'Friends updated');b.textContent='Sent ✓';if(!room&&!$('addFriendDialog').open)tab='Requests'}
  await refresh()
 }
 document.addEventListener('click',async e=>{

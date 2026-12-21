@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.32",
+    "latestVersion": "1.1.33",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Keep Friends mic, sound, camera, and screen share off by default and show green when turned on.",
+    "releaseNotes": "Removed the arrow on party Open buttons and added an inline Add friends option in the party invite panel.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.32/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.33/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
