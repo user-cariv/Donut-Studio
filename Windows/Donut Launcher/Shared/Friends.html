@@ -454,7 +454,8 @@ nav button.selected,nav button:hover{color:#fff}
 #mediaBar button[aria-pressed=true]{background:#da373c33!important;color:#ff9ea1!important;border-color:#da373c66!important}
 #mediaBar #barCamera[aria-pressed=false]{background:#da373c33!important;color:#ff9ea1!important;border-color:#da373c66!important}
 #mediaBar #barCamera[aria-pressed=false]:after{content:'';height:2px;width:24px;transform:rotate(-45deg);background:currentColor;position:absolute;box-shadow:0 1px #223041}
-#mediaBar :is(#barCamera,#dockShare)[aria-pressed=true]{background:rgba(35,165,90,.25)!important;color:#7ef0ab!important;border-color:rgba(35,165,90,.5)!important}
+#mediaBar :is(#mute,#listenToggle)[aria-pressed=false],#mediaBar :is(#barCamera,#dockShare)[aria-pressed=true]{background:rgba(35,165,90,.25)!important;color:#7ef0ab!important;border-color:rgba(35,165,90,.5)!important}
+#mediaBar :is(#mute,#listenToggle)[aria-pressed=false]:hover,#mediaBar :is(#barCamera,#dockShare)[aria-pressed=true]:hover{background:rgba(35,165,90,.36)!important;color:#9ff7c2!important;border-color:rgba(35,165,90,.68)!important}
 
 /* Right Screen Share / Call Stage Card */
 #stageWrap{display:flex;flex-direction:column;gap:10px;background:rgba(22,23,28,.68);backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%);border:1px solid var(--border-subtle);box-shadow:inset 0 1px rgba(255,255,255,.09);border-radius:16px;padding:12px 14px;flex:none}
@@ -881,7 +882,7 @@ function reveal(id,offset){
  motion=target.animate([{opacity:0,transform:'translateX('+(offset*1.1)+'px) scale(.992)'},{opacity:1,transform:'none'}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'})
 }
 let prefs={micDevice:'',speakerDevice:'',camDevice:'',suppressNoise:true,mirrorCamera:true,camRes:'0',camRate:'0'};
-let idleMute=false,idleDeaf=false;
+let idleMute=true,idleDeaf=true;
 try{Object.assign(prefs,JSON.parse(localStorage.getItem('friendsMedia')||'{}'))}catch{}
 function sharePreset(h,f){return h==='720'&&f==='30'||h==='1080'&&f==='60'?h:h+'-'+f}
 function shareParts(key){
@@ -915,7 +916,7 @@ function renderStageHead(){
  const floatBar=$('shareFloatBar');
  floatBar.hidden=!(screens&&isSharer);
  if(screens&&isSharer){
-  $('floatMic').innerHTML=icon('mic');$('floatMic').className='icon'+(muted?' is-muted':'');$('floatMic').title=muted?'Unmute':'Mute';
+  $('floatMic').innerHTML=icon('mic');$('floatMic').className='icon '+(muted?'is-muted':'is-on');$('floatMic').title=muted?'Unmute':'Mute';
   $('floatCam').innerHTML=icon('camera');$('floatCam').className='icon '+(cam?'is-on':'is-off');$('floatCam').title=cam?'Turn off camera':'Turn on camera';
   $('floatGear').innerHTML=icon('gear')
  }
