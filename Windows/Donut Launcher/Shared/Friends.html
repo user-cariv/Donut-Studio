@@ -367,13 +367,12 @@ body{background:#111214;color:#f2f3f5}
 main,:root:not(.solid) main{background:radial-gradient(ellipse at 20% 10%,rgba(120,108,96,.12),transparent 55%),#17181c;border:1px solid var(--border-strong);border-radius:20px;padding:14px;gap:10px;box-shadow:0 24px 64px rgba(0,0,0,.6)}
 main.full,:root:not(.solid) main.full{background:#111214;border:none;border-radius:0;padding:0;gap:0}
 #winCtrls{display:flex;align-items:center;gap:6px;margin-left:4px;flex:none}
-main.full #winCtrls{position:fixed;top:8px;right:16px;z-index:30;background:rgba(25,26,30,.82);backdrop-filter:blur(12px);padding:3px;border-radius:999px;border:1px solid var(--border-subtle)}
-#expand,#close{width:28px;height:28px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid transparent;color:#b5bac1;font-size:13px}
-#expand:hover,#close:hover{background:rgba(255,255,255,.15);color:#fff}
+#hdrParty,#expand,#close{width:28px;height:28px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.07);color:#dbdee1;font-size:13px;padding:0;display:grid;place-items:center;flex:none}
+#hdrParty:hover,#expand:hover,#close:hover{background:rgba(255,255,255,.17);color:#fff}
 header{font-size:18px;font-weight:700;letter-spacing:-.02em;padding:2px 2px 4px;gap:8px;border:0!important;background:transparent!important;box-shadow:none!important}
 #mark{color:#f2f3f5}#mark svg{width:20px;height:20px}
-#hdrParty{margin-left:auto;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.08);color:#f2f3f5;border-radius:999px;padding:6px 12px;font:600 12px/1 inherit}
-#hdrParty:hover{background:rgba(255,255,255,.17)}
+#hdrParty{margin-left:auto}
+#hdrParty svg{width:15px;height:15px}
 #self{display:none!important}
 
 #directory{gap:10px}
@@ -381,7 +380,7 @@ header{font-size:18px;font-weight:700;letter-spacing:-.02em;padding:2px 2px 4px;
  main.full{display:grid;grid-template-columns:326px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:0;gap:0}
  .full header{grid-column:1;grid-row:1;background:#1a1b1f!important;border-right:1px solid var(--border-subtle)!important;padding:14px 14px 8px!important;border-radius:0!important;margin:0}
  main.full #directory{grid-column:1;grid-row:2;background:radial-gradient(ellipse at 30% 85%,rgba(128,90,62,.16),transparent 58%),linear-gradient(180deg,#1a1b1f 0%,#15161a 100%)!important;border-right:1px solid var(--border-subtle)!important;padding:4px 14px 14px!important;border-radius:0!important;box-shadow:none!important}
- main.full #conversation{grid-column:2;grid-row:1 / -1;background:var(--bg-canvas)!important;border:0!important;border-radius:0!important;padding:42px 22px 16px!important;gap:12px;box-shadow:none!important}
+ main.full #conversation{grid-column:2;grid-row:1 / -1;background:var(--bg-canvas)!important;border:0!important;border-radius:0!important;padding:16px 22px 16px!important;gap:12px;box-shadow:none!important}
  .full #heading{padding:0 0 12px;background:transparent!important;border:0!important;border-bottom:1px solid var(--border-subtle)!important;border-radius:0!important;box-shadow:none!important}
  .full #conversation:has(#stageHead:not([hidden])) #heading{display:none!important}
  .full #heading [data-act="back"]{display:none}
@@ -518,7 +517,7 @@ nav button.selected,nav button:hover{color:#fff}
 #setup .caption{color:#949ba4}
 </style></head>
 <body><main>
-<header><span id="mark"></span><span class="grow">Friends</span><button type="button" id="hdrParty" data-act="create">＋ Create Party</button><div id="winCtrls"><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></div></header>
+<header><span id="mark"></span><span class="grow">Friends</span><button type="button" class="icon" id="hdrParty" data-act="create" title="Create party" aria-label="Create party">＋</button><div id="winCtrls"><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></div></header>
 <section class="row panel" id="ring" hidden></section>
 <section id="mediaBar" aria-label="Call controls">
 <div id="mediaUser" class="grow"></div>
@@ -637,7 +636,7 @@ let serial=0, waiting=new Map(), state={friends:[],rooms:[],incoming:[],outgoing
 let searchResults=[],lastMessages='',drafts=new Map(),errorTimer;
 const icons={pad:'M8 6h8c3 0 4 3 5 7l1 4c0 3-3 4-5 2l-3-3h-4l-3 3c-2 2-5 1-5-2l1-4c1-4 2-7 5-7ZM6 11h4M8 9v4M15 12h.5M18 10h.5',search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6',hang:'M2 13q10-9 20 0v3l-5 1-1-4q-4-2-8 0l-1 4-5-1Z',pause:'M8 5v14M16 5v14',resume:'M6 4l13 8-13 8Z',swap:'M4 8h16l-4-4M20 16H4l4 4',stop:'M3 4h18v13H3ZM8 21h8M12 17v4M9 8l6 6M15 8l-6 6',quality:'M3 6h5M12 6h9M3 17h11M18 17h3M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11v1a7 7 0 0 0 14 0v-1M12 19v3M9 22h6',headphones:'M3 17v-5a9 9 0 0 1 18 0v5M3 14h4v7H5a2 2 0 0 1-2-2ZM21 14h-4v7h2a2 2 0 0 0 2-2Z',gear:'M9 4l1-2h4l1 2 2 1 2-1 2 4-1 2v4l1 2-2 4-2-1-2 1-1 2h-4l-1-2-2-1-2 1-2-4 1-2v-4L3 8l2-4 2 1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',camera:'M3 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1ZM15 10l7-4v12l-7-4Z',screen:'M2 15V5Q2 3 4 3H20Q22 3 22 5V15Q22 17 20 17H4Q2 17 2 15ZM8 21H16M12 17V21M8 11L12 7 16 11M12 7V14',friends:'M14 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M16 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 5 5v1',phone:'M6 3h2l2 5-2 2q2 4 6 6l2-2 5 2v3q0 3-4 2Q5 18 3 7 2 3 6 3Z',chat:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z',smile:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M8 14q4 5 8 0M9 9h.1M15 9h.1',send:'M12 19V5M6 11l6-6 6 6',plus:'M4 12h16M12 4v16',fullscreen:'M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3'};
 function icon(k){return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'}
-$('mark').innerHTML=icon('friends');$('smile').innerHTML=icon('smile');$('attach').innerHTML=icon('plus')+'<span>Attach</span>';$('sendBtn').innerHTML=icon('send');$('searchIcon').innerHTML=icon('search');$('shareMonitorIcon').innerHTML=icon('screen');$('composeMic').innerHTML=icon('mic');$('composeMic').onclick=()=>$('mute').click();
+$('mark').innerHTML=icon('friends');$('hdrParty').innerHTML=icon('plus');$('smile').innerHTML=icon('smile');$('attach').innerHTML=icon('plus')+'<span>Attach</span>';$('sendBtn').innerHTML=icon('send');$('searchIcon').innerHTML=icon('search');$('shareMonitorIcon').innerHTML=icon('screen');$('composeMic').innerHTML=icon('mic');$('composeMic').onclick=()=>$('mute').click();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(s){clearTimeout(errorTimer);$('notice').textContent=s;errorTimer=setTimeout(()=>$('notice').textContent='',6500)}
 function bridge(action,data={}){

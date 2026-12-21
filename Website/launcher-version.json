@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.20",
+    "latestVersion": "1.1.21",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Anchored the emoji picker cleanly to the right above the compose icons, switched to a crisp Apple-style blue Send button, hardened Attach inline layout, and moved Delete Party inline beside the party creator at the top of the People panel.",
+    "releaseNotes": "Moved the restore panel and close buttons next to the compact + Create Party icon in the Friends header.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.20/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.21/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
