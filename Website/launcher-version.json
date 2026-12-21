@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.19",
+    "latestVersion": "1.1.20",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Fixed idle call bar visibility, removed Pause and Change Screen controls while keeping your profile and media buttons in the curved card, and aligned the Attach button.",
+    "releaseNotes": "Anchored the emoji picker cleanly to the right above the compose icons, switched to a crisp Apple-style blue Send button, hardened Attach inline layout, and moved Delete Party inline beside the party creator at the top of the People panel.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.19/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.20/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
