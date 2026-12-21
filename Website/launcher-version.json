@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.18",
+    "latestVersion": "1.1.19",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Faster bidirectional WebRTC call connection, automatic audio playback unlock, reliable mutual video camera negotiation, and full-screen shared screen fix.",
+    "releaseNotes": "Fixed idle call bar visibility, removed Pause and Change Screen controls while keeping your profile and media buttons in the curved card, and aligned the Attach button.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.18/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.19/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

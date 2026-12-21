@@ -425,36 +425,28 @@ nav button.selected,nav button:hover{color:#fff}
 /* Bottom-Left Call & Media Dock */
 #callPanel{background:var(--bg-card)!important;border:1px solid var(--border-subtle)!important;border-radius:15px!important;box-shadow:0 8px 24px rgba(0,0,0,.35)!important;padding:10px 12px;display:flex;flex-direction:column;gap:9px;backdrop-filter:none!important}
 #callPanel :is(#voice,#sharing,#mediaBar){padding:0!important;border:0!important;background:transparent!important}
-#voice{display:flex!important;align-items:center;gap:9px}
+#callPanel :is(#voice,#sharing)[hidden],#stageHead[hidden]{display:none!important}
+#voice:not([hidden]){display:flex!important;align-items:center;gap:9px;padding-bottom:8px!important;border-bottom:1px solid rgba(255,255,255,.07)!important}
 #voice .avatar{width:34px;height:34px;flex:none}
 #voice strong{font-size:13px;font-weight:650;color:#fff}
 #voice strong:before{display:none!important}
 #voice #callStatus{margin:1px 0 0;font-size:11.5px;color:#949ba4}
 #voice .dockActions{display:none}
 #cameraOff{display:none!important}
-#sharing{display:flex!important;flex-direction:column;align-items:stretch!important;gap:8px;padding-top:8px!important;border-top:1px solid rgba(255,255,255,.07)!important}
-#sharing .shareInfoRow{display:flex;align-items:center;gap:7px;font-size:12px;color:#dbdee1}
+#sharing:not([hidden]){display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:8px;padding-bottom:8px!important;border-bottom:1px solid rgba(255,255,255,.07)!important}
+#sharing .shareInfoRow{display:flex;align-items:center;gap:7px;font-size:12px;color:#dbdee1;min-width:0;flex:1}
 #sharing .shareInfoRow svg{width:15px;height:15px;color:#b5bac1}
-#sharing strong{font-size:12px;font-weight:600;color:#dbdee1}
+#sharing strong{font-size:12px;font-weight:600;color:#dbdee1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sharing strong:before{display:none!important}
-#sharing .dockActions{display:grid!important;grid-template-columns:1fr 1fr;gap:7px;width:100%}
-#sharing .dockActions button{background:#2d2f36!important;border:1px solid rgba(255,255,255,.07)!important;border-radius:9px!important;height:32px;font-size:12px;font-weight:600;color:#f2f3f5;padding:0 8px!important;width:auto!important}
-#sharing .dockActions button:hover{background:#383a42!important}
-#sharing .dockActions button[aria-pressed=true]{background:#da373c28!important;border-color:#da373c66!important;color:#ffb8ba}
-#qualityNow{display:none!important}
+#sharing .dockActions,#pauseShare,#changeScreen,#qualityNow{display:none!important}
+#callPanel #hang,#callPanel #stopShare{width:auto!important;height:30px!important;min-height:30px!important;border-radius:15px!important;background:var(--accent-red)!important;color:#fff!important;border:0!important;font:650 11.5px/1 inherit!important;padding:0 11px!important;gap:5px;white-space:nowrap;flex:none}
+#callPanel #hang:hover,#callPanel #stopShare:hover{background:#e6454a!important}
+#callPanel #stopShare:before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;flex:none}
 #mediaBar{display:flex;align-items:center;gap:6px}
-#callPanel:has(#voice:not([hidden])) #mediaUser{display:none}
-#callPanel:has(#voice:not([hidden])) #mediaBar{padding-top:6px!important;border-top:1px solid rgba(255,255,255,.07)!important}
-#callPanel:has(#sharing:not([hidden])) #dockShare{display:none!important}
-#mediaBar #hang{order:1;flex:1;height:34px!important;min-height:34px!important;border-radius:17px!important;background:var(--accent-red)!important;color:#fff!important;border:0!important;font:650 12.5px/1 inherit!important;padding:0 12px!important;width:auto!important;gap:6px;white-space:nowrap}
-#mediaBar #hang:hover{background:#e6454a!important}
-#stopShare{display:none}
-#mediaBar #stopShareDocked{order:1;display:inline-flex;flex:1;height:34px!important;min-height:34px!important;border-radius:17px!important;background:var(--accent-red)!important;color:#fff!important;border:0!important;font:650 12.5px/1 inherit!important;padding:0 12px!important;width:auto!important;gap:6px;align-items:center;justify-content:center;white-space:nowrap}
-#mediaBar #stopShareDocked:hover{background:#e6454a!important}
-#mediaBar #stopShareDocked:before{content:"";width:7px;height:7px;border-radius:50%;background:#fff;flex:none}
-#mediaBar button:not(#hang):not(#stopShareDocked){order:2;width:32px;height:32px;border-radius:50%;background:#2b2d34!important;color:#dbdee1!important;border:1px solid rgba(255,255,255,.06)!important}
-#mediaBar button:not(#hang):not(#stopShareDocked):hover{background:#383a42!important;color:#fff!important}
-#mediaBar button:not(#hang):not(#stopShareDocked)[aria-pressed=true]{background:#da373c33!important;color:#ff9ea1!important;border-color:#da373c66!important}
+#mediaUser{display:flex!important;align-items:center;gap:8px;min-width:0}
+#mediaBar button{width:32px;height:32px;border-radius:50%;background:#2b2d34!important;color:#dbdee1!important;border:1px solid rgba(255,255,255,.06)!important}
+#mediaBar button:hover{background:#383a42!important;color:#fff!important}
+#mediaBar button[aria-pressed=true]{background:#da373c33!important;color:#ff9ea1!important;border-color:#da373c66!important}
 #mediaBar :is(#barCamera,#dockShare)[aria-pressed=true]{background:rgba(35,165,90,.25)!important;color:#7ef0ab!important;border-color:rgba(35,165,90,.5)!important}
 
 /* Right Screen Share / Call Stage Card */
@@ -493,7 +485,7 @@ nav button.selected,nav button:hover{color:#fff}
 /* Bottom Composer */
 #compose{background:#1d1e22!important;border:1px solid var(--border-subtle)!important;border-radius:22px!important;padding:5px 8px!important;gap:6px;box-shadow:none!important;backdrop-filter:none!important}
 #compose:focus-within{border-color:rgba(255,255,255,.2)!important;box-shadow:none!important}
-#attach{width:auto!important;padding:6px 12px!important;border-radius:16px!important;background:#2b2d34!important;color:#f2f3f5!important;font:600 12px/1 inherit;gap:5px}
+#attach{display:inline-flex!important;flex-direction:row!important;align-items:center!important;height:32px!important;width:auto!important;padding:0 12px!important;border-radius:16px!important;background:#2b2d34!important;color:#f2f3f5!important;font:600 12px/1 inherit;gap:5px;white-space:nowrap}
 #attach:hover{background:#383a42!important}
 #attach svg{width:14px;height:14px}
 #text{font-size:13.5px!important;color:#f2f3f5}
@@ -652,9 +644,6 @@ mainPanel.append(directory,conversation);
 for(const id of ['self','nav','filter','content'])directory.append($(id));
 const callPanel=document.createElement('section');
 callPanel.id='callPanel';callPanel.setAttribute('aria-label','Voice, video and sharing');
-const stopShareDocked=document.createElement('button');
-stopShareDocked.type='button';stopShareDocked.id='stopShareDocked';stopShareDocked.hidden=true;stopShareDocked.textContent='Stop Sharing';stopShareDocked.onclick=()=>stopScreen();
-$('mediaBar').prepend($('hang'),stopShareDocked);
 for(const id of ['voice','sharing','mediaBar'])callPanel.append($(id));
 directory.append(callPanel);
 for(const id of ['ring','stageWrap','notice','chat'])conversation.append($(id));
@@ -772,10 +761,9 @@ function resumeCallAudio(){
  for(const p of call.peers.values())p.audio.play().catch(()=>{})
 }
 function renderBar(){
+ resumeCallAudio();
  const name=state.profile?.name||'You';
  html('mediaUser',avatar(name,true)+'<div><strong title="'+esc(name)+'">'+esc(name)+'</strong><small>'+(call?'In Call':'Online')+'</small></div>');
- $('hang').hidden=!call||!!call.screen;
- $('stopShareDocked').hidden=!call?.screen;
  const muted=call?call.muted:idleMute,deaf=call?!!call.deaf:idleDeaf;
  for(const [id,k,label,on] of [
   ['mute','mic',muted?'Unmute microphone':'Mute microphone',muted],
@@ -1181,7 +1169,7 @@ $('cancelParty').onclick=()=>$('setup').close();
 function dockButton(id,k,label,caption=''){
  const b=$(id);b.innerHTML=icon(k)+esc(caption);b.title=label;b.setAttribute('aria-label',label)
 }
-dockButton('stopShare','stop','Stop sharing');
+dockButton('stopShare','stop','Stop sharing',' Stop');
 dockButton('changeScreen','swap','Change screen',' Change Screen');
 $('cameraOff').lastChild.remove();$('cameraOff').insertAdjacentHTML('afterbegin',icon('camera'));$('cameraOff').title='Turn off camera';
 $('partyMark').innerHTML=$('nameMark').innerHTML=icon('pad');
