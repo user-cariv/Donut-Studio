@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.9",
+    "latestVersion": "1.1.10",
     "releaseDate": "2026-12-21",
-    "releaseNotes": "Choose 720p at 30 FPS or 1080p at 60 FPS before sharing in a DM or party. Donut remembers your preferred target.",
+    "releaseNotes": "Refresh Friends with a translucent sidebar, rounded chat bubbles, link cards and a floating message bar in compact and full-screen views.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.9/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.10/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

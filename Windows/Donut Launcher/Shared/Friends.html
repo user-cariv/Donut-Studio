@@ -199,6 +199,54 @@ main.full{border-radius:0;background:radial-gradient(ellipse at 80% 0%,#303e59ed
 #qualityDialog small{display:block;margin-top:3px}
 #qualityDialog p{color:#c2cde0;font-size:12px;line-height:1.45}
 #qualityDialog .row{justify-content:flex-end}
+/* Friends glass surfaces */
+:root:not(.solid) main{background:radial-gradient(ellipse at 85% 0%,#658b9f38,transparent 55%),linear-gradient(145deg,#202c36d9,#111c27e0);border-color:#ffffff28}
+:root:not(.solid) main.full{background:radial-gradient(ellipse at 65% 0%,#354755db,transparent 58%),linear-gradient(135deg,#1b2731f5,#14202cf5)}
+#directory,#conversation,#chat{min-width:0}
+#expand,#close{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border-radius:50%}
+#messages .marks:empty{display:none}
+#self,#heading,#compose,#content .person.current{background:linear-gradient(140deg,#ffffff20,#d4e8ff10);border:1px solid #ffffff20;box-shadow:inset 0 1px #ffffff09,0 4px 14px #00000010}
+#heading{border-radius:19px;padding:7px;gap:6px}
+#heading strong,.senderLine{letter-spacing:-.2px}
+#heading .icon,#content .person .icon,#compose .icon:not(.blue){background:#ffffff12;border-color:#ffffff0d}
+#heading .icon:hover,#content .person .icon:hover,#compose .icon:not(.blue):hover{background:#ffffff29}
+#messages{padding:4px 6px;scroll-padding-block:8px}
+#messages .entry{margin:3px 0;gap:1px}
+#messages .entry:not(.mine){padding-left:34px}
+#messages .senderLine{position:relative;margin:4px 0 2px;color:#e8f1fb}
+#messages .entry:not(.mine) .senderLine .avatar{position:absolute;left:-34px;top:1px;width:27px;height:27px}
+#messages .mine .senderLine{font-size:11px;color:#bddbff}
+#messages .mine .senderLine .avatar{width:18px;height:18px;font-size:10px}
+#messages .bubble{background:linear-gradient(145deg,#ffffff20,#ffffff18);padding:7px 12px;border-radius:19px 19px 19px 6px;box-shadow:inset 0 1px #ffffff0c;line-height:1.38;max-width:min(92%,570px)}
+#messages .mine .bubble{border:0;background:linear-gradient(160deg,#198bfa,#0870d5);border-radius:19px 19px 6px 19px}
+#messages .entry .picture{max-width:min(100%,480px);border-radius:17px;box-shadow:0 4px 14px #0002}
+#messages .marks button{border-radius:18px;padding:4px 9px;background:#ffffff14}
+#messages .marks button[aria-pressed=true]{background:#1789ff47;border-color:#64b3ff91}
+#messages .entry time{color:#b5c4d4;gap:4px;line-height:18px}
+#messages .messageMore{min-height:20px;height:20px;padding:0 5px;color:#c3d4e6}
+#messages .messageMore:hover{background:#ffffff1c}
+#messages .linkCard{display:flex;align-items:center;gap:11px;margin-top:8px;border-radius:13px;padding:10px;background:#08182f38;text-decoration:none;color:inherit}
+.linkCard>span:first-child{font-size:20px;line-height:34px;text-align:center;width:34px;flex:none;border-radius:10px;background:#ffffff20}
+.linkCard>span:last-child{display:grid;min-width:0}
+.linkCard b,.linkCard small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linkCard small{color:#deebfb;margin-top:2px}
+#compose{border-radius:26px;padding:5px;gap:3px;background:linear-gradient(120deg,#ecf5ff27,#e0efff19);box-shadow:0 6px 20px #0002,inset 0 1px #ffffff12}
+#compose .icon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;padding:0}
+#compose input{min-width:0;font-size:14px}
+#compose input::placeholder{color:#c1ceda}
+#compose:focus-within{border-color:#85c7ff99;box-shadow:0 0 0 3px #48a9ff18}
+@media(min-width:760px){
+ main.full{padding:14px;gap:12px;grid-template-columns:clamp(350px,30vw,410px) minmax(0,1fr)}
+ .full header{padding-inline:10px}
+ .full #directory{padding:14px;gap:13px;border-radius:22px;background:linear-gradient(145deg,#e1f3ff16,#b8cbdf0f);border:1px solid #ffffff1c;box-shadow:inset 0 1px #ffffff09}
+ .full #conversation{background:transparent;border:0;padding:0 8px 6px}
+ .full #heading{padding:6px 0 12px;border:0;border-bottom:1px solid #ffffff1c;box-shadow:none;background:transparent;border-radius:0}
+ .full #messages{padding-inline:clamp(6px,1.4vw,24px)}
+ .full #messages .entry .bubble{max-width:min(82%,610px);font-size:15px}
+ .full #compose{padding:6px 7px}
+ .full #chat{width:100%;max-width:1320px;align-self:center}
+}
+@media(max-width:380px){#heading{gap:3px;padding:4px}#compose{gap:1px;padding:3px}}
 </style></head>
 <body><main>
 <header><span id="mark"></span><span class="grow">Friends</span><button class="icon" id="expand" title="Full screen" aria-label="Full screen" aria-pressed="false">⛶</button><button class="icon" id="close" aria-label="Close">✕</button></header>
@@ -419,6 +467,9 @@ function draw(){
   s=rooms+friends.map(f=>person(f,callTools(f.userId)+btn('dm',f.unreadCount?'Chat · '+f.unreadCount:'Chat',f.userId),true)).join('')
  }
  html('content',s||'<div class="empty">'+(tab==='Requests'?'No pending requests.':q?'No matches.':'No friends here yet. Use Add Friend to get started.')+'</div>')
+ for(const row of $('content').querySelectorAll('.person')){
+  row.classList.toggle('current',!!peer&&row.querySelector('[data-act="dm"]')?.dataset.id===peer)
+ }
 }
 
 let sequence=0;
@@ -539,6 +590,10 @@ function linked(text){
    const u=new URL(/^www\./i.test(raw)?'https://'+raw:raw);
    if(!['https:','http:'].includes(u.protocol)||u.username||u.password)continue;
    html+=rich(text.slice(pos,match.index))+'<a href="'+esc(u.href)+'" data-act="web" data-id="'+esc(u.href)+'">'+esc(raw)+'</a>';
+   if(raw===text.trim()){
+    const host=esc(u.hostname);
+    html+='<a class="linkCard" href="'+esc(u.href)+'" data-act="web" data-id="'+esc(u.href)+'"><span aria-hidden="true">↗</span><span><b>'+host+'</b><small>Open in browser</small></span></a>'
+   }
    pos=match.index+raw.length
   }catch{}
  }
