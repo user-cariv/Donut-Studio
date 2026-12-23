@@ -513,6 +513,7 @@ jobs:
         run: |
           $base = 'https://user-cariv.github.io/Donut-Studio'
           $legacy = @{
+            'updates/launcher/1.1.46/Install Donut Launcher.exe' = '9bb4e150002595848b6d1e2b971d8c803bbc6aef052877a43a36f6489fc73780'
             'updates/1.0.24.455/Install Donut Boost.exe' = 'a36a15c6eb79bedb4a06769ac555166c41881e32fe18d4e53d5b2de499e1c88e'
             'ad-blocker/windows/1.0.23/Install Donut Blocker.exe' = '199a5fd36ce231d255d4b840ebd241f4d2753ff7e7d36652aba150c229484230'
             'ad-blocker/macos/donut-adblocker-1.0.2.pkg' = 'c30e479a11dff01a7d9ea9169a277c97a94813648b91024ee8e2a6d99a4ee982'
@@ -577,6 +578,7 @@ jobs:
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           name: github-pages
+          retention-days: 7
           path: ${{ env.WINDOWS_ONLY == 'true' && 'preserved' || '_site' }}
 
   prebuilt:

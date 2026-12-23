@@ -2980,15 +2980,15 @@ $('callStatus').onclick=resumeCallAudio;
 // A party sends one copy per peer. Reserve bandwidth for conversation
 // and recalculate each share's ceiling when the audience changes.
 const partyLimits=new WeakMap();
-async function limitPartySender(sender,priority,maxBitrate){
+async function limitPartySender(sender,priority,maxBitrate,direct=false){
  if(!sender?.track||typeof sender.setParameters!=='function')return;
- const key=priority+maxBitrate+sender.track.contentHint;
+ const key=priority+maxBitrate+sender.track.contentHint+direct;
  if(partyLimits.get(sender)===key)return;
  const params=sender.getParameters(),encoding=params.encodings?.[0];
  if(!encoding)return;
  if(priority==='high')encoding.priority=priority;
  if(maxBitrate)encoding.maxBitrate=maxBitrate;
- if(sender.track.kind==='video')params.degradationPreference=sender.track.contentHint==='detail'?'maintain-resolution':'balanced';
+ if(sender.track.kind==='video')params.degradationPreference=direct||sender.track.contentHint==='detail'?'maintain-resolution':'balanced';
  await sender.setParameters(params);
  partyLimits.set(sender,key)
 }
@@ -3001,7 +3001,7 @@ function balanceParty(c,list){
   if(p.pc.signalingState!=='stable')continue;
   // Failed updates during negotiation are retried on the next pulse.
   limitPartySender(p.mic,'high',0).catch(()=>{});
-  limitPartySender(p.video,'low',c.direct?0:Math.floor(budget/viewers.length)).catch(()=>{})
+  limitPartySender(p.video,'low',c.direct?budget:Math.floor(budget/viewers.length),!!c.direct).catch(()=>{})
  }
 }
 async function pulse(){
