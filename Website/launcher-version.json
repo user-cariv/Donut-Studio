@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.46",
-    "releaseDate": "2026-12-21",
-    "releaseNotes": "Camera and screen sharing now default to 1080p at 60 FPS. Choose 1080p or 720p at 30 or 60 FPS. Improved video clarity and reduced playback buffering.",
+    "latestVersion": "1.1.47",
+    "releaseDate": "2026-12-23",
+    "releaseNotes": "Smoother chat updates, matching glass conversation header, improved call audio mixing and buffering, and stricter media message checks.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.46/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.47/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
