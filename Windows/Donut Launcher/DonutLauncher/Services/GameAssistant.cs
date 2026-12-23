@@ -239,13 +239,28 @@ public static class GameAssistant
     internal static bool HasLaunchFile(GameEntry game) =>
         Path.IsPathFullyQualified(game.ExecutablePath ?? "") && File.Exists(game.ExecutablePath);
 
+    internal static string? StoreInstallUri(GameEntry game)
+    {
+        var id = game.StoreId?.Trim() ?? "";
+        if (game.Store == GameStore.Steam)
+            return uint.TryParse(id, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var app) && app > 0
+                ? $"steam://install/{app}" : "steam://open/games";
+        if (game.Store != GameStore.Epic) return null;
+        if (id.StartsWith("purchase-", StringComparison.OrdinalIgnoreCase) || id == "0" ||
+            !ValidEpicId(id)) return "com.epicgames.launcher://store/library";
+        return $"com.epicgames.launcher://apps/{Uri.EscapeDataString(id)}?action=install";
+    }
+
+    private static bool ValidEpicId(string? id) => id is { Length: > 0 and <= 256 }
+        && Regex.IsMatch(id, @"^[a-zA-Z0-9_][a-zA-Z0-9._:-]*\z");
+
     internal static bool UseStoreLaunch(GameEntry game)
     {
         if (game.PreferDirectLaunch && HasLaunchFile(game)) return false;
         return game.Store switch
         {
-            GameStore.Steam => long.TryParse(game.StoreId, out var app) && app > 0,
-            GameStore.Epic => !string.IsNullOrEmpty(game.StoreId) && Regex.IsMatch(game.StoreId, @"^[a-zA-Z0-9._:-]+$"),
+            GameStore.Steam => uint.TryParse(game.StoreId, out var app) && app > 0,
+            GameStore.Epic => ValidEpicId(game.StoreId),
             GameStore.GOG or GameStore.Xbox => string.IsNullOrWhiteSpace(game.ExecutablePath),
             _ => false
         };

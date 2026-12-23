@@ -64,30 +64,36 @@ internal static class AddedGameMedia
         return null;
     }
 
-    internal static async Task<Assets?> EpicAsync(string name)
+    internal static string EpicSlug(string name)
     {
-        var clean = Regex.Replace(name, @"[???]", "").Trim();
-        foreach (var term in new[] { clean, Regex.Split(clean, @"\s+[-??]\s+|: ")[0] }.Distinct())
+        var clean = Regex.Replace(name.ToLowerInvariant(), @"['\u2019\u00ae\u2122\u00a9]", "");
+        return Regex.Replace(clean, "[^a-z0-9]+", "-").Trim('-');
+    }
+
+    internal static Assets? EpicProductAssets(string name, JsonObject product)
+    {
+        var key = EpicKey(name);
+        if (key == "" || EpicKey(product["productName"]?.ToString() ?? "") != key ||
+            product["pages"] is not JsonArray pages) return null;
+        foreach (var page in pages.OfType<JsonObject>())
         {
-            if (term.Length < 2) continue;
-            var data = await Read($"https://api.egdata.app/search/v2/search?title={Uri.EscapeDataString(term)}&limit=20");
-            if (data?["offers"] is not JsonArray offers || EpicAssets(name, offers, out var slug, out var offerId) is not { } art) continue;
-            if (art.Logo != "") return art;
-            if (slug == "" && Regex.IsMatch(offerId, "^[a-f0-9]{32}$") &&
-                await Read("https://api.egdata.app/offers/" + offerId) is JsonObject detail)
-                slug = ProductSlug(detail);
-            if (!Regex.IsMatch(slug, @"^[\w-]{1,120}$")) return art;
-            var page = await Read("https://store-content.ak.epicgames.com/api/en-US/content/products/" + slug);
-            if (page is JsonObject productPage && productPage["pages"] is JsonArray pages)
-                foreach (var entry in pages.OfType<JsonObject>())
-                {
-                    if (entry["data"] is not JsonObject content || content["hero"] is not JsonObject banner || banner["logoImage"] is not JsonObject image) continue;
-                    var logo = EpicImage(image["src"]);
-                    if (logo != "") return art with { Logo = logo };
-                }
-            return art;
+            if (page["_slug"]?.ToString() != "home" || page["data"] is not JsonObject data ||
+                data["hero"] is not JsonObject banner) continue;
+            var poster = EpicImage(banner["portraitBackgroundImageUrl"]);
+            var hero = EpicImage(banner["backgroundImageUrl"]);
+            if (poster == "" && hero == "") continue;
+            var logo = banner["logoImage"] is JsonObject image ? EpicImage(image["src"]) : "";
+            return new(poster == "" ? hero : poster, hero == "" ? poster : hero, "", null, logo);
         }
         return null;
+    }
+
+    internal static async Task<Assets?> EpicAsync(string name)
+    {
+        var slug = EpicSlug(name);
+        if (slug.Length is < 2 or > 120) return null;
+        var page = await Read("https://store-content.ak.epicgames.com/api/en-US/content/products/" + slug);
+        return page is JsonObject product ? EpicProductAssets(name, product) : null;
     }
 
     internal static Assets? GogAssets(JsonObject game)

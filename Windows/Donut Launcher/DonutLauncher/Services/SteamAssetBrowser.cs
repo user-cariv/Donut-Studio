@@ -17,7 +17,7 @@ public static class SteamAssetBrowser
 {
     public sealed record SteamAssets(uint AppId, string Card, string Poster, string Hero, string Header);
 
-    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(8), MaxResponseContentBufferSize = 8_000_000 };
     private static readonly ConcurrentDictionary<uint, (DateTime At, SteamAssets? Assets)> Cache = new();
     private const string CdnPrefix = "https://shared.fastly.steamstatic.com/store_item_assets/";
 
@@ -72,6 +72,10 @@ public static class SteamAssetBrowser
         return result;
     }
 
+    internal static bool TrustedAsset(Uri uri) =>
+        uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.UserInfo.Length == 0 &&
+        uri.IdnHost.EndsWith(".steamstatic.com", StringComparison.OrdinalIgnoreCase);
+
     public static List<SteamAssets> ParseItems(string json)
     {
         var list = new List<SteamAssets>();
@@ -98,11 +102,18 @@ public static class SteamAssetBrowser
                         if (!assets.TryGetProperty(key, out var valEl) || valEl.ValueKind != JsonValueKind.String) continue;
                         var file = valEl.GetString();
                         if (string.IsNullOrWhiteSpace(file)) continue;
-                        if (file.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return file;
+                        if (Uri.TryCreate(file, UriKind.Absolute, out var absolute))
+                        {
+                            if (TrustedAsset(absolute)) return absolute.AbsoluteUri;
+                            continue;
+                        }
                         var rel = !string.IsNullOrWhiteSpace(format)
                             ? format.Replace("${FILENAME}", file.TrimStart('/'))
                             : $"steam/apps/{id}/{file.TrimStart('/')}";
-                        return CdnPrefix + rel.TrimStart('/');
+                        var url = rel.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                            ? rel : CdnPrefix + rel.TrimStart('/');
+                        if (Uri.TryCreate(url, UriKind.Absolute, out var resolved) && TrustedAsset(resolved))
+                            return resolved.AbsoluteUri;
                     }
                     return "";
                 }

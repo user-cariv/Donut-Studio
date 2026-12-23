@@ -2921,18 +2921,11 @@
     }
     window.onArtError = function(img, kind, id, appId, store) {
       if (!img) return;
-      const chain = store === 'steam' ? steamArtChain(appId, kind) : [];
-      let step = Number(img.dataset.artStep || 0) + 1;
-      while (step < chain.length && (!chain[step] || chain[step] === img.src)) step++;
-      img.dataset.artStep = String(step);
-      if (step < chain.length) {
-        img.src = chain[step];
-        return;
-      }
-      img.onerror = null;
-      if (isWinHost && id && !addedMedia.has(id)) {
+      const game=state.games.find(g=>g.id===id)||{id,appId,store};
+      if(nextArt(img,game,kind))return;
+      if (isWinHost && id && !addedMedia.has(id) && state.games.includes(game)) {
         addedMedia.set(id, null);
-        winPost('addedGameMedia', { id });
+        winPost('addedGameMedia', { id,epoch:String(mediaEpoch) });
       }
       if (img.nextElementSibling && img.nextElementSibling.classList?.contains('poster-fallback')) {
         img.style.display = 'none';
@@ -2941,15 +2934,16 @@
         img.hidden = true;
       }
     };
+    function artAttrs(g,kind,url){
+      return 'data-art-id="'+escAttr(g.id)+'" data-art-kind="'+kind+'" '+(url?'src="'+escAttr(url)+'"':'hidden');
+    }
     function posterHTML(g, idx = 0) {
       const art = g.customArt || g.poster || (g.store === 'steam' ? steamArtChain(g.appId, 'poster')[0] : '');
       const delay = Math.min(idx * 16, 80);
       return `
         <div class="poster-card" style="animation-delay:${delay}ms" onclick="openGame('${handlerArg(g.id)}')">
           <div class="poster-img-wrap" style="background:${g.color};">
-            ${art
-              ? `<img src="${escAttr(art)}" alt="${escAttr(g.title)}" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')" /><div class="poster-fallback" style="display:none; background:${g.color};">${safeText(g.title)}</div>`
-              : `<div class="poster-fallback" style="display:grid; background:${g.color};">${safeText(g.title)}</div>`}
+            <img ${artAttrs(g,'poster',art)} loading="${idx<12?'eager':'lazy'}" decoding="async" alt="${escAttr(g.title)}" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')" /><div class="poster-fallback" style="display:${art?'none':'grid'}; background:${g.color};">${safeText(g.title)}</div>
           </div>
           <div class="poster-title">${safeText(g.title)}</div>
           <div class="game-source">${g.store==='custom'?'':storeMark(g)} ${safeText(g.storeLabel)} &middot; ${g.localOnly?'Local files · Sync to verify':g.installed?'Installed':'Install'}</div>
@@ -3276,7 +3270,7 @@
       const group=(title,items)=>`<section><h4>${title} · ${items.length}</h4>${items.map(item=>{
         const g=state.games.find(g=>g.id===item.gameId);
         return `<button class="bottle-list-item ${item===b?'selected':''}" aria-pressed="${item===b}" onclick="state.selectedBottleId='${item.id}';render()">
-          <i>${cube}${g?.poster?`<img loading="lazy" src="${g.customArt||g.poster}" alt="" onerror="this.remove()">`:''}</i>
+          <i>${cube}${g?.poster?`<img loading="lazy" src="${escAttr(g.customArt||g.poster)}" alt="" onerror="this.remove()">`:''}</i>
           <span><b>${safeText(item.name)}</b><small>${safeText(item.graphics)} · ${item.sizeGb.toFixed(1)} GB</small></span></button>`;
       }).join('')}</section>`;
       const tools=[
@@ -3452,7 +3446,7 @@
       root.innerHTML=`<div class="hub"><header><h1>Game Center</h1><small>Windows Edition</small><button class="game-switch" popovertarget="game-list" aria-label="Choose game: ${title}">${g.poster?`<img src="${g.poster}" alt="">`:''}<span><strong>Choose game</strong>${title}</span><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
       <div id="game-list" popover onbeforetoggle="if(event.newState==='open'){this.firstElementChild.value='';filterGameList(this.firstElementChild)}" ontoggle="if(event.newState==='open'){positionGameList();this.scrollTop=0;this.firstElementChild.focus()}"><input type="search" placeholder="Search games or stores" aria-label="Filter games" oninput="filterGameList(this)">
       ${state.games.map(o=>`<button aria-current="${o===g}" data-game="${o.id}" onclick="openHub(this.dataset.game,hubIndex);document.querySelector('.game-switch').focus({preventScroll:true})">${o.poster?`<img src="${o.poster}" loading="lazy" alt="">`:''}<span>${safeText(o.title)}<em>${safeText(o.storeLabel)}</em></span>${o===g?'✓':''}</button>`).join('')}<p hidden>No games found</p></div></header>
-      <div class="hub-cover">${g.hero?`<img src="${g.hero}" alt="" onerror="this.remove()">`:''}<small>${g.storeLabel} &nbsp; / &nbsp; ${safeText(gameMedia[g.appId]?.genre||'Custom')}</small><h2>${title}</h2>${button(g.installed?'▶  Play preview':'View game',g.installed?'launchGame(hubId)':'openGame(hubId)',true)} ${button('Shift + Tab overlay','launchGame(hubId)')}</div>
+      <div class="hub-cover">${g.hero?`<img src="${escAttr(g.hero)}" alt="" onerror="this.remove()">`:''}<small>${g.storeLabel} &nbsp; / &nbsp; ${safeText(gameMedia[g.appId]?.genre||'Custom')}</small><h2>${title}</h2>${button(g.installed?'▶  Play preview':'View game',g.installed?'launchGame(hubId)':'openGame(hubId)',true)} ${button('Shift + Tab overlay','launchGame(hubId)')}</div>
       <nav>${hubTabs.map((s,i)=>`<button aria-pressed="${hubIndex===i}" onclick="openHub(hubId,${i})">${s}</button>`).join('')}</nav>
       <div class="hub-grid">${panels[hubIndex]()}</div></div>`;
     }
@@ -4481,11 +4475,11 @@
     }
     function primaryAction(g){
       const source=safeText(g.storeLabel || shopStores[g.store] || 'store');
-      if(g.installed)return `<button class="primary" onclick="launchGame('${g.id}')">Play &middot; ${source}</button>`;
+      if(g.installed)return `<button class="primary" onclick="launchGame('${handlerArg(g.id)}')">Play &middot; ${source}</button>`;
       if(g.store==='steam' && /^[1-9]\d*$/.test(g.appId))
         return `<button class="primary" onclick="winPost('install',{store:'steam',appId:'${g.appId}'})">Install via Steam</button>`;
       if(g.ownedByAccount)
-        return `<button class="primary" onclick="launchGame('${g.id}')">Install via ${source}</button>`;
+        return `<button class="primary" onclick="launchGame('${handlerArg(g.id)}')">Install via ${source}</button>`;
       if(!shopStores[g.store])return '';
       return `<a class="primary" target="_blank" rel="noopener" href="${escAttr(shopLink(g))}">View on ${source} &nearr;</a>`;
     }
@@ -4621,10 +4615,10 @@
       const title=safeText(g.title);
       root.innerHTML = `
       <article class="cinema">
-        ${g.hero?`<img class="vista" src="${escAttr(g.hero)}" alt="" onerror="onArtError(this,'hero','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">`:''}
+        <img class="vista" ${artAttrs(g,"hero",g.hero)} alt="" onerror="onArtError(this,'hero','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">
         <button class="film-back" onclick="closeDetail()">‹ &nbsp; Back</button>
         <div class="film-head">
-          ${g.customArt||g.poster?`<img class="film-cover" src="${escAttr(g.customArt||g.poster)}" style="background:${g.color}" alt="" onload="this.classList.toggle('is-wide', this.naturalWidth > this.naturalHeight * 1.18)" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">`:''}
+          <img class="film-cover" ${artAttrs(g,"poster",g.customArt||g.poster)} style="background:${g.color}" alt="" onload="this.classList.toggle('is-wide', this.naturalWidth > this.naturalHeight * 1.18)" onerror="onArtError(this,'poster','${handlerArg(g.id)}','${handlerArg(g.appId)}','${handlerArg(g.store)}')">
           <div class="film-info">
             ${g.shopping?'Shop Games':'Library'} &nbsp; › &nbsp; ${title}
             <h1>${logoUrl?`<img src="${escAttr(logoUrl)}" alt="" onload="this.nextElementSibling.hidden=true" onerror="this.remove()">`:''}<span>${title}</span></h1>
@@ -6820,11 +6814,126 @@
     }
 
     const addedMedia=new Map();
+    const steamRequested=new Set(), steamBatches=[];
+    let steamInFlight=0;
+    function pumpSteamArt(){
+      while(steamInFlight<2&&steamBatches.length){
+        steamInFlight++;
+        winPost('librarySteamArt',{ids:steamBatches.shift(),epoch:String(mediaEpoch)});
+      }
+    }
+    let mediaEpoch=0, tvMediaTimer, homeSnapshot='';
+    function safeLibraryArt(value){
+      if(typeof value!=='string'||value.length>2048||/[\s"'<>\\]/.test(value))return '';
+      try{
+        const u=new URL(value);
+        if(u.protocol!=='https:'||u.username||u.password||u.port)return '';
+        if(!/(?:\.steamstatic\.com$|^cdn\d*\.(?:epicgames|unrealengine)\.com$|^images\.gog\.com$|^store-images\.s-microsoft\.com$)/i.test(u.hostname))return '';
+        return u.href;
+      }catch{return ''}
+    }
+    function artKey(g,kind){
+      if(!g||!['steam','epic','gog','xbox'].includes(g.store)||!g.appId||g.appId==='0')return '';
+      return 'library-art:2:'+g.store+':'+encodeURIComponent(g.appId)+':'+kind;
+    }
+    function cachedArt(g,kind){
+      const key=artKey(g,kind);
+      if(key)try{
+        const data=JSON.parse(localStorage.getItem(key));
+        if(data&&Date.now()-data.at<7*86400000)return safeLibraryArt(data.url);
+      }catch{}
+      return '';
+    }
+    function rememberArt(g,kind,url){
+      const key=artKey(g,kind),safe=safeLibraryArt(url);
+      if(!key||!safe||g.customArt)return;
+      g[kind]=safe;
+      try{if(cachedArt(g,kind)!==safe)localStorage.setItem(key,JSON.stringify({url:safe,at:Date.now()}))}catch{}
+    }
+    function artCandidates(g,kind){
+      const chain=g.store==='steam'?steamArtChain(g.appId,kind):[];
+      return [...new Set([g.customArt,g[kind],safeLibraryArt(g.addedMedia?.[kind]),...chain,safeLibraryArt(g.addedMedia?.header),g[kind==='hero'?'poster':'hero']].filter(Boolean))];
+    }
+    function nextArt(img,g,kind){
+      const tried=img.artAttempts??=new Set();
+      if(img.src)tried.add(img.src);
+      const next=artCandidates(g,kind).find(url=>!tried.has(url));
+      if(!next)return false;
+      tried.add(next);img.src=next;return true;
+    }
+    function updateLibraryArt(g){
+      for(const img of document.querySelectorAll('img[data-art-id="'+CSS.escape(g.id)+'"]')){
+        const kind=img.dataset.artKind;
+        const url=g.customArt||g[kind];
+        if(!url||img.dataset.retired||(img.getAttribute('src')===url&&!img.hidden&&img.style.display!=='none'))continue;
+        if(img.loading==='lazy'&&!img.complete&&!img.hidden){img.src=url;continue}
+        const probe=new Image();
+        img.artProbe=probe;
+        probe.onload=()=>{
+          if(img.artProbe!==probe||!img.isConnected||img.dataset.retired)return;
+          img.artProbe=null;
+          img.hidden=false;img.style.display='';
+          img.src=url;
+          if(img.nextElementSibling?.classList.contains('poster-fallback'))img.nextElementSibling.style.display='none';
+        };
+        probe.onerror=()=>{
+          if(img.artProbe!==probe)return;
+          img.artProbe=null;
+          if(!img.naturalWidth){
+            (img.artAttempts??=new Set()).add(url);
+            if(nextArt(img,g,kind)){
+              img.hidden=false;img.style.display='';
+            }
+          }
+        };
+        probe.src=url;
+      }
+    }
+    document.addEventListener('load',e=>{
+      const img=e.target;
+      if(!img.dataset?.artId||img.dataset.retired)return;
+      const g=state.games.find(g=>g.id===img.dataset.artId);
+      if(g){
+        rememberArt(g,img.dataset.artKind,img.currentSrc||img.src);
+        if(img.nextElementSibling?.classList.contains('poster-fallback'))img.nextElementSibling.style.display='none';
+      }
+    },true);
     function applyMedia(g,assets){
       if(!assets)return;
       g.addedMedia=assets;
-      g.hero=g.customArt||assets.hero||g.hero;
-      g.poster=g.customArt||assets.poster||g.poster;
+      g.hero=g.customArt||safeLibraryArt(assets.hero)||g.hero||safeLibraryArt(assets.poster);
+      g.poster=g.customArt||safeLibraryArt(assets.poster)||g.poster||safeLibraryArt(assets.hero);
+    }
+    function receiveLibraryMedia(game,assets){
+      addedMedia.set(game.id,assets);
+      if(!assets){
+        const epoch=mediaEpoch;
+        setTimeout(()=>{if(epoch===mediaEpoch&&!addedMedia.get(game.id))addedMedia.delete(game.id)},60000);
+        return;
+      }
+      applyMedia(game,assets);
+      updateLibraryArt(game);
+      const tv=document.getElementById('tv');
+      if(tv){
+        clearTimeout(tvMediaTimer);tvMediaTimer=setTimeout(()=>{if(tv.isConnected)tv.refreshMedia?.()},250);
+      }
+    }
+    function requestLibraryMedia(){
+      if(!state.account)return;
+      const ids=[];
+      for(const game of state.games){
+        if(addedMedia.has(game.id)){applyMedia(game,addedMedia.get(game.id));continue}
+        if(game.store==='steam'&&/^[1-9]\d{0,9}$/.test(game.appId)){
+          if(!steamRequested.has(game.appId)&&(!cachedArt(game,'poster')||!cachedArt(game,'hero'))){
+            steamRequested.add(game.appId);ids.push(game.appId);
+          }
+        }else if(game.store!=='steam'){
+          addedMedia.set(game.id,null);
+          winPost('addedGameMedia',{id:game.id,epoch:String(mediaEpoch)});
+        }
+      }
+      for(let i=0;i<ids.length;i+=30)steamBatches.push(ids.slice(i,i+30).join(','));
+      pumpSteamArt();
     }
     state.games.forEach(gameBottle);
     const winCatalog = state.games.map(g => ({ ...g, installed: false }));
@@ -6892,6 +7001,10 @@
       const g = state.games.find(x => x.id === id);
       if (!g) return;
       if (isWinHost) {
+        if(!g.installed&&['steam','epic'].includes(g.store)){
+          winPost('install',{id:g.id,store:g.store,appId:String(g.appId||'')});
+          return;
+        }
         winPost('launch', { id, fromConsole: !!document.getElementById('tv') });
         return;
       }
@@ -7018,7 +7131,7 @@
       ];
 
       root.innerHTML = `<div class="hub"><header><h1>Game Center</h1><small>Windows</small>${g ? `<button class="game-switch" popovertarget="game-list" aria-label="Choose game: ${escAttr(g.title)}">${g.poster?`<img src="${g.poster}" alt="">`:''}<span><strong>Choose game</strong>${safeText(g.title)}</span><svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><div id="game-list" popover onbeforetoggle="if(event.newState==='open'){this.firstElementChild.value='';filterGameList(this.firstElementChild)}" ontoggle="if(event.newState==='open'){positionGameList();this.scrollTop=0;this.firstElementChild.focus()}"><input type="search" placeholder="Search games or stores" aria-label="Filter games" oninput="filterGameList(this)">${state.games.map(o => `<button aria-current="${o===g}" data-game="${escAttr(o.id)}" onclick="openHub(this.dataset.game,hubIndex);document.querySelector('.game-switch').focus({preventScroll:true})">${o.poster?`<img src="${o.poster}" loading="lazy" alt="">`:''}<span>${safeText(o.title)}<em>${safeText(o.storeLabel)}</em></span>${o===g?'✓':''}</button>`).join('')}<p hidden>No games found</p></div>` : ''}</header>
-      ${g ? `<div class="hub-cover">${g.hero?`<img src="${g.hero}" alt="" onerror="this.remove()">`:''}<small>${safeText(g.storeLabel)}</small><h2>${safeText(g.title)}</h2>${g.installed ? `<button class="btn hub-primary" onclick="launchGame('${handlerArg(g.id)}')">▶ Play</button>` : ''}</div>` : ''}
+      ${g ? `<div class="hub-cover">${g.hero?`<img src="${escAttr(g.hero)}" alt="" onerror="this.remove()">`:''}<small>${safeText(g.storeLabel)}</small><h2>${safeText(g.title)}</h2>${g.installed ? `<button class="btn hub-primary" onclick="launchGame('${handlerArg(g.id)}')">▶ Play</button>` : ''}</div>` : ''}
       <nav>${winTabs.map((s, i) => `<button aria-pressed="${hubIndex === i}" onclick="openHub(${g ? `'${handlerArg(g.id)}'` : 'null'},${i})">${s}</button>`).join('')}</nav>
       <div class="hub-grid">${panels[hubIndex]()}</div></div>`;
     };
@@ -7776,13 +7889,12 @@
       const old = layers.pop();
       layers.forEach(layer => layer.remove());
       picture.classList.add('pending');
-      picture.onerror = () => {
-        const hdr = g.store === 'steam' && /^[1-9]\d*$/.test(String(g.appId))
-          ? `https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/${g.appId}/header.jpg`
-          : (gameMedia[g.appId]?.header || '');
-        if (hdr && picture.src !== hdr) { picture.src = hdr; return; }
-        picture.onerror = () => { old?.remove(); picture.remove(); };
-        picture.onerror();
+      picture.dataset.artId=g.id;
+      picture.dataset.artKind='hero';
+      if(old)old.dataset.retired='1';
+      picture.onerror=()=>{
+        if(!picture.isConnected||picture.dataset.retired)return;
+        if(!nextArt(picture,g,'hero')){old?.remove();picture.hidden=true}
       };
       picture.onload = () => {
         if (!picture.isConnected) return;
@@ -7794,7 +7906,7 @@
       };
       banner.insertBefore(picture, banner.querySelector('.hero-scrim'));
       banner.style.background=g.color || '#172437';
-      picture.src = g.customArt || g.hero || (g.store==='steam' && gameMedia[g.appId]?.header) || '';
+      if(!nextArt(picture,g,'hero')){picture.hidden=true;old?.remove()}
       banner.querySelector('h1').textContent = g.title;
       const genreTxt = gameMedia[g.appId]?.genre || (g.collections && g.collections[0]) || 'Windows';
       banner.querySelector('.trending-pill').textContent = `${g.installed ? 'Installed' : g.ownedByAccount ? 'In library' : 'Discover'} · ${genreTxt} · ${g.storeLabel}`;
@@ -8058,16 +8170,22 @@
           if (state.nav === 'hub' && hubIndex === 2) render();
           return;
         }
+        if(msg.type==='librarySteamArt'){
+          if(msg.epoch!==String(mediaEpoch))return;
+          steamInFlight=Math.max(0,steamInFlight-1);pumpSteamArt();
+          const games=new Map(state.games.filter(g=>g.store==='steam').map(g=>[String(g.appId),g]));
+          for(const art of msg.assets||[]){
+            const g=games.get(String(art.appId));
+            if(g)receiveLibraryMedia(g,art);
+          }
+          return;
+        }
         if(msg.type==='addedGameMedia'){
+          if(msg.epoch!==String(mediaEpoch))return;
           const game=state.games.find(x=>x.id===msg.id&&x.title===msg.title);
           if(!game)return;
-          addedMedia.set(game.id,msg.assets);
-          applyMedia(game,msg.assets);
-          if(msg.assets){
-            const tv=document.getElementById('tv');
-            if(tv)tv.refreshMedia?.();
-            else if(state.selectedId===game.id||(!state.selectedId&&['home','custom','installed','favorites','steam','epic','gog','xbox'].includes(state.nav)))render();
-          }else setTimeout(()=>{if(!addedMedia.get(game.id))addedMedia.delete(game.id)},60000);
+          receiveLibraryMedia(game,msg.assets);
+          if((msg.assets?.steamId||msg.assets?.gallery)&&state.selectedId===game.id&&!document.querySelector('.cinema .film-stage video,.cinema .film-stage iframe'))render();
           return;
         }
         if(msg.type==='quickSearchResult'){
@@ -8147,6 +8265,7 @@
           if (Array.isArray(msg.drives) && msg.drives.length) state.drives = msg.drives;
           const nextOwner = msg.account?.signedIn ? msg.account.userId : '';
           if (donutSocialState.ownerId !== nextOwner) {
+            mediaEpoch++;addedMedia.clear();steamRequested.clear();steamBatches.length=0;steamInFlight=0;
             destroySocial();
             clearTimeout(window._dfSearchTimer);
             document.querySelectorAll('.social-body,.tv-social-empty').forEach(panel => panel.replaceChildren());
@@ -8201,25 +8320,21 @@
           state.localSteamDetected=Number(msg.localSteamDetected||0);
           state.steamFriends=state.account ? msg.steamFriends || [] : [];
           refreshOpenFriendsPanels();
-          if (Array.isArray(msg.games)) {
+          const snapshot=JSON.stringify([state.account,msg.games,msg.linkedSources,msg.steamVerified,msg.localSteamDetected,state.updateAvailable,msg.region]);
+          const keepLibrary=state.nav==='home'&&!state.selectedId&&snapshot===homeSnapshot&&document.querySelector('#main-scroll .windows-library');
+          homeSnapshot=snapshot;
+          if (Array.isArray(msg.games)&&!keepLibrary) {
             state.games = msg.games.filter(g=>!g.localOnly).map(g => {
               const cat = g.store==='steam' && winCatalog.find(c => c.appId !== '0' && c.appId === g.appId);
               return {
                 ...g,
-                hero: g.customArt || g.hero || cat?.hero || '',
-                poster: g.customArt || g.poster || cat?.poster || ''
+                hero: g.customArt || cachedArt(g,'hero') || g.hero || cat?.hero || '',
+                poster: g.customArt || cachedArt(g,'poster') || g.poster || cat?.poster || ''
               };
             });
           }
 
-          for(const game of state.games){
-            if(!state.account)continue;
-            if(addedMedia.has(game.id)){applyMedia(game,addedMedia.get(game.id));continue;}
-            if(game.store!=='steam'){
-              addedMedia.set(game.id,null);
-              winPost('addedGameMedia',{id:game.id});
-            }
-          }
+          requestLibraryMedia();
           renderAuthGate();
           const prevNav = state.nav;
           const prevSel = state.selectedId;
@@ -8242,7 +8357,7 @@
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.nav === state.nav));
           }
           const activelyWatchingMedia = !jumpTo && state.selectedId && document.querySelector('.cinema .film-stage video, .cinema .film-stage iframe');
-          if (!activelyWatchingMedia) {
+          if (!activelyWatchingMedia && (!keepLibrary||jumpTo)) {
             render();
             syncNavPill();
             if (!jumpTo && mainScrollEl && prevNav === state.nav && prevSel === state.selectedId) {

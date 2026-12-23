@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.49",
+    "latestVersion": "1.1.50",
     "releaseDate": "2026-12-23",
-    "releaseNotes": "Fix slow chat refreshes, stale drafts and call status, and overlapping audio after reconnecting.",
+    "releaseNotes": "Fix Steam and Epic install actions, load library artwork without repeated page refreshes, and validate store artwork and identifiers.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.49/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.50/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

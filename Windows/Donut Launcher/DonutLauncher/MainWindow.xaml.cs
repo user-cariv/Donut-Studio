@@ -577,6 +577,27 @@ public partial class MainWindow : Window
         return true;
     }
 
+    private void OpenStoreInstaller(GameStore store, string uri)
+    {
+        var name = store == GameStore.Steam ? "Steam" : "Epic Games Launcher";
+        try
+        {
+            var protocol = store == GameStore.Steam ? "steam" : "com.epicgames.launcher";
+            using var registration = Microsoft.Win32.Registry.ClassesRoot.OpenSubKey(protocol);
+            if (registration?.GetValue("URL Protocol") is null)
+                throw new System.ComponentModel.Win32Exception(1155);
+            using var client = Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true });
+            PostMessage(new { type = "toast", text = uri.EndsWith("/library", StringComparison.Ordinal) || uri.EndsWith("/games", StringComparison.Ordinal)
+                ? $"Select the game in your {name} library to install it." : $"Continue installation in {name}." });
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode is 2 or 3 or 1155 or 31)
+        {
+            PostMessage(new { type = "toast", text = $"Install or repair {name}, then try again." });
+            OpenSafeHttpsUrl(store == GameStore.Steam
+                ? "https://store.steampowered.com/about/" : "https://store.epicgames.com/en-US/download");
+        }
+    }
+
     private GameEntry? FindGame(string? id)
     {
         if (string.IsNullOrWhiteSpace(id)) return null;
@@ -625,6 +646,15 @@ public partial class MainWindow : Window
                     PostMessage(new { type = "toast", text = $"Scanned stores · {_state.Games.Count} titles in library" });
                     break;
 
+                case "librarySteamArt":
+                {
+                    var requested = Str("ids").Split(',').Take(30).ToHashSet(StringComparer.Ordinal);
+                    var ids = _state.Games.Where(g => g.Store == GameStore.Steam && requested.Contains(g.StoreId))
+                        .Select(g => uint.TryParse(g.StoreId, out var id) ? id : 0u).Where(id => id > 0).Distinct().ToArray();
+                    var assets = await SteamAssetBrowser.FetchAsync(ids, System.Threading.CancellationToken.None);
+                    PostMessage(new { type = "librarySteamArt", epoch = Str("epoch"), ids, assets = assets.Values });
+                    break;
+                }
                 case "addedGameMedia":
                 {
                     var game = FindGame(Str("id"));
@@ -632,7 +662,7 @@ public partial class MainWindow : Window
                     AddedGameMedia.Assets? assets = null;
                     try { assets = await AddedGameMedia.FindAsync(game.Title, game.Store == GameStore.Epic, game.Store == GameStore.Xbox ? game.StoreId : null, game.Store == GameStore.GOG ? game.StoreId : null); }
                     catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.Message); }
-                    PostMessage(new { type = "addedGameMedia", id = game.Id, title = game.Title, assets });
+                    PostMessage(new { type = "addedGameMedia", epoch = Str("epoch"), id = game.Id, title = game.Title, assets });
                     break;
                 }
                 case "compareStores":
@@ -896,8 +926,11 @@ public partial class MainWindow : Window
                 }
                 case "install":
                 {
-                    if (Str("store") == "steam" && uint.TryParse(Str("appId"), out var appId) && appId > 0)
-                        Process.Start(new ProcessStartInfo($"steam://install/{appId}") { UseShellExecute = true });
+                    var game = FindGame(Str("id"));
+                    if (game is not null && GameAssistant.StoreInstallUri(game) is { } installUri)
+                        OpenStoreInstaller(game.Store, installUri);
+                    else if (Str("store") == "steam" && uint.TryParse(Str("appId"), out var appId) && appId > 0)
+                        OpenStoreInstaller(GameStore.Steam, $"steam://install/{appId}");
                     break;
                 }
                 case "launch":
@@ -906,6 +939,11 @@ public partial class MainWindow : Window
                     if (game is null) break;
                     try
                     {
+                        if (!StoreScanner.Installed(game) && GameAssistant.StoreInstallUri(game) is { } installUri)
+                        {
+                            OpenStoreInstaller(game.Store, installUri);
+                            break;
+                        }
                         var fromConsole = Bool("fromConsole");
                         if (fromConsole && _sessionTracker.Current is { } existing && existing.Game.Id == game.Id)
                         {

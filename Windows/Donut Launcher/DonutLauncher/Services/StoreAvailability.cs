@@ -103,18 +103,14 @@ public static class StoreAvailability
             if (primaryStore == "epic") return true;
             try
             {
-                var json = await Http.GetStringAsync($"https://api.egdata.app/search/v2/search?title={q}&limit=8", token);
+                var slug = AddedGameMedia.EpicSlug(cleanTitle);
+                if (slug.Length is < 2 or > 120) return false;
+                var json = await Http.GetStringAsync("https://store-content.ak.epicgames.com/api/en-US/content/products/" + slug, token);
                 using var doc = JsonDocument.Parse(json);
-                if (doc.RootElement.TryGetProperty("offers", out var arr) && arr.ValueKind == JsonValueKind.Array)
-                    foreach (var el in arr.EnumerateArray())
-                    {
-                        var oType = el.TryGetProperty("offerType", out var ot) ? ot.GetString() : "";
-                        if (!string.IsNullOrEmpty(oType) && oType != "BASE_GAME" && oType != "EDITION") continue;
-                        if (el.TryGetProperty("title", out var n) && TitleKey(n.GetString()) == key) return true;
-                    }
+                return doc.RootElement.TryGetProperty("productName", out var name)
+                    && key.Length > 0 && TitleKey(name.GetString()) == key;
             }
-            catch { }
-            return false;
+            catch { return false; }
         }
 
         async Task<bool> CheckGog()
