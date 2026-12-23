@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.48",
+    "latestVersion": "1.1.49",
     "releaseDate": "2026-12-23",
-    "releaseNotes": "Prioritize full-resolution 1080p60 video and screen sharing, report viewer resolution and FPS, and improve fallback snapshot detail.",
+    "releaseNotes": "Fix slow chat refreshes, stale drafts and call status, and overlapping audio after reconnecting.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.48/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.49/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }
