@@ -1,8 +1,8 @@
 {
-    "latestVersion": "1.1.47",
+    "latestVersion": "1.1.48",
     "releaseDate": "2026-12-23",
-    "releaseNotes": "Smoother chat updates, matching glass conversation header, improved call audio mixing and buffering, and stricter media message checks.",
+    "releaseNotes": "Prioritize full-resolution 1080p60 video and screen sharing, report viewer resolution and FPS, and improve fallback snapshot detail.",
     "downloadUrl": "https://user-cariv.github.io/Donut-Studio/Install%20Donut%20Launcher.exe",
-    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.47/Install%20Donut%20Launcher.exe",
+    "fallbackUrl": "https://user-cariv.github.io/Donut-Studio/updates/launcher/1.1.48/Install%20Donut%20Launcher.exe",
     "installerSha256": ""
 }

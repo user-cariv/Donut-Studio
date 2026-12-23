@@ -1036,7 +1036,8 @@ setInterval(()=>{
  const pill=$('stageHead').querySelector('.fpsPill');
  if(!pill)return;
  const sharer=activeShare([...call.peers.values()]);
- if(sharer?.view&&!sharer.slide)pill.textContent=receivedQuality(sharer.view)
+ if(sharer?.view&&!sharer.slide)pill.textContent=receivedQuality(sharer.view);
+ else if(!sharer&&call.screen&&!call.paused)pill.textContent=shareReport(call)
 },1000);
 function renderStageHead(){
  const head=$('stageHead'),wrap=$('stageWrap');if(!head||!wrap)return;
@@ -1062,7 +1063,7 @@ function renderStageHead(){
  }
  head.hidden=false;
  head.innerHTML=avatar(name==='Your'?(state.profile?.name||'You'):name,true)+
-  '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">'+(isSharer&&!sharer?(call.paused?'PAUSED':peers.some(p=>Date.now()-p.viewed<6500)?'LIVE':'PREVIEW'):'LIVE')+'</span>'+(screens?'<span class="fpsPill">'+esc(sharer?.slide?'Relay · snapshots':sharer?receivedQuality(sharer.view):isSharer?'Target '+qLabel:qLabel)+'</span>':'')+'</div>'+
+  '<div class="stageMeta"><strong>'+esc(stageTitle)+'</strong><span class="liveBadge">'+(isSharer&&!sharer?(call.paused?'PAUSED':peers.some(p=>Date.now()-p.viewed<6500)?'LIVE':'PREVIEW'):'LIVE')+'</span>'+(screens?'<span class="fpsPill">'+esc(sharer?.slide?'Relay · snapshots':sharer?receivedQuality(sharer.view):isSharer?shareReport(call):qLabel)+'</span>':'')+'</div>'+
   '<div class="stageCtrls">'+
   (screens&&cameras?'<div class="stageSeg"><button type="button" id="stageSplitBtn" class="'+(!isGrid?'is-active':'')+'">Split View</button><button type="button" id="stageGridBtn" class="'+(isGrid?'is-active':'')+'">Grid View</button></div>':'')+
   (collapsed&&cameras?'<button type="button" class="stageCamsChip" id="stageShowCams">Webcams · '+camCount+'</button>':'')+
@@ -1227,7 +1228,7 @@ async function changeDevices(c,next,quality){
    const screen=c.screen;
    await applyShareQuality(screen,quality);
    if(call!==c||c.screen!==screen)throw Error('Screen sharing changed. Please try again.');
-   c.quality=quality;updateDock(c)
+   c.quality=quality;balanceParty(c,[...c.peers.values()]);updateDock(c)
   }
   if(call!==c||previous!==c.camera)throw Error('Call changed. Please try again.');
   if(mic){
@@ -2249,17 +2250,29 @@ function fitRelayImage(canvas,source,limit){
  }
  return null
 }
-function shareSlides(c){
- if(c!==call||!c.screen||c.paused||!c.preview?.videoWidth||c.preview.readyState<2)return;
+async function shareSlides(c){
+ if(c.snapshotBusy||c!==call||!c.screen||c.paused||!c.preview?.videoWidth||c.preview.readyState<2)return;
  const targets=[...c.peers.values()].filter(p=>relayLive(p)&&p.relay.ws.bufferedAmount<28000);
  if(!targets.length)return;
  const el=c.canvas??=document.createElement('canvas');
- const src=c.preview,ratio=Math.min(1,960/src.videoWidth,540/src.videoHeight);
- el.width=Math.max(1,Math.round(src.videoWidth*ratio));el.height=Math.max(1,Math.round(src.videoHeight*ratio));
- const ctx=el.getContext('2d');ctx.drawImage(src,0,0,el.width,el.height);
- const image=fitRelayImage(el,src,33000);
- if(!image)return;
- for(const p of targets)relaySend(p,p.relay,[],{image,share:c.shareId}).catch(()=>{})
+ const src=c.preview,track=c.screen,share=c.shareId;
+ const [height]=shareParts(c.quality);
+ let ratio=Math.min(1,height/src.videoHeight,Math.round(height*16/9)/src.videoWidth);
+ c.snapshotBusy=true;
+ try{
+  // Keep text at native resolution when it fits the encrypted relay envelope.
+  for(const quality of [.84,.72,.61,.5]){
+   el.width=Math.max(1,Math.round(src.videoWidth*ratio));el.height=Math.max(1,Math.round(src.videoHeight*ratio));
+   el.getContext('2d').drawImage(src,0,0,el.width,el.height);
+   const blob=await new Promise(resolve=>el.toBlob(resolve,'image/webp',quality));
+   if(!blob||c!==call||c.paused||track!==c.screen||share!==c.shareId)return;
+   if(blob.size>24750){ratio*=Math.min(.9,Math.sqrt(24750/blob.size));continue}
+   const image=bytes64(new Uint8Array(await blob.arrayBuffer()));
+   if(c!==call||c.paused||track!==c.screen||share!==c.shareId)return;
+   for(const p of targets)if(relayLive(p)&&p.relay.ws.bufferedAmount<28000)relaySend(p,p.relay,[],{image,share}).catch(()=>{});
+   return
+  }
+ }catch{}finally{c.snapshotBusy=false}
 }
 function clearCamSlide(p){
  clearTimeout(p.camExpire);if(!p.camSlide)return;
@@ -2296,9 +2309,21 @@ function shareCameras(c){
  const camName=state.profile?.name||'';
  for(const p of targets)relaySend(p,p.relay,[],{cam,camName}).catch(()=>{})
 }
+function shareReport(c){
+ const peers=[...c.peers.values()];
+ const reports=peers.filter(p=>p.delivery&&Date.now()-p.delivery.at<6000&&p.pc.connectionState==='connected').map(p=>p.delivery);
+ const relay=peers.some(relayLive);
+ if(reports.length){
+  const worst=reports.sort((a,b)=>a.width*a.height-b.width*b.height||a.fps-b.fps)[0];
+  return (reports.length>1?'Lowest viewer ':'Viewer ')+worst.width+'x'+worst.height+' / '+worst.fps+' FPS'+(relay?' + snapshots':'')
+ }
+ if(relay)return 'Relay snapshots / limited quality';
+ const settings=c.screen.getSettings();
+ return settings.width?'Source '+settings.width+'x'+settings.height+(settings.frameRate?' / '+Math.round(settings.frameRate)+' FPS':''):'Target '+shareParts(c.quality).join('p ')+' FPS'
+}
 function viewerStatus(c){
  if(call!==c||!c.screen)return;
- const q='Target '+shareParts(c.quality).join('p ')+' FPS';
+ const q=shareReport(c);
  const n=[...c.peers.values()].filter(p=>Date.now()-p.viewed<6500).length;
  $('sharing').querySelector('strong').textContent=c.paused?'Screen Sharing · Paused':'Screen Sharing · '+q+(n?' · '+n+(n===1?' viewer':' viewers'):' · Waiting for viewers');
  const badge=$('stageHead').querySelector('.liveBadge');
@@ -2309,7 +2334,10 @@ function acknowledgeFrames(p,video){
  const ping=()=>{
   if(p.view!==video)return;
   if(Date.now()-last>2100&&p.channel?.readyState==='open'){
-   p.channel.send('viewed');last=Date.now()
+   p.channel.send('viewed');last=Date.now();
+   receivedQuality(video);
+   const fps=playbackSamples.get(video)?.fps;
+   if(Number.isInteger(fps))cameraSend(p,{delivery:[video.videoWidth,video.videoHeight,fps]})
   }
   video.requestVideoFrameCallback(ping)
  };
@@ -2366,7 +2394,9 @@ async function syncCamera(c,p){
     const {height=720,frameRate=30}=track.getSettings();
     const ceiling=height>720?(c.direct?8000000:3200000):(c.direct?2700000:1050000);
     params.encodings[0].maxBitrate=Math.round(ceiling*(frameRate>30?1.5:1));
-    params.degradationPreference=c.direct?'maintain-resolution':'balanced';
+    params.encodings[0].scaleResolutionDownBy=1;
+    delete params.encodings[0].maxFramerate;
+    params.degradationPreference='maintain-resolution';
     await p.cameraSender.setParameters(params).catch(()=>{})
    }
   }
@@ -2380,11 +2410,19 @@ async function syncCamera(c,p){
  try{
   const t=p.pc.addTransceiver('video',{direction:'sendrecv'});
   p.cameraSender=t.sender;
+  preferFullHd(p.pc);
   await p.pc.setLocalDescription(await p.pc.createOffer());
   cameraSend(p,{description:p.pc.localDescription})
  }catch(e){p.cameraNegotiating=false;throw e}
 }
 async function cameraMessage(c,p,data){
+ if(data?.delivery){
+  const d=data.delivery;
+  if(c.screen&&Array.isArray(d)&&d.length===3&&d.every(Number.isSafeInteger)&&d[0]>0&&d[0]<=8192&&d[1]>0&&d[1]<=8192&&d[2]>=0&&d[2]<=240){
+   p.delivery={width:d[0],height:d[1],fps:d[2],at:Date.now()}
+  }
+  return
+ }
  if(data.name){
   p.name=String(data.name).slice(0,40);
   const lbl=p.cameraTile?.closest('.camCard')?.querySelector('.camName');
@@ -2404,6 +2442,7 @@ async function cameraMessage(c,p,data){
   const t=p.pc.getTransceivers().find(x=>x.receiver.track.kind==='video'&&x.sender!==p.video);
   if(!t)return;
   t.direction='sendrecv';p.cameraSender=t.sender;
+  preferFullHd(p.pc);
   await p.pc.setLocalDescription(await p.pc.createAnswer());
   cameraSend(p,{description:p.pc.localDescription})
  }
@@ -2508,7 +2547,7 @@ function stopScreen(silent=false){
  clearInterval(c.slides);c.canvas=null;removeShare(c.preview);c.preview=null;c.screen.stop();c.screen=null;c.paused=false;stopScreenAudio(c);$('sharing').hidden=true;updateDock(c);
  if(mac){window.drawScreen=null;bridge('stopCapture').catch(report)}
  syncOutgoingAudio(c).catch(report);
- for(const p of c.peers.values()){p.viewed=0;if(relayLive(p))relaySend(p,p.relay,[],{image:null}).catch(()=>{});notifyScreen(c,p);p.video?.replaceTrack(null).catch(report)}
+ for(const p of c.peers.values()){p.viewed=0;p.delivery=null;if(relayLive(p))relaySend(p,p.relay,[],{image:null}).catch(()=>{});notifyScreen(c,p);p.video?.replaceTrack(null).catch(report)}
 }
 window.stopScreen=stopScreen;$('stopShare').onclick=stopScreen;
 async function applyShareQuality(track,quality){
@@ -2579,7 +2618,7 @@ function chooseQuality(id,party,editing=false){
    try{
     await applyShareQuality(track,quality);
     if(c!==call||c.screen!==track)return;
-    c.quality=quality;updateDock(c)
+    c.quality=quality;balanceParty(c,[...c.peers.values()]);updateDock(c)
    }catch(e){report(e);return}
   }
   try{localStorage.setItem('shareQuality',quality)}catch{}
@@ -2596,9 +2635,10 @@ async function shareScreen(id,party,quality=savedShare(),changing=false){
  try{
   if(mac&&/AppleWebKit/.test(navigator.userAgent)&&!/(Chrome|Chromium)/.test(navigator.userAgent)){
    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
-   canvas.width=960;canvas.height=540;
-   track=canvas.captureStream(8).getVideoTracks()[0];
-   window.drawScreen=data=>{const img=new Image();img.onload=()=>{if(canvas.height!==img.height)canvas.height=img.height;ctx.drawImage(img,0,0)};img.src='data:image/jpeg;base64,'+data};
+   const [height,rate]=shareParts(quality);
+   canvas.width=Math.round(height*16/9);canvas.height=height;
+   track=canvas.captureStream(rate).getVideoTracks()[0];
+   window.drawScreen=data=>{const img=new Image();img.onload=()=>{ctx.drawImage(img,0,0,canvas.width,canvas.height)};img.src='data:image/jpeg;base64,'+data};
    await bridge('capture')
   }else{
    let stream;
@@ -2634,6 +2674,7 @@ async function shareScreen(id,party,quality=savedShare(),changing=false){
    try{await p.video?.replaceTrack(track);if(c.screen===track)notifyScreen(c,p)}
    catch(error){if(p.pc.signalingState!=='closed')report(error)}
   }))
+  if(call===c&&c.screen===track)balanceParty(c,[...c.peers.values()]);
   if(!changing&&call===c&&c.screen===track)controlChime('share',false)
  }catch(e){
   if(track&&call?.screen===track)stopScreen(true);
@@ -2903,8 +2944,21 @@ async function syncEncoder(c){
   }
  }finally{if(encoder?.state==='configured')encoder.close();if(c.reader===reader){c.reader=null}}
 }
+function preferFullHd(pc){
+ // Keep all other codecs and repair formats available for negotiation.
+ try{
+  const codecs=RTCRtpSender.getCapabilities('video').codecs;
+  const h264=codecs.filter(c=>c.mimeType.toLowerCase()==='video/h264');
+  if(!h264.length)return;
+  const preferred=[...h264,...codecs.filter(c=>!h264.includes(c))];
+  for(const t of pc.getTransceivers()){
+   if(t.receiver.track.kind==='video'&&!t.stopped)t.setCodecPreferences?.(preferred)
+  }
+ }catch{} // Retain browser defaults if codec preferences are unsupported.
+}
 async function signal(c,remote,p,offer){
  const pc=p.pc;
+ preferFullHd(pc);
  await pc.setLocalDescription(offer?await pc.createOffer({iceRestart:p.round>0}):await pc.createAnswer());
  if(pc.iceGatheringState!=='complete')await new Promise(done=>{
    let settle;
@@ -2931,7 +2985,7 @@ async function connect(c,item){
   const pc=new RTCPeerConnection({iceServers,iceCandidatePoolSize:2});
   const audio=new Audio();if(prefs.speakerDevice)routeSound(audio,prefs.speakerDevice).catch(report);audio.muted=!!c.deaf;audio.autoplay=true;$('audio').append(audio);
   p={pc,audio,initiator:offer,userId:item.userId||item.user||item.id||c.direct||'',working:false,round:0,attempt:Date.now(),born:Date.now(),disconnectedAt:0};c.peers.set(id,p);
-  pc.onconnectionstatechange=()=>{p.disconnectedAt=pc.connectionState==='disconnected'?(p.disconnectedAt||Date.now()):0};
+  pc.onconnectionstatechange=()=>{if(call===c&&pc.connectionState==='connected')balanceParty(c,[...c.peers.values()]);p.disconnectedAt=pc.connectionState==='disconnected'?(p.disconnectedAt||Date.now()):0};
   pc.ontrack=e=>{
     // Let WebRTC adapt to jitter while requesting a short playout buffer.
     try{if('jitterBufferTarget' in e.receiver)e.receiver.jitterBufferTarget=e.track.kind==='audio'?60:35}catch{}
@@ -2980,15 +3034,19 @@ $('callStatus').onclick=resumeCallAudio;
 // A party sends one copy per peer. Reserve bandwidth for conversation
 // and recalculate each share's ceiling when the audience changes.
 const partyLimits=new WeakMap();
-async function limitPartySender(sender,priority,maxBitrate,direct=false){
+async function limitPartySender(sender,priority,maxBitrate,fps=0){
  if(!sender?.track||typeof sender.setParameters!=='function')return;
- const key=priority+maxBitrate+sender.track.contentHint+direct;
+ const key=[priority,maxBitrate,sender.track.id,fps].join('|');
  if(partyLimits.get(sender)===key)return;
  const params=sender.getParameters(),encoding=params.encodings?.[0];
  if(!encoding)return;
  if(priority==='high')encoding.priority=priority;
  if(maxBitrate)encoding.maxBitrate=maxBitrate;
- if(sender.track.kind==='video')params.degradationPreference=direct||sender.track.contentHint==='detail'?'maintain-resolution':'balanced';
+ if(sender.track.kind==='video'){
+  encoding.scaleResolutionDownBy=1;
+  if(fps===30)encoding.maxFramerate=30;else delete encoding.maxFramerate;
+  params.degradationPreference='maintain-resolution'
+ }
  await sender.setParameters(params);
  partyLimits.set(sender,key)
 }
@@ -3001,7 +3059,7 @@ function balanceParty(c,list){
   if(p.pc.signalingState!=='stable')continue;
   // Failed updates during negotiation are retried on the next pulse.
   limitPartySender(p.mic,'high',0).catch(()=>{});
-  limitPartySender(p.video,'low',c.direct?budget:Math.floor(budget/viewers.length),!!c.direct).catch(()=>{})
+  limitPartySender(p.video,'low',c.direct?budget:Math.floor(budget/viewers.length),fps).catch(()=>{})
  }
 }
 async function pulse(){
