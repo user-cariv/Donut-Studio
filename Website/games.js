@@ -10,6 +10,7 @@
 
   const app = document.getElementById('app');
   const navPills = document.getElementById('tv-nav-pills');
+  const mobileNavPills = document.getElementById('mobile-nav-pills');
   const spotlight = document.getElementById('tv-spotlight');
   const openSearchBtn = document.getElementById('open-search-btn');
   const closeSpotlightBtn = document.getElementById('close-spotlight-btn');
@@ -104,28 +105,27 @@
   }
 
   function syncNavPill(instant = false) {
-    if (!navPills) return;
-    if (!instant) navPills.dataset.ready = '1';
+    const navs = [navPills, mobileNavPills].filter(Boolean);
+    if (!navs.length) return;
     const current = activeTabName();
-    const btns = [...navPills.querySelectorAll('[data-pill-tab]')];
-    btns.forEach(el => {
-      const k = el.dataset.pillTab;
-      if (el.tagName === 'BUTTON') {
-        el.textContent = tr(k);
-        if (k === current) el.setAttribute('aria-current', 'page');
-        else el.removeAttribute('aria-current');
-      } else if (k === 'other') {
-        el.textContent = tr('other');
-      }
+    navs.forEach(nav => {
+      if (!instant) nav.dataset.ready = '1';
+      [...nav.querySelectorAll('[data-pill-tab]')].forEach(el => {
+        const k = el.dataset.pillTab;
+        if (el.tagName === 'BUTTON') {
+          const label = el.querySelector('.tab-label');
+          if (label) label.textContent = tr(k);
+          else el.textContent = tr(k);
+          if (k === current) el.setAttribute('aria-current', 'page');
+          else el.removeAttribute('aria-current');
+        }
+      });
+      const active = nav.querySelector('[aria-current="page"]');
+      if (!active) { nav.style.setProperty('--pill-on', '0'); return; }
+      nav.style.setProperty('--pill-x', `${active.offsetLeft}px`);
+      nav.style.setProperty('--pill-w', `${active.offsetWidth}px`);
+      nav.style.setProperty('--pill-on', '1');
     });
-    const active = navPills.querySelector('[aria-current="page"]');
-    if (!active) {
-      navPills.style.setProperty('--pill-on', '0');
-      return;
-    }
-    navPills.style.setProperty('--pill-x', `${active.offsetLeft}px`);
-    navPills.style.setProperty('--pill-w', `${active.offsetWidth}px`);
-    navPills.style.setProperty('--pill-on', '1');
   }
 
   /* ---- Smooth Apple View Transitions ---- */
@@ -1103,7 +1103,7 @@
   }
 
   function wireShell() {
-    navPills.addEventListener('click', e => {
+    const handleTabClick = e => {
       const btn = e.target.closest('button[data-pill-tab]');
       if (!btn) return;
       const tab = btn.dataset.pillTab;
@@ -1113,7 +1113,9 @@
         navigate({ view: 'games', cat: '', plat: '', q: '', page: 1 });
       } else if (tab === 'recent') navigate({ view: 'recent', cat: '', plat: '', q: '', page: 1 });
       else if (tab === 'favorite') navigate({ view: 'favorite', cat: '', plat: '', q: '', page: 1 });
-    });
+    };
+    navPills?.addEventListener('click', handleTabClick);
+    mobileNavPills?.addEventListener('click', handleTabClick);
 
     document.addEventListener('click', e => {
       const authBtn = e.target.closest('[data-donut-account]');

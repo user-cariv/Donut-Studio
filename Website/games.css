@@ -1,6 +1,6 @@
 /* Donut Games — Authentic Apple TV+ Obsidian & Liquid Glass Design System */
 :root {
-  --bg: #0c0d11;
+  --bg: #06070c;
   --bg-elev: rgba(24, 25, 30, 0.72);
   --glass: rgba(255, 255, 255, 0.1);
   --glass-hover: rgba(255, 255, 255, 0.18);
@@ -12,8 +12,8 @@
   --green: #30d158;
   --blue: #0a84ff;
   --red: #ff453a;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
-  --disp: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --sans: "Sora", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --disp: "Sora", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --top-h: 68px;
   --pad: clamp(18px, 3.6vw, 52px);
@@ -25,8 +25,8 @@ body {
   margin: 0;
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse 90% 48% at 50% -10%, rgba(255, 255, 255, 0.085), transparent 62%),
-    linear-gradient(180deg, #16171c 0%, #0d0e12 42%, #07080b 100%);
+    radial-gradient(ellipse 90% 48% at 50% -10%, rgba(72, 79, 116, 0.16), transparent 62%),
+    linear-gradient(180deg, #11121a 0%, #090a11 42%, #06070c 100%);
   color: var(--text);
   font-family: var(--sans);
   font-size: 15px;
@@ -1132,4 +1132,88 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
   .hs-body, .hs-games { grid-template-columns: minmax(0,1fr); }
   .hs-g { gap: 8px; padding: 8px; }
   body:has(#tv-spotlight:not([hidden])) #donut-ai-root { display: none; }
+}
+
+/* Shared Watch-style mobile navigation and calmer glass surfaces. */
+.dg-mobile-nav { display:none; }
+.tv-spot-card, .tv-cat-card, .tv-info-card, .tv-glass-card {
+  -webkit-backdrop-filter: blur(20px) saturate(145%);
+  backdrop-filter: blur(20px) saturate(145%);
+}
+.tv-hero-slide, .tv-spot, .tv-cat-card, .tv-info-card, .tv-glass-card, .tv-spot-card {
+  box-shadow: 0 20px 54px rgba(0,0,0,.38), inset 0 1px rgba(255,255,255,.06);
+}
+.tv-hero-slide, .tv-spot, .tv-cat-card, .tv-info-card, .tv-glass-card {
+  border-color: rgba(255,255,255,.14);
+}
+@media (max-width:900px) {
+  .tv-header {
+    min-height:60px;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto;
+    gap:7px;
+    padding:8px 10px;
+    border-radius:22px;
+  }
+  .tv-center-nav { display:none; }
+  .tv-brand { gap:6px; }
+  .tv-brand-mark { height:27px; }
+  .tv-brand-text { font-size:17px; }
+  .wrap { padding-bottom:calc(104px + env(safe-area-inset-bottom)); }
+  .site-foot { padding-bottom:calc(116px + env(safe-area-inset-bottom)); }
+  .dg-mobile-nav {
+    position:fixed;
+    display:flex;
+    left:50%;
+    bottom:calc(10px + env(safe-area-inset-bottom));
+    z-index:65;
+    width:min(360px,calc(100vw - 28px));
+    padding:7px;
+    gap:2px;
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:26px;
+    background:linear-gradient(180deg,rgba(24,27,42,.95),rgba(10,12,21,.93));
+    -webkit-backdrop-filter:blur(28px) saturate(1.65);
+    backdrop-filter:blur(28px) saturate(1.65);
+    box-shadow:0 22px 54px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.16),inset 0 -1px rgba(255,255,255,.05);
+    transform:translateX(-50%);
+  }
+  .dg-mobile-pill {
+    position:absolute;
+    top:7px;bottom:7px;left:0;
+    width:var(--pill-w,0px);
+    border-radius:19px;
+    background:#fff;
+    box-shadow:0 8px 22px rgba(0,0,0,.4);
+    opacity:var(--pill-on,0);
+    pointer-events:none;
+    transform:translateX(var(--pill-x,7px));
+    transition:transform .42s var(--ease),width .42s var(--ease),opacity .2s ease;
+  }
+  .dg-mobile-nav:not([data-ready="1"]) .dg-mobile-pill { transition:none; }
+  .dg-mobile-nav button {
+    position:relative;
+    z-index:1;
+    display:flex;
+    flex:1;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    min-width:0;
+    min-height:48px;
+    padding:4px 1px;
+    border-radius:18px;
+    color:var(--dim);
+    font-size:10px;
+    font-weight:650;
+    line-height:1.1;
+    transition:color .25s var(--ease);
+  }
+  .dg-mobile-nav button[aria-current="page"] { color:#0b0c10; }
+  .dg-mobile-nav svg { width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round; }
+  body.cg-fullpage .dg-mobile-nav { display:none!important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .dg-mobile-pill { transition:none; }
 }
