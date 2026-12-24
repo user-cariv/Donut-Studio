@@ -6,16 +6,18 @@
   "display": "browser",
   "icons": [
     {
-      "src": "donut-games-icon-192.png",
+      "src": "donut-games-icon-dark-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "donut-games-icon-512.png",
+      "src": "donut-games-icon-dark-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "theme_color": "#0d0e12",
+  "background_color": "#0d0e12"
 }
