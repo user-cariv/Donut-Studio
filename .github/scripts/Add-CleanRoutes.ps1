@@ -12,6 +12,7 @@ $pages = [ordered]@{
     'boost.html' = 'boost/'
     'ad-blocker.html' = 'ad-blocker/'
     'launcher.html' = 'launcher/'
+    'games.html' = 'games/'
     'attendance.html' = 'attendance/'
     'account-settings.html' = 'account-settings/'
     'analytics.html' = 'analytics/'

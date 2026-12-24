@@ -641,9 +641,12 @@ jobs:
           cp Website/admin/index.html _site/admin/
           grep -Fq 'Donut Launcher' _site/admin-console.js
           test -s _site/admin-launcher.png
-          mkdir -p _site/attendance
+          mkdir -p _site/attendance _site/games _site/games-assets
           cp Website/attendance.{html,css,js} Website/attendance-sw.js _site/
           cp Website/attendance/index.html _site/attendance/
+          cp Website/games.{html,css,js} Website/games-catalog.json Website/donut-games-* Website/hub.css _site/
+          cp Website/games/index.html _site/games/
+          cp -r Website/games-assets/. _site/games-assets/
           node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
           test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 0
