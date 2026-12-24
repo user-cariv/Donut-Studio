@@ -5,7 +5,7 @@
     host.dataset.ratingMounted = "true";
     if (label === "Rate Donut Watch") host.dataset.ratingTheme = "watch";
     const root = host.attachShadow({mode:"open"});
-    root.innerHTML = `<link rel="stylesheet" href="rating.css?v=2"><strong></strong><div role="group"></div><output>Loading ratings…</output>`;
+    root.innerHTML = `<link rel="stylesheet" href="rating.css?v=3"><strong></strong><div role="group"></div><output>Loading ratings…</output>`;
     const title = root.querySelector("strong");
     const group = root.querySelector("div");
     const status = root.querySelector("output");
