@@ -607,6 +607,7 @@
             <button type="button" id="fp-os-fs-btn">⛶ Monitor Fullscreen</button>
             <button type="button" class="fp-stop" id="fp-exit-game-btn">✕ Exit Game</button>
             <button type="button" class="fp-exit" id="fp-exit-btn">✕ Exit Full Page</button>
+            <button type="button" class="fp-controls-toggle" id="fp-controls-toggle" aria-label="Hide game controls" aria-expanded="true" aria-controls="player-fp-bar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <div class="poster" id="player-poster">
             <img src="${esc(g.cover)}" alt="${esc(g.title)}" width="1280" height="720">
@@ -728,6 +729,12 @@
       if (on) {
         if (stage.parentElement !== document.body) document.body.append(stage);
         stage.classList.add('is-fullpage');
+        const fpBar = document.getElementById('player-fp-bar');
+        const fpToggle = document.getElementById('fp-controls-toggle');
+        fpBar?.classList.remove('is-collapsed');
+        fpToggle?.setAttribute('aria-expanded', 'true');
+        fpToggle?.setAttribute('aria-label', 'Hide game controls');
+        fpToggle?.querySelector('path')?.setAttribute('d', 'm9 18 6-6-6-6');
         document.body.classList.add('cg-lock', 'cg-fullpage');
       } else {
         exitFullPage(false);
@@ -840,6 +847,17 @@
     document.getElementById('fp-exit-btn').onclick = () => setFullPage(false);
     document.getElementById('fp-exit-game-btn').onclick = stopGame;
     document.getElementById('exit-game-btn').onclick = stopGame;
+    document.getElementById('fp-controls-toggle').onclick = event => {
+      event.stopPropagation();
+      const bar = document.getElementById('player-fp-bar');
+      const button = event.currentTarget;
+      const collapsed = bar.classList.toggle('is-collapsed');
+      button.setAttribute('aria-expanded', String(!collapsed));
+      button.setAttribute('aria-label', collapsed ? 'Show game controls' : 'Hide game controls');
+      button.innerHTML = collapsed
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+    };
     document.getElementById('fp-os-fs-btn').onclick = () => {
       const stage = document.getElementById('game-player-stage');
       stage?.requestFullscreen?.().catch(() => {});

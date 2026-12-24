@@ -860,12 +860,17 @@ body.cg-fullpage .to-top { display: none !important; }
 .player:fullscreen { position: fixed; inset: 0; z-index: 10000; width: 100vw; max-width: none; height: 100dvh; aspect-ratio: auto; border-radius: 0; border: 0; background: #000; margin: 0; }
 .player-fp-bar { position: absolute; top: 14px; right: 16px; z-index: 10010; display: none; align-items: center; gap: 8px; padding: 5px; border-radius: 999px; background: rgba(18, 20, 26, 0.72); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); border: 1px solid rgba(255, 255, 255, 0.2); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
 .player.is-fullpage .player-fp-bar { display: inline-flex; }
+.player:fullscreen .player-fp-bar { display: inline-flex; }
 .player-fp-bar button, .player-fp-bar a { height: 32px; padding: 0 13px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
 .player-fp-bar button:hover, .player-fp-bar a:hover { background: rgba(255, 255, 255, 0.24); }
 .player-fp-bar .fp-stop { background: rgba(255, 69, 58, 0.85); color: #fff; font-weight: 650; }
 .player-fp-bar .fp-stop:hover { background: #ff453a; }
 .player-fp-bar .fp-exit { background: #fff; color: #000; font-weight: 700; }
 .player-fp-bar .fp-exit:hover { background: rgba(255, 255, 255, 0.9); }
+.player-fp-bar .fp-controls-toggle { width: 32px; min-width: 32px; padding: 0; justify-content: center; background: rgba(255,255,255,.14); }
+.player-fp-bar .fp-controls-toggle:hover { background: rgba(255,255,255,.26); }
+.player-fp-bar.is-collapsed { gap: 0; padding: 4px; }
+.player-fp-bar.is-collapsed > :not(.fp-controls-toggle) { display: none !important; }
 .tv-btn-fs { background: rgba(255, 255, 255, 0.16); border-color: rgba(255, 255, 255, 0.3); color: #fff; }
 .tv-btn-exit { background: rgba(255, 69, 58, 0.22); border-color: rgba(255, 69, 58, 0.45); color: #ffd4d1; }
 .tv-btn-exit:hover { background: rgba(255, 69, 58, 0.36); color: #fff; }
