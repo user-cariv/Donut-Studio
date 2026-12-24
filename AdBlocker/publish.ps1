@@ -37,9 +37,7 @@ $windowsVersion = [string]$windowsProject.Project.PropertyGroup.Version
 $windowsInstaller = Join-Path $PSScriptRoot 'Windows/installer-output/Install Donut Blocker.exe'
 $windowsLink = Publish-Package 'windows' $windowsVersion $windowsInstaller 'exe'
 
-if ($WindowsOnly) { return }
-
-if (!$BlockerOnly) {
+if (!$BlockerOnly -and !$WindowsOnly) {
 $macVersion = (Get-Content -LiteralPath (Join-Path $MacPackageDirectory 'version.txt') -Raw).Trim()
 $macInstaller = Join-Path $MacPackageDirectory "donut-adblocker-$macVersion.pkg"
 $macLink = Publish-Package 'macos' $macVersion $macInstaller 'pkg'
@@ -61,6 +59,8 @@ try {
     }
 } finally { $archive.Dispose() }
 $extensionLink = Publish-Package 'extension' $manifest.version $zip 'zip'
+
+if ($WindowsOnly) { return }
 
 if ($BlockerOnly) {
     foreach ($route in 'ad-blocker.html','ad-blocker/index.html') {
