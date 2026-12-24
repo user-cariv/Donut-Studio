@@ -3,7 +3,7 @@
   "use strict";
 
   const ANIWATCH_API = "https://aniwatch.co.at/wp-json/hianime/v1";
-  const STORE_KEY = "donut_watch_v2";
+  const STORE_PREFIX = "donut_watch_u_v3";
   const BROWSE_STEP = 48;
 
   const CINEMA_MOVIES = [
@@ -96,12 +96,12 @@
     servers: [],
     activeServerIdx: 0,
     embedUrl: "",
-    awUrl: "",
     fullPage: false,
     t: 0,
     dur: 1440,
     playing: false,
-    timer: null
+    timer: null,
+    streamTimer: null
   };
 
   let currentDetail = null;
@@ -121,6 +121,38 @@
   const badgeLabel = x => ({ "Anime Series": "ANIME", "Anime Movies": "ANIME MOVIE", Hollywood: "HOLLYWOOD", Bollywood: "BOLLYWOOD", "Web Series": "WEB SERIES" }[x.sub] || x.section.toUpperCase());
   const typeClass = x => x.section === "Cinema" ? (x.sub === "Web Series" ? "t-series" : "t-movie") : "t-anime";
   const seasonsOf = x => x.type === "Movie" ? 0 : (x.seasons || Math.max(1, Math.min(8, Math.ceil((x.n || 1) / 24))));
+
+  function getSignedInUserId() {
+    const uid = window.DonutAccount?.getUserId?.();
+    if (uid) return uid;
+    const u = window.DonutAccount?.getUser?.();
+    return u ? (u.id || u.email || u.username || u.name || "member") : null;
+  }
+
+  function itemKey(x) {
+    return x.aid ? `aid:${x.aid}` : `t:${x.section}:${x.t}`;
+  }
+
+  function findCatalogByItemKey(key) {
+    if (!key) return null;
+    if (key.startsWith("aid:")) {
+      const aid = Number(key.slice(4));
+      return CATALOG.find(x => x.aid === aid) || null;
+    }
+    if (key.startsWith("t:")) {
+      const rest = key.slice(2);
+      const colon = rest.indexOf(":");
+      const sec = colon > -1 ? rest.slice(0, colon) : "";
+      const title = colon > -1 ? rest.slice(colon + 1) : rest;
+      return CATALOG.find(x => x.section === sec && x.t === title) || null;
+    }
+    return null;
+  }
+
+  function getSavedProgress(id) {
+    if (!getSignedInUserId()) return null;
+    return state.continueWatching.find(c => c.id === id) || null;
+  }
 
   let toastTimer = null;
   function toast(msg) {
@@ -142,38 +174,79 @@
     CATALOG.forEach((x, i) => { x.id = i; });
   }
 
+  function serializeCW(list) {
+    return list.map(c => {
+      const x = byId(c.id);
+      if (!x) return null;
+      return {
+        k: itemKey(x),
+        ep: c.ep || 1,
+        season: c.season || 1,
+        t: Math.max(0, Math.floor(c.t || 0)),
+        dur: Math.max(60, Math.floor(c.dur || 1440)),
+        pct: c.pct || 1,
+        left: c.left || ""
+      };
+    }).filter(Boolean).slice(0, 24);
+  }
+
+  function hydrateCW(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const seen = new Set();
+    const out = [];
+    for (const r of rawList) {
+      const x = r?.k ? findCatalogByItemKey(r.k) : (Number.isInteger(r?.id) ? byId(r.id) : null);
+      if (!x || seen.has(x.id)) continue;
+      seen.add(x.id);
+      out.push({
+        id: x.id,
+        ep: Number(r.ep || 1),
+        season: Number(r.season || 1),
+        t: Math.max(0, Math.floor(Number(r.t || 0))),
+        dur: Math.max(60, Math.floor(Number(r.dur || 1440))),
+        pct: Math.max(1, Math.min(99, Number(r.pct || 1))),
+        left: r.left || ""
+      });
+    }
+    return out;
+  }
+
+  let syncPrefTimer = 0;
   function saveState() {
+    const uid = getSignedInUserId();
+    if (!uid) return;
+    const cwSerialized = serializeCW(state.continueWatching);
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({
+      localStorage.setItem(`${STORE_PREFIX}_${uid}`, JSON.stringify({
         watchlist: state.watchlist,
         liked: state.liked,
-        continueWatching: state.continueWatching
+        continueWatching: cwSerialized
       }));
     } catch {}
+    clearTimeout(syncPrefTimer);
+    syncPrefTimer = setTimeout(() => {
+      window.DonutAccount?.savePreferences?.({ watchContinueWatching: cwSerialized }).catch?.(() => {});
+    }, 800);
   }
 
   function loadState() {
+    const uid = getSignedInUserId();
+    state.watchlist = {};
+    state.liked = {};
+    state.continueWatching = [];
+    if (!uid) return;
     try {
-      const raw = localStorage.getItem(STORE_KEY);
+      const raw = localStorage.getItem(`${STORE_PREFIX}_${uid}`);
       if (raw) {
         const d = JSON.parse(raw);
         if (d.watchlist) state.watchlist = d.watchlist;
         if (d.liked) state.liked = d.liked;
-        if (Array.isArray(d.continueWatching)) {
-          state.continueWatching = d.continueWatching.filter(c => CATALOG[c.id]);
-        }
+        state.continueWatching = hydrateCW(d.continueWatching);
       }
     } catch {}
-    if (!state.continueWatching.length) {
-      const defaults = [
-        { item: findByAid(6920), ep: 4, season: 1, pct: 62, left: "9m left" },
-        { item: findByAid(5148), ep: 9, season: 1, pct: 28, left: "18m left" },
-        { item: findByAid(6066), ep: 6, season: 1, pct: 45, left: "13m left" },
-        { item: CATALOG[findIdByTitle("Dune: Part Two")], ep: 1, season: 1, pct: 38, left: "1h 43m left" }
-      ];
-      state.continueWatching = defaults.filter(d => d.item).map(d => ({
-        id: d.item.id, ep: d.ep, season: d.season, pct: d.pct, left: d.left
-      }));
+    const remoteCW = window.DonutAccount?.getPreferences?.()?.watchContinueWatching;
+    if (Array.isArray(remoteCW) && remoteCW.length && !state.continueWatching.length) {
+      state.continueWatching = hydrateCW(remoteCW);
     }
   }
 
@@ -273,28 +346,31 @@
   }
 
   function continueHTML() {
+    if (!getSignedInUserId()) return "";
     const items = state.continueWatching.filter(c => CATALOG[c.id] && CATALOG[c.id].section === state.section);
     if (!items.length) return "";
     return `<section id="cwSec"><div class="sec-head"><h2>Continue Watching</h2><span class="sub">Pick up where you left off</span></div>`
       + wrapRow("Continue Watching", `<div class="row">${items.map(c => {
         const x = byId(c.id);
         const epLbl = x.type === "Movie" ? "Movie" : `Episode ${c.ep}`;
+        const atLbl = c.t > 5 ? ` · At ${fmtTime(c.t)}` : "";
         const thumbImg = x.art || x.poster;
         const thumbBg = thumbImg
           ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="lazy">`
           : `<div class="glyph" style="font-size:${glSize(x, 74)}px">${esc(x.gl)}</div>`;
-        return `<div class="cw-card"><div class="cw-thumb" style="background:${grad(x)}" data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-season="${c.season || 1}">`
+        return `<div class="cw-card"><div class="cw-thumb" style="background:${grad(x)}" data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
           + `${thumbBg}<div class="shade"></div>`
           + `<span class="play-chip">${PLAY}</span>`
-          + `<span class="left">${esc(c.left)}</span>`
+          + `<span class="left">${esc(c.left || `${c.pct}%`)}</span>`
           + `<div class="cw-bar"><i style="width:${c.pct}%"></i></div>`
           + `<button type="button" class="cw-remove" data-remove-cw="${x.id}" aria-label="Remove ${esc(x.t)}">${XICON}</button></div>`
-          + `<div data-open-detail="${x.id}"><h3>${esc(x.t)}</h3><p>${x.section} · ${epLbl}</p></div></div>`;
+          + `<div data-open-detail="${x.id}"><h3>${esc(x.t)}</h3><p>${epLbl}${atLbl}</p></div></div>`;
       }).join("")}</div>`, "cw")
       + `</section>`;
   }
 
   function watchlistHTML() {
+    if (!getSignedInUserId()) return "";
     const items = Object.keys(state.watchlist).map(id => byId(+id)).filter(x => x && x.section === state.section);
     if (!items.length) return "";
     return `<section id="watchlistSec"><div class="sec-head"><h2>Your ${esc(state.section)} Watchlist</h2><span class="sub">${items.length} saved</span></div>`
@@ -326,7 +402,8 @@
     }
 
     if (state.section === "Cartoons") {
-      main.innerHTML = `<section class="soon-wrap"><div class="soon-card">`
+      main.innerHTML = continueHTML()
+        + `<section class="soon-wrap"><div class="soon-card">`
         + `<div class="soon-emblem">${LOGO_SVG}</div>`
         + `<div><span class="soon-badge">Cartoons · Coming Soon</span>`
         + `<h2>Animated classics &amp; TV serials are on the way.</h2>`
@@ -335,6 +412,7 @@
         + `<button type="button" class="btn-play" data-nav="anime">Explore Anime</button>`
         + `<button type="button" class="btn-glass" data-nav="cinema">Explore Cinema</button>`
         + `</div></div></div></section>`;
+      initRowArrows(main);
       return;
     }
 
@@ -347,11 +425,11 @@
 
     let rows = "";
     if (state.section === "Anime") {
-      rows = rowSection("Trending Anime", "Popular on Aniwatch right now", mixBySub(trending.length ? trending : top, 14))
-        + rowSection("Anime Series", "Complete episodes from Aniwatch", bySub("Anime Series"))
+      rows = rowSection("Trending Anime", "Popular on Donut Watch right now", mixBySub(trending.length ? trending : top, 14))
+        + rowSection("Anime Series", "Complete episodes ready to stream", bySub("Anime Series"))
         + rowSection("Anime Movies", "Feature films in one sitting", bySub("Anime Movies"))
         + rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, 14))
-        + rowSection("Top Rated on Aniwatch", "Highest MAL-scored anime", top)
+        + rowSection("Top Rated Anime", "Highest scored anime", top)
         + rowSection("Action Anime", "Fights worth rewinding", genreRow("Action"))
         + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
         + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance"));
@@ -378,7 +456,7 @@
       : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>Nothing here yet</h3><p>No titles match that filter in ${esc(state.section)}.</p></div>`;
 
     const spot = state.section === "Anime"
-      ? { h: "Every Anime.<br>Powered by Aniwatch.", p: `${P.length} anime series and movies with live episode lists, Sub & Dub servers, and distraction-free playback.` }
+      ? { h: "Every Anime.<br>One Clean Screen.", p: `${P.length} anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.` }
       : { h: "Hollywood. Bollywood.<br>Web Series.", p: "Blockbusters, Bollywood hits and binge-worthy series — kept cleanly separate from anime." };
 
     main.innerHTML = continueHTML()
@@ -444,12 +522,17 @@
     }).join("");
 
     const inList = !!state.watchlist[x.id];
+    const cw = getSavedProgress(x.id);
+    const playLabel = cw
+      ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : `Resume Ep ${cw.ep}`)
+      : "Play";
+
     $("#heroInner").innerHTML = `<div class="hero-fade">`
       + `<div class="hero-kicker"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${badgeLabel(x)}</span><span class="rank"><b>#${state.heroIdx + 1}</b> in ${esc(state.section)} Today</span></div>`
       + `<h1>${esc(x.t)}</h1>`
       + `<div class="hero-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span></div>`
       + `<p>${esc(x.d)}</p>`
-      + `<div class="hero-cta"><button type="button" class="btn-play" data-play-id="${x.id}" data-play-ep="1" data-play-pct="0" data-play-season="1">${PLAY} Play</button>`
+      + `<div class="hero-cta"><button type="button" class="btn-play" data-play-id="${x.id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} ${esc(playLabel)}</button>`
       + `<button type="button" class="btn-glass${inList ? " in-list" : ""}" data-toggle-wl="${x.id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
       + `<button type="button" class="btn-glass" data-open-detail="${x.id}">More Info</button></div></div>`;
 
@@ -467,13 +550,39 @@
     }, 6500);
   }
 
-  /* ================= ANIWATCH LIVE EPISODES & SERVERS ================= */
+  /* ================= STREAM RESOLUTION ================= */
+  async function fetchJsonWithTimeout(url, timeoutMs = 8000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = controller ? setTimeout(() => controller.abort(), timeoutMs) : 0;
+    try {
+      const res = await fetch(url, { cache: "no-store", signal: controller ? controller.signal : undefined });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.json();
+    } finally {
+      if (tm) clearTimeout(tm);
+    }
+  }
+
+  function normalizeEmbedUrl(rawUrl) {
+    // Strip 1anime popup-ad wrapper to load the clean megaplay player directly
+    const mp = String(rawUrl || "").match(/^https:\/\/1anime\.site\/megaplay\/stream\/(.+)$/i);
+    if (mp) return `https://megaplay.buzz/stream/${mp[1]}`;
+    return rawUrl;
+  }
+
+  function withResumeTime(url, resumeSec) {
+    if (!url || !resumeSec || resumeSec < 5) return url;
+    if (/megaplay\.buzz\/stream\//i.test(url)) {
+      const sep = url.includes("?") ? "&" : "?";
+      return `${url}${sep}time=${Math.floor(resumeSec)}`;
+    }
+    return url;
+  }
+
   async function fetchEpisodes(aid) {
     if (!aid) return [];
     if (epCache.has(aid)) return epCache.get(aid);
-    const res = await fetch(`${ANIWATCH_API}/episode/list/${aid}`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const data = await fetchJsonWithTimeout(`${ANIWATCH_API}/episode/list/${aid}`, 8500);
     const doc = new DOMParser().parseFromString(data.html || "", "text/html");
     const eps = [...doc.querySelectorAll(".ep-item")].map((el, idx) => ({
       num: Number(el.dataset.number || idx + 1),
@@ -488,15 +597,14 @@
   async function fetchServers(epId) {
     if (!epId) return [];
     if (srvCache.has(epId)) return srvCache.get(epId);
-    const res = await fetch(`${ANIWATCH_API}/episode/servers/${epId}`, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const data = await fetchJsonWithTimeout(`${ANIWATCH_API}/episode/servers/${epId}`, 8500);
     const doc = new DOMParser().parseFromString(data.html || "", "text/html");
     const list = [];
     for (const el of doc.querySelectorAll(".server-item")) {
       const hash = el.dataset.hash || "";
       let url = "";
       try { url = atob(hash); } catch {}
+      url = normalizeEmbedUrl(url);
       if (/^https?:\/\//i.test(url)) {
         list.push({
           type: (el.dataset.type || "sub").toUpperCase(),
@@ -513,11 +621,11 @@
   function renderEpisodeRows(x) {
     if (x.aid) {
       if (!epCache.has(x.aid)) {
-        return `<div class="ep-loading">Loading episodes from Aniwatch…</div>`;
+        return `<div class="ep-loading">Loading episodes…</div>`;
       }
       const eps = epCache.get(x.aid) || [];
       if (!eps.length) {
-        return `<div class="ep-loading">No playable episodes found on Aniwatch for this title yet.</div>`;
+        return `<div class="ep-loading">No playable episodes found for this title yet.</div>`;
       }
       const q = epFilter.trim().toLowerCase();
       const filtered = q
@@ -534,6 +642,7 @@
       const slice = filtered.slice(epRangeStart, epRangeStart + CHUNK);
       const thumbImg = x.art || x.poster;
       const dur = x.dur || "24m";
+      const cw = getSavedProgress(x.id);
 
       const rangeBar = chunks.length > 1
         ? `<div class="season-row" role="group" aria-label="Episode ranges">${chunks.map(c =>
@@ -546,19 +655,21 @@
         : "";
 
       return filterInput + rangeBar + slice.map(ep => {
+        const isResumable = cw && cw.ep === ep.num && cw.t > 5;
         const thumbBg = thumbImg ? `<img src="${esc(thumbImg)}" alt="" loading="lazy">` : "";
-        return `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="${ep.num}" data-play-pct="0" data-play-season="1">`
+        return `<button type="button" class="ep${isResumable ? " is-current" : ""}" data-play-id="${x.id}" data-play-ep="${ep.num}" data-play-pct="${isResumable ? cw.pct : 0}" data-play-time="${isResumable ? cw.t : 0}" data-play-season="1">`
           + `<span class="n">${ep.num}</span>`
           + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span></span>`
-          + `<span class="info"><b>Episode ${ep.num} — ${esc(ep.title)}</b><span>Available in Sub &amp; Dub on Donut Watch</span></span>`
+          + `<span class="info"><b>Episode ${ep.num} — ${esc(ep.title)}</b><span>${isResumable ? `Resume from ${fmtTime(cw.t)}` : "Available in Sub &amp; Dub"}</span></span>`
           + `<span class="dur">${esc(dur)}</span></button>`;
       }).join("");
     }
 
     if (x.type === "Movie") {
-      return `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="1" data-play-pct="0" data-play-season="1"><span class="n">▶</span>`
+      const cw = getSavedProgress(x.id);
+      return `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="1" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="1"><span class="n">▶</span>`
         + `<span class="thumb" style="background:${grad(x)}"><span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span><span class="pc">${PLAY}</span></span>`
-        + `<span class="info"><b>Full Movie</b><span>${esc(x.d)}</span></span><span class="dur">${esc(x.e)}</span></button>`;
+        + `<span class="info"><b>Full Movie${cw?.t > 5 ? ` · Resume at ${fmtTime(cw.t)}` : ""}</b><span>${esc(x.d)}</span></span><span class="dur">${esc(x.e)}</span></button>`;
     }
 
     const seasons = seasonsOf(x);
@@ -566,13 +677,15 @@
     const start = (currentSeason - 1) * perSeason;
     const count = Math.max(0, Math.min(perSeason, (x.n || 10) - start));
     const dur = "48m";
+    const cw = getSavedProgress(x.id);
     let out = `<div class="season-row" role="group" aria-label="Seasons">${Array.from({ length: seasons }, (_, i) =>
       `<button type="button" class="chip season${currentSeason === i + 1 ? " on" : ""}" data-select-season="${i + 1}">Season ${i + 1}</button>`
     ).join("")}</div>`;
     for (let i = 1; i <= Math.min(epShown, count); i++) {
-      out += `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="${i}" data-play-pct="0" data-play-season="${currentSeason}"><span class="n">${i}</span>`
+      const isResumable = cw && cw.season === currentSeason && cw.ep === i && cw.t > 5;
+      out += `<button type="button" class="ep${isResumable ? " is-current" : ""}" data-play-id="${x.id}" data-play-ep="${i}" data-play-pct="${isResumable ? cw.pct : 0}" data-play-time="${isResumable ? cw.t : 0}" data-play-season="${currentSeason}"><span class="n">${i}</span>`
         + `<span class="thumb" style="background:${grad(x)}"><span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span><span class="pc">${PLAY}</span></span>`
-        + `<span class="info"><b>S${currentSeason} E${i} — ${EP_TITLES[(start + i - 1) % EP_TITLES.length]}</b><span>The story of ${esc(x.t)} continues.</span></span><span class="dur">${dur}</span></button>`;
+        + `<span class="info"><b>S${currentSeason} E${i} — ${EP_TITLES[(start + i - 1) % EP_TITLES.length]}</b><span>${isResumable ? `Resume from ${fmtTime(cw.t)}` : `The story of ${esc(x.t)} continues.`}</span></span><span class="dur">${dur}</span></button>`;
     }
     if (epShown < count) out += `<button type="button" class="more-btn" data-more-eps="1">Show more episodes</button>`;
     return out;
@@ -602,6 +715,10 @@
     const watchSub = x.aid
       ? `${esc(x.e)}${x.subEp ? ` · ${x.subEp} Sub` : ""}${x.dubEp ? ` · ${x.dubEp} Dub` : ""}`
       : esc(x.e);
+    const cw = getSavedProgress(id);
+    const primaryLabel = cw
+      ? (x.type === "Movie" ? `Resume Movie (${fmtTime(cw.t)})` : `Resume S${cw.season} E${cw.ep}`)
+      : (x.type === "Movie" ? "Play Movie" : "Play Episode 1");
 
     $("#sheetHost").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
       + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
@@ -611,7 +728,7 @@
       + `<div class="detail-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)} / 10</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span><span class="pill">HD</span></div>`
       + `<p class="detail-desc">${esc(x.d)}</p>`
       + `<div class="detail-actions">`
-      + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="1" data-play-pct="0" data-play-season="1">${PLAY} ${x.type === "Movie" ? "Play Movie" : "Play Episode 1"}</button>`
+      + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} ${esc(primaryLabel)}</button>`
       + `<button type="button" class="btn-list${inList ? " in-list" : ""}" data-toggle-wl="${id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
       + `<button type="button" class="btn-list${liked ? " liked" : ""}" data-toggle-like="${id}">${HEART}${liked ? " Liked" : " Like"}</button>`
       + `</div>`
@@ -636,7 +753,7 @@
       }).catch(() => {
         if (currentDetail === id && $("#overlay").classList.contains("open")) {
           const host = $("#detailEpsHost");
-          if (host) host.innerHTML = `<div class="ep-loading">Could not load Aniwatch episode list right now. Try playing directly or retry later.</div>`;
+          if (host) host.innerHTML = `<div class="ep-loading">Could not load episode list right now. Try playing directly or retry later.</div>`;
         }
       });
     }
@@ -696,25 +813,33 @@
           toast("Finished — thanks for watching on Donut Watch");
         }
         updateLocalPlayerUI();
-        if (player.t % 5 === 0) saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+        if (player.t % 5 === 0) saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
       }, 1000);
     }
     updateLocalPlayerUI();
-    saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+    saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
   }
 
-  function saveProgress(id, ep, season, pct, durSec) {
+  function saveProgress(id, ep, season, pct, durSec, curSec, refreshMain = true) {
     if (id === null || id === undefined) return;
-    const clampedPct = Math.max(1, Math.min(99, Math.round(pct || 2)));
-    const leftMin = Math.max(1, Math.round(((durSec || 1440) * (100 - clampedPct) / 100) / 60));
+    if (!getSignedInUserId()) return;
+    const dur = Math.max(60, Math.floor(durSec || 1440));
+    const cur = Math.max(0, Math.min(dur, Math.floor(curSec ?? ((pct || 0) * dur / 100))));
+    const clampedPct = Math.max(1, Math.min(99, Math.round(pct || ((cur / dur) * 100) || 1)));
+    const leftMin = Math.max(1, Math.round((dur - cur) / 60));
     const entry = {
-      id, ep: ep || 1, season: season || 1, pct: clampedPct,
+      id,
+      ep: ep || 1,
+      season: season || 1,
+      t: cur,
+      dur,
+      pct: clampedPct,
       left: leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`
     };
     state.continueWatching = state.continueWatching.filter(c => c.id !== id);
     state.continueWatching.unshift(entry);
     saveState();
-    renderMain();
+    if (refreshMain) renderMain();
   }
 
   function renderLocalPlayer(x) {
@@ -748,8 +873,22 @@
       const r = seek.getBoundingClientRect();
       player.t = Math.round(player.dur * Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)));
       updateLocalPlayerUI();
-      saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+      saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
     });
+  }
+
+  function startStreamProgressTracker(id) {
+    clearInterval(player.streamTimer);
+    if (!getSignedInUserId()) return;
+    player.streamTimer = setInterval(() => {
+      if (player.id !== id || !player.embedUrl) {
+        clearInterval(player.streamTimer);
+        return;
+      }
+      player.t += 5;
+      if (player.t > player.dur) player.dur = player.t + 120;
+      saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
+    }, 5000);
   }
 
   function renderPlayerShell(x, statusMsg) {
@@ -759,9 +898,13 @@
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
     const epLabel = x.type === "Movie" ? "Movie" : `Episode ${player.ep}`;
     const hasEmbed = Boolean(player.embedUrl);
+    const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
+    const retryBtn = statusMsg?.canRetry
+      ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
+      : "";
     const screenContent = hasEmbed
-      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(player.embedUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" title="${esc(x.t)} ${esc(epLabel)}"></iframe>`
-      : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p></div></div>`;
+      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="${esc(x.t)} ${esc(epLabel)}"></iframe>`
+      : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvBar = player.servers.length
       ? `<div class="server-bar"><span class="server-label">Servers</span>${player.servers.map((srv, idx) =>
@@ -781,8 +924,8 @@
       + `</div>`
       + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}</h3>`
       + `<div class="player-tools">`
-      + (prevEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevEp.num}" data-play-pct="0" data-play-season="1">‹ Ep ${prevEp.num}</button>` : "")
-      + (nextEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextEp.num}" data-play-pct="0" data-play-season="1">Ep ${nextEp.num} ›</button>` : "")
+      + (prevEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevEp.num}" data-play-pct="0" data-play-time="0" data-play-season="1">‹ Ep ${prevEp.num}</button>` : "")
+      + (nextEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextEp.num}" data-play-pct="0" data-play-time="0" data-play-season="1">Ep ${nextEp.num} ›</button>` : "")
       + `<button type="button" class="player-tool-btn" data-toggle-fullpage="1">${player.fullPage ? "Exit Full Page" : "Full Page"}</button>`
       + `<button type="button" class="player-tool-btn" data-go-fullscreen="1">Fullscreen</button>`
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "All Episodes"}</button>`
@@ -792,33 +935,41 @@
       + `</div></div>`;
   }
 
-  async function openPlayer(id, ep, pct, season) {
+  async function openPlayer(id, ep, pct, season, resumeSec) {
     const x = byId(id);
     if (!x) return;
+    const saved = getSavedProgress(id);
+    const useSaved = saved && (!ep || Number(ep) === saved.ep) && (!season || Number(season) === saved.season);
+    const startSec = Number(resumeSec ?? (useSaved ? saved.t : 0)) || 0;
+
     currentDetail = null;
     player.id = id;
-    player.ep = Number(ep) || 1;
-    player.season = Number(season) || 1;
+    player.ep = Number(ep || (useSaved ? saved.ep : 1)) || 1;
+    player.season = Number(season || (useSaved ? saved.season : 1)) || 1;
     player.epTitle = "";
     player.servers = [];
     player.activeServerIdx = 0;
     player.embedUrl = "";
-    player.awUrl = "";
+    clearInterval(player.timer);
+    clearInterval(player.streamTimer);
 
     showOverlay(false);
 
     if (!x.aid) {
       player.dur = x.type === "Movie" ? (x.mins || 106) * 60 : 2880;
-      player.t = Math.round((player.dur * (Number(pct) || 0)) / 100);
+      player.t = startSec > 0 ? startSec : Math.round((player.dur * (Number(pct) || 0)) / 100);
       player.playing = false;
-      clearInterval(player.timer);
       renderLocalPlayer(x);
+      saveProgress(id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
       return;
     }
 
+    player.dur = x.type === "Movie" ? 6300 : 1440;
+    player.t = startSec > 0 ? startSec : Math.round((player.dur * (Number(pct) || 0)) / 100);
+
     renderPlayerShell(x, {
-      title: "Connecting to Aniwatch…",
-      body: `Fetching episode ${player.ep} streaming servers for ${x.t}.`
+      title: "Preparing stream…",
+      body: `Loading ${x.t}${x.type === "Movie" ? "" : ` · Episode ${player.ep}`}${player.t > 5 ? ` · Resuming at ${fmtTime(player.t)}` : ""}.`
     });
 
     try {
@@ -826,13 +977,12 @@
       if (player.id !== id) return;
       const target = eps.find(e => e.num === player.ep) || eps[Math.max(0, player.ep - 1)] || eps[0];
       if (!target) {
-        renderPlayerShell(x, { title: "No Episodes Available", body: "Aniwatch returned no playable episodes for this anime yet." });
+        renderPlayerShell(x, { title: "No Episodes Available", body: "No playable episodes were returned for this title yet." });
         return;
       }
       player.ep = target.num;
       player.epId = target.id;
       player.epTitle = target.title;
-      player.awUrl = target.href;
 
       const servers = await fetchServers(target.id);
       if (player.id !== id || player.epId !== target.id) return;
@@ -840,15 +990,17 @@
       player.activeServerIdx = 0;
       player.embedUrl = servers[0]?.url || "";
 
-      saveProgress(id, player.ep, player.season, pct || 8, 1440);
+      saveProgress(id, player.ep, player.season, Math.max(1, Math.round((player.t / player.dur) * 100)), player.dur, player.t, false);
       renderPlayerShell(x, servers.length
         ? { title: "Ready", body: "" }
-        : { title: "No Embed Servers Returned", body: "Try another episode or check back later." });
+        : { title: "Stream Unavailable", body: "No streaming servers responded for this episode. Try another episode or retry.", canRetry: true });
+      if (servers.length) startStreamProgressTracker(id);
     } catch {
       if (player.id !== id) return;
       renderPlayerShell(x, {
         title: "Stream Temporarily Unreachable",
-        body: "Could not reach Aniwatch servers from this network. Check your connection and try again."
+        body: "The video stream took too long to respond. Tap Retry to try again.",
+        canRetry: true
       });
     }
   }
@@ -863,15 +1015,21 @@
   }
 
   function closeOverlay() {
+    const wasPlaying = player.id !== null;
     const o = $("#overlay");
     if (o) o.classList.remove("open");
     document.body.style.overflow = "";
     const host = $("#sheetHost");
     if (host) host.innerHTML = "";
     clearInterval(player.timer);
-    player.id = null;
-    player.embedUrl = "";
-    player.fullPage = false;
+    clearInterval(player.streamTimer);
+    if (wasPlaying) {
+      player.id = null;
+      player.embedUrl = "";
+      player.fullPage = false;
+      renderMain();
+      renderHero();
+    }
     currentDetail = null;
   }
 
@@ -946,6 +1104,11 @@
   }
 
   function openWatchlist() {
+    if (!getSignedInUserId()) {
+      window.DonutAccount?.open?.("signin");
+      toast("Sign in to view your saved watchlist");
+      return;
+    }
     const ids = Object.keys(state.watchlist);
     if (!ids.length) {
       toast("Your watchlist is empty — tap + Watchlist on any title");
@@ -1011,13 +1174,20 @@
       state.continueWatching = state.continueWatching.filter(c => c.id !== id);
       saveState();
       renderMain();
+      renderHero();
       toast("Removed from Continue Watching");
       return;
     }
 
     const playEl = t.closest("[data-play-id]");
     if (playEl) {
-      openPlayer(Number(playEl.dataset.playId), Number(playEl.dataset.playEp || 1), Number(playEl.dataset.playPct || 0), Number(playEl.dataset.playSeason || 1));
+      openPlayer(
+        Number(playEl.dataset.playId),
+        Number(playEl.dataset.playEp || 1),
+        Number(playEl.dataset.playPct || 0),
+        Number(playEl.dataset.playSeason || 1),
+        playEl.dataset.playTime !== undefined ? Number(playEl.dataset.playTime) : undefined
+      );
       return;
     }
 
@@ -1029,6 +1199,11 @@
 
     const wlEl = t.closest("[data-toggle-wl]");
     if (wlEl) {
+      if (!getSignedInUserId()) {
+        window.DonutAccount?.open?.("signin");
+        toast("Sign in to save titles to your Watchlist");
+        return;
+      }
       const id = Number(wlEl.dataset.toggleWl);
       const x = byId(id);
       if (!x) return;
@@ -1048,6 +1223,11 @@
 
     const likeEl = t.closest("[data-toggle-like]");
     if (likeEl) {
+      if (!getSignedInUserId()) {
+        window.DonutAccount?.open?.("signin");
+        toast("Sign in to like titles");
+        return;
+      }
       const id = Number(likeEl.dataset.toggleLike);
       const x = byId(id);
       if (!x) return;
@@ -1134,7 +1314,7 @@
     if (skipBtn && player.id !== null) {
       player.t = Math.min(player.dur, Math.max(0, player.t + Number(skipBtn.dataset.localSkip || 0)));
       updateLocalPlayerUI();
-      saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+      saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
       return;
     }
 
@@ -1267,10 +1447,30 @@
     if (!payload || typeof payload !== "object") return;
     const dur = Number(payload.duration || 0);
     const cur = Number(payload.currentTime ?? payload.time ?? 0);
-    if (dur > 30 && cur > 5) {
-      const pct = Math.round((cur / dur) * 100);
-      if (Math.abs(pct - (state.continueWatching.find(c => c.id === player.id)?.pct || 0)) >= 3) {
-        saveProgress(player.id, player.ep, player.season, pct, dur);
+    if (cur > 3) {
+      player.t = Math.floor(cur);
+      if (dur > 30) player.dur = Math.floor(dur);
+      const pct = player.dur ? Math.round((player.t / player.dur) * 100) : 1;
+      if (Math.abs(pct - (getSavedProgress(player.id)?.pct || 0)) >= 2) {
+        saveProgress(player.id, player.ep, player.season, pct, player.dur, player.t, false);
+      }
+    }
+  });
+
+  window.addEventListener("donut-account-change", () => {
+    loadState();
+    renderHero();
+    renderMain();
+    syncSearchAlign();
+  });
+
+  window.addEventListener("donut-preferences-change", () => {
+    if (getSignedInUserId() && player.id === null) {
+      const remoteCW = window.DonutAccount?.getPreferences?.()?.watchContinueWatching;
+      if (Array.isArray(remoteCW) && remoteCW.length) {
+        state.continueWatching = hydrateCW(remoteCW);
+        renderHero();
+        renderMain();
       }
     }
   });
