@@ -479,7 +479,7 @@ footer .logo .mark svg{width:34px;height:34px}
 }
 .watch-home h1 {
   margin:0 0 36px; text-align:center; letter-spacing:-.05em;
-  font-size:clamp(32px,3.8vw,58px); line-height:1.12; text-wrap:balance;
+  font-family:var(--disp); font-size:clamp(42px,6.1vw,78px); font-weight:800; line-height:.98; letter-spacing:-.02em; text-shadow:0 10px 50px rgba(0,0,0,.5); text-wrap:balance;
 }
 .watch-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1vw,16px) }
 .watch-choices button {
@@ -504,7 +504,7 @@ footer .logo .mark svg{width:34px;height:34px}
 @media (min-width:681px) { .nav-links button { min-width:0; padding:0 clamp(10px,0.9vw,14px) } }
 @media (max-width:900px) {
   .watch-home { padding-top:calc(var(--nav-top) + var(--nav-h) + 26px); padding-bottom:42px }
-  .watch-home h1 { font-size:clamp(25px,6.8vw,36px); margin-bottom:22px }
+  .watch-home h1 { font-size:clamp(34px,8.8vw,54px); line-height:1.04; margin-bottom:22px }
   .watch-choices { grid-template-columns:1fr; gap:10px }
   .watch-choices button { min-height:180px; padding:20px; border-radius:20px }
   .choice-art::after { background:linear-gradient(90deg,#080b14f7,#080b14ac 55%,#080b140a) }
