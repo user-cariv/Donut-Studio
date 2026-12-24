@@ -16,6 +16,7 @@
   const closeSpotlightBtn = document.getElementById('close-spotlight-btn');
   const searchForm = document.getElementById('top-search-form');
   const searchInput = document.getElementById('top-search-input');
+  const spotChipsEl = document.getElementById('spot-chips');
   const searchPanelTop = document.getElementById('hs-panel-top');
   const toastEl = document.getElementById('donut-toast');
   const langBox = document.getElementById('nav-lang');
@@ -35,6 +36,7 @@
     sort: 'played',
     page: 1,
     heroIdx: 0,
+    spotTag: 'All',
     f: { phone: false, mp: false, own: false, pad: false, newOnly: false },
     lang: readJSON(K_LANG, 'en'),
     recent: readJSON(K_RECENT, []),
@@ -715,11 +717,57 @@
     writeJSON(K_RECENT, state.recent);
   }
 
-  /* ---- Spotlight Search ---- */
+  /* ---- Spotlight Search (Apple TV / Gemini Liquid Glass) ---- */
+  const SPOT_FILTERS = ['All', 'Open World', 'FPS', 'Multiplayer', 'Sandbox', 'Action'];
+
+  function starScore(g) {
+    const up = g.rating?.up || 44;
+    const total = Math.max(1, g.rating?.n || 50);
+    const val = Math.min(4.9, Math.max(4.0, (up / total) * 5));
+    return val.toFixed(1);
+  }
+
+  function renderSpotCard(g) {
+    const primaryTag = (g.tags || [])[0] || (g.mp ? 'Multiplayer' : 'Game');
+    const subParts = [g.by || '', primaryTag].filter(Boolean).join(' · ');
+    return `<a class="hs-g" href="?game=${encodeURIComponent(g.slug)}" data-nav="game:${esc(g.slug)}">
+      <img src="${esc(g.cover)}" alt="" width="104" height="60" loading="lazy">
+      <div class="hs-g-info">
+        <b>${esc(g.title)}</b>
+        <small>${esc(subParts)}</small>
+        <div class="hs-g-meta">
+          <span class="hs-g-tag">${esc(primaryTag)}</span>
+          <span class="hs-g-rate"><i>★</i>${starScore(g)}</span>
+        </div>
+      </div>
+    </a>`;
+  }
+
+  function matchesSpotChip(g, tag) {
+    if (!tag || tag === 'All') return true;
+    const t = tag.toLowerCase();
+    if (t === 'multiplayer') return !!g.mp || (g.tags || []).some(x => x.toLowerCase().includes('multiplayer'));
+    return [...(g.tags || []), ...(g.kw || [])].some(x => String(x).toLowerCase().includes(t));
+  }
+
+  function renderSpotChips() {
+    if (!spotChipsEl) return;
+    spotChipsEl.innerHTML = SPOT_FILTERS.map(tag => `<button type="button" class="tv-spot-chip" role="tab" aria-selected="${state.spotTag === tag}" data-spot-chip="${esc(tag)}">${esc(tag)}</button>`).join('');
+    spotChipsEl.querySelectorAll('[data-spot-chip]').forEach(btn => {
+      btn.onclick = () => {
+        state.spotTag = btn.dataset.spotChip || 'All';
+        renderSpotChips();
+        renderTopSearchPanel(searchInput.value);
+      };
+    });
+  }
+
   function openSpotlight(initial = '') {
     spotlight.hidden = false;
     document.body.classList.add('cg-lock');
     searchInput.value = initial;
+    state.spotTag = 'All';
+    renderSpotChips();
     renderTopSearchPanel(initial);
     setTimeout(() => searchInput.focus(), 20);
   }
@@ -729,20 +777,38 @@
   }
   function renderTopSearchPanel(q) {
     const s = q.trim();
-    if (!s) {
+    const trendIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg>';
+
+    if (!s && state.spotTag === 'All') {
       const trending = HERO_SLUGS.map(sl => BY_SLUG.get(sl)).filter(Boolean);
-      searchPanelTop.innerHTML = `<div class="hs-sec"><h3>Trending</h3><div class="hs-games">${trending.map(g => `<a class="hs-g" href="?game=${encodeURIComponent(g.slug)}" data-nav="game:${esc(g.slug)}"><img src="${esc(g.cover)}" alt="" width="88" height="50"><div><b>${esc(g.title)}</b><small>${esc((g.tags || [])[0] || '')}</small></div></a>`).join('')}</div></div>`;
+      searchPanelTop.innerHTML = `<div class="hs-head-row">
+          <h3 class="hs-head-title">${trendIcon}<span>Trending Now</span></h3>
+          <button type="button" class="hs-see-all" id="hs-search-submit">See All →</button>
+        </div>
+        <div class="hs-games">${trending.map(renderSpotCard).join('')}</div>`;
+      document.getElementById('hs-search-submit').onclick = () => {
+        closeSpotlight();
+        state.f = { phone: false, mp: false, own: false, pad: false, newOnly: false };
+        navigate({ view: 'games', q: '', page: 1 });
+      };
       return;
     }
-    const hits = sortGames(GAMES.filter(g => matchesQuery(g, s))).slice(0, 8);
-    const matchingSeries = (CATALOG?.panel?.series || []).filter(c => c.s.toLowerCase().includes(s.toLowerCase())).slice(0, 4);
-    searchPanelTop.innerHTML = `<button type="button" class="hs-all" id="hs-search-submit">Show all results for “${esc(s)}” ›</button>
-      ${matchingSeries.length ? `<div class="hs-sec"><h3>Collections</h3><div class="hs-cats">${matchingSeries.map(c => `<a class="hs-cat" href="?cat=${encodeURIComponent(c.slug)}" data-nav="cat:${esc(c.slug)}">${esc(c.t)} <small>${c.n}</small></a>`).join('')}</div></div>` : ''}
-      ${hits.length ? `<div class="hs-sec"><h3>Top Hits</h3><div class="hs-games">${hits.map(g => `<a class="hs-g" href="?game=${encodeURIComponent(g.slug)}" data-nav="game:${esc(g.slug)}"><img src="${esc(g.cover)}" alt="" width="88" height="50"><div><b>${esc(g.title)}</b><small>${esc((g.tags || [])[0] || '')}</small></div></a>`).join('')}</div></div>` : '<p style="color:var(--dim);font-size:13px;margin:0">No matching games found.</p>'}`;
+
+    const base = GAMES.filter(g => matchesSpotChip(g, state.spotTag) && (!s || matchesQuery(g, s)));
+    const hits = (s ? sortGames(base) : base.slice().sort((a, b) => (b.plays || 0) - (a.plays || 0))).slice(0, 8);
+    const matchingSeries = s ? (CATALOG?.panel?.series || []).filter(c => c.s.toLowerCase().includes(s.toLowerCase())).slice(0, 4) : [];
+    const labelText = s ? `Top Hits (${base.length})` : `${state.spotTag} (${base.length})`;
+
+    searchPanelTop.innerHTML = `<div class="hs-head-row">
+        <h3 class="hs-head-title">${trendIcon}<span>${esc(labelText)}</span></h3>
+        <button type="button" class="hs-see-all" id="hs-search-submit">See All →</button>
+      </div>
+      ${matchingSeries.length ? `<div class="hs-cats">${matchingSeries.map(c => `<a class="hs-cat" href="?cat=${encodeURIComponent(c.slug)}" data-nav="cat:${esc(c.slug)}">${esc(c.t)} <small>${c.n}</small></a>`).join('')}</div>` : ''}
+      ${hits.length ? `<div class="hs-games">${hits.map(renderSpotCard).join('')}</div>` : '<p style="color:var(--dim);font-size:13px;margin:4px 0 0">No matching games found.</p>'}`;
     document.getElementById('hs-search-submit').onclick = () => {
       closeSpotlight();
       state.f = { phone: false, mp: false, own: false, pad: false, newOnly: false };
-      navigate({ view: 'games', q: s, page: 1 });
+      navigate({ view: 'games', q: s || (state.spotTag !== 'All' ? state.spotTag : ''), page: 1 });
     };
   }
 
@@ -886,7 +952,7 @@
     searchInput.addEventListener('input', () => renderTopSearchPanel(searchInput.value));
     searchForm.addEventListener('submit', e => {
       e.preventDefault();
-      const q = searchInput.value.trim();
+      const q = searchInput.value.trim() || (state.spotTag !== 'All' ? state.spotTag : '');
       closeSpotlight();
       state.f = { phone: false, mp: false, own: false, pad: false, newOnly: false };
       navigate({ view: 'games', q, page: 1 });
