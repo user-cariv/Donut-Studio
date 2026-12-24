@@ -469,3 +469,78 @@ footer .logo .mark svg{width:34px;height:34px}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
 }
+
+/* Watch landing page */
+#hero[hidden] { display:none }
+#hero[hidden] + main { margin-top:0 }
+.watch-home {
+  max-width:1440px; margin:auto; padding:calc(var(--nav-h) + var(--nav-top) + 7vh) var(--pad) 8vh;
+  background:radial-gradient(ellipse at 40% 40%,#29264d66,transparent 68%);
+}
+.watch-home h1 {
+  margin:0 0 36px; text-align:center; letter-spacing:-.05em;
+  font-size:clamp(32px,3.8vw,58px); line-height:1.12; text-wrap:balance;
+}
+.watch-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1vw,16px) }
+.watch-choices button {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:flex-end;
+  align-items:flex-start; min-height:clamp(370px,54vh,540px); border-radius:26px; overflow:hidden;
+  padding:clamp(20px,2.3vw,36px); text-align:left; background:#101421;
+  border:1px solid #ffffff26; box-shadow:0 16px 48px #0005;
+}
+.choice-art,.choice-art::after { position:absolute; inset:0; z-index:-1 }
+.choice-art { background:center/cover; transition:transform .45s ease }
+.choice-art::after { content:""; background:linear-gradient(0deg,#080b14 0%,#080b14de 30%,#080b1400 82%) }
+[data-nav="anime"] .choice-art { background-image:url("watch-hero-frieren.jpg"); background-position:70% center }
+[data-nav="cinema"] .choice-art { background-image:url("watch-hero-cinema.jpg") }
+[data-nav="cartoons"] .choice-art { background-image:url("donut-watch-thumbnail.png"); background-size:auto 249%; background-position:90% 44% }
+.watch-choices strong { font-size:clamp(28px,3vw,46px); letter-spacing:-.05em }
+.watch-choices span:not(.choice-art) { font-size:15px; line-height:1.55; color:#e0e3ef; margin:8px 0 24px; min-height:4.65em }
+.watch-choices b { background:white; color:#10131c; padding:13px 19px; border-radius:30px; font-size:14px }
+.watch-choices [data-nav="cartoons"] b { color:#fff; background:#ffffff1c }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .watch-choices button:hover .choice-art { transform:scale(1.055) }
+}
+@media (min-width:681px) { .nav-links button { min-width:0; padding:0 clamp(10px,0.9vw,14px) } }
+@media (max-width:900px) {
+  .watch-home { padding-top:calc(var(--nav-top) + var(--nav-h) + 26px); padding-bottom:42px }
+  .watch-home h1 { font-size:clamp(25px,6.8vw,36px); margin-bottom:22px }
+  .watch-choices { grid-template-columns:1fr; gap:10px }
+  .watch-choices button { min-height:180px; padding:20px; border-radius:20px }
+  .choice-art::after { background:linear-gradient(90deg,#080b14f7,#080b14ac 55%,#080b140a) }
+  .watch-choices span:not(.choice-art) { min-height:0; max-width:74%; margin:5px 0 14px; font-size:13px }
+  .watch-choices b { font-size:12px; padding:9px 14px }
+  [data-nav="cartoons"] .choice-art { background-size:365% auto; background-position:90% 49% }
+  .bottom-bar { max-width:360px; margin-inline:auto }
+  .bottom-bar [data-mnav="search"] { display:none }
+}
+@media (max-width:680px) {
+  .nav-links button { padding:0 2px; font-size:clamp(11px,3.2vw,14px) }
+  .bottom-bar button { font-size:clamp(9px,2.6vw,10.5px) }
+}
+
+/* The shared site header is sticky and already occupies space in the layout. */
+.watch-home { padding-top:clamp(30px,6vh,68px) }
+#nav .nav-links { gap:0 }
+#nav .nav-center { min-width:0 }
+@media(max-width:1220px) {
+  #nav .studio-links, #nav .nav-divider { display:none }
+}
+@media(max-width:900px) {
+  :root { --nav-h:60px }
+  #nav, #nav.is-scrolled {
+    display:flex; justify-content:space-between; align-items:center; left:auto; right:auto;
+    width:calc(100% - 24px); height:60px; min-height:60px; padding:0 10px;
+    gap:6px; border-radius:22px;
+  }
+  #nav .nav-center { display:none }
+  #nav .logo { font-size:clamp(14px,4.3vw,18px); gap:5px; min-width:0 }
+  #nav .nav-right { display:flex; gap:6px; flex:none }
+  #nav .account-trigger { max-width:23vw; padding:0 9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  #nav .icon-btn { width:38px; height:38px }
+  .watch-home { padding-top:26px }
+  #donut-ai-root { --ai-bottom:calc(98px + env(safe-area-inset-bottom,0px)) }
+  #donut-ai-root .donut-ai-launcher { min-width:0; width:46px; height:46px; justify-content:center; padding:0 }
+  #donut-ai-root .donut-ai-launcher-text { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #donut-ai-root .donut-ai-count { position:absolute; top:-3px; right:-3px }
+}

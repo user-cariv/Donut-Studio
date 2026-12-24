@@ -6,7 +6,6 @@
   const K_RECENT = 'dg-recent';
   const K_SAVED = 'dg-saved';
   const K_LIKES = 'dg-likes';
-  const K_LANG = 'dg-lang';
   const K_SUGGEST = 'dg-suggestions';
 
   const app = document.getElementById('app');
@@ -37,7 +36,6 @@
     heroIdx: 0,
     spotTag: 'All',
     f: { phone: false, mp: false, own: false, pad: false, newOnly: false },
-    lang: 'en',
     recent: readJSON(K_RECENT, []),
     saved: readJSON(K_SAVED, []),
     likes: readJSON(K_LIKES, {})
@@ -60,17 +58,12 @@
     { slug: 'tekken', title: 'Tekken', count: 4, img: 'games-assets/covers/tekken-5-dark-resurrection-art.webp' }
   ];
 
-  const I18N = {
-    en: { code: 'EN', pos: '0%', home: 'Home', games: 'Games', recent: 'Recent', favorite: 'Favorite', other: 'Other Apps', allGames: 'All Games', newLabel: 'New & Updated', continuePlaying: 'Continue Playing', playNow: 'Play Now' },
-    es: { code: 'ES', pos: '14.286%', home: 'Inicio', games: 'Juegos', recent: 'Recientes', favorite: 'Favoritos', other: 'Otras Apps', allGames: 'Todos los juegos', newLabel: 'Novedades', continuePlaying: 'Seguir jugando', playNow: 'Jugar ahora' },
-    de: { code: 'DE', pos: '28.571%', home: 'Start', games: 'Spiele', recent: 'Verlauf', favorite: 'Favoriten', other: 'Mehr Apps', allGames: 'Alle Spiele', newLabel: 'Neu & Aktualisiert', continuePlaying: 'Weiterspielen', playNow: 'Jetzt spielen' },
-    pt: { code: 'PT', pos: '42.857%', home: 'Início', games: 'Jogos', recent: 'Recentes', favorite: 'Favoritos', other: 'Outros Apps', allGames: 'Todos os Jogos', newLabel: 'Novidades', continuePlaying: 'Continuar Jogando', playNow: 'Jogar Agora' },
-    ar: { code: 'AR', pos: '57.143%', home: 'الرئيسية', games: 'الألعاب', recent: 'الأخيرة', favorite: 'المفضلة', other: 'تطبيقات أخرى', allGames: 'كل الألعاب', newLabel: 'جديد ومحدّث', continuePlaying: 'متابعة اللعب', playNow: 'العب الآن' },
-    fr: { code: 'FR', pos: '71.429%', home: 'Accueil', games: 'Jeux', recent: 'Récents', favorite: 'Favoris', other: 'Autres Apps', allGames: 'Tous les jeux', newLabel: 'Nouveautés', continuePlaying: 'Reprendre', playNow: 'Jouer' },
-    uk: { code: 'UK', pos: '85.714%', home: 'Головна', games: 'Ігри', recent: 'Нещодавні', favorite: 'Улюблені', other: 'Інші', allGames: 'Усі ігри', newLabel: 'Нове та оновлене', continuePlaying: 'Продовжити', playNow: 'Грати зараз' }
+  const labels = {
+    home: 'Home', games: 'Games', recent: 'Recent', favorite: 'Favorite',
+    other: 'Other Apps', allGames: 'All Games', newLabel: 'New & Updated',
+    continuePlaying: 'Continue Playing', playNow: 'Play Now'
   };
-
-  const tr = key => (I18N[state.lang] || I18N.en)[key] || I18N.en[key] || key;
+  const tr = key => labels[key] || key;
 
   function readJSON(k, fallback) {
     try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; } catch { return fallback; }
@@ -199,7 +192,7 @@
     if (state.q.trim()) return arr.sort((a, b) => scoreSearch(b, state.q) - scoreSearch(a, state.q) || (b.plays || 0) - (a.plays || 0));
     if (state.view === 'recent') return arr;
     if (state.sort === 'new') return arr.sort((a, b) => (b.added || '').localeCompare(a.added || '') || (b.plays || 0) - (a.plays || 0));
-    if (state.sort === 'az') return arr.sort((a, b) => a.title.localeCompare(b.title));
+    if (state.sort === 'az') return arr.sort((a, b) => a.title.localeCompare(b.title, 'en'));
     if (state.sort === 'rating') return arr.sort((a, b) => (ratingPct(b) - ratingPct(a)) || ((b.rating?.n || 0) - (a.rating?.n || 0)) || (b.plays || 0) - (a.plays || 0));
     return arr.sort((a, b) => (b.plays || 0) - (a.plays || 0));
   }
@@ -226,21 +219,19 @@
     const heroes = HERO_SLUGS.map(s => BY_SLUG.get(s)).filter(Boolean);
     if (!heroes.length) return '';
     const idx = ((state.heroIdx % heroes.length) + heroes.length) % heroes.length;
-    const isNarrow = matchMedia('(max-width: 720px)').matches;
-    const stepPct = isNarrow ? '100%' : 'calc(92% + 18px)';
 
     return `<section class="tv-hero-stage" id="tv-hero-stage" aria-label="Featured spotlight">
       <div class="tv-hero-viewport">
-        <div class="tv-hero-track" id="tv-hero-track" style="transform:translateX(calc(-${idx} * (${stepPct})))">
+        <div class="tv-hero-track" id="tv-hero-track" style="--slide:${idx}">
           ${heroes.map((h, i) => {
             const saved = state.saved.includes(h.slug);
-            const genre = (h.tags || [])[0] || 'Featured';
+            const genre = (h.tags || []).find(tag => !/^(multiplayer|single player)$/i.test(tag)) || 'Featured';
             const mode = h.mp ? 'Multiplayer' : 'Single Player';
-            return `<article class="tv-hero-slide${i === idx ? ' is-active' : ''}" data-slide-idx="${i}">
+            return `<article class="tv-hero-slide${i === idx ? ' is-active' : ''}" data-slide-idx="${i}" ${i === idx ? '' : 'inert'}>
               <img class="tv-hero-bg" src="${esc(h.hero || h.cover)}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}">
               <div class="tv-hero-scrim" aria-hidden="true"></div>
               <div class="tv-hero-body">
-                <p class="tv-hero-eyebrow">Donut Games Spotlight · ${esc(genre)} · ${esc(mode)}</p>
+                <p class="tv-hero-eyebrow"><span>Donut Games Spotlight · </span>${esc(genre)} · ${esc(mode)}</p>
                 ${i === 0 ? `<h1>${esc(h.title)}</h1>` : `<h2>${esc(h.title)}</h2>`}
                 <p class="tv-hero-desc">${esc(h.blurb || h.desc)}</p>
                 <div class="tv-hero-actions">
@@ -263,20 +254,22 @@
   }
 
   function updateHeroSlide(nextIdx) {
-    const heroesCount = HERO_SLUGS.length;
+    const heroesCount = document.querySelectorAll('.tv-hero-slide').length;
+    if (!heroesCount) return;
     state.heroIdx = ((nextIdx % heroesCount) + heroesCount) % heroesCount;
     const track = document.getElementById('tv-hero-track');
     if (!track) return;
-    const isNarrow = matchMedia('(max-width: 720px)').matches;
-    const stepPct = isNarrow ? '100%' : 'calc(92% + 18px)';
-    track.style.transform = `translateX(calc(-${state.heroIdx} * (${stepPct})))`;
-    track.querySelectorAll('.tv-hero-slide').forEach((s, i) => s.classList.toggle('is-active', i === state.heroIdx));
+    track.style.setProperty('--slide', state.heroIdx);
+    track.querySelectorAll('.tv-hero-slide').forEach((slide, i) => {
+      slide.inert = i !== state.heroIdx;
+      slide.classList.toggle('is-active', !slide.inert);
+    });
     document.querySelectorAll('.tv-hero-dots button').forEach((d, i) => d.classList.toggle('active', i === state.heroIdx));
   }
 
   function startHeroCycle() {
     stopHeroTimer();
-    if (state.view !== 'home') return;
+    if (state.view !== 'home' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     heroTimer = setInterval(() => updateHeroSlide(state.heroIdx + 1), 7500);
   }
 
@@ -299,6 +292,23 @@
     });
     const stage = document.getElementById('tv-hero-stage');
     if (stage) {
+      let start;
+      stage.addEventListener('touchstart', e => {
+        stopHeroTimer();
+        start = e.touches.length === 1 ? e.touches[0] : null;
+      }, { passive: true });
+      stage.addEventListener('touchend', e => {
+        if (start) {
+          const end = e.changedTouches[0];
+          const dx = start.clientX - end.clientX;
+          if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(start.clientY - end.clientY)) {
+            updateHeroSlide(state.heroIdx + Math.sign(dx));
+          }
+        }
+        start = null;
+        startHeroCycle();
+      }, { passive: true });
+      stage.ontouchcancel = startHeroCycle;
       stage.onmouseenter = stopHeroTimer;
       stage.onmouseleave = startHeroCycle;
     }
@@ -306,6 +316,7 @@
 
   /* ---- Home View ---- */
   function renderHomeView() {
+    const topTouch = sortGames(GAMES.filter(g => g.phone && !g.down && (g.url || g.sources?.length))).slice(0, 10);
     const recGames = state.recent.map(s => BY_SLUG.get(s)).filter(Boolean);
     const continueList = (recGames.length ? recGames : GAMES.filter(g => g.isUpdated || g.isNew).slice(0, 10)).slice(0, 10);
     const newGames = GAMES.filter(g => g.isNew || g.isUpdated).slice(0, 12);
@@ -323,6 +334,13 @@
 
     app.innerHTML = `<div class="wrap">
       ${renderHeroBillboard()}
+      <section class="sec touch-picks" aria-label="Touch-friendly games">
+        <div class="sech">
+          <h2>Play on mobile</h2>
+          <a class="sech-more" href="?plat=phone" data-nav="plat:phone">See all ›</a>
+        </div>
+        <div class="tv-rail">${topTouch.map(g => renderCard(g, false)).join('')}</div>
+      </section>
 
       <section class="sec" aria-label="Continue Playing">
         <div class="sech">
@@ -363,7 +381,7 @@
           <h2>Running in Your Browser</h2>
           <dl>
             <dt>Zero downloads or installation</dt>
-            <dd>Every game runs right in your browser tab on macOS, Windows, Chromebook, or mobile. Multi-mirror titles let you swap sources under the player anytime.</dd>
+            <dd>Every game runs right in your browser tab on macOS, Windows, Chromebook, or mobile. Multi-server titles let you switch Donut Server options under the player anytime.</dd>
           </dl>
         </section>
         <section class="tv-glass-card latest-updates">
@@ -420,7 +438,7 @@
     const filterBtns = [
       { k: 'phone', name: 'Works on Phone', n: GAMES.filter(g => g.phone).length },
       { k: 'mp', name: 'Multiplayer', n: GAMES.filter(g => g.mp).length },
-      { k: 'own', name: 'Donut Player', n: GAMES.filter(g => g.own).length },
+      { k: 'own', name: 'Donut Originals', n: GAMES.filter(g => g.own).length },
       { k: 'pad', name: 'Controller Support', n: GAMES.filter(g => g.pad).length }
     ];
     const anyFilter = Object.values(state.f).some(Boolean);
@@ -517,7 +535,7 @@
   }
 
   /* ---- Game Player View ---- */
-  const WRAPPER_HOSTS = /(?:^|\.)(ps2\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|web\.archive\.org)$/i;
+  const WRAPPER_HOSTS = /(?:^|\.)(play\.gamesportedtobrowser\.com|inxanitylabs\.com|ps2\.playtab\.fun|bigpicture\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|web\.archive\.org|gamingretro\.online)$/i;
   const isWrapperHost = url => {
     try {
       const u = new URL(url);
@@ -534,14 +552,19 @@
       return;
     }
 
-    const rawSources = (g.sources && g.sources.length) ? g.sources : [{ name: g.by || 'Play Host', url: g.url, embed: g.embed !== false, mp: g.mp }];
-    const sources = rawSources.map(s => {
+    const rawSources = (g.sources && g.sources.length) ? g.sources : [{ name: 'Donut Games', url: g.url, embed: g.embed !== false, mp: g.mp }];
+    // Prefer explicitly English hosts and skip known foreign-only mirrors when alternatives exist.
+    const english = rawSources.filter(s => !s.down && /\bEnglish\b/i.test(s.extra));
+    const alternatives = rawSources.filter(s => !/\b(Spanish|Portuguese|Russian|Japanese|Chinese|French|German)\b/i.test(s.extra) || english.includes(s));
+    const available = alternatives.some(s => !s.down) ? alternatives : rawSources;
+    const preferred = english[0] || rawSources[g.defaultSource || 0];
+    const sources = available.map(s => {
       if (isWrapperHost(s.url)) {
-        return { ...s, embed: false, wrapperOnly: true, name: !s.name || s.name === 'Donut Player' ? 'External Player' : s.name };
+        return { ...s, embed: false, wrapperOnly: true, name: !s.name || s.name === 'Donut Player' ? 'Donut Games' : s.name };
       }
       return s;
     });
-    let activeIdx = Math.min(Math.max(0, g.defaultSource || 0), sources.length - 1);
+    let activeIdx = Math.max(0, available.indexOf(preferred));
     if (sources[activeIdx]?.down || sources[activeIdx]?.embed === false) {
       const directIdx = sources.findIndex(s => !s.down && s.embed !== false);
       if (directIdx >= 0) activeIdx = directIdx;
@@ -596,7 +619,7 @@
                   </button>
                   <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
                 </div>
-                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'External host restricts framing; opens directly · Full Page & Exit controls included' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
+                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Direct full-screen launch · Click Play Now to start playing' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
               </div>
             </div>
           </div>
@@ -605,7 +628,7 @@
 
       <div class="player-toolbar">
         <div class="player-sources" id="player-sources">
-          ${sources.map((s, i) => `<button type="button" class="src-btn${i === activeIdx ? ' on' : ''}${s.down ? ' down' : ''}" data-src-idx="${i}" ${s.down ? 'disabled' : ''}>${esc(s.name || 'Mirror ' + (i + 1))}</button>`).join('')}
+          ${sources.map((s, i) => `<button type="button" class="src-btn${i === activeIdx ? ' on' : ''}${s.down ? ' down' : ''}" data-src-idx="${i}" ${s.down ? 'disabled' : ''}>${esc(s.name || 'Donut Server ' + (i + 1))}</button>`).join('')}
         </div>
         <div class="player-sources">
           <button type="button" class="tv-action-btn" id="like-up-btn" aria-pressed="${vote === 1}">👍 Like</button>
@@ -615,11 +638,11 @@
           <button type="button" class="tv-action-btn tv-btn-fs" id="fullscreen-game-btn">⛶ Fullscreen</button>
           <button type="button" class="tv-action-btn tv-btn-exit" id="exit-game-btn" hidden>✕ Exit Game</button>
           <button type="button" class="tv-action-btn" id="toggle-crop-btn" hidden>⚙ Host Options</button>
-          <a class="tv-action-btn" id="open-tab-btn" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
+          <button type="button" class="tv-action-btn" id="open-tab-btn">Launch Window ↗</button>
           <button type="button" class="tv-action-btn" id="share-copy-btn">Share</button>
         </div>
       </div>
-      <p class="player-deck-note">Saves stay in your browser. Click inside the game for controls — press <kbd>Esc</kbd> to unlock cursor or exit Full Page.</p>
+      <p class="player-deck-note">${g.phone ? "Touch controls supported." : "Keyboard or controller recommended."} Use Full Page for a larger view. Select Exit Full Page to return.</p>
 
       ${g.availabilityNote || g.note ? `<div class="g-note-warn">${esc(g.availabilityNote || g.note)}</div>` : ''}
 
@@ -657,7 +680,7 @@
             </button>
             <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
           </div>
-          <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'External host restricts framing; opens directly · Full Page & Exit controls included' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
+          <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Direct full-screen launch · Click Play Now to start playing' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
         </div>
       </div>
     </div>`;
@@ -666,8 +689,7 @@
       document.getElementById('player-launch-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, false); });
       document.getElementById('player-launch-fullpage-btn')?.addEventListener('click', e => {
         e.stopPropagation();
-        if (sources[activeIdx]?.embed === false) setFullPage(true);
-        else launchSource(activeIdx, true);
+        launchSource(activeIdx, true);
       });
       document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx, false));
     };
@@ -713,21 +735,17 @@
     };
 
     const launchSource = (idx, fullPage = false) => {
-      if (!getSignedInUser()) {
-        window.DonutAccount?.open?.('signin');
-        showToast('Sign in or create a Donut Studio account to play.');
-        return;
-      }
+      if (!requirePlayerAccount()) return;
       const s = sources[idx];
-      if (!s || s.down) return;
+      if (!s || !s.url || s.down) return;
       activeIdx = idx;
       recordPlay(g.slug);
-      document.getElementById('open-tab-btn').href = s.url;
+
       document.querySelectorAll('#player-sources .src-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.srcIdx) === idx));
       if (fullPage) setFullPage(true);
       if (s.embed === false) {
         window.open(s.url, '_blank', 'noopener');
-        showToast(`Opened ${g.title} in a dedicated tab`);
+        showToast(`Launched ${g.title} via Donut Games`);
         return;
       }
       clearCrop();
@@ -804,8 +822,17 @@
     document.getElementById('fp-crop-btn').onclick = toggleCropMode;
 
     bindPoster();
+    if (!sources.some(s => s.url && !s.down)) {
+      document.querySelector('.player-play-overlay').textContent = 'Currently unavailable';
+      document.querySelectorAll('#player-sources button, #open-tab-btn, #fullpage-game-btn, #fullscreen-game-btn').forEach(btn => { btn.disabled = true; });
+      document.getElementById('player-poster').style.pointerEvents = 'none';
+    }
+    document.getElementById('open-tab-btn').onclick = () => {
+      if (requirePlayerAccount()) window.open(sources[activeIdx].url, '_blank', 'noopener');
+    };
     document.querySelectorAll('#player-sources .src-btn:not(.down)').forEach(btn => { btn.onclick = () => launchSource(Number(btn.dataset.srcIdx)); });
     document.getElementById('fullpage-game-btn').onclick = () => {
+      if (!requirePlayerAccount()) return;
       const stage = document.getElementById('game-player-stage');
       if (stage && !stage.querySelector('iframe') && sources[activeIdx]?.embed !== false) launchSource(activeIdx, true);
       else setFullPage(!stage?.classList.contains('is-fullpage'));
@@ -828,6 +855,7 @@
     document.getElementById('like-up-btn').onclick = () => setVote(1);
     document.getElementById('like-down-btn').onclick = () => setVote(-1);
     document.getElementById('fullscreen-game-btn').onclick = () => {
+      if (!requirePlayerAccount()) return;
       const stage = document.getElementById('game-player-stage');
       if (stage && !stage.querySelector('iframe') && sources[activeIdx]?.embed !== false) launchSource(activeIdx, false);
       if (stage?.requestFullscreen) {
@@ -1023,28 +1051,12 @@
     pushUrlState(); render(); scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  let authBootSettled = false;
   const getSignedInUser = () => window.DonutAccount?.getUser?.() || null;
-  const isAuthReady = () => Boolean(window.DonutAccount?.isReady?.()) || authBootSettled;
 
-  function renderAuthGate() {
-    app.innerHTML = `<div class="wrap tv-auth-wrap">
-      <section class="tv-auth-card" aria-labelledby="auth-gate-title">
-        <div class="tv-auth-mark">
-          <img src="donut-games-logo.webp?v=3" width="92" height="57" alt="Donut Games">
-        </div>
-        <p class="tv-auth-eyebrow">Donut Studio · Donut Games</p>
-        <h1 id="auth-gate-title">Sign in to play Donut Games</h1>
-        <p class="tv-auth-copy">Use one free Donut Studio account to unlock browser games, Full Page mode, Favorites, and Recent history across your devices.</p>
-        <div class="tv-auth-actions">
-          <button type="button" class="tv-btn-play" data-donut-account="signin">
-            <span>Sign in</span>
-            <span aria-hidden="true">→</span>
-          </button>
-          <button type="button" class="tv-btn-glass" data-donut-account="create">+ Create account</button>
-        </div>
-      </section>
-    </div>`;
+  function requirePlayerAccount() {
+    if (getSignedInUser()) return true;
+    window.DonutAccount?.open?.('signin');
+    return false;
   }
 
   function exitFullPage(destroyOrphan = false) {
@@ -1064,14 +1076,6 @@
     stopHeroTimer();
     syncNavPill(false);
     swapContent(() => {
-      if (!getSignedInUser()) {
-        if (!isAuthReady()) {
-          app.innerHTML = '<div class="wrap"><div style="padding:110px 0;color:var(--dim);text-align:center">Checking your Donut Studio account…</div></div>';
-          return;
-        }
-        renderAuthGate();
-        return;
-      }
       if (state.view === 'game') renderGameView(state.game);
       else if (state.view === 'categories') renderCategoriesView();
       else if (state.view === 'changelog') renderChangelogView();
@@ -1125,14 +1129,7 @@
     });
 
     document.getElementById('brand-home').addEventListener('click', e => { e.preventDefault(); resetToHome(); });
-    openSearchBtn.addEventListener('click', () => {
-      if (!getSignedInUser()) {
-        window.DonutAccount?.open?.('signin');
-        showToast('Sign in to search and play games.');
-        return;
-      }
-      openSpotlight(state.q);
-    });
+    openSearchBtn.addEventListener('click', () => openSpotlight(state.q));
     closeSpotlightBtn.addEventListener('click', closeSpotlight);
     spotlight.addEventListener('click', e => { if (e.target === spotlight) closeSpotlight(); });
     searchInput.addEventListener('input', () => renderTopSearchPanel(searchInput.value));
@@ -1154,16 +1151,7 @@
     }
     addEventListener('resize', () => syncNavPill(true), { passive: true });
     addEventListener('popstate', () => { readUrlState(); render(); });
-    addEventListener('donut-account-change', () => {
-      authBootSettled = true;
-      render();
-    });
-    setTimeout(() => {
-      if (!authBootSettled && !window.DonutAccount?.isReady?.()) {
-        authBootSettled = true;
-        render();
-      }
-    }, 1800);
+    addEventListener('donut-account-change', render);
     addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         const st = document.getElementById('game-player-stage');
@@ -1194,7 +1182,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=24');
+      const res = await fetch('games-catalog.json?v=26');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));

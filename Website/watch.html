@@ -20,7 +20,7 @@
   <link rel="preload" as="fetch" href="cinema-catalog.json?v=1" crossorigin>
   <link rel="stylesheet" href="account.css?v=profile-edit-4">
   <link rel="stylesheet" href="donut-ai.css?v=8">
-  <link rel="stylesheet" href="watch.css?v=4">
+  <link rel="stylesheet" href="watch.css?v=5">
 </head>
 <body data-donut-ai-theme="dark" data-analytics-product="watch">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -30,13 +30,14 @@
     <div class="nav-center">
       <nav class="nav-links" aria-label="Sections">
         <span class="nav-pill" id="navPill" aria-hidden="true"></span>
-        <button type="button" data-nav="anime" class="on">Anime</button>
+        <button type="button" data-nav="home" class="on">Home</button>
+        <button type="button" data-nav="anime">Anime</button>
         <button type="button" data-nav="cinema">Cinema</button>
         <button type="button" data-nav="cartoons">Cartoons</button>
       </nav>
       <span class="nav-divider" aria-hidden="true"></span>
       <nav class="studio-links" aria-label="Donut Studio">
-        <a href="index.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Home</a>
+        <a href="index.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Studio</a>
         <a href="index.html#apps">Other Apps</a>
         <a href="index.html#support">Support</a>
       </nav>
@@ -48,14 +49,14 @@
         </button>
         <div class="search-box">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-          <input id="searchInput" type="search" placeholder="Search 500+ anime & cinema…" autocomplete="off" aria-label="Search anime and cinema">
+          <input id="searchInput" type="search" placeholder="Search anime &amp; cinema…" autocomplete="off" aria-label="Search anime and cinema">
         </div>
         <div class="suggest" id="suggest" role="listbox"></div>
       </div>
     </div>
   </header>
 
-  <div class="hero" id="hero">
+  <div class="hero" id="hero" hidden>
     <div class="hero-bg" id="heroBg"></div>
     <div class="hero-shade"></div>
     <div class="hero-inner" id="heroInner"></div>
@@ -64,6 +65,31 @@
   </div>
 
   <main id="main"></main>
+  <template id="watchHome">
+    <section class="watch-home" aria-labelledby="homeTitle">
+      <h1 id="homeTitle">What are you in the mood for?</h1>
+      <div class="watch-choices">
+        <button type="button" data-nav="anime">
+          <span class="choice-art"></span>
+          <strong>Anime</strong>
+          <span>Follow a new series or revisit a favorite with subtitles or dubbing.</span>
+          <b>Explore Anime →</b>
+        </button>
+        <button type="button" data-nav="cinema">
+          <span class="choice-art"></span>
+          <strong>Cinema</strong>
+          <span>Find movies and web series from Hollywood, Bollywood and beyond.</span>
+          <b>Explore Cinema →</b>
+        </button>
+        <button type="button" data-nav="cartoons">
+          <span class="choice-art"></span>
+          <strong>Cartoons</strong>
+          <span>Classic cartoons and animated movies are coming to Donut Watch.</span>
+          <b>Coming soon</b>
+        </button>
+      </div>
+    </section>
+  </template>
 
   <footer>
     <div class="foot-row">
@@ -78,7 +104,8 @@
 
   <nav class="bottom-bar" aria-label="Mobile">
     <span class="bb-pill" id="bbPill" aria-hidden="true"></span>
-    <button type="button" data-mnav="anime" class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Anime</button>
+    <button type="button" data-mnav="home" class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3z"/></svg>Home</button>
+    <button type="button" data-mnav="anime"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Anime</button>
     <button type="button" data-mnav="cinema"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 9h18M7 5v14M17 5v14" stroke-linecap="round"/></svg>Cinema</button>
     <button type="button" data-mnav="cartoons"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 10h.01M15.5 10h.01M8 15c1.2 1.4 2.6 2 4 2s2.8-.6 4-2" stroke-linecap="round"/></svg>Cartoons</button>
     <button type="button" data-mnav="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>Search</button>
@@ -91,7 +118,7 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-15" defer></script>
-  <script src="watch.js?v=6" defer></script>
+  <script src="watch.js?v=7" defer></script>
   <script src="donut-ai.js?v=9" defer></script>
 </body>
 </html>

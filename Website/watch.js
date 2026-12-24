@@ -51,8 +51,8 @@
     ["#052e16", "#16a34a"], ["#450a0a", "#ef4444"], ["#713f12", "#f59e0b"],
     ["#0f172a", "#0ea5e9"], ["#134e4a", "#14b8a6"], ["#292524", "#d97706"]
   ];
-  const NAV_FOR_SECTION = { Anime: "anime", Cinema: "cinema", Cartoons: "cartoons" };
-  const SECTION_ORDER = ["Anime", "Cinema", "Cartoons"];
+  const NAV_FOR_SECTION = { Home: "home", Anime: "anime", Cinema: "cinema", Cartoons: "cartoons" };
+  const SECTION_ORDER = ["Home", "Anime", "Cinema", "Cartoons"];
 
   let CATALOG = [];
   const epCache = new Map();
@@ -61,7 +61,7 @@
   const state = {
     watchlist: {},
     liked: {},
-    section: "Anime",
+    section: "Home",
     sub: "All",
     genre: "All",
     query: "",
@@ -416,7 +416,7 @@
     if (!getSignedInUserId()) return "";
     const items = Object.keys(state.watchlist).map(id => byId(+id)).filter(x => x && x.section === state.section);
     if (!items.length) return "";
-    return `<section id="watchlistSec"><div class="sec-head"><h2>Your ${esc(state.section)} Watchlist</h2><span class="sub">${items.length} saved</span></div>`
+    return `<section id="watchlistSec"><div class="sec-head"><h2>Your ${esc(state.section)} Watchlist</h2></div>`
       + wrapRow("Watchlist", `<div class="row">${items.map(x => cardHTML(x, 0)).join("")}</div>`)
       + `</section>`;
   }
@@ -424,6 +424,10 @@
   function renderMain() {
     const main = $("#main");
     if (!main) return;
+    if (state.section === "Home" && !state.query.trim()) {
+      main.replaceChildren($("#watchHome").content.cloneNode(true));
+      return;
+    }
 
     if (state.query.trim()) {
       const q = state.query.trim().toLowerCase();
@@ -434,11 +438,11 @@
       const shown = hits.slice(0, state.browseLimit);
       const rem = Math.max(0, hits.length - shown.length);
       main.innerHTML = `<section id="browseSec" style="padding-top:calc(var(--nav-top) + var(--nav-h) + 30px)"><div class="sec-head"><h2>Results for “${esc(state.query)}”</h2>`
-        + `<span class="sub">${hits.length} titles across Anime &amp; Cinema</span>`
+        + `<span class="sub">Anime &amp; Cinema</span>`
         + `<div class="arrows"><button type="button" class="chip" data-clear-search="1">Clear search</button></div></div>`
         + (shown.length
           ? `<div class="grid">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
-            + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more (${rem} remaining)</button></div>` : "")
+            + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more</button></div>` : "")
           : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>No matches found</h3><p>No title in Anime or Cinema matches that search.</p></div>`)
         + `</section>`;
       return;
@@ -450,7 +454,7 @@
         + `<div class="soon-emblem">${LOGO_SVG}</div>`
         + `<div><span class="soon-badge">Cartoons · Coming Soon</span>`
         + `<h2>Animated classics &amp; TV serials are on the way.</h2>`
-        + `<p>We are curating clean, ad-free cartoons and animated feature films for Donut Watch. Check back soon — or dive into our 500+ Anime library and Cinema collection right now.</p>`
+        + `<p>We are curating clean, ad-free cartoons and animated feature films for Donut Watch. Check back soon — or dive into our anime library and Cinema collection right now.</p>`
         + `<div class="hero-cta" style="margin-top:24px;width:min(420px,100%)">`
         + `<button type="button" class="btn-play" data-nav="anime">Explore Anime</button>`
         + `<button type="button" class="btn-glass" data-nav="cinema">Explore Cinema</button>`
@@ -491,16 +495,16 @@
     const rem = Math.max(0, list.length - shown.length);
     const genres = state.section === "Anime" ? ANIME_GENRES : CINEMA_GENRES;
     const browseTitle = state.genre === "All"
-      ? `Browse ${state.sub === "All" ? state.section : state.sub} (${list.length})`
-      : `${state.genre} · ${state.sub === "All" ? state.section : state.sub} (${list.length})`;
+      ? `Browse ${state.sub === "All" ? state.section : state.sub}`
+      : `${state.genre} · ${state.sub === "All" ? state.section : state.sub}`;
     const grid = shown.length
       ? `<div class="grid">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
-        + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more (${rem} remaining)</button></div>` : "")
+        + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more</button></div>` : "")
       : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>Nothing here yet</h3><p>No titles match that filter in ${esc(state.section)}.</p></div>`;
 
     const spot = state.section === "Anime"
-      ? { h: "Every Anime.<br>One Clean Screen.", p: `${P.length} anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.` }
-      : { h: "Hollywood. Bollywood.<br>Web Series.", p: `${P.length} movies and web series across Hollywood, Bollywood, and global hits — streaming natively inside Donut Watch.` };
+      ? { h: "Every Anime.<br>One Clean Screen.", p: `Anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.` }
+      : { h: "Hollywood. Bollywood.<br>Web Series.", p: `Movies and web series across Hollywood, Bollywood, and global hits — streaming natively inside Donut Watch.` };
 
     main.innerHTML = continueHTML()
       + watchlistHTML()
@@ -536,6 +540,8 @@
   function renderHero() {
     const heroEl = $("#hero");
     if (!heroEl) return;
+    heroEl.hidden = state.section === "Home";
+    if (heroEl.hidden) return;
 
     if (state.section === "Cartoons") {
       heroEl.classList.add("hero-soon");
@@ -545,7 +551,7 @@
         + `<h1>Cartoons,<br>Coming Soon.</h1>`
         + `<div class="hero-meta"><span>Animated Films</span><span>·</span><span>TV Serials</span><span>·</span><span>Family Classics</span></div>`
         + `<p>We’re building a clean, ad-free home for classic cartoons and animated movies inside Donut Watch.</p>`
-        + `<div class="hero-cta"><button type="button" class="btn-play" data-nav="anime">Watch Anime (${CATALOG.filter(x => x.section === "Anime").length})</button>`
+        + `<div class="hero-cta"><button type="button" class="btn-play" data-nav="anime">Watch Anime</button>`
         + `<button type="button" class="btn-glass" data-nav="cinema">Explore Cinema</button></div></div>`;
       $("#heroDots").innerHTML = "";
       $("#heroThumbs").innerHTML = "";
@@ -1266,7 +1272,7 @@
   }
 
   function setActiveNav(key) {
-    document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === key));
+    document.querySelectorAll(".nav-links [data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === key));
     document.querySelectorAll("[data-mnav]").forEach(b => b.classList.toggle("on", b.dataset.mnav === key));
     movePills();
   }
@@ -1307,7 +1313,7 @@
   }
 
   function navGo(key) {
-    const sec = key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : "Anime";
+    const sec = key === "home" ? "Home" : key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : "Anime";
     setSection(sec);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -1601,8 +1607,8 @@
     if (!t.closest("#searchWrap") && !t.closest(".bottom-bar")) closeSuggest();
   });
 
-  $("#logoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("anime"); });
-  $("#footLogoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("anime"); });
+  $("#logoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("home"); });
+  $("#footLogoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("home"); });
   $("#searchBtn")?.addEventListener("click", () => {
     if ($("#searchWrap")?.classList.contains("open")) closeSuggest();
     else openSearch();
@@ -1711,6 +1717,8 @@
 
   /* ================= INIT ================= */
   async function init() {
+    renderMain();
+    requestAnimationFrame(movePills);
     const [animeItems, cinemaItems] = await Promise.all([
       fetch("aniwatch-catalog.json?v=2").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null)
