@@ -9,13 +9,12 @@ function check(file, pattern) {
 
 let version = fs.readFileSync("windows-version.txt", "utf8").trim();
 assert.match(version, /^\d+\.\d+\.\d+$/);
-for (const file of [
-  "Windows/Donut Island/WinIsland.csproj",
-  "Windows/Donut Boost/DonutBoost.csproj"
-]) check(file, /<Version>([^<]+)<\/Version>/g);
-for (const dir of ["Windows/Donut Island", "Windows/Donut Boost"])
-  check(dir + "/installer.iss", /#define (?:My)?AppVersion "([^"]+)"/g);
+check("Windows/Donut Island/WinIsland.csproj", /<Version>([^<]+)<\/Version>/g);
+check("Windows/Donut Island/installer.iss", /#define (?:My)?AppVersion "([^"]+)"/g);
 const windowsVersion = version;
+version = fs.readFileSync("Windows/Donut Boost/DonutBoost.csproj", "utf8").match(/<Version>([0-9]+[.][0-9]+[.][0-9]+)<\/Version>/)[1];
+check("Windows/Donut Boost/installer.iss", /#define MyAppVersion "([^"]+)"/g);
+console.log("Boost Windows " + version);
 const convertVersion = fs.readFileSync("Windows/Donut/Donut.csproj", "utf8").match(/<Version>([0-9]+[.][0-9]+[.][0-9]+)<\/Version>/)[1];
 version = convertVersion;
 check("Windows/Donut/installer.iss", /#define MyAppVersion "([^"]+)"/g);

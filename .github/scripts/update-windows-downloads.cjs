@@ -3,7 +3,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const read = file => fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
-const version = read('windows-version.txt').trim();
+const version = read('Windows/Donut Boost/DonutBoost.csproj').match(/<Version>([0-9.]+)/)[1];
 assert.match(version, /^\d+\.\d+\.\d+$/);
 const copy = file => {
   const target = path.join('preserved', file);

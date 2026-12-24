@@ -15,7 +15,7 @@
     <Company>Donut</Company>
     <Authors>Donut</Authors>
     <Description>Donut file conversion utility</Description>
-    <Version>1.4.4</Version>
+    <Version>1.4.5</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>publish\win-x64\Donut.ico</ApplicationIcon>
   </PropertyGroup>
@@ -42,5 +42,7 @@
   <ItemGroup>
     <Compile Include="../../Analytics/WindowsUsage.cs" Link="WindowsUsage.cs" />
     <Compile Include="../../Analytics/DonutAccount.cs" Link="DonutAccount.cs" />
+    <Page Include="../../Analytics/GlassAccountView.xaml" Link="GlassAccountView.xaml" />
+    <Compile Include="../../Analytics/GlassAccountView.xaml.cs" Link="GlassAccountView.xaml.cs" />
   </ItemGroup>
 </Project>

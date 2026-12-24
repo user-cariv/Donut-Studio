@@ -29,6 +29,27 @@ const dnr = chrome.declarativeNetRequest;
 const RULE_ALLOW = [1, 999];
 const RULE_CUSTOM = [1000, 9999];
 const RULE_LISTS = [10000, 40000];
+// Program Files is read-only to the browser. Install the bundled rules into
+// the browser profile instead of indexing static rules beside manifest.json.
+const RULE_BUILTIN = [41000, 44999];
+const bundled = new Map();
+async function bundledRules(settings, on) {
+  const rules = [];
+  if (!on) return rules;
+  for (const [name, offset] of Object.entries({ ads: 41000, trackers: 42000, social: 43000, params: 44000 })) {
+    if (!settings[name]) continue;
+    if (!bundled.has(name)) {
+      const response = await fetch(chrome.runtime.getURL("rules/" + name + ".json"));
+      if (!response.ok) throw new Error("Missing bundled rules: " + name);
+      const data = await response.json();
+      if (data.some(r => !Number.isInteger(r.id) || r.id < 1 || r.id >= 1000))
+        throw new Error("Invalid bundled rule id: " + name);
+      bundled.set(name, data.map(r => ({ ...r, id: offset + r.id })));
+    }
+    rules.push(...bundled.get(name));
+  }
+  return rules;
+}
 
 const APPLY_KEYS = [
   "enabled", "ads", "trackers", "social", "params", "fingerprint", "antiadblock",
@@ -57,7 +78,7 @@ async function replaceRange(range, rules) {
   try {
     await dnr.updateDynamicRules({ removeRuleIds: remove, addRules: rules });
   } catch (error) {
-    if (range === RULE_LISTS) throw error; // keep the last working community rules
+    if (range === RULE_LISTS || range === RULE_BUILTIN) throw error; // keep the last working community rules
     if (remove.length) await dnr.updateDynamicRules({ removeRuleIds: remove });
     return addSafely(rules);
   }
@@ -131,14 +152,7 @@ async function doApply() {
   const paused = s.pauseUntil > Date.now();
   const on = s.enabled && !paused;
 
-  const enable = [];
-  const disable = [];
-  const set = (id, v) => (v ? enable : disable).push(id);
-  set("ads", on && s.ads);
-  set("trackers", on && s.trackers);
-  set("social", on && s.social);
-  set("params", on && s.params);
-  await dnr.updateEnabledRulesets({ enableRulesetIds: enable, disableRulesetIds: disable });
+  await replaceRange(RULE_BUILTIN, await bundledRules(s, on));
 
   const allow = (s.whitelist || []).slice(0, 900).map((domain, i) => ({
     id: i + 1,

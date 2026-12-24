@@ -1,0 +1,206 @@
+﻿<UserControl x:Class="Donut.Analytics.GlassAccountView" x:ClassModifier="internal"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ xmlns:local="clr-namespace:Donut.Analytics" Foreground="#FFF9F4"
+ FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True">
+  <UserControl.Resources>
+    <Style TargetType="Button" x:Key="ButtonBase">
+      <Setter Property="Padding" Value="7,4"/>
+      <Setter Property="Foreground" Value="#DDD4CD"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border CornerRadius="7" Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="White"/><Setter Property="Opacity" Value=".88"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".68"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".54"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource ButtonBase}">
+      <Setter Property="Height" Value="39"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#66FFBA7B"/>
+      <Setter Property="Background">
+        <Setter.Value>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,.5">
+            <GradientStop Color="#F24C12"/><GradientStop Color="#FF7024" Offset="1"/>
+          </LinearGradientBrush>
+        </Setter.Value>
+      </Setter>
+      <Setter Property="Effect">
+        <Setter.Value><DropShadowEffect Color="#FF6217" ShadowDepth="2" BlurRadius="24" Opacity=".42"/></Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Field" TargetType="Border">
+      <Setter Property="Height" Value="37"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="10,0,5,0"/>
+      <Setter Property="Background" Value="#800F1011"/>
+      <Setter Property="BorderBrush" Value="#39F6E0CC"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Style.Triggers>
+        <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter Property="BorderBrush" Value="#F4A268"/></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="Entry" TargetType="Control">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Padding" Value="3,0"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontSize" Value="14"/>
+    </Style>
+    <Style x:Key="Glyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+      <Setter Property="Foreground" Value="#C4B6A8"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Width" Value="20"/>
+      <Setter Property="FontSize" Value="14"/>
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Margin" Value="0,12,0,5"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+  </UserControl.Resources>
+  <Border CornerRadius="24" BorderBrush="#44FDE1C5" BorderThickness="1" Background="#F9212123">
+    <Grid>
+      <Border CornerRadius="23" IsHitTestVisible="False">
+        <Border.Background>
+          <RadialGradientBrush Center="1,.34" GradientOrigin="1,.34" RadiusX=".94" RadiusY=".57">
+            <GradientStop Color="#975F3824"/><GradientStop Color="#69473126" Offset=".53"/><GradientStop Color="#00473126" Offset="1"/>
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+      <Border CornerRadius="23" IsHitTestVisible="False">
+        <Border.Background>
+          <RadialGradientBrush Center="0,.86" GradientOrigin="0,.86" RadiusX=".85" RadiusY=".57">
+            <GradientStop Color="#92542E1B"/><GradientStop Color="#00473126" Offset="1"/>
+          </RadialGradientBrush>
+        </Border.Background>
+      </Border>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="2,12,2,12">
+        <StackPanel Margin="23,0,23,8">
+          <StackPanel x:Name="Header" Background="Transparent">
+            <Grid Height="132" Width="162">
+              <Ellipse Width="150" Height="126">
+                <Ellipse.Fill>
+                  <RadialGradientBrush><GradientStop Color="#C7FF7633"/><GradientStop Color="#54CC501B" Offset=".62"/><GradientStop Color="#00F56928" Offset="1"/></RadialGradientBrush>
+                </Ellipse.Fill>
+              </Ellipse>
+              <Ellipse Width="118" Height="118" Stroke="#26DB926A"/>
+              <Ellipse Width="145" Height="94" Stroke="#3AEC9E66" RenderTransformOrigin=".5,.5">
+                <Ellipse.RenderTransform><RotateTransform Angle="-26"/></Ellipse.RenderTransform>
+              </Ellipse>
+              <Canvas Width="162" Height="132">
+                <Ellipse Width="3" Height="3" Fill="#B5DEFC" Canvas.Left="14" Canvas.Top="92"/>
+                <Ellipse Width="4" Height="4" Fill="#FBC86D" Canvas.Left="137" Canvas.Top="82"/>
+                <Ellipse Width="3" Height="3" Fill="#FF9897" Canvas.Left="147" Canvas.Top="38"/>
+              </Canvas>
+              <Viewbox Width="87" Height="87">
+                <Canvas Width="100" Height="100">
+                  <Path>
+                    <Path.Data>
+                      <CombinedGeometry GeometryCombineMode="Exclude">
+                        <CombinedGeometry.Geometry1>
+                          <CombinedGeometry GeometryCombineMode="Exclude">
+                            <CombinedGeometry.Geometry1><EllipseGeometry Center="50,50" RadiusX="49" RadiusY="49"/></CombinedGeometry.Geometry1>
+                            <CombinedGeometry.Geometry2><EllipseGeometry Center="50,50" RadiusX="18" RadiusY="18"/></CombinedGeometry.Geometry2>
+                          </CombinedGeometry>
+                        </CombinedGeometry.Geometry1>
+                        <CombinedGeometry.Geometry2><EllipseGeometry Center="86,17" RadiusX="16" RadiusY="16"/></CombinedGeometry.Geometry2>
+                      </CombinedGeometry>
+                    </Path.Data>
+                    <Path.Fill>
+                      <LinearGradientBrush StartPoint=".22,0" EndPoint=".8,1">
+                        <GradientStop Color="#FFD4B7"/><GradientStop Color="#FF977F" Offset=".48"/><GradientStop Color="#F35F4C" Offset="1"/>
+                      </LinearGradientBrush>
+                    </Path.Fill>
+                    <Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint=".8,1"><GradientStop Color="#FFDE90"/><GradientStop Color="#D77932" Offset="1"/></LinearGradientBrush></Path.Stroke>
+                    <Path.StrokeThickness>2</Path.StrokeThickness>
+                  </Path>
+                  <Path Stroke="#FFFBDE" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M39,14 l6,4 M56,18 l6,-2 M21,31 l6,-3 M77,41 l3,6 M27,75 l5,-5 M51,80 l6,3"/>
+                  <Path Stroke="#442821" StrokeThickness="3.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M13,52 l6,2 M73,69 l5,-4"/>
+                </Canvas>
+              </Viewbox>
+            </Grid>
+            <TextBlock Text="Donut Studio Account" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center"/>
+            <TextBlock Text="Signing out affects only this app." FontSize="13" Foreground="#D0C7C0" HorizontalAlignment="Center" Margin="0,1,0,0"/>
+          </StackPanel>
+          <Border HorizontalAlignment="Center" CornerRadius="18" Background="#17FFFFFF" BorderBrush="#24FFFFFF" BorderThickness="1" Padding="11,0" Margin="0,13,0,17">
+            <Viewbox StretchDirection="DownOnly" MaxHeight="28"><local:DonutRating Foreground="#E8DBCC"/></Viewbox>
+          </Border>
+
+          <Border x:Name="AuthPanel">
+            <StackPanel>
+              <Border Background="#23FFFFFF" CornerRadius="9" Padding="3">
+                <UniformGrid Columns="2" Height="29">
+                  <Button x:Name="SignInTab" Style="{StaticResource ButtonBase}" Content="Sign in"/>
+                  <Button x:Name="CreateTab" Style="{StaticResource ButtonBase}" Content="Create account"/>
+                </UniformGrid>
+              </Border>
+              <StackPanel x:Name="NameGroup">
+              <TextBlock Style="{StaticResource Label}" Text="Full name"/>
+              <Border Style="{StaticResource Field}">
+                <DockPanel>
+                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE77B;"/>
+                  <TextBox x:Name="NameInput" AutomationProperties.Name="Full name" CaretBrush="White" Style="{StaticResource Entry}"/>
+                </DockPanel>
+              </Border>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="Email"/>
+              <Border Style="{StaticResource Field}">
+                <DockPanel>
+                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE715;"/>
+                  <TextBox x:Name="EmailInput" AutomationProperties.Name="Email" CaretBrush="White" Style="{StaticResource Entry}"/>
+                </DockPanel>
+              </Border>
+            </StackPanel>
+            <StackPanel>
+              <TextBlock Style="{StaticResource Label}" Text="Password"/>
+              <Border Style="{StaticResource Field}">
+                <DockPanel>
+                  <TextBlock Style="{StaticResource Glyph}" Text="&#xE72E;"/>
+                  <Button x:Name="RevealButton" DockPanel.Dock="Right" Content="Show" Style="{StaticResource ButtonBase}"/>
+                  <Grid>
+                    <PasswordBox x:Name="PasswordInput" AutomationProperties.Name="Password" CaretBrush="White" Style="{StaticResource Entry}"/>
+                    <TextBox x:Name="VisiblePassword" AutomationProperties.Name="Visible password" IsUndoEnabled="False" Visibility="Collapsed" CaretBrush="White" Style="{StaticResource Entry}"/>
+                  </Grid>
+                </DockPanel>
+              </Border>
+            </StackPanel>
+              <Button x:Name="ForgotButton" HorizontalAlignment="Right" Style="{StaticResource ButtonBase}" Foreground="#FFB364" Content="Forgot password?" Margin="0,3,0,0"/>
+              <Button x:Name="SubmitButton" Style="{StaticResource Primary}" IsDefault="True" Margin="0,15,0,0"/>
+            </StackPanel>
+          </Border>
+          <StackPanel x:Name="Profile">
+            <Border x:Name="SignedInPanel" Background="#19FFFFFF" CornerRadius="12" Padding="14">
+              <StackPanel>
+                <TextBlock x:Name="SignedName" TextWrapping="Wrap" TextAlignment="Center" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock x:Name="SignedEmail" TextWrapping="Wrap" TextAlignment="Center" Foreground="#DDD4CD"/>
+                <Button x:Name="SignOutButton" Content="Sign out" Style="{StaticResource Primary}" Margin="0,18,0,0"/>
+                <Button x:Name="DoneButton" Content="Done" Style="{StaticResource ButtonBase}" Margin="0,8,0,0"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <TextBlock x:Name="Status" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,10,0,0"/>
+          <TextBlock Text="Donut Studio" HorizontalAlignment="Center" Foreground="#BCB2AC" FontSize="11" Margin="0,16,0,0"/>
+        </StackPanel>
+      </ScrollViewer>
+      <Button x:Name="CloseButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,12,20,0" Style="{StaticResource ButtonBase}" AutomationProperties.Name="Close" Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11"/>
+    </Grid>
+  </Border>
+</UserControl>

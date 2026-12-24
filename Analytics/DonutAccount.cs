@@ -989,7 +989,7 @@ internal sealed class DonutAccountSession
     }
 }
 
-internal sealed class DonutAccountDialog : WpfWindow
+internal sealed partial class DonutAccountDialog : WpfWindow
 {
     private readonly DonutAccountSession _session;
     private readonly bool _dark;
@@ -1049,9 +1049,13 @@ internal sealed class DonutAccountDialog : WpfWindow
         Foreground = _inkBrush;
         FontFamily = new System.Windows.Media.FontFamily("Segoe UI");
 
-        Content = BuildLayout();
+        ConfigureGlass();
+        Content ??= BuildLayout();
         SyncState();
     }
+
+    partial void ConfigureGlass();
+    partial void StyleGlassTab(WpfButton button, bool active);
 
     private WpfScrollViewer BuildLayout()
     {
@@ -1315,6 +1319,7 @@ internal sealed class DonutAccountDialog : WpfWindow
         button.Background = active ? _accentBrush : _inputBgBrush;
         button.Foreground = active ? _accentInkBrush : _mutedBrush;
         button.BorderBrush = active ? _accentBrush : _borderBrush;
+        StyleGlassTab(button, active);
     }
 
     private void TogglePasswordVisibility()
