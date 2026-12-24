@@ -1,14 +1,14 @@
-/* Donut Games — Apple tvOS Light Translucent Liquid Glass Design System */
+/* Donut Games — Authentic Apple TV+ Obsidian & Liquid Glass Design System */
 :root {
-  --bg: #1e2533;
-  --bg-elev: rgba(34, 42, 58, 0.72);
-  --glass: rgba(255, 255, 255, 0.14);
-  --glass-hover: rgba(255, 255, 255, 0.22);
-  --hairline: rgba(255, 255, 255, 0.19);
-  --hairline-strong: rgba(255, 255, 255, 0.34);
-  --text: #f8f9fc;
-  --dim: #cbd1dd;
-  --mute: #9ba3b2;
+  --bg: #0c0d11;
+  --bg-elev: rgba(24, 25, 30, 0.72);
+  --glass: rgba(255, 255, 255, 0.1);
+  --glass-hover: rgba(255, 255, 255, 0.18);
+  --hairline: rgba(255, 255, 255, 0.14);
+  --hairline-strong: rgba(255, 255, 255, 0.28);
+  --text: #f5f5f7;
+  --dim: #a1a1a6;
+  --mute: #7c7c82;
   --green: #30d158;
   --blue: #0a84ff;
   --red: #ff453a;
@@ -25,10 +25,8 @@ body {
   margin: 0;
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse 95% 55% at 50% -10%, rgba(195, 218, 255, 0.36), transparent 62%),
-    radial-gradient(ellipse 65% 45% at 10% 35%, rgba(130, 175, 245, 0.18), transparent 58%),
-    radial-gradient(ellipse 65% 45% at 90% 45%, rgba(175, 202, 255, 0.16), transparent 58%),
-    linear-gradient(180deg, #2a3346 0%, #1f2636 46%, #171d2a 100%);
+    radial-gradient(ellipse 90% 48% at 50% -10%, rgba(255, 255, 255, 0.085), transparent 62%),
+    linear-gradient(180deg, #16171c 0%, #0d0e12 42%, #07080b 100%);
   color: var(--text);
   font-family: var(--sans);
   font-size: 15px;
@@ -41,7 +39,7 @@ a { color: inherit; }
 button, input, textarea { font-family: inherit; }
 img { display: block; max-width: 100%; }
 
-/* Floating Donut Attendance-Style Capsule Header */
+/* Floating Apple TV Liquid Glass Capsule Header */
 .tv-header {
   position: sticky;
   top: 12px;
@@ -55,11 +53,11 @@ img { display: block; max-width: 100%; }
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 14px;
-  background: rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
-  backdrop-filter: blur(32px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.38), 0 18px 42px rgba(8, 12, 22, 0.28);
+  background: rgba(24, 25, 30, 0.56);
+  -webkit-backdrop-filter: blur(36px) saturate(185%);
+  backdrop-filter: blur(36px) saturate(185%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.24), 0 18px 44px rgba(0, 0, 0, 0.52);
 }
 
 .tv-brand {
@@ -224,12 +222,12 @@ img { display: block; max-width: 100%; }
   transform: scale(1.03);
 }
 
-/* Spotlight Search Overlay (Apple TV / Gemini Liquid Glass Card) */
+/* Spotlight Search Overlay (Apple TV Liquid Glass Card) */
 .tv-spotlight {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(18, 24, 36, 0.46);
+  background: rgba(6, 7, 10, 0.64);
   -webkit-backdrop-filter: blur(26px) saturate(165%);
   backdrop-filter: blur(26px) saturate(165%);
   display: grid;
@@ -242,11 +240,11 @@ img { display: block; max-width: 100%; }
   width: min(710px, 92vw);
   padding: 18px 20px 20px;
   border-radius: 22px;
-  background: rgba(36, 44, 62, 0.72);
-  -webkit-backdrop-filter: blur(42px) saturate(200%);
-  backdrop-filter: blur(42px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.28), 0 36px 96px rgba(0, 0, 0, 0.6);
+  background: rgba(24, 25, 30, 0.78);
+  -webkit-backdrop-filter: blur(42px) saturate(190%);
+  backdrop-filter: blur(42px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.24), 0 36px 96px rgba(0, 0, 0, 0.78);
   overflow: hidden;
   display: grid;
   gap: 14px;
@@ -542,8 +540,8 @@ main#app {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(18, 24, 36, 0.78) 0%, rgba(18, 24, 36, 0.42) 44%, rgba(18, 24, 36, 0.04) 100%),
-    linear-gradient(0deg, rgba(16, 22, 34, 0.8) 0%, rgba(16, 22, 34, 0.15) 55%, transparent 100%);
+    linear-gradient(90deg, rgba(10, 11, 14, 0.86) 0%, rgba(10, 11, 14, 0.5) 44%, rgba(10, 11, 14, 0.04) 100%),
+    linear-gradient(0deg, rgba(10, 11, 14, 0.86) 0%, rgba(10, 11, 14, 0.16) 55%, transparent 100%);
 }
 .tv-hero-body {
   position: relative;
@@ -913,11 +911,11 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
   padding: clamp(28px, 4.5vw, 44px);
   border-radius: 28px;
   text-align: center;
-  background: rgba(255, 255, 255, 0.14);
-  -webkit-backdrop-filter: blur(34px) saturate(200%);
-  backdrop-filter: blur(34px) saturate(200%);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.36), 0 32px 84px rgba(8, 12, 22, 0.36);
+  background: rgba(24, 25, 30, 0.72);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  backdrop-filter: blur(36px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.26), 0 32px 84px rgba(0, 0, 0, 0.7);
 }
 .tv-auth-mark {
   width: 76px;
@@ -958,38 +956,38 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
   gap: 12px;
 }
 
-/* Donut AI — Matched to Donut Games Light Translucent Liquid Glass Theme */
+/* Donut AI — Matched to Apple TV Obsidian Liquid Glass Theme */
 html #donut-ai-root,
 :root[data-theme] #donut-ai-root {
-  --ai-surface: rgba(34, 42, 58, 0.72);
-  --ai-surface-solid: #232c3e;
-  --ai-surface-soft: rgba(255, 255, 255, 0.14);
-  --ai-surface-chip: rgba(255, 255, 255, 0.12);
-  --ai-border: rgba(255, 255, 255, 0.24);
-  --ai-border-strong: rgba(255, 255, 255, 0.42);
-  --ai-ink: #f8f9fc;
-  --ai-muted: #cbd1dd;
-  --ai-shadow: 0 28px 70px rgba(8, 12, 22, 0.48), inset 0 1px rgba(255, 255, 255, 0.34);
-  --ai-shadow-fab: 0 14px 36px rgba(8, 12, 22, 0.34), inset 0 1px rgba(255, 255, 255, 0.32);
-  --ai-user-bg: linear-gradient(135deg, #ffffff, #e3ecfc);
-  --ai-user-ink: #0f141e;
-  --ai-bot-bg: rgba(255, 255, 255, 0.12);
-  --ai-accent: #7eb6ff;
+  --ai-surface: rgba(24, 25, 30, 0.8);
+  --ai-surface-solid: #16171c;
+  --ai-surface-soft: rgba(255, 255, 255, 0.11);
+  --ai-surface-chip: rgba(255, 255, 255, 0.1);
+  --ai-border: rgba(255, 255, 255, 0.18);
+  --ai-border-strong: rgba(255, 255, 255, 0.34);
+  --ai-ink: #f5f5f7;
+  --ai-muted: #a1a1a6;
+  --ai-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), inset 0 1px rgba(255, 255, 255, 0.22);
+  --ai-shadow-fab: 0 14px 36px rgba(0, 0, 0, 0.56), inset 0 1px rgba(255, 255, 255, 0.26);
+  --ai-user-bg: #ffffff;
+  --ai-user-ink: #0b0c10;
+  --ai-bot-bg: rgba(255, 255, 255, 0.09);
+  --ai-accent: #0a84ff;
   --ai-green: #30d158;
   font-family: var(--sans);
 }
 #donut-ai-root .donut-ai-launcher,
 #donut-ai-root .donut-ai-panel {
-  -webkit-backdrop-filter: blur(32px) saturate(200%);
-  backdrop-filter: blur(32px) saturate(200%);
+  -webkit-backdrop-filter: blur(34px) saturate(190%);
+  backdrop-filter: blur(34px) saturate(190%);
 }
 #donut-ai-root .donut-ai-launcher:hover {
-  box-shadow: 0 18px 40px rgba(10, 132, 255, 0.24), 0 4px 14px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 18px 40px rgba(255, 255, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 #donut-ai-root .donut-ai-orb {
-  background: linear-gradient(135deg, #74b8ff, #0a84ff);
-  color: #ffffff;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 6px 16px rgba(10, 132, 255, 0.35);
+  background: linear-gradient(135deg, #ffffff, #cfd4df);
+  color: #0b0c10;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 6px 16px rgba(0, 0, 0, 0.35);
 }
 #donut-ai-root .donut-ai-head {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent);
