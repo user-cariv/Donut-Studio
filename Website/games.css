@@ -984,59 +984,19 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
   gap: 12px;
 }
 
-/* Donut AI — Matched to Apple TV Obsidian Liquid Glass Theme */
-html #donut-ai-root,
-:root[data-theme] #donut-ai-root {
-  --ai-surface: rgba(24, 25, 30, 0.8);
-  --ai-surface-solid: #16171c;
-  --ai-surface-soft: rgba(255, 255, 255, 0.11);
-  --ai-surface-chip: rgba(255, 255, 255, 0.1);
-  --ai-border: rgba(255, 255, 255, 0.18);
-  --ai-border-strong: rgba(255, 255, 255, 0.34);
-  --ai-ink: #f5f5f7;
-  --ai-muted: #a1a1a6;
-  --ai-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), inset 0 1px rgba(255, 255, 255, 0.22);
-  --ai-shadow-fab: 0 14px 36px rgba(0, 0, 0, 0.56), inset 0 1px rgba(255, 255, 255, 0.26);
-  --ai-user-bg: #ffffff;
-  --ai-user-ink: #0b0c10;
-  --ai-bot-bg: rgba(255, 255, 255, 0.09);
-  --ai-accent: #0a84ff;
-  --ai-green: #30d158;
-  font-family: var(--sans);
+/* Match Watch's inherited defaults while leaving the AI palette to donut-ai.css. */
+:where(#donut-ai-root) {
+  font-size: 1rem;
+  line-height: normal;
 }
-#donut-ai-root .donut-ai-launcher,
-#donut-ai-root .donut-ai-panel {
-  -webkit-backdrop-filter: blur(34px) saturate(190%);
-  backdrop-filter: blur(34px) saturate(190%);
-}
-#donut-ai-root .donut-ai-launcher:hover {
-  box-shadow: 0 18px 40px rgba(255, 255, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.45);
-}
-#donut-ai-root .donut-ai-orb {
-  background: linear-gradient(135deg, #ffffff, #cfd4df);
-  color: #0b0c10;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 6px 16px rgba(0, 0, 0, 0.35);
-}
-#donut-ai-root .donut-ai-head {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent);
-}
-#donut-ai-root .donut-ai-chip:hover,
-#donut-ai-root .donut-ai-action:hover {
-  box-shadow: 0 6px 18px rgba(126, 182, 255, 0.2);
-}
-#donut-ai-root .donut-ai-input-wrap:focus-within {
-  box-shadow: 0 0 0 3px rgba(126, 182, 255, 0.18);
-}
-#donut-ai-root .donut-ai-launcher-title,
-#donut-ai-root .donut-ai-head-title {
-  font-family: var(--disp);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-#donut-ai-root .donut-ai-launcher-sub,
-#donut-ai-root .donut-ai-page-badge,
-#donut-ai-root .donut-ai-count {
-  font-family: var(--sans);
+:where(#donut-ai-root) button {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  min-height: 40px;
 }
 
 /* Responsive Top Nav */
