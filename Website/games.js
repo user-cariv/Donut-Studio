@@ -959,7 +959,7 @@
     app.innerHTML = `<div class="wrap tv-auth-wrap">
       <section class="tv-auth-card" aria-labelledby="auth-gate-title">
         <div class="tv-auth-mark">
-          <img src="donut-games-logo.webp" width="76" height="76" alt="Donut Games">
+          <img src="donut-games-logo.webp?v=2" width="92" height="92" alt="Donut Games">
         </div>
         <p class="tv-auth-eyebrow">Donut Studio · Donut Games</p>
         <h1 id="auth-gate-title">Sign in to play Donut Games</h1>
