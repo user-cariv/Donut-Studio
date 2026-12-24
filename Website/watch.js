@@ -426,6 +426,7 @@
     if (!main) return;
     if (state.section === "Home" && !state.query.trim()) {
       main.replaceChildren($("#watchHome").content.cloneNode(true));
+      window.mountDonutRating?.($("#watchRating"), "Rate Donut Watch");
       return;
     }
 

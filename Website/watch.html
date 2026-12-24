@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="clean-route.js" data-clean-path="watch/"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src https: http:; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://aniwatch.co.at https://graphql.anilist.co https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
@@ -26,7 +26,7 @@
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
 
   <header class="nav" id="nav">
-    <a class="logo" href="watch.html" id="logoBtn" aria-label="Donut Watch home"><span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Donut <em>Watch</em></span></a>
+    <a class="logo" href="watch/" id="logoBtn" aria-label="Donut Watch home"><span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Donut <em>Watch</em></span></a>
     <div class="nav-center">
       <nav class="nav-links" aria-label="Sections">
         <span class="nav-pill" id="navPill" aria-hidden="true"></span>
@@ -37,9 +37,9 @@
       </nav>
       <span class="nav-divider" aria-hidden="true"></span>
       <nav class="studio-links" aria-label="Donut Studio">
-        <a href="index.html"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Studio</a>
-        <a href="index.html#apps">Other Apps</a>
-        <a href="index.html#support">Support</a>
+        <a href="./"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Studio</a>
+        <a href="./#apps">Other Apps</a>
+        <a href="./#support">Support</a>
       </nav>
     </div>
     <div class="nav-right tools">
@@ -88,15 +88,16 @@
           <b>Coming soon</b>
         </button>
       </div>
+      <div class="watch-rating" id="watchRating" aria-label="Donut Watch community rating"></div>
     </section>
   </template>
 
   <footer>
     <div class="foot-row">
-      <a class="logo" href="watch.html" id="footLogoBtn" aria-label="Donut Watch home"><span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Donut&nbsp;<em>Watch</em></span></a>
+      <a class="logo" href="watch/" id="footLogoBtn" aria-label="Donut Watch home"><span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Donut&nbsp;<em>Watch</em></span></a>
       <span class="foot-item">Made for a calmer watch.</span>
       <span class="foot-item">Small apps. Big relief.</span>
-      <a class="foot-link" href="index.html#apps">Explore all Donut Studio apps</a>
+      <a class="foot-link" href="./#apps">Explore all Donut Studio apps</a>
       <a class="foot-link" href="https://www.youtube.com/@Meet_Donut" target="_blank" rel="noopener" aria-label="Donut Studio on YouTube (@Meet_Donut)"><svg width="22" height="16" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11.5 5.5v9l8-4.5z" fill="#fff"/></svg><span>YouTube</span></a>
       <span class="foot-item">© 2026 Donut Studio</span>
     </div>
@@ -118,7 +119,8 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-15" defer></script>
-  <script src="watch.js?v=7" defer></script>
+  <script src="rating.js?v=2" defer></script>
+  <script src="watch.js?v=8" defer></script>
   <script src="donut-ai.js?v=9" defer></script>
 </body>
 </html>

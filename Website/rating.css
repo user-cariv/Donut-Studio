@@ -24,3 +24,32 @@ button[aria-pressed=true], button:has(~ button[aria-pressed=true]) { color: #e89
 }
 button:disabled { cursor: wait; }
 output { display: block; opacity: .85; }
+:host([data-rating-theme="watch"]) {
+  width: min(100%, 520px);
+  margin: 28px auto 0;
+  padding: 16px 18px 18px;
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 18px;
+  background: rgba(255,255,255,.045);
+  box-shadow: inset 0 1px rgba(255,255,255,.05);
+  color: #f4f5fa;
+}
+:host([data-rating-theme="watch"]) strong { display:block; font-size:16px; letter-spacing:-.02em; }
+:host([data-rating-theme="watch"]) div { display:flex; justify-content:center; gap:4px; margin:3px 0 1px; }
+:host([data-rating-theme="watch"]) button {
+  width:46px; border-radius:12px; color:#a8adbc;
+  transition:color .18s ease, transform .18s ease;
+}
+:host([data-rating-theme="watch"]) button[aria-pressed=true],
+:host([data-rating-theme="watch"]) button:has(~ button[aria-pressed=true]) { color:#ff9a3c; }
+:host([data-rating-theme="watch"]) output { color:#aeb3c1; font-size:12px; }
+@media (hover:hover) {
+  :host([data-rating-theme="watch"]) div:has(button:hover) button { color:#ff9a3c; }
+  :host([data-rating-theme="watch"]) div:has(button:hover) button:hover ~ button { color:#a8adbc; }
+  :host([data-rating-theme="watch"]) button:hover { transform:translateY(-2px) scale(1.08); }
+}
+@media (max-width:680px) {
+  :host([data-rating-theme="watch"]) { margin-top:16px; padding:12px 12px 14px; border-radius:15px; }
+  :host([data-rating-theme="watch"]) button { width:42px; font-size:26px; line-height:40px; }
+}
+@media (prefers-reduced-motion:reduce) { button { transition:none; } }
