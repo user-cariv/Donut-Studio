@@ -247,6 +247,12 @@
           }).join('')}
         </div>
       </div>
+      <button type="button" class="tv-hero-arrow tv-hero-arrow-prev" data-hero-prev aria-label="Previous featured game">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <button type="button" class="tv-hero-arrow tv-hero-arrow-next" data-hero-next aria-label="Next featured game">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
       <div class="tv-hero-dots" aria-label="Spotlight slides">
         ${heroes.map((it, i) => `<button type="button" class="${i === idx ? 'active' : ''}" data-hero-dot="${i}" aria-label="Show ${esc(it.title)}"></button>`).join('')}
       </div>
@@ -274,6 +280,12 @@
   }
 
   function wireHeroButtons() {
+    document.querySelectorAll('[data-hero-prev], [data-hero-next]').forEach(button => {
+      button.onclick = () => {
+        updateHeroSlide(state.heroIdx + (button.hasAttribute('data-hero-next') ? 1 : -1));
+        startHeroCycle();
+      };
+    });
     document.querySelectorAll('[data-hero-dot]').forEach(b => {
       b.onclick = () => {
         updateHeroSlide(Number(b.dataset.heroDot) || 0);
