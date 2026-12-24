@@ -28,7 +28,7 @@ output { display: block; opacity: .85; }
   width: 100%;
   max-width: none;
   box-sizing: border-box;
-  margin: 18px 0 0;
+  margin: 34px 0 0;
   padding: 8px 12px;
   display:flex;
   align-items:center;
@@ -56,7 +56,7 @@ output { display: block; opacity: .85; }
   :host([data-rating-theme="watch"]) button:hover { transform:translateY(-2px) scale(1.08); }
 }
 @media (max-width:680px) {
-  :host([data-rating-theme="watch"]) { margin-top:10px; padding:6px 8px; gap:2px 8px; }
+  :host([data-rating-theme="watch"]) { margin-top:24px; padding:6px 8px; gap:2px 8px; }
   :host([data-rating-theme="watch"]) strong { width:100%; }
   :host([data-rating-theme="watch"]) button { width:32px; font-size:22px; line-height:34px; }
 }
