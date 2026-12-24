@@ -16,7 +16,7 @@
   <title>Donut Games — Play 411 Browser Games · Donut Studio</title>
   <meta name="description" content="Play 411 free browser games with no download on Donut Games in a sleek Apple TV interface.">
   <link rel="preload" as="fetch" href="games-catalog.json" crossorigin>
-  <link rel="stylesheet" href="games.css?v=6">
+  <link rel="stylesheet" href="games.css?v=7">
 </head>
 <body>
   <header class="tv-header">
@@ -25,13 +25,20 @@
       <span class="tv-brand-text">Donut Games</span>
     </a>
 
-    <nav class="tv-nav-pills" id="tv-nav-pills" aria-label="Primary navigation">
-      <button type="button" data-pill-tab="home" aria-current="page">Home</button>
-      <button type="button" data-pill-tab="games">Games</button>
-      <button type="button" data-pill-tab="recent">Recent</button>
-      <button type="button" data-pill-tab="favorite">Favorite</button>
-      <a href="index.html#apps" data-pill-tab="other">Other Apps</a>
-    </nav>
+    <div class="tv-center-nav" aria-label="Navigation">
+      <nav class="tv-nav-pills" id="tv-nav-pills" aria-label="Donut Games tabs">
+        <button type="button" data-pill-tab="home" aria-current="page">Home</button>
+        <button type="button" data-pill-tab="games">Games</button>
+        <button type="button" data-pill-tab="recent">Recent</button>
+        <button type="button" data-pill-tab="favorite">Favorite</button>
+      </nav>
+      <span class="tv-nav-sep" aria-hidden="true"></span>
+      <nav class="tv-nav-ext" aria-label="Donut Studio links">
+        <a href="index.html"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg><span>Home</span></a>
+        <a href="index.html#apps">Other Apps</a>
+        <a href="index.html#support">Support</a>
+      </nav>
+    </div>
 
     <div class="tv-hdr-right">
       <button type="button" class="tv-circle-btn" id="open-search-btn" aria-label="Search games">
@@ -145,6 +152,6 @@
 
   <div class="donut-toast" id="donut-toast" role="status" hidden></div>
 
-  <script src="games.js?v=6" defer></script>
+  <script src="games.js?v=7" defer></script>
 </body>
 </html>

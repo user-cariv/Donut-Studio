@@ -83,7 +83,42 @@ img { display: block; max-width: 100%; }
   white-space: nowrap;
 }
 
-/* Center Liquid Glass Navigation Pill with Smooth Sliding Indicator */
+/* Center Partitioned Navigation: Curved Game Pill | Studio Links */
+.tv-center-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 16px;
+  min-width: 0;
+}
+.tv-nav-sep {
+  width: 1px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.16);
+  flex: none;
+}
+.tv-nav-ext {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  flex: none;
+}
+.tv-nav-ext a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.7);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 6px 2px;
+  transition: color 0.18s var(--ease);
+}
+.tv-nav-ext a:hover { color: #ffffff; }
+
+/* Curved Liquid Glass Game Tabs Pill with Smooth Sliding Indicator */
 .tv-nav-pills {
   position: relative;
   isolation: isolate;
@@ -92,11 +127,11 @@ img { display: block; max-width: 100%; }
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.09);
   -webkit-backdrop-filter: blur(26px) saturate(190%);
   backdrop-filter: blur(26px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.24), 0 8px 30px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.2), 0 8px 30px rgba(0, 0, 0, 0.32);
 }
 .tv-nav-pills::before {
   content: "";
@@ -863,7 +898,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
 .donut-toast[hidden] { display: none; }
 
 /* Responsive Top Nav */
-@media (max-width: 860px) {
+@media (max-width: 1060px) {
   .tv-header {
     height: auto;
     padding: 10px var(--pad);
@@ -873,14 +908,17 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
   }
   .tv-brand { grid-column: 1; grid-row: 1; }
   .tv-hdr-right { grid-column: 2; grid-row: 1; }
-  .tv-nav-pills {
+  .tv-center-nav {
     grid-column: 1 / -1;
     grid-row: 2;
     justify-self: center;
     max-width: 100%;
     overflow-x: auto;
     scrollbar-width: none;
+    gap: 12px;
   }
-  .tv-nav-pills::-webkit-scrollbar { display: none; }
+  .tv-center-nav::-webkit-scrollbar { display: none; }
   .tv-nav-pills a, .tv-nav-pills button { padding: 7px 13px; font-size: 13px; }
+  .tv-nav-ext { gap: 14px; }
+  .tv-nav-ext a { font-size: 13px; }
 }
