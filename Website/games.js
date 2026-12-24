@@ -1107,7 +1107,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=16');
+      const res = await fetch('games-catalog.json?v=18');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
