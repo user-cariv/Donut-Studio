@@ -544,3 +544,52 @@ footer .logo .mark svg{width:34px;height:34px}
   #donut-ai-root .donut-ai-launcher-text { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
   #donut-ai-root .donut-ai-count { position:absolute; top:-3px; right:-3px }
 }
+
+/* Compact mobile browsing: tighter feature, smaller posters, quicker category cards. */
+@media (max-width: 900px) {
+  .hero { min-height: min(72svh, 650px); }
+  .hero.hero-soon { min-height: min(56svh, 500px); }
+  .hero-inner { padding-top: calc(var(--nav-top) + var(--nav-h) + 20px); padding-bottom: 78px; }
+  .hero-kicker { gap: 8px; margin-bottom: 11px; }
+  .hero-kicker .rank { font-size: 10px; letter-spacing: .14em; }
+  .hero h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.02; }
+  .hero-meta { gap: 8px; margin: 12px 0 9px; font-size: 12px; }
+  .hero-meta .pill { font-size: 10px; }
+  .hero p { font-size: 13.5px; line-height: 1.45; }
+  .hero-cta { gap: 8px; margin-top: 18px; }
+  .hero-cta > * { height: 44px; font-size: 13px; }
+  .hero-dots { bottom: 15px; }
+  section { padding-top: 17px; }
+  .sec-head { gap: 8px; margin-bottom: 7px; }
+  .sec-head h2 { font-size: 19px; }
+  .sec-head .sub { font-size: 11px; }
+  .row { gap: 10px; padding-top: 5px; padding-bottom: 16px; }
+  .card { width: 138px; }
+  .card.ranked { width: 166px; padding-left: 27px; }
+  .rank-num { font-size: 76px; }
+  .poster .p-title { font-size: 13px; }
+  .poster .p-meta { font-size: 9.5px; }
+  .poster .tag { top: 8px; left: 8px; font-size: 9px; padding: 3px 7px; }
+  .cw-card { width: 228px; }
+  .cw-card h3 { margin-top: 8px; font-size: 13px; }
+  .cw-card p { font-size: 11px; }
+  .cw-thumb .play-chip { left: 10px; bottom: 10px; width: 34px; height: 34px; }
+  .cw-thumb .left { right: 8px; bottom: 9px; font-size: 10px; }
+  .watch-home { padding-top: 25px; padding-bottom: 30px; }
+  .watch-home h1 { font-size: clamp(29px, 7.5vw, 42px); line-height: 1.04; margin-bottom: 16px; }
+  .watch-choices { gap: 8px; }
+  .watch-choices button { min-height: 136px; padding: 15px 16px; border-radius: 16px; }
+  .watch-choices strong { font-size: 25px; }
+  .watch-choices span:not(.choice-art) { max-width: 80%; font-size: 12px; line-height: 1.4; margin: 4px 0 8px; }
+  .watch-choices b { padding: 8px 12px; font-size: 11px; }
+}
+@media (max-width: 680px) {
+  :root { --nav-h: 96px; }
+  .nav { row-gap: 5px; padding: 7px 10px; border-radius: 23px; }
+  .nav-links { padding: 3px; }
+  .nav-links button { height: 32px; min-height: 32px; font-size: 11px; }
+  .hero-inner { padding-left: 18px; padding-right: 18px; }
+  .hero h1 { font-size: clamp(28px, 7.8vw, 36px); }
+  .hero p { max-width: 440px; }
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 9px; }
+}
