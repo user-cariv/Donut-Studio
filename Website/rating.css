@@ -25,8 +25,10 @@ button[aria-pressed=true], button:has(~ button[aria-pressed=true]) { color: #e89
 button:disabled { cursor: wait; }
 output { display: block; opacity: .85; }
 :host([data-rating-theme="watch"]) {
-  width: min(100%, 760px);
-  margin: 18px auto 0;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 18px 0 0;
   padding: 8px 12px;
   display:flex;
   align-items:center;
