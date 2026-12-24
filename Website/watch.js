@@ -7,42 +7,21 @@
   const BROWSE_STEP = 48;
 
   const CINEMA_MOVIES = [
-    { t: "Dune: Part Two", y: 2024, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 46m", n: 1, mins: 166, s: 8.5, a: "13+", g: ["Sci-Fi", "Adventure", "Action"], d: "Paul Atreides rides the desert winds toward revenge, love, and a holy war he fears he cannot stop.", c: ["#451a03", "#d97706"], gl: "D2", tag: "trending" },
-    { t: "Oppenheimer", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 0m", n: 1, mins: 180, s: 8.3, a: "16+", g: ["Drama", "Thriller"], d: "A brilliant physicist builds a weapon that changes the world — and haunts him for the rest of his life.", c: ["#431407", "#ea580c"], gl: "O", tag: "trending" },
-    { t: "The Batman", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 56m", n: 1, mins: 176, s: 7.8, a: "16+", g: ["Crime", "Action", "Mystery"], d: "A brooding vigilante follows a killer's riddles through a rotting, rain-soaked Gotham.", c: ["#09090b", "#7f1d1d"], gl: "B" },
-    { t: "John Wick: Chapter 4", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 49m", n: 1, mins: 169, s: 7.7, a: "18+", g: ["Action", "Thriller", "Crime"], d: "A hunted assassin fights through Osaka, Berlin and Paris for one last shot at a new life.", c: ["#1e1b4b", "#db2777"], gl: "JW", tag: "trending" },
-    { t: "Interstellar", y: 2014, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 49m", n: 1, mins: 169, s: 8.7, a: "13+", g: ["Sci-Fi", "Drama", "Adventure"], d: "Explorers cross a wormhole searching for a new home while time slips away from the people they love.", c: ["#0c1a2e", "#38bdf8"], gl: "I" },
-    { t: "Inception", y: 2010, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 28m", n: 1, mins: 148, s: 8.8, a: "13+", g: ["Sci-Fi", "Action", "Thriller"], d: "A thief who steals secrets from dreams takes one last job: plant an idea inside a mind.", c: ["#111827", "#0ea5e9"], gl: "IN" },
-    { t: "Avengers: Endgame", y: 2019, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 1m", n: 1, mins: 181, s: 8.4, a: "13+", g: ["Action", "Adventure", "Drama"], d: "The surviving heroes assemble for one impossible mission to undo the snap.", c: ["#172554", "#7c3aed"], gl: "A", tag: "trending" },
-    { t: "Parasite", y: 2019, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 12m", n: 1, mins: 132, s: 8.5, a: "16+", g: ["Thriller", "Drama", "Comedy"], d: "A poor family schemes its way into a rich household, one forged résumé at a time.", c: ["#1c1917", "#65a30d"], gl: "P" },
-    { t: "3 Idiots", y: 2009, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 50m", n: 1, mins: 170, s: 8.4, a: "13+", g: ["Comedy", "Drama"], d: "Three engineering students question a system that grades pressure over real learning.", c: ["#713f12", "#f59e0b"], gl: "3I", tag: "trending" },
-    { t: "Dangal", y: 2016, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 41m", n: 1, mins: 161, s: 8.3, a: "7+", g: ["Drama", "Sports"], d: "A former wrestler trains his daughters to fight for gold — and against every expectation.", c: ["#422006", "#dc2626"], gl: "D" },
-    { t: "KGF: Chapter 2", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 48m", n: 1, mins: 168, s: 8.2, a: "16+", g: ["Action", "Crime", "Drama"], d: "Rocky tightens his grip on the gold fields as enemies close in from every side.", c: ["#292524", "#eab308"], gl: "K", tag: "trending" },
-    { t: "Jawan", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 49m", n: 1, mins: 169, s: 7.0, a: "13+", g: ["Action", "Thriller"], d: "A jailer with a past hijacks a train to force a corrupt system to finally answer.", c: ["#450a0a", "#f97316"], gl: "JA", tag: "new" },
-    { t: "RRR", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "3h 7m", n: 1, mins: 187, s: 7.8, a: "13+", g: ["Action", "Drama", "Adventure"], d: "Two revolutionaries forge a friendship that explodes into rebellion against an empire.", c: ["#7c2d12", "#dc2626"], gl: "R" },
-    { t: "The Dark Knight", y: 2008, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 32m", n: 1, mins: 152, s: 9.0, a: "13+", g: ["Action", "Crime", "Drama"], d: "Batman faces an agent of chaos determined to prove that anyone can break.", c: ["#09090b", "#334155"], gl: "DK" },
-    { t: "Top Gun: Maverick", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 10m", n: 1, mins: 130, s: 8.2, a: "13+", g: ["Action", "Drama"], d: "A legendary pilot trains a new squad for a mission no one is meant to survive.", c: ["#0c4a6e", "#f97316"], gl: "TG" },
-    { t: "Andhadhun", y: 2018, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 19m", n: 1, mins: 139, s: 8.2, a: "16+", g: ["Thriller", "Comedy", "Crime"], d: "A pianist pretending to be blind witnesses a murder he was never meant to see.", c: ["#1e293b", "#94a3b8"], gl: "AN" },
-    { t: "Zindagi Na Milegi Dobara", y: 2011, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 35m", n: 1, mins: 155, s: 8.2, a: "13+", g: ["Comedy", "Drama", "Adventure"], d: "Three friends, one road trip across Spain, and the fears they finally face.", c: ["#155e75", "#facc15"], gl: "ZN" },
-    { t: "Kantara", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 30m", n: 1, mins: 150, s: 8.2, a: "16+", g: ["Action", "Thriller", "Drama"], d: "A village guardian's legend collides with greed, land and ancient ritual.", c: ["#052e16", "#ea580c"], gl: "KA", tag: "new" },
-    { t: "Godzilla Minus One", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 4m", n: 1, mins: 124, s: 7.7, a: "13+", g: ["Sci-Fi", "Drama", "Action"], d: "Post-war Japan faces a monster born of the atomic age.", c: ["#0f172a", "#0ea5e9"], gl: "G", tag: "new" },
-    { t: "Stree 2", y: 2024, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 27m", n: 1, mins: 147, s: 7.0, a: "13+", g: ["Comedy", "Horror"], d: "Chanderi's men hide again as a headless terror returns to town.", c: ["#052e16", "#a3e635"], gl: "S2", tag: "new" }
+    { tmdb: 872585, tmdbType: "movie", t: "Oppenheimer", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 0m", n: 1, mins: 180, s: 8.3, a: "16+", g: ["Drama", "Thriller"], d: "A brilliant physicist builds a weapon that changes the world — and haunts him for the rest of his life.", c: ["#431407", "#ea580c"], gl: "O", tag: "trending" },
+    { tmdb: 414906, tmdbType: "movie", t: "The Batman", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 56m", n: 1, mins: 176, s: 7.8, a: "16+", g: ["Crime", "Action", "Mystery"], d: "A brooding vigilante follows a killer's riddles through a rotting, rain-soaked Gotham.", c: ["#09090b", "#7f1d1d"], gl: "B" },
+    { tmdb: 603692, tmdbType: "movie", t: "John Wick: Chapter 4", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 49m", n: 1, mins: 169, s: 7.7, a: "18+", g: ["Action", "Thriller", "Crime"], d: "A hunted assassin fights through Osaka, Berlin and Paris for one last shot at a new life.", c: ["#1e1b4b", "#db2777"], gl: "JW", tag: "trending" },
+    { tmdb: 157336, tmdbType: "movie", t: "Interstellar", y: 2014, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 49m", n: 1, mins: 169, s: 8.7, a: "13+", g: ["Sci-Fi", "Drama", "Adventure"], d: "Explorers cross a wormhole searching for a new home while time slips away from the people they love.", c: ["#0c1a2e", "#38bdf8"], gl: "I" },
+    { tmdb: 27205, tmdbType: "movie", t: "Inception", y: 2010, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 28m", n: 1, mins: 148, s: 8.8, a: "13+", g: ["Sci-Fi", "Action", "Thriller"], d: "A thief who steals secrets from dreams takes one last job: plant an idea inside a mind.", c: ["#111827", "#0ea5e9"], gl: "IN", tag: "trending" },
+    { tmdb: 299534, tmdbType: "movie", t: "Avengers: Endgame", y: 2019, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 1m", n: 1, mins: 181, s: 8.4, a: "13+", g: ["Action", "Adventure", "Drama"], d: "The surviving heroes assemble for one impossible mission to undo the snap.", c: ["#172554", "#7c3aed"], gl: "A", tag: "trending" },
+    { tmdb: 496243, tmdbType: "movie", t: "Parasite", y: 2019, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 12m", n: 1, mins: 132, s: 8.5, a: "16+", g: ["Thriller", "Drama", "Comedy"], d: "A poor family schemes its way into a rich household, one forged résumé at a time.", c: ["#1c1917", "#65a30d"], gl: "P" },
+    { tmdb: 20453, tmdbType: "movie", lang: "hi", t: "3 Idiots", y: 2009, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 50m", n: 1, mins: 170, s: 8.4, a: "13+", g: ["Comedy", "Drama"], d: "Three engineering students question a system that grades pressure over real learning.", c: ["#713f12", "#f59e0b"], gl: "3I", tag: "trending" },
+    { tmdb: 360814, tmdbType: "movie", lang: "hi", t: "Dangal", y: 2016, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 41m", n: 1, mins: 161, s: 8.3, a: "7+", g: ["Drama", "Sports"], d: "A former wrestler trains his daughters to fight for gold — and against every expectation.", c: ["#422006", "#dc2626"], gl: "D" }
   ];
 
   const CINEMA_SERIES = [
-    { t: "Breaking Bad", y: 2008, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "5 Seasons · 62 Episodes", n: 62, seasons: 5, s: 9.5, a: "18+", g: ["Crime", "Drama", "Thriller"], d: "A chemistry teacher turned meth cook builds an empire one lie at a time.", c: ["#052e16", "#16a34a"], gl: "BB", tag: "trending" },
-    { t: "Stranger Things", y: 2016, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "4 Seasons · 42 Episodes", n: 42, seasons: 4, s: 8.6, a: "16+", g: ["Sci-Fi", "Drama", "Horror"], d: "A small town, a missing boy, and a girl with powers open a door to the Upside Down.", c: ["#180505", "#dc2626"], gl: "ST", tag: "trending" },
-    { t: "Money Heist", y: 2017, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 41 Episodes", n: 41, seasons: 3, s: 8.2, a: "16+", g: ["Crime", "Thriller", "Drama"], d: "A professor recruits eight thieves for the most ambitious heist in history.", c: ["#450a0a", "#ef4444"], gl: "MH", tag: "trending" },
-    { t: "Squid Game", y: 2021, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 22 Episodes", n: 22, seasons: 3, s: 8.0, a: "18+", g: ["Thriller", "Drama", "Action"], d: "456 desperate players risk everything in childhood games with deadly stakes.", c: ["#500724", "#0d9488"], gl: "SG", tag: "trending" },
-    { t: "The Boys", y: 2019, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "4 Seasons · 32 Episodes", n: 32, seasons: 4, s: 8.5, a: "18+", g: ["Action", "Sci-Fi", "Drama"], d: "A ragtag crew takes on corrupt superheroes protected by a corporation.", c: ["#172554", "#dc2626"], gl: "TB", tag: "new" },
-    { t: "Wednesday", y: 2022, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "2 Seasons · 16 Episodes", n: 16, seasons: 2, s: 8.5, a: "13+", g: ["Comedy", "Fantasy", "Mystery"], d: "Wednesday Addams investigates monsters and mysteries at Nevermore Academy.", c: ["#18181b", "#6d28d9"], gl: "W" },
-    { t: "Dark", y: 2017, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 26 Episodes", n: 26, seasons: 3, s: 8.7, a: "16+", g: ["Sci-Fi", "Thriller", "Mystery"], d: "Two children vanish, and four families unravel a time-travel conspiracy.", c: ["#0c1a2e", "#eab308"], gl: "DA" },
-    { t: "Panchayat", y: 2020, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "4 Seasons · 32 Episodes", n: 32, seasons: 4, s: 8.9, a: "13+", g: ["Comedy", "Drama"], d: "An engineering graduate becomes secretary of a village panchayat and slowly starts to belong.", c: ["#365314", "#f59e0b"], gl: "PA", tag: "trending" },
-    { t: "Mirzapur", y: 2018, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 29 Episodes", n: 29, seasons: 3, s: 8.5, a: "18+", g: ["Crime", "Action", "Drama"], d: "Guns, power and revenge rule a lawless town in Uttar Pradesh.", c: ["#292524", "#b45309"], gl: "MI", tag: "trending" },
-    { t: "The Family Man", y: 2019, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "2 Seasons · 19 Episodes", n: 19, seasons: 2, s: 8.7, a: "16+", g: ["Action", "Thriller", "Comedy"], d: "An intelligence officer balances secret missions with a very normal family life.", c: ["#134e4a", "#facc15"], gl: "FM", tag: "new" },
-    { t: "Scam 1992", y: 2020, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "1 Season · 10 Episodes", n: 10, seasons: 1, s: 9.3, a: "13+", g: ["Drama", "Crime", "Thriller"], d: "The rise and fall of stockbroker Harshad Mehta and the scam that shook India.", c: ["#1e293b", "#38bdf8"], gl: "92" },
-    { t: "Severance", y: 2022, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "2 Seasons · 19 Episodes", n: 19, seasons: 2, s: 8.7, a: "16+", g: ["Sci-Fi", "Thriller", "Mystery"], d: "Employees surgically split work and life memories — until the halves start talking.", c: ["#082f49", "#e0f2fe"], gl: "SE", tag: "new" },
-    { t: "Shogun", y: 2024, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "1 Season · 10 Episodes", n: 10, seasons: 1, s: 8.6, a: "18+", g: ["Drama", "Action", "Adventure"], d: "An English pilot washes ashore in feudal Japan and into a lord's deadly game.", c: ["#450a0a", "#d97706"], gl: "SH", tag: "new" }
+    { tmdb: 1396, tmdbType: "tv", t: "Breaking Bad", y: 2008, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "5 Seasons · 62 Episodes", n: 62, seasons: 5, seasonsList: [{ se: 1, ep: 7 }, { se: 2, ep: 13 }, { se: 3, ep: 13 }, { se: 4, ep: 13 }, { se: 5, ep: 16 }], s: 9.5, a: "18+", g: ["Crime", "Drama", "Thriller"], d: "A chemistry teacher turned meth cook builds an empire one lie at a time.", c: ["#052e16", "#16a34a"], gl: "BB", tag: "trending" },
+    { tmdb: 66732, tmdbType: "tv", t: "Stranger Things", y: 2016, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "4 Seasons · 42 Episodes", n: 42, seasons: 4, s: 8.6, a: "16+", g: ["Sci-Fi", "Drama", "Horror"], d: "A small town, a missing boy, and a girl with powers open a door to the Upside Down.", c: ["#180505", "#dc2626"], gl: "ST", tag: "trending" },
+    { tmdb: 101352, tmdbType: "tv", lang: "hi", t: "Panchayat", y: 2020, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "5 Seasons · 40 Episodes", n: 40, seasons: 5, seasonsList: [{ se: 1, ep: 8 }, { se: 2, ep: 8 }, { se: 3, ep: 8 }, { se: 4, ep: 8 }, { se: 5, ep: 8 }], s: 8.9, a: "13+", g: ["Comedy", "Drama"], d: "An engineering graduate becomes secretary of a village panchayat and slowly starts to belong.", c: ["#365314", "#f59e0b"], gl: "PA", tag: "trending" }
   ];
 
   const FALLBACK_ANIME = [
@@ -66,7 +45,12 @@
     Cartoons: ["All"]
   };
   const ANIME_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Mystery", "Romance", "School", "Sci-Fi", "Shounen", "Slice of Life", "Sports", "Supernatural", "Psychological"];
-  const CINEMA_GENRES = ["All", "Action", "Adventure", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Sports", "Thriller"];
+  const CINEMA_GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Series", "Thriller"];
+  const CINEMA_PALETTES = [
+    ["#0c1a2e", "#38bdf8"], ["#431407", "#ea580c"], ["#1e1b4b", "#7c3aed"],
+    ["#052e16", "#16a34a"], ["#450a0a", "#ef4444"], ["#713f12", "#f59e0b"],
+    ["#0f172a", "#0ea5e9"], ["#134e4a", "#14b8a6"], ["#292524", "#d97706"]
+  ];
   const NAV_FOR_SECTION = { Anime: "anime", Cinema: "cinema", Cartoons: "cartoons" };
   const SECTION_ORDER = ["Anime", "Cinema", "Cartoons"];
 
@@ -120,7 +104,17 @@
   const glSize = (x, base) => x.gl.length > 1 ? Math.round(base * 0.62) : base;
   const badgeLabel = x => ({ "Anime Series": "ANIME", "Anime Movies": "ANIME MOVIE", Hollywood: "HOLLYWOOD", Bollywood: "BOLLYWOOD", "Web Series": "WEB SERIES" }[x.sub] || x.section.toUpperCase());
   const typeClass = x => x.section === "Cinema" ? (x.sub === "Web Series" ? "t-series" : "t-movie") : "t-anime";
-  const seasonsOf = x => x.type === "Movie" ? 0 : (x.seasons || Math.max(1, Math.min(8, Math.ceil((x.n || 1) / 24))));
+  const seasonsOf = x => x.type === "Movie" ? 0 : (Array.isArray(x.seasonsList) && x.seasonsList.length ? x.seasonsList.length : (x.seasons || Math.max(1, Math.min(8, Math.ceil((x.n || 1) / 24)))));
+  const seasonEpisodeCount = (x, se) => {
+    if (Array.isArray(x.seasonsList) && x.seasonsList.length) {
+      const found = x.seasonsList.find(s => Number(s.se) === Number(se));
+      if (found) return Math.max(1, Number(found.ep || 1));
+    }
+    const seasons = seasonsOf(x);
+    const perSeason = Math.ceil((x.n || 10) / Math.max(1, seasons));
+    const start = (se - 1) * perSeason;
+    return Math.max(1, Math.min(perSeason, (x.n || 10) - start));
+  };
 
   function getSignedInUserId() {
     const uid = window.DonutAccount?.getUserId?.();
@@ -130,7 +124,9 @@
   }
 
   function itemKey(x) {
-    return x.aid ? `aid:${x.aid}` : `t:${x.section}:${x.t}`;
+    if (x.aid) return `aid:${x.aid}`;
+    if (x.tmdb) return `tmdb:${x.tmdbType || "movie"}:${x.tmdb}`;
+    return `t:${x.section}:${x.t}`;
   }
 
   function findCatalogByItemKey(key) {
@@ -138,6 +134,12 @@
     if (key.startsWith("aid:")) {
       const aid = Number(key.slice(4));
       return CATALOG.find(x => x.aid === aid) || null;
+    }
+    if (key.startsWith("tmdb:")) {
+      const parts = key.split(":");
+      const tt = parts[1] || "movie";
+      const tmdb = Number(parts[2] || 0);
+      return CATALOG.find(x => x.tmdb === tmdb && (x.tmdbType || "movie") === tt) || null;
     }
     if (key.startsWith("t:")) {
       const rest = key.slice(2);
@@ -164,13 +166,53 @@
     toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
-  function buildCatalog(animeItems) {
+  function normalizeCinemaItem(raw, idx) {
+    if (!raw) return null;
+    const title = raw.n || raw.t || "Untitled";
+    const tmdbType = raw.tmdbType === "tv" ? "tv" : "movie";
+    const seasonsArr = Array.isArray(raw.seasons)
+      ? raw.seasons.map(s => ({ se: Number(s.se), ep: Number(s.ep) })).filter(s => s.se > 0 && s.ep > 0)
+      : [];
+    const sCount = tmdbType === "tv" ? Math.max(1, seasonsArr.length || Number(raw.seasons) || 1) : 0;
+    const epTotal = Number(raw.e || raw.n || (tmdbType === "tv" ? seasonsArr.reduce((a, s) => a + s.ep, 0) : 1)) || 1;
+    const words = title.replace(/[^a-z0-9\s]/gi, " ").trim().split(/\s+/).filter(Boolean);
+    const gl = raw.gl || (words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : (words[0] || "DW").slice(0, 2).toUpperCase());
+    return {
+      tmdb: raw.tmdb,
+      tmdbType,
+      t: title,
+      y: Number(raw.y || 2024),
+      k: tmdbType === "tv" ? "Series" : "Movie",
+      type: tmdbType === "tv" ? "Web Series" : "Movie",
+      section: "Cinema",
+      sub: raw.sub || (tmdbType === "tv" ? "Web Series" : "Hollywood"),
+      e: tmdbType === "tv" ? `${sCount} Season${sCount > 1 ? "s" : ""} · ${epTotal} Episodes` : "Movie",
+      n: epTotal,
+      seasons: sCount,
+      seasonsList: seasonsArr,
+      lang: raw.lang || "en",
+      s: Number(raw.s || 7.5),
+      a: raw.a || (tmdbType === "tv" ? "16+" : "13+"),
+      g: Array.isArray(raw.g) && raw.g.length ? raw.g : ["Drama"],
+      poster: raw.p || raw.poster || "",
+      art: raw.backdrop || raw.art || raw.p || "",
+      d: raw.d || `${title} (${raw.y || ""}) on Donut Watch.`,
+      c: raw.c || CINEMA_PALETTES[idx % CINEMA_PALETTES.length],
+      gl,
+      tag: idx < 24 ? "trending" : (Number(raw.y) >= 2025 ? "new" : "")
+    };
+  }
+
+  function buildCatalog(animeItems, cinemaItems) {
     const anime = (animeItems && animeItems.length ? animeItems : FALLBACK_ANIME).map(x => ({
       ...x,
       type: x.k === "Movie" ? "Movie" : "Anime",
       section: "Anime"
     }));
-    CATALOG = anime.concat(CINEMA_MOVIES, CINEMA_SERIES);
+    const cinema = (cinemaItems && cinemaItems.length)
+      ? cinemaItems.map(normalizeCinemaItem).filter(Boolean)
+      : CINEMA_MOVIES.concat(CINEMA_SERIES);
+    CATALOG = anime.concat(cinema);
     CATALOG.forEach((x, i) => { x.id = i; });
   }
 
@@ -352,7 +394,7 @@
     return `<section id="cwSec"><div class="sec-head"><h2>Continue Watching</h2><span class="sub">Pick up where you left off</span></div>`
       + wrapRow("Continue Watching", `<div class="row">${items.map(c => {
         const x = byId(c.id);
-        const epLbl = x.type === "Movie" ? "Movie" : `Episode ${c.ep}`;
+        const epLbl = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${c.season || 1} · E${c.ep}` : `Episode ${c.ep}`);
         const atLbl = c.t > 5 ? ` · At ${fmtTime(c.t)}` : "";
         const thumbImg = x.art || x.poster;
         const thumbBg = thumbImg
@@ -457,7 +499,7 @@
 
     const spot = state.section === "Anime"
       ? { h: "Every Anime.<br>One Clean Screen.", p: `${P.length} anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.` }
-      : { h: "Hollywood. Bollywood.<br>Web Series.", p: "Blockbusters, Bollywood hits and binge-worthy series — kept cleanly separate from anime." };
+      : { h: "Hollywood. Bollywood.<br>Web Series.", p: `${P.length} movies and web series across Hollywood, Bollywood, and global hits — streaming natively inside Donut Watch.` };
 
     main.innerHTML = continueHTML()
       + watchlistHTML()
@@ -482,8 +524,10 @@
       return picks.length ? picks.map(x => x.id) : CATALOG.filter(x => x.section === "Anime").slice(0, 4).map(x => x.id);
     }
     if (state.section === "Cinema") {
-      return ["Dune: Part Two", "3 Idiots", "Stranger Things", "Oppenheimer"]
-        .map(t => findIdByTitle(t)).filter(i => i >= 0);
+      const picks = ["Dhurandhar", "3 Idiots", "Stranger Things", "Oppenheimer", "Breaking Bad", "Panchayat", "Inception"]
+        .map(t => findIdByTitle(t)).filter(i => i >= 0).slice(0, 5);
+      if (picks.length >= 3) return picks;
+      return CATALOG.filter(x => x.section === "Cinema" && x.art).slice(0, 5).map(x => x.id);
     }
     return [];
   }
@@ -524,7 +568,7 @@
     const inList = !!state.watchlist[x.id];
     const cw = getSavedProgress(x.id);
     const playLabel = cw
-      ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : `Resume Ep ${cw.ep}`)
+      ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : (x.tmdbType === "tv" ? `Resume S${cw.season || 1} E${cw.ep}` : `Resume Ep ${cw.ep}`))
       : "Play";
 
     $("#heroInner").innerHTML = `<div class="hero-fade">`
@@ -571,12 +615,32 @@
   }
 
   function withResumeTime(url, resumeSec) {
-    if (!url || !resumeSec || resumeSec < 5) return url;
-    if (/megaplay\.buzz\/stream\//i.test(url)) {
-      const sep = url.includes("?") ? "&" : "?";
-      return `${url}${sep}time=${Math.floor(resumeSec)}`;
-    }
+    const sec = Math.floor(Number(resumeSec || 0));
+    if (!url || sec < 5) return url;
+    const sep = url.includes("?") ? "&" : "?";
+    if (/megaplay\.buzz\/stream\//i.test(url)) return `${url}${sep}time=${sec}`;
+    if (/vidgold\.net\//i.test(url)) return `${url}${sep}startAt=${sec}`;
+    if (/vidly\.pro\//i.test(url)) return `${url}${sep}t=${sec}`;
     return url;
+  }
+
+  const INDIAN_CINEMA_LANGS = new Set(["hi", "ta", "te", "ml", "kn", "pa", "mr", "bn", "gu", "or"]);
+
+  function buildCinemaServers(x, season, ep) {
+    const tmdb = Number(x.tmdb || 0);
+    if (!tmdb) return [];
+    const se = Math.max(1, Number(season || 1));
+    const epNum = Math.max(1, Number(ep || 1));
+    const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
+    const isIndian = x.sub === "Bollywood" || INDIAN_CINEMA_LANGS.has((x.lang || "").toLowerCase());
+    const gold = { type: "DONUT HD", name: "Server 1", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true` };
+    const moon = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: isIndian ? "Server 1" : "Server 2", url: `https://player.moonflix.website/${seg}` };
+    const vidly = { type: "FAST", name: "Server 3", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1` };
+    const vidora = { type: "CLEAN HD", name: "Server 4", url: `https://vidora.ac/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true` };
+    const filmu = { type: "BACKUP", name: "Server 5", url: `https://embed.filmu.in/${seg}` };
+    return isIndian
+      ? [moon, { ...gold, name: "Server 2" }, vidly, vidora, filmu]
+      : [gold, moon, vidly, vidora, filmu];
   }
 
   async function fetchEpisodes(aid) {
@@ -673,21 +737,23 @@
     }
 
     const seasons = seasonsOf(x);
-    const perSeason = Math.ceil((x.n || 10) / Math.max(1, seasons));
-    const start = (currentSeason - 1) * perSeason;
-    const count = Math.max(0, Math.min(perSeason, (x.n || 10) - start));
-    const dur = "48m";
+    const count = seasonEpisodeCount(x, currentSeason);
+    const thumbImg = x.art || x.poster;
+    const dur = "45m";
     const cw = getSavedProgress(x.id);
     let out = `<div class="season-row" role="group" aria-label="Seasons">${Array.from({ length: seasons }, (_, i) =>
       `<button type="button" class="chip season${currentSeason === i + 1 ? " on" : ""}" data-select-season="${i + 1}">Season ${i + 1}</button>`
     ).join("")}</div>`;
     for (let i = 1; i <= Math.min(epShown, count); i++) {
       const isResumable = cw && cw.season === currentSeason && cw.ep === i && cw.t > 5;
+      const thumbBg = thumbImg
+        ? `<img src="${esc(thumbImg)}" alt="" loading="lazy">`
+        : `<span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span>`;
       out += `<button type="button" class="ep${isResumable ? " is-current" : ""}" data-play-id="${x.id}" data-play-ep="${i}" data-play-pct="${isResumable ? cw.pct : 0}" data-play-time="${isResumable ? cw.t : 0}" data-play-season="${currentSeason}"><span class="n">${i}</span>`
-        + `<span class="thumb" style="background:${grad(x)}"><span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span><span class="pc">${PLAY}</span></span>`
-        + `<span class="info"><b>S${currentSeason} E${i} — ${EP_TITLES[(start + i - 1) % EP_TITLES.length]}</b><span>${isResumable ? `Resume from ${fmtTime(cw.t)}` : `The story of ${esc(x.t)} continues.`}</span></span><span class="dur">${dur}</span></button>`;
+        + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span></span>`
+        + `<span class="info"><b>Season ${currentSeason} · Episode ${i}</b><span>${isResumable ? `Resume from ${fmtTime(cw.t)}` : `Stream on Donut Watch · HD`}</span></span><span class="dur">${dur}</span></button>`;
     }
-    if (epShown < count) out += `<button type="button" class="more-btn" data-more-eps="1">Show more episodes</button>`;
+    if (epShown < count) out += `<button type="button" class="more-btn" data-more-eps="1">Show more episodes (${count - epShown} remaining)</button>`;
     return out;
   }
 
@@ -896,36 +962,54 @@
     const backdrop = bgImg
       ? `<img src="${esc(bgImg)}" alt="">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
-    const epLabel = x.type === "Movie" ? "Movie" : `Episode ${player.ep}`;
+    const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
     const hasEmbed = Boolean(player.embedUrl);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
     const screenContent = hasEmbed
-      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="${esc(x.t)} ${esc(epLabel)}"></iframe>`
+      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvBar = player.servers.length
-      ? `<div class="server-bar"><span class="server-label">Servers</span>${player.servers.map((srv, idx) =>
+      ? `<div class="server-bar"><span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
           `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
         ).join("")}</div>`
       : "";
 
-    const eps = x.aid ? (epCache.get(x.aid) || []) : [];
-    const curIdx = eps.findIndex(e => e.num === player.ep);
-    const prevEp = curIdx > 0 ? eps[curIdx - 1] : null;
-    const nextEp = curIdx >= 0 && curIdx < eps.length - 1 ? eps[curIdx + 1] : null;
+    let prevTarget = null;
+    let nextTarget = null;
+    if (x.aid) {
+      const eps = epCache.get(x.aid) || [];
+      const curIdx = eps.findIndex(e => e.num === player.ep);
+      if (curIdx > 0) prevTarget = { se: 1, ep: eps[curIdx - 1].num, label: `‹ Ep ${eps[curIdx - 1].num}` };
+      if (curIdx >= 0 && curIdx < eps.length - 1) nextTarget = { se: 1, ep: eps[curIdx + 1].num, label: `Ep ${eps[curIdx + 1].num} ›` };
+    } else if (x.tmdbType === "tv") {
+      const sCount = seasonsOf(x);
+      const maxEp = seasonEpisodeCount(x, player.season);
+      if (player.ep > 1) {
+        prevTarget = { se: player.season, ep: player.ep - 1, label: `‹ S${player.season} E${player.ep - 1}` };
+      } else if (player.season > 1) {
+        const prevSeasonEp = seasonEpisodeCount(x, player.season - 1);
+        prevTarget = { se: player.season - 1, ep: prevSeasonEp, label: `‹ S${player.season - 1} E${prevSeasonEp}` };
+      }
+      if (player.ep < maxEp) {
+        nextTarget = { se: player.season, ep: player.ep + 1, label: `S${player.season} E${player.ep + 1} ›` };
+      } else if (player.season < sCount) {
+        nextTarget = { se: player.season + 1, ep: 1, label: `S${player.season + 1} E1 ›` };
+      }
+    }
 
-    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${player.fullPage ? " is-fullpage" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Player">`
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${player.fullPage ? " is-fullpage" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
       + `<div class="screen${hasEmbed ? " is-live" : ""}" id="playerScreen">${screenContent}`
-      + `<div class="now"><small>${esc(x.section)} · ${badgeLabel(x)} · ${esc(epLabel)}</small><h3>${esc(x.t)}${player.epTitle ? ` — ${esc(player.epTitle)}` : ""}</h3></div>`
+      + `<div class="now"><small>Donut Watch · ${esc(x.section)} · ${badgeLabel(x)} · ${esc(epLabel)}</small><h3>${esc(x.t)}${player.epTitle ? ` — ${esc(player.epTitle)}` : ""}</h3></div>`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
       + `</div>`
-      + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}</h3>`
+      + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}<span class="dw-playing-pill">${LOGO_SVG}Donut Watch</span></h3>`
       + `<div class="player-tools">`
-      + (prevEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevEp.num}" data-play-pct="0" data-play-time="0" data-play-season="1">‹ Ep ${prevEp.num}</button>` : "")
-      + (nextEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextEp.num}" data-play-pct="0" data-play-time="0" data-play-season="1">Ep ${nextEp.num} ›</button>` : "")
+      + (prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : "")
+      + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
       + `<button type="button" class="player-tool-btn" data-toggle-fullpage="1">${player.fullPage ? "Exit Full Page" : "Full Page"}</button>`
       + `<button type="button" class="player-tool-btn" data-go-fullscreen="1">Fullscreen</button>`
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "All Episodes"}</button>`
@@ -956,6 +1040,18 @@
     showOverlay(false);
 
     if (!x.aid) {
+      if (x.tmdb) {
+        player.dur = x.type === "Movie" ? 7200 : 2880;
+        player.t = startSec > 0 ? startSec : Math.round((player.dur * (Number(pct) || 0)) / 100);
+        const servers = buildCinemaServers(x, player.season, player.ep);
+        player.servers = servers;
+        player.activeServerIdx = 0;
+        player.embedUrl = servers[0]?.url || "";
+        saveProgress(id, player.ep, player.season, Math.max(1, Math.round((player.t / player.dur) * 100)), player.dur, player.t, false);
+        renderPlayerShell(x, { title: "Ready", body: "" });
+        if (servers.length) startStreamProgressTracker(id);
+        return;
+      }
       player.dur = x.type === "Movie" ? (x.mins || 106) * 60 : 2880;
       player.t = startSec > 0 ? startSec : Math.round((player.dur * (Number(pct) || 0)) / 100);
       player.playing = false;
@@ -1445,8 +1541,9 @@
       try { payload = JSON.parse(payload); } catch { return; }
     }
     if (!payload || typeof payload !== "object") return;
-    const dur = Number(payload.duration || 0);
-    const cur = Number(payload.currentTime ?? payload.time ?? 0);
+    const d = payload.data && typeof payload.data === "object" ? payload.data : payload;
+    const dur = Number(d.duration || payload.duration || 0);
+    const cur = Number(d.currentTime ?? d.time ?? payload.currentTime ?? payload.time ?? 0);
     if (cur > 3) {
       player.t = Math.floor(cur);
       if (dur > 30) player.dur = Math.floor(dur);
@@ -1487,12 +1584,11 @@
 
   /* ================= INIT ================= */
   async function init() {
-    let animeItems = null;
-    try {
-      const res = await fetch("aniwatch-catalog.json?v=1");
-      if (res.ok) animeItems = await res.json();
-    } catch {}
-    buildCatalog(animeItems);
+    const [animeItems, cinemaItems] = await Promise.all([
+      fetch("aniwatch-catalog.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cinema-catalog.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    buildCatalog(animeItems, cinemaItems);
     loadState();
     renderHero();
     renderMain();
