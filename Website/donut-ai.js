@@ -15,6 +15,7 @@
     island: { id: "island", label: "Donut Island", suggestions: ["Supported MacBooks", "Windows setup", "Download Island", "Phone Link & Calendar"] },
     launcher: { id: "launcher", label: "Donut Launcher", suggestions: ["Windows games on Mac", "Game stores", "Xbox Cloud Gaming", "Download Launcher"] },
     games: { id: "games", label: "Donut Games", suggestions: ["Popular browser games", "Full Page mode", "Donut Launcher", "All apps overview"] },
+    watch: { id: "watch", label: "Donut Watch", suggestions: ["Anime catalog", "Cartoons status", "Full Page player", "All apps overview"] },
     boost: { id: "boost", label: "Donut Boosts", suggestions: ["How Boosts works", "Download Boosts", "iPhone hotspot setup", "Android tethering"] },
     "ad-blocker": { id: "ad-blocker", label: "Donut AdBlocker", suggestions: ["What it blocks", "Install extension", "Windows & Mac download", "Support email"] },
     attendance: { id: "attendance", label: "Donut Attendance", suggestions: ["Timetable AI", "Install on phone / iPad", "How sync works", "Where files are stored"] },
@@ -315,6 +316,12 @@
           text: "Donut Games lets you play browser games directly with zero downloads in an Apple TV Liquid Glass interface.\n- Supports Full Page viewport mode and Monitor Fullscreen across the catalog.\n- Browse Recent and Favorite games anytime from the top pill tabs.",
           actions: [{ label: "Open Donut Games", route: "games/", fallback: "games.html" }]
         };
+      case "watch":
+        return {
+          topic: "watch",
+          text: "Donut Watch streams anime from Aniwatch and cinema in one calm obsidian interface.\n- Anime features 500+ series and movies with live Sub & Dub episodes.\n- Cartoons are marked Coming Soon.\n- Supports Full Page theater mode and Monitor Fullscreen playback.",
+          actions: [{ label: "Open Donut Watch", route: "watch/", fallback: "watch.html" }]
+        };
       case "boost":
         return {
           topic: "boost",
@@ -441,6 +448,9 @@
     }
     if (/\b(donut games|browser games|full page)\b/.test(words) || (page.id === "games" && /\b(games?|popular|play|full\s*page|recent|favorite)\b/.test(words))) {
       return productReply("games");
+    }
+    if (/\b(donut watch|aniwatch|anime|cartoons?|moviebox)\b/.test(words) || (page.id === "watch" && /\b(anime|cinema|cartoons?|watch|episodes?|sub|dub|player)\b/.test(words))) {
+      return productReply("watch");
     }
     if (/\b(price|pricing|cost|paid|free|trial|pass|passes|activation|redeem)\b/.test(words) && (page.id === "boost" || /\bboosts?\b/.test(words))) {
       return {

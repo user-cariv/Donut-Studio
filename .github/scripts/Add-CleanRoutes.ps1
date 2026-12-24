@@ -13,6 +13,7 @@ $pages = [ordered]@{
     'ad-blocker.html' = 'ad-blocker/'
     'launcher.html' = 'launcher/'
     'games.html' = 'games/'
+    'watch.html' = 'watch/'
     'attendance.html' = 'attendance/'
     'account-settings.html' = 'account-settings/'
     'analytics.html' = 'analytics/'

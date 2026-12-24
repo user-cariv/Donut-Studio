@@ -16,6 +16,8 @@
     "index.html": "Donut Studio",
     "games/": "Donut Games",
     "games.html": "Donut Games",
+    "watch/": "Donut Watch",
+    "watch.html": "Donut Watch",
     "convert/": "Donut Converts",
     "convert.html": "Donut Converts",
     "island/": "Donut Island",

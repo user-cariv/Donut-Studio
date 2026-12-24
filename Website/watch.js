@@ -1,0 +1,1305 @@
+/* Donut Watch — Streaming Engine (Aniwatch Live Catalog & Episodes + Donut Studio Integration) */
+(() => {
+  "use strict";
+
+  const ANIWATCH_API = "https://aniwatch.co.at/wp-json/hianime/v1";
+  const STORE_KEY = "donut_watch_v2";
+  const BROWSE_STEP = 48;
+
+  const CINEMA_MOVIES = [
+    { t: "Dune: Part Two", y: 2024, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 46m", n: 1, mins: 166, s: 8.5, a: "13+", g: ["Sci-Fi", "Adventure", "Action"], d: "Paul Atreides rides the desert winds toward revenge, love, and a holy war he fears he cannot stop.", c: ["#451a03", "#d97706"], gl: "D2", tag: "trending" },
+    { t: "Oppenheimer", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 0m", n: 1, mins: 180, s: 8.3, a: "16+", g: ["Drama", "Thriller"], d: "A brilliant physicist builds a weapon that changes the world — and haunts him for the rest of his life.", c: ["#431407", "#ea580c"], gl: "O", tag: "trending" },
+    { t: "The Batman", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 56m", n: 1, mins: 176, s: 7.8, a: "16+", g: ["Crime", "Action", "Mystery"], d: "A brooding vigilante follows a killer's riddles through a rotting, rain-soaked Gotham.", c: ["#09090b", "#7f1d1d"], gl: "B" },
+    { t: "John Wick: Chapter 4", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 49m", n: 1, mins: 169, s: 7.7, a: "18+", g: ["Action", "Thriller", "Crime"], d: "A hunted assassin fights through Osaka, Berlin and Paris for one last shot at a new life.", c: ["#1e1b4b", "#db2777"], gl: "JW", tag: "trending" },
+    { t: "Interstellar", y: 2014, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 49m", n: 1, mins: 169, s: 8.7, a: "13+", g: ["Sci-Fi", "Drama", "Adventure"], d: "Explorers cross a wormhole searching for a new home while time slips away from the people they love.", c: ["#0c1a2e", "#38bdf8"], gl: "I" },
+    { t: "Inception", y: 2010, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 28m", n: 1, mins: 148, s: 8.8, a: "13+", g: ["Sci-Fi", "Action", "Thriller"], d: "A thief who steals secrets from dreams takes one last job: plant an idea inside a mind.", c: ["#111827", "#0ea5e9"], gl: "IN" },
+    { t: "Avengers: Endgame", y: 2019, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 1m", n: 1, mins: 181, s: 8.4, a: "13+", g: ["Action", "Adventure", "Drama"], d: "The surviving heroes assemble for one impossible mission to undo the snap.", c: ["#172554", "#7c3aed"], gl: "A", tag: "trending" },
+    { t: "Parasite", y: 2019, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 12m", n: 1, mins: 132, s: 8.5, a: "16+", g: ["Thriller", "Drama", "Comedy"], d: "A poor family schemes its way into a rich household, one forged résumé at a time.", c: ["#1c1917", "#65a30d"], gl: "P" },
+    { t: "3 Idiots", y: 2009, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 50m", n: 1, mins: 170, s: 8.4, a: "13+", g: ["Comedy", "Drama"], d: "Three engineering students question a system that grades pressure over real learning.", c: ["#713f12", "#f59e0b"], gl: "3I", tag: "trending" },
+    { t: "Dangal", y: 2016, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 41m", n: 1, mins: 161, s: 8.3, a: "7+", g: ["Drama", "Sports"], d: "A former wrestler trains his daughters to fight for gold — and against every expectation.", c: ["#422006", "#dc2626"], gl: "D" },
+    { t: "KGF: Chapter 2", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 48m", n: 1, mins: 168, s: 8.2, a: "16+", g: ["Action", "Crime", "Drama"], d: "Rocky tightens his grip on the gold fields as enemies close in from every side.", c: ["#292524", "#eab308"], gl: "K", tag: "trending" },
+    { t: "Jawan", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 49m", n: 1, mins: 169, s: 7.0, a: "13+", g: ["Action", "Thriller"], d: "A jailer with a past hijacks a train to force a corrupt system to finally answer.", c: ["#450a0a", "#f97316"], gl: "JA", tag: "new" },
+    { t: "RRR", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "3h 7m", n: 1, mins: 187, s: 7.8, a: "13+", g: ["Action", "Drama", "Adventure"], d: "Two revolutionaries forge a friendship that explodes into rebellion against an empire.", c: ["#7c2d12", "#dc2626"], gl: "R" },
+    { t: "The Dark Knight", y: 2008, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 32m", n: 1, mins: 152, s: 9.0, a: "13+", g: ["Action", "Crime", "Drama"], d: "Batman faces an agent of chaos determined to prove that anyone can break.", c: ["#09090b", "#334155"], gl: "DK" },
+    { t: "Top Gun: Maverick", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 10m", n: 1, mins: 130, s: 8.2, a: "13+", g: ["Action", "Drama"], d: "A legendary pilot trains a new squad for a mission no one is meant to survive.", c: ["#0c4a6e", "#f97316"], gl: "TG" },
+    { t: "Andhadhun", y: 2018, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 19m", n: 1, mins: 139, s: 8.2, a: "16+", g: ["Thriller", "Comedy", "Crime"], d: "A pianist pretending to be blind witnesses a murder he was never meant to see.", c: ["#1e293b", "#94a3b8"], gl: "AN" },
+    { t: "Zindagi Na Milegi Dobara", y: 2011, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 35m", n: 1, mins: 155, s: 8.2, a: "13+", g: ["Comedy", "Drama", "Adventure"], d: "Three friends, one road trip across Spain, and the fears they finally face.", c: ["#155e75", "#facc15"], gl: "ZN" },
+    { t: "Kantara", y: 2022, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 30m", n: 1, mins: 150, s: 8.2, a: "16+", g: ["Action", "Thriller", "Drama"], d: "A village guardian's legend collides with greed, land and ancient ritual.", c: ["#052e16", "#ea580c"], gl: "KA", tag: "new" },
+    { t: "Godzilla Minus One", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "2h 4m", n: 1, mins: 124, s: 7.7, a: "13+", g: ["Sci-Fi", "Drama", "Action"], d: "Post-war Japan faces a monster born of the atomic age.", c: ["#0f172a", "#0ea5e9"], gl: "G", tag: "new" },
+    { t: "Stree 2", y: 2024, k: "Movie", type: "Movie", section: "Cinema", sub: "Bollywood", e: "2h 27m", n: 1, mins: 147, s: 7.0, a: "13+", g: ["Comedy", "Horror"], d: "Chanderi's men hide again as a headless terror returns to town.", c: ["#052e16", "#a3e635"], gl: "S2", tag: "new" }
+  ];
+
+  const CINEMA_SERIES = [
+    { t: "Breaking Bad", y: 2008, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "5 Seasons · 62 Episodes", n: 62, seasons: 5, s: 9.5, a: "18+", g: ["Crime", "Drama", "Thriller"], d: "A chemistry teacher turned meth cook builds an empire one lie at a time.", c: ["#052e16", "#16a34a"], gl: "BB", tag: "trending" },
+    { t: "Stranger Things", y: 2016, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "4 Seasons · 42 Episodes", n: 42, seasons: 4, s: 8.6, a: "16+", g: ["Sci-Fi", "Drama", "Horror"], d: "A small town, a missing boy, and a girl with powers open a door to the Upside Down.", c: ["#180505", "#dc2626"], gl: "ST", tag: "trending" },
+    { t: "Money Heist", y: 2017, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 41 Episodes", n: 41, seasons: 3, s: 8.2, a: "16+", g: ["Crime", "Thriller", "Drama"], d: "A professor recruits eight thieves for the most ambitious heist in history.", c: ["#450a0a", "#ef4444"], gl: "MH", tag: "trending" },
+    { t: "Squid Game", y: 2021, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 22 Episodes", n: 22, seasons: 3, s: 8.0, a: "18+", g: ["Thriller", "Drama", "Action"], d: "456 desperate players risk everything in childhood games with deadly stakes.", c: ["#500724", "#0d9488"], gl: "SG", tag: "trending" },
+    { t: "The Boys", y: 2019, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "4 Seasons · 32 Episodes", n: 32, seasons: 4, s: 8.5, a: "18+", g: ["Action", "Sci-Fi", "Drama"], d: "A ragtag crew takes on corrupt superheroes protected by a corporation.", c: ["#172554", "#dc2626"], gl: "TB", tag: "new" },
+    { t: "Wednesday", y: 2022, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "2 Seasons · 16 Episodes", n: 16, seasons: 2, s: 8.5, a: "13+", g: ["Comedy", "Fantasy", "Mystery"], d: "Wednesday Addams investigates monsters and mysteries at Nevermore Academy.", c: ["#18181b", "#6d28d9"], gl: "W" },
+    { t: "Dark", y: 2017, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 26 Episodes", n: 26, seasons: 3, s: 8.7, a: "16+", g: ["Sci-Fi", "Thriller", "Mystery"], d: "Two children vanish, and four families unravel a time-travel conspiracy.", c: ["#0c1a2e", "#eab308"], gl: "DA" },
+    { t: "Panchayat", y: 2020, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "4 Seasons · 32 Episodes", n: 32, seasons: 4, s: 8.9, a: "13+", g: ["Comedy", "Drama"], d: "An engineering graduate becomes secretary of a village panchayat and slowly starts to belong.", c: ["#365314", "#f59e0b"], gl: "PA", tag: "trending" },
+    { t: "Mirzapur", y: 2018, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "3 Seasons · 29 Episodes", n: 29, seasons: 3, s: 8.5, a: "18+", g: ["Crime", "Action", "Drama"], d: "Guns, power and revenge rule a lawless town in Uttar Pradesh.", c: ["#292524", "#b45309"], gl: "MI", tag: "trending" },
+    { t: "The Family Man", y: 2019, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "2 Seasons · 19 Episodes", n: 19, seasons: 2, s: 8.7, a: "16+", g: ["Action", "Thriller", "Comedy"], d: "An intelligence officer balances secret missions with a very normal family life.", c: ["#134e4a", "#facc15"], gl: "FM", tag: "new" },
+    { t: "Scam 1992", y: 2020, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "1 Season · 10 Episodes", n: 10, seasons: 1, s: 9.3, a: "13+", g: ["Drama", "Crime", "Thriller"], d: "The rise and fall of stockbroker Harshad Mehta and the scam that shook India.", c: ["#1e293b", "#38bdf8"], gl: "92" },
+    { t: "Severance", y: 2022, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "2 Seasons · 19 Episodes", n: 19, seasons: 2, s: 8.7, a: "16+", g: ["Sci-Fi", "Thriller", "Mystery"], d: "Employees surgically split work and life memories — until the halves start talking.", c: ["#082f49", "#e0f2fe"], gl: "SE", tag: "new" },
+    { t: "Shogun", y: 2024, k: "Series", type: "Web Series", section: "Cinema", sub: "Web Series", e: "1 Season · 10 Episodes", n: 10, seasons: 1, s: 8.6, a: "18+", g: ["Drama", "Action", "Adventure"], d: "An English pilot washes ashore in feudal Japan and into a lord's deadly game.", c: ["#450a0a", "#d97706"], gl: "SH", tag: "new" }
+  ];
+
+  const FALLBACK_ANIME = [
+    { aid: 6920, slug: "jujutsu-kaisen-2nd-season", t: "Jujutsu Kaisen 2nd Season", y: 2023, k: "Series", sub: "Anime Series", e: "24 Episodes", n: 24, s: 8.9, a: "16+", g: ["Action", "Fantasy", "Supernatural"], d: "A student swallows a cursed finger and enters a secret war against curses.", c: ["#1e1b4b", "#7c3aed"], gl: "呪", tag: "trending", art: "watch-hero-jjk.webp" },
+    { aid: 6066, slug: "demon-slayer-entertainment-district-arc", t: "Demon Slayer: Entertainment District Arc", y: 2021, k: "Series", sub: "Anime Series", e: "11 Episodes", n: 11, s: 8.9, a: "16+", g: ["Action", "Fantasy", "Shounen"], d: "Tanjiro and Tengen Uzui infiltrate the red-light district to hunt an Upper Rank demon.", c: ["#052e2b", "#14b8a6"], gl: "鬼", tag: "trending", art: "watch-hero-demon-slayer.webp" },
+    { aid: 5148, slug: "frieren-beyond-journeys-end", t: "Frieren: Beyond Journey's End", y: 2023, k: "Series", sub: "Anime Series", e: "28 Episodes", n: 28, s: 9.4, a: "13+", g: ["Adventure", "Drama", "Fantasy"], d: "After the hero party saves the world, an immortal elf travels north to understand human connection.", c: ["#1e293b", "#94a3b8"], gl: "葬", tag: "trending", art: "watch-hero-frieren.webp" },
+    { aid: 42, slug: "one-piece", t: "One Piece", y: 1999, k: "Series", sub: "Anime Series", e: "1180 Episodes", n: 1180, s: 8.7, a: "13+", g: ["Action", "Adventure", "Fantasy"], d: "Monkey D. Luffy sets sail across the Grand Line to find the legendary One Piece.", c: ["#7c2d12", "#f59e0b"], gl: "海", tag: "trending", art: "watch-hero-one-piece.webp" }
+  ];
+
+  const LOGO_SVG = '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+  const PLUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>';
+  const HEART = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>';
+  const XICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  const ANIME_HERO_AIDS = [6920, 6066, 5148, 42];
+  const SUBS = {
+    Anime: ["All", "Anime Series", "Anime Movies"],
+    Cinema: ["All", "Hollywood", "Bollywood", "Web Series"],
+    Cartoons: ["All"]
+  };
+  const ANIME_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Mystery", "Romance", "School", "Sci-Fi", "Shounen", "Slice of Life", "Sports", "Supernatural", "Psychological"];
+  const CINEMA_GENRES = ["All", "Action", "Adventure", "Comedy", "Crime", "Drama", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Sports", "Thriller"];
+  const NAV_FOR_SECTION = { Anime: "anime", Cinema: "cinema", Cartoons: "cartoons" };
+  const SECTION_ORDER = ["Anime", "Cinema", "Cartoons"];
+
+  let CATALOG = [];
+  const epCache = new Map();
+  const srvCache = new Map();
+
+  const state = {
+    watchlist: {},
+    liked: {},
+    section: "Anime",
+    sub: "All",
+    genre: "All",
+    query: "",
+    heroIdx: 0,
+    heroTimer: null,
+    browseLimit: BROWSE_STEP,
+    continueWatching: []
+  };
+
+  const player = {
+    id: null,
+    ep: 1,
+    season: 1,
+    epId: 0,
+    epTitle: "",
+    servers: [],
+    activeServerIdx: 0,
+    embedUrl: "",
+    awUrl: "",
+    fullPage: false,
+    t: 0,
+    dur: 1440,
+    playing: false,
+    timer: null
+  };
+
+  let currentDetail = null;
+  let currentSeason = 1;
+  let epShown = 12;
+  let epRangeStart = 0;
+  let epFilter = "";
+  const EP_TITLES = ["The Beginning", "A New Path", "Turning Point", "The Promise", "Into the Fire", "What Was Lost", "No Way Back", "The Reckoning", "Quiet Before", "Crossroads", "The Truth Surfaces", "Standing Tall", "Beyond the Limit", "Fading Light", "The Long Night", "Reunion", "Breaking Point", "The Answer", "Ashes and Embers", "Homeward", "The Final Lesson", "Everything Changes", "Last Stand", "A New Dawn"];
+
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const byId = id => CATALOG[id];
+  const findByAid = aid => CATALOG.find(x => x.aid === aid);
+  const findIdByTitle = t => CATALOG.findIndex(x => x.t === t);
+  const grad = x => `linear-gradient(160deg,${x.c[0]} 0%,${x.c[1]} 130%)`;
+  const glSize = (x, base) => x.gl.length > 1 ? Math.round(base * 0.62) : base;
+  const badgeLabel = x => ({ "Anime Series": "ANIME", "Anime Movies": "ANIME MOVIE", Hollywood: "HOLLYWOOD", Bollywood: "BOLLYWOOD", "Web Series": "WEB SERIES" }[x.sub] || x.section.toUpperCase());
+  const typeClass = x => x.section === "Cinema" ? (x.sub === "Web Series" ? "t-series" : "t-movie") : "t-anime";
+  const seasonsOf = x => x.type === "Movie" ? 0 : (x.seasons || Math.max(1, Math.min(8, Math.ceil((x.n || 1) / 24))));
+
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("#toast");
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function buildCatalog(animeItems) {
+    const anime = (animeItems && animeItems.length ? animeItems : FALLBACK_ANIME).map(x => ({
+      ...x,
+      type: x.k === "Movie" ? "Movie" : "Anime",
+      section: "Anime"
+    }));
+    CATALOG = anime.concat(CINEMA_MOVIES, CINEMA_SERIES);
+    CATALOG.forEach((x, i) => { x.id = i; });
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        watchlist: state.watchlist,
+        liked: state.liked,
+        continueWatching: state.continueWatching
+      }));
+    } catch {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        const d = JSON.parse(raw);
+        if (d.watchlist) state.watchlist = d.watchlist;
+        if (d.liked) state.liked = d.liked;
+        if (Array.isArray(d.continueWatching)) {
+          state.continueWatching = d.continueWatching.filter(c => CATALOG[c.id]);
+        }
+      }
+    } catch {}
+    if (!state.continueWatching.length) {
+      const defaults = [
+        { item: findByAid(6920), ep: 4, season: 1, pct: 62, left: "9m left" },
+        { item: findByAid(5148), ep: 9, season: 1, pct: 28, left: "18m left" },
+        { item: findByAid(6066), ep: 6, season: 1, pct: 45, left: "13m left" },
+        { item: CATALOG[findIdByTitle("Dune: Part Two")], ep: 1, season: 1, pct: 38, left: "1h 43m left" }
+      ];
+      state.continueWatching = defaults.filter(d => d.item).map(d => ({
+        id: d.item.id, ep: d.ep, season: d.season, pct: d.pct, left: d.left
+      }));
+    }
+  }
+
+  /* ================= CARDS ================= */
+  function posterHTML(x, rank) {
+    const tag = `<span class="tag ${typeClass(x)}">${badgeLabel(x)}</span>${x.tag === "new" ? '<span class="tag new right">NEW</span>' : ""}`;
+    const posterImg = x.poster ? `<img class="poster-img" src="${esc(x.poster)}" alt="${esc(x.t)} cover" loading="lazy" decoding="async">` : "";
+    const inner = `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div>`
+      + `<div class="glyph" style="font-size:${glSize(x, 104)}px">${esc(x.gl)}</div></div>`
+      + posterImg
+      + `<div class="shade"></div>${tag}`
+      + `<div class="p-title">${esc(x.t)}</div>`
+      + `<div class="p-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span>${esc(x.e)}</span></div>`
+      + `<div class="hover-play"><span>${PLAY}</span></div>`;
+    if (rank) return `<div class="poster"><div class="clip">${inner}</div><div class="rank-num">${rank}</div></div>`;
+    return `<div class="poster">${inner}</div>`;
+  }
+
+  function cardHTML(x, rank) {
+    return `<button type="button" class="card${rank ? " ranked" : ""}" data-open-detail="${x.id}" aria-label="${esc(x.t)} (${esc(x.section)} · ${esc(x.sub)})">`
+      + posterHTML(x, rank)
+      + `<div class="c-title">${esc(x.t)}</div>`
+      + `<div class="c-sub">${esc((x.g || []).slice(0, 2).join(" · "))} · ${esc(x.a)}</div></button>`;
+  }
+
+  function sideArrows(title) {
+    return `<button type="button" class="row-arrow left" data-row-arrow="-1" aria-label="Scroll ${esc(title)} left"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>`
+      + `<button type="button" class="row-arrow right" data-row-arrow="1" aria-label="Scroll ${esc(title)} right"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>`;
+  }
+
+  function wrapRow(title, rowHTML, cls) {
+    return `<div class="row-wrap${cls ? " " + cls : ""}">${rowHTML}${sideArrows(title)}</div>`;
+  }
+
+  function rowSection(title, sub, items) {
+    if (!items.length) return "";
+    const id = "row-" + title.replace(/[^a-z0-9]/gi, "");
+    return `<section><div class="sec-head"><h2>${esc(title)}</h2><span class="sub">${esc(sub)}</span>`
+      + `<div class="arrows"><button type="button" class="arrow" data-scroll-row="${id}" data-dir="-1" aria-label="Scroll ${esc(title)} left"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></svg></button>`
+      + `<button type="button" class="arrow" data-scroll-row="${id}" data-dir="1" aria-label="Scroll ${esc(title)} right"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m10 5 7 7-7 7"/></svg></button></div></div>`
+      + wrapRow(title, `<div class="row" id="${id}">${items.map(x => cardHTML(x, 0)).join("")}</div>`)
+      + `</section>`;
+  }
+
+  function syncRowArrows(wrap) {
+    const row = wrap.querySelector(".row");
+    if (!row) return;
+    const max = row.scrollWidth - row.clientWidth;
+    wrap.classList.toggle("no-overflow", max < 16);
+    wrap.classList.toggle("at-start", row.scrollLeft <= 12);
+    wrap.classList.toggle("at-end", row.scrollLeft >= max - 12);
+  }
+
+  function initRowArrows(root) {
+    (root || document).querySelectorAll(".row-wrap").forEach(wrap => {
+      const row = wrap.querySelector(".row");
+      if (!row || row.dataset.arrowsInit) return;
+      row.dataset.arrowsInit = "1";
+      row.addEventListener("scroll", () => syncRowArrows(wrap), { passive: true });
+      syncRowArrows(wrap);
+    });
+  }
+
+  /* ================= FILTERS & ROWS ================= */
+  function pool() { return CATALOG.filter(x => x.section === state.section); }
+
+  function filteredCatalog() {
+    const q = state.query.trim().toLowerCase();
+    return pool().filter(x => {
+      const okSub = state.sub === "All" || x.sub === state.sub;
+      const okGen = state.genre === "All" || (x.g || []).includes(state.genre);
+      const okQ = !q || x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q);
+      return okSub && okGen && okQ;
+    });
+  }
+
+  function mixBySub(list, limit) {
+    const subs = (SUBS[state.section] || []).slice(1);
+    const buckets = subs.map(s => list.filter(x => x.sub === s));
+    const out = [];
+    const seen = new Set();
+    let idx = 0;
+    while (out.length < limit) {
+      let pushed = false;
+      for (const b of buckets) {
+        if (b[idx] && !seen.has(b[idx].id)) {
+          seen.add(b[idx].id);
+          out.push(b[idx]);
+          pushed = true;
+          if (out.length >= limit) break;
+        }
+      }
+      if (!pushed) break;
+      idx++;
+    }
+    return out;
+  }
+
+  function continueHTML() {
+    const items = state.continueWatching.filter(c => CATALOG[c.id] && CATALOG[c.id].section === state.section);
+    if (!items.length) return "";
+    return `<section id="cwSec"><div class="sec-head"><h2>Continue Watching</h2><span class="sub">Pick up where you left off</span></div>`
+      + wrapRow("Continue Watching", `<div class="row">${items.map(c => {
+        const x = byId(c.id);
+        const epLbl = x.type === "Movie" ? "Movie" : `Episode ${c.ep}`;
+        const thumbImg = x.art || x.poster;
+        const thumbBg = thumbImg
+          ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="lazy">`
+          : `<div class="glyph" style="font-size:${glSize(x, 74)}px">${esc(x.gl)}</div>`;
+        return `<div class="cw-card"><div class="cw-thumb" style="background:${grad(x)}" data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-season="${c.season || 1}">`
+          + `${thumbBg}<div class="shade"></div>`
+          + `<span class="play-chip">${PLAY}</span>`
+          + `<span class="left">${esc(c.left)}</span>`
+          + `<div class="cw-bar"><i style="width:${c.pct}%"></i></div>`
+          + `<button type="button" class="cw-remove" data-remove-cw="${x.id}" aria-label="Remove ${esc(x.t)}">${XICON}</button></div>`
+          + `<div data-open-detail="${x.id}"><h3>${esc(x.t)}</h3><p>${x.section} · ${epLbl}</p></div></div>`;
+      }).join("")}</div>`, "cw")
+      + `</section>`;
+  }
+
+  function watchlistHTML() {
+    const items = Object.keys(state.watchlist).map(id => byId(+id)).filter(x => x && x.section === state.section);
+    if (!items.length) return "";
+    return `<section id="watchlistSec"><div class="sec-head"><h2>Your ${esc(state.section)} Watchlist</h2><span class="sub">${items.length} saved</span></div>`
+      + wrapRow("Watchlist", `<div class="row">${items.map(x => cardHTML(x, 0)).join("")}</div>`)
+      + `</section>`;
+  }
+
+  function renderMain() {
+    const main = $("#main");
+    if (!main) return;
+
+    if (state.query.trim()) {
+      const q = state.query.trim().toLowerCase();
+      const hits = CATALOG.filter(x =>
+        x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q) ||
+        x.section.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)
+      );
+      const shown = hits.slice(0, state.browseLimit);
+      const rem = Math.max(0, hits.length - shown.length);
+      main.innerHTML = `<section id="browseSec" style="padding-top:calc(var(--nav-top) + var(--nav-h) + 30px)"><div class="sec-head"><h2>Results for “${esc(state.query)}”</h2>`
+        + `<span class="sub">${hits.length} titles across Anime &amp; Cinema</span>`
+        + `<div class="arrows"><button type="button" class="chip" data-clear-search="1">Clear search</button></div></div>`
+        + (shown.length
+          ? `<div class="grid">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
+            + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more (${rem} remaining)</button></div>` : "")
+          : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>No matches found</h3><p>No title in Anime or Cinema matches that search.</p></div>`)
+        + `</section>`;
+      return;
+    }
+
+    if (state.section === "Cartoons") {
+      main.innerHTML = `<section class="soon-wrap"><div class="soon-card">`
+        + `<div class="soon-emblem">${LOGO_SVG}</div>`
+        + `<div><span class="soon-badge">Cartoons · Coming Soon</span>`
+        + `<h2>Animated classics &amp; TV serials are on the way.</h2>`
+        + `<p>We are curating clean, ad-free cartoons and animated feature films for Donut Watch. Check back soon — or dive into our 500+ Anime library and Cinema collection right now.</p>`
+        + `<div class="hero-cta" style="margin-top:24px;width:min(420px,100%)">`
+        + `<button type="button" class="btn-play" data-nav="anime">Explore Anime</button>`
+        + `<button type="button" class="btn-glass" data-nav="cinema">Explore Cinema</button>`
+        + `</div></div></div></section>`;
+      return;
+    }
+
+    const P = pool();
+    const trending = P.filter(x => x.tag === "trending");
+    const fresh = P.filter(x => x.tag === "new" || x.y >= 2024);
+    const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 14);
+    const bySub = sub => P.filter(x => x.sub === sub).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 14);
+    const genreRow = g => mixBySub(P.filter(x => (x.g || []).includes(g)), 14);
+
+    let rows = "";
+    if (state.section === "Anime") {
+      rows = rowSection("Trending Anime", "Popular on Aniwatch right now", mixBySub(trending.length ? trending : top, 14))
+        + rowSection("Anime Series", "Complete episodes from Aniwatch", bySub("Anime Series"))
+        + rowSection("Anime Movies", "Feature films in one sitting", bySub("Anime Movies"))
+        + rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, 14))
+        + rowSection("Top Rated on Aniwatch", "Highest MAL-scored anime", top)
+        + rowSection("Action Anime", "Fights worth rewinding", genreRow("Action"))
+        + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
+        + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance"));
+    } else {
+      rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, 12))
+        + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
+        + rowSection("Bollywood Hits", "Dil se, for every mood", bySub("Bollywood"))
+        + rowSection("Binge-Worthy Web Series", "One more episode. Always.", bySub("Web Series"))
+        + rowSection("Top Rated", "Highest scored in Cinema", top)
+        + rowSection("Action", "Full throttle", genreRow("Action"))
+        + rowSection("Comedy", "Laughs on demand", genreRow("Comedy"));
+    }
+
+    const list = filteredCatalog();
+    const shown = list.slice(0, state.browseLimit);
+    const rem = Math.max(0, list.length - shown.length);
+    const genres = state.section === "Anime" ? ANIME_GENRES : CINEMA_GENRES;
+    const browseTitle = state.genre === "All"
+      ? `Browse ${state.sub === "All" ? state.section : state.sub} (${list.length})`
+      : `${state.genre} · ${state.sub === "All" ? state.section : state.sub} (${list.length})`;
+    const grid = shown.length
+      ? `<div class="grid">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
+        + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more (${rem} remaining)</button></div>` : "")
+      : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>Nothing here yet</h3><p>No titles match that filter in ${esc(state.section)}.</p></div>`;
+
+    const spot = state.section === "Anime"
+      ? { h: "Every Anime.<br>Powered by Aniwatch.", p: `${P.length} anime series and movies with live episode lists, Sub & Dub servers, and distraction-free playback.` }
+      : { h: "Hollywood. Bollywood.<br>Web Series.", p: "Blockbusters, Bollywood hits and binge-worthy series — kept cleanly separate from anime." };
+
+    main.innerHTML = continueHTML()
+      + watchlistHTML()
+      + rows
+      + `<div class="spot"><img class="bg" src="watch-hero-frieren.webp" alt="Frieren ambient meadow artwork"><div class="shade"></div>`
+      + `<div class="spot-inner"><h2>${spot.h}</h2><p>${spot.p}</p>`
+      + `<div class="hero-cta" style="margin-top:0">`
+      + SUBS[state.section].slice(1).map(sub => `<button type="button" class="btn-glass" data-filter-sub="${esc(sub)}" data-scroll-browse="1">${esc(sub)}</button>`).join("")
+      + `</div></div></div>`
+      + `<section id="browseSec"><div class="sec-head"><h2>${esc(browseTitle)}</h2></div>`
+      + `<div class="chips type-chips">${SUBS[state.section].map(sub => `<button type="button" class="chip${state.sub === sub ? " on" : ""}" data-filter-sub="${esc(sub)}">${esc(sub)}</button>`).join("")}</div>`
+      + `<div class="chips" id="chips">${genres.map(g => `<button type="button" class="chip${state.genre === g ? " on" : ""}" data-filter-genre="${esc(g)}">${esc(g)}</button>`).join("")}</div>`
+      + grid + `</section>`;
+
+    initRowArrows(main);
+  }
+
+  /* ================= HERO ================= */
+  function heroList() {
+    if (state.section === "Anime") {
+      const picks = ANIME_HERO_AIDS.map(aid => findByAid(aid)).filter(Boolean);
+      return picks.length ? picks.map(x => x.id) : CATALOG.filter(x => x.section === "Anime").slice(0, 4).map(x => x.id);
+    }
+    if (state.section === "Cinema") {
+      return ["Dune: Part Two", "3 Idiots", "Stranger Things", "Oppenheimer"]
+        .map(t => findIdByTitle(t)).filter(i => i >= 0);
+    }
+    return [];
+  }
+
+  function renderHero() {
+    const heroEl = $("#hero");
+    if (!heroEl) return;
+
+    if (state.section === "Cartoons") {
+      heroEl.classList.add("hero-soon");
+      $("#heroBg").innerHTML = `<div class="hero-soon-bg"></div>`;
+      $("#heroInner").innerHTML = `<div class="hero-fade">`
+        + `<div class="hero-kicker"><span class="type-badge t-cartoon" style="font-size:11px;padding:5px 11px">CARTOONS · COMING SOON</span><span class="rank">Donut Watch Preview</span></div>`
+        + `<h1>Cartoons,<br>Coming Soon.</h1>`
+        + `<div class="hero-meta"><span>Animated Films</span><span>·</span><span>TV Serials</span><span>·</span><span>Family Classics</span></div>`
+        + `<p>We’re building a clean, ad-free home for classic cartoons and animated movies inside Donut Watch.</p>`
+        + `<div class="hero-cta"><button type="button" class="btn-play" data-nav="anime">Watch Anime (${CATALOG.filter(x => x.section === "Anime").length})</button>`
+        + `<button type="button" class="btn-glass" data-nav="cinema">Explore Cinema</button></div></div>`;
+      $("#heroDots").innerHTML = "";
+      $("#heroThumbs").innerHTML = "";
+      return;
+    }
+
+    heroEl.classList.remove("hero-soon");
+    const list = heroList();
+    if (!list.length) return;
+    if (state.heroIdx >= list.length) state.heroIdx = 0;
+    const x = byId(list[state.heroIdx]);
+    if (!x) return;
+
+    $("#heroBg").innerHTML = list.map((id, i) => {
+      const f = byId(id);
+      const on = i === state.heroIdx ? " on" : "";
+      if (f.art) return `<img src="${esc(f.art)}" alt="Artwork for ${esc(f.t)}" class="${on.trim()}">`;
+      return `<div class="hero-art${on}" style="background:${grad(f)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div><div class="big-gl">${esc(f.gl)}</div></div>`;
+    }).join("");
+
+    const inList = !!state.watchlist[x.id];
+    $("#heroInner").innerHTML = `<div class="hero-fade">`
+      + `<div class="hero-kicker"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${badgeLabel(x)}</span><span class="rank"><b>#${state.heroIdx + 1}</b> in ${esc(state.section)} Today</span></div>`
+      + `<h1>${esc(x.t)}</h1>`
+      + `<div class="hero-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span></div>`
+      + `<p>${esc(x.d)}</p>`
+      + `<div class="hero-cta"><button type="button" class="btn-play" data-play-id="${x.id}" data-play-ep="1" data-play-pct="0" data-play-season="1">${PLAY} Play</button>`
+      + `<button type="button" class="btn-glass${inList ? " in-list" : ""}" data-toggle-wl="${x.id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
+      + `<button type="button" class="btn-glass" data-open-detail="${x.id}">More Info</button></div></div>`;
+
+    $("#heroDots").innerHTML = list.map((id, i) => `<button type="button" class="${i === state.heroIdx ? "on" : ""}" data-hero-idx="${i}" aria-label="Featured ${i + 1}: ${esc(byId(id).t)}"><i></i></button>`).join("");
+    $("#heroThumbs").innerHTML = "";
+  }
+
+  function restartHeroTimer() {
+    clearInterval(state.heroTimer);
+    const list = heroList();
+    if (!list.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    state.heroTimer = setInterval(() => {
+      state.heroIdx = (state.heroIdx + 1) % list.length;
+      renderHero();
+    }, 6500);
+  }
+
+  /* ================= ANIWATCH LIVE EPISODES & SERVERS ================= */
+  async function fetchEpisodes(aid) {
+    if (!aid) return [];
+    if (epCache.has(aid)) return epCache.get(aid);
+    const res = await fetch(`${ANIWATCH_API}/episode/list/${aid}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const doc = new DOMParser().parseFromString(data.html || "", "text/html");
+    const eps = [...doc.querySelectorAll(".ep-item")].map((el, idx) => ({
+      num: Number(el.dataset.number || idx + 1),
+      id: Number(el.dataset.id || 0),
+      title: (el.querySelector(".ep-name")?.textContent || el.getAttribute("title") || `Episode ${idx + 1}`).trim(),
+      href: el.getAttribute("href") || ""
+    })).filter(ep => ep.id > 0);
+    epCache.set(aid, eps);
+    return eps;
+  }
+
+  async function fetchServers(epId) {
+    if (!epId) return [];
+    if (srvCache.has(epId)) return srvCache.get(epId);
+    const res = await fetch(`${ANIWATCH_API}/episode/servers/${epId}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    const doc = new DOMParser().parseFromString(data.html || "", "text/html");
+    const list = [];
+    for (const el of doc.querySelectorAll(".server-item")) {
+      const hash = el.dataset.hash || "";
+      let url = "";
+      try { url = atob(hash); } catch {}
+      if (/^https?:\/\//i.test(url)) {
+        list.push({
+          type: (el.dataset.type || "sub").toUpperCase(),
+          name: (el.dataset.serverName || "Server").trim(),
+          url
+        });
+      }
+    }
+    srvCache.set(epId, list);
+    return list;
+  }
+
+  /* ================= DETAIL SHEET ================= */
+  function renderEpisodeRows(x) {
+    if (x.aid) {
+      if (!epCache.has(x.aid)) {
+        return `<div class="ep-loading">Loading episodes from Aniwatch…</div>`;
+      }
+      const eps = epCache.get(x.aid) || [];
+      if (!eps.length) {
+        return `<div class="ep-loading">No playable episodes found on Aniwatch for this title yet.</div>`;
+      }
+      const q = epFilter.trim().toLowerCase();
+      const filtered = q
+        ? eps.filter(ep => String(ep.num) === q || ep.title.toLowerCase().includes(q))
+        : eps;
+      const CHUNK = 50;
+      const chunks = [];
+      for (let i = 0; i < filtered.length; i += CHUNK) {
+        const s = filtered[i].num;
+        const e = filtered[Math.min(i + CHUNK - 1, filtered.length - 1)].num;
+        chunks.push({ startIdx: i, label: `${s}–${e}` });
+      }
+      if (epRangeStart >= filtered.length) epRangeStart = 0;
+      const slice = filtered.slice(epRangeStart, epRangeStart + CHUNK);
+      const thumbImg = x.art || x.poster;
+      const dur = x.dur || "24m";
+
+      const rangeBar = chunks.length > 1
+        ? `<div class="season-row" role="group" aria-label="Episode ranges">${chunks.map(c =>
+            `<button type="button" class="chip season${epRangeStart === c.startIdx ? " on" : ""}" data-ep-range="${c.startIdx}">${esc(c.label)}</button>`
+          ).join("")}</div>`
+        : "";
+
+      const filterInput = eps.length > 12
+        ? `<div class="ep-toolbar"><input id="epJumpInput" class="ep-jump" type="search" value="${esc(epFilter)}" placeholder="Jump to ep # or title…" aria-label="Filter episodes"></div>`
+        : "";
+
+      return filterInput + rangeBar + slice.map(ep => {
+        const thumbBg = thumbImg ? `<img src="${esc(thumbImg)}" alt="" loading="lazy">` : "";
+        return `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="${ep.num}" data-play-pct="0" data-play-season="1">`
+          + `<span class="n">${ep.num}</span>`
+          + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span></span>`
+          + `<span class="info"><b>Episode ${ep.num} — ${esc(ep.title)}</b><span>Available in Sub &amp; Dub on Donut Watch</span></span>`
+          + `<span class="dur">${esc(dur)}</span></button>`;
+      }).join("");
+    }
+
+    if (x.type === "Movie") {
+      return `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="1" data-play-pct="0" data-play-season="1"><span class="n">▶</span>`
+        + `<span class="thumb" style="background:${grad(x)}"><span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span><span class="pc">${PLAY}</span></span>`
+        + `<span class="info"><b>Full Movie</b><span>${esc(x.d)}</span></span><span class="dur">${esc(x.e)}</span></button>`;
+    }
+
+    const seasons = seasonsOf(x);
+    const perSeason = Math.ceil((x.n || 10) / Math.max(1, seasons));
+    const start = (currentSeason - 1) * perSeason;
+    const count = Math.max(0, Math.min(perSeason, (x.n || 10) - start));
+    const dur = "48m";
+    let out = `<div class="season-row" role="group" aria-label="Seasons">${Array.from({ length: seasons }, (_, i) =>
+      `<button type="button" class="chip season${currentSeason === i + 1 ? " on" : ""}" data-select-season="${i + 1}">Season ${i + 1}</button>`
+    ).join("")}</div>`;
+    for (let i = 1; i <= Math.min(epShown, count); i++) {
+      out += `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="${i}" data-play-pct="0" data-play-season="${currentSeason}"><span class="n">${i}</span>`
+        + `<span class="thumb" style="background:${grad(x)}"><span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span><span class="pc">${PLAY}</span></span>`
+        + `<span class="info"><b>S${currentSeason} E${i} — ${EP_TITLES[(start + i - 1) % EP_TITLES.length]}</b><span>The story of ${esc(x.t)} continues.</span></span><span class="dur">${dur}</span></button>`;
+    }
+    if (epShown < count) out += `<button type="button" class="more-btn" data-more-eps="1">Show more episodes</button>`;
+    return out;
+  }
+
+  function openDetail(id, keepScroll) {
+    const x = byId(id);
+    if (!x) return;
+    if (currentDetail !== id) {
+      currentDetail = id;
+      currentSeason = 1;
+      epShown = 12;
+      epRangeStart = 0;
+      epFilter = "";
+    }
+    const inList = !!state.watchlist[id];
+    const liked = !!state.liked[id];
+    const sameType = CATALOG.filter(y => y.id !== id && y.section === x.section && (y.g || []).some(g => (x.g || []).includes(g)));
+    const sameRest = CATALOG.filter(y => y.id !== id && y.section === x.section && !sameType.includes(y));
+    const similar = sameType.concat(sameRest).slice(0, 10);
+
+    const heroBgImg = x.art || x.poster;
+    const heroArt = heroBgImg
+      ? `<img src="${esc(heroBgImg)}" alt="Artwork for ${esc(x.t)}">`
+      : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 170)}px">${esc(x.gl)}</div></div>`;
+    const watchHead = x.type === "Movie" ? "Watch" : "Episodes";
+    const watchSub = x.aid
+      ? `${esc(x.e)}${x.subEp ? ` · ${x.subEp} Sub` : ""}${x.dubEp ? ` · ${x.dubEp} Dub` : ""}`
+      : esc(x.e);
+
+    $("#sheetHost").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
+      + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
+      + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close">${XICON}</button>`
+      + `<div class="dh-inner"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span><h2 style="margin-top:14px">${esc(x.t)}</h2></div></div>`
+      + `<div class="detail-body">`
+      + `<div class="detail-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)} / 10</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span><span class="pill">HD</span></div>`
+      + `<p class="detail-desc">${esc(x.d)}</p>`
+      + `<div class="detail-actions">`
+      + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="1" data-play-pct="0" data-play-season="1">${PLAY} ${x.type === "Movie" ? "Play Movie" : "Play Episode 1"}</button>`
+      + `<button type="button" class="btn-list${inList ? " in-list" : ""}" data-toggle-wl="${id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
+      + `<button type="button" class="btn-list${liked ? " liked" : ""}" data-toggle-like="${id}">${HEART}${liked ? " Liked" : " Like"}</button>`
+      + `</div>`
+      + `<div class="eps-head"><h3>${watchHead}</h3><span>${watchSub}</span></div>`
+      + `<div id="detailEpsHost">${renderEpisodeRows(x)}</div>`
+      + (similar.length ? `<div class="similar"><h3>More Like This</h3>${wrapRow("More Like This", `<div class="row">${similar.map(y => cardHTML(y, 0)).join("")}</div>`)}</div>` : "")
+      + `</div></div>`;
+
+    showOverlay(keepScroll);
+    initRowArrows($("#sheetHost"));
+    bindEpJumpInput(x);
+
+    if (x.aid && !epCache.has(x.aid)) {
+      fetchEpisodes(x.aid).then(() => {
+        if (currentDetail === id && $("#overlay").classList.contains("open")) {
+          const host = $("#detailEpsHost");
+          if (host) {
+            host.innerHTML = renderEpisodeRows(x);
+            bindEpJumpInput(x);
+          }
+        }
+      }).catch(() => {
+        if (currentDetail === id && $("#overlay").classList.contains("open")) {
+          const host = $("#detailEpsHost");
+          if (host) host.innerHTML = `<div class="ep-loading">Could not load Aniwatch episode list right now. Try playing directly or retry later.</div>`;
+        }
+      });
+    }
+  }
+
+  function bindEpJumpInput(x) {
+    const inp = $("#epJumpInput");
+    if (!inp) return;
+    inp.addEventListener("input", () => {
+      epFilter = inp.value;
+      epRangeStart = 0;
+      const host = $("#detailEpsHost");
+      if (host) {
+        host.innerHTML = renderEpisodeRows(x);
+        bindEpJumpInput(x);
+        const reFocus = $("#epJumpInput");
+        if (reFocus) {
+          reFocus.focus();
+          reFocus.setSelectionRange(reFocus.value.length, reFocus.value.length);
+        }
+      }
+    });
+  }
+
+  /* ================= LIVE PLAYER ================= */
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function updateLocalPlayerUI() {
+    const pct = player.dur ? (player.t / player.dur) * 100 : 0;
+    const f = $("#seekFill"), k = $("#seekKnob"), t = $("#ctlTime"), b = $("#bigToggle"), c = $("#ctlPlay");
+    if (!f) return;
+    f.style.width = pct + "%";
+    k.style.left = pct + "%";
+    t.textContent = `${fmtTime(player.t)} / ${fmtTime(player.dur)}`;
+    b?.classList.toggle("hide", player.playing);
+    if (c) {
+      c.innerHTML = player.playing
+        ? '<svg width="19" height="19" viewBox="0 0 24 24" fill="#fff"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+        : PLAY;
+    }
+  }
+
+  function toggleLocalPlay() {
+    player.playing = !player.playing;
+    clearInterval(player.timer);
+    if (player.playing) {
+      player.timer = setInterval(() => {
+        player.t += 1;
+        if (player.t >= player.dur) {
+          player.t = player.dur;
+          player.playing = false;
+          clearInterval(player.timer);
+          toast("Finished — thanks for watching on Donut Watch");
+        }
+        updateLocalPlayerUI();
+        if (player.t % 5 === 0) saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+      }, 1000);
+    }
+    updateLocalPlayerUI();
+    saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+  }
+
+  function saveProgress(id, ep, season, pct, durSec) {
+    if (id === null || id === undefined) return;
+    const clampedPct = Math.max(1, Math.min(99, Math.round(pct || 2)));
+    const leftMin = Math.max(1, Math.round(((durSec || 1440) * (100 - clampedPct) / 100) / 60));
+    const entry = {
+      id, ep: ep || 1, season: season || 1, pct: clampedPct,
+      left: leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`
+    };
+    state.continueWatching = state.continueWatching.filter(c => c.id !== id);
+    state.continueWatching.unshift(entry);
+    saveState();
+    renderMain();
+  }
+
+  function renderLocalPlayer(x) {
+    const bgImg = x.art || x.poster;
+    const art = bgImg
+      ? `<img src="${esc(bgImg)}" alt="">`
+      : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
+    const epLabel = x.type === "Movie" ? "Movie" : `S${player.season} E${player.ep}`;
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${player.fullPage ? " is-fullpage" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Player">`
+      + `<div class="screen" id="playerScreen">${art}<div class="vig"></div>`
+      + `<div class="now"><small>Now Playing · ${esc(x.section)} · ${badgeLabel(x)} · ${esc(epLabel)}</small><h3>${esc(x.t)}</h3></div>`
+      + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
+      + `<button type="button" class="big-toggle" id="bigToggle" data-local-toggle="1" aria-label="Play">${PLAY.replace('width="20" height="20"', 'width="34" height="34"')}</button>`
+      + `<div class="controls"><div class="seek" id="seekBar"><div class="track"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>`
+      + `<div class="ctl-row"><button type="button" class="ctl-btn" id="ctlPlay" data-local-toggle="1" aria-label="Play or pause">${PLAY}</button>`
+      + `<button type="button" class="ctl-btn" data-local-skip="-10" aria-label="Back 10 seconds"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 5 12l6 7M19 5l-6 7 6 7"/></svg></button>`
+      + `<button type="button" class="ctl-btn" data-local-skip="10" aria-label="Forward 10 seconds"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m13 5 6 7-6 7M5 5l6 7-6 7"/></svg></button>`
+      + `<span class="ctl-time" id="ctlTime">0:00 / ${fmtTime(player.dur)}</span>`
+      + `<div class="ctl-right"><button type="button" class="ctl-chip" data-toast-msg="Subtitles: English">CC</button>`
+      + `<button type="button" class="ctl-chip" data-toast-msg="Quality: 1080p">1080p</button>`
+      + `<button type="button" class="ctl-btn" data-toggle-fullpage="1" aria-label="Full Page"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8v6H8z"/></svg></button>`
+      + `<button type="button" class="ctl-btn" data-go-fullscreen="1" aria-label="Fullscreen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>`
+      + `</div></div></div>`
+      + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}</h3>`
+      + `<div class="player-tools"><button type="button" class="player-tool-btn" data-toggle-wl="${x.id}">${state.watchlist[x.id] ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
+      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Movie Details" : "All Episodes"}</button></div></div>`
+      + `<p>${esc(x.d)}</p></div></div>`;
+    updateLocalPlayerUI();
+    const seek = $("#seekBar");
+    seek?.addEventListener("click", ev => {
+      const r = seek.getBoundingClientRect();
+      player.t = Math.round(player.dur * Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)));
+      updateLocalPlayerUI();
+      saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+    });
+  }
+
+  function renderPlayerShell(x, statusMsg) {
+    const bgImg = x.art || x.poster;
+    const backdrop = bgImg
+      ? `<img src="${esc(bgImg)}" alt="">`
+      : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
+    const epLabel = x.type === "Movie" ? "Movie" : `Episode ${player.ep}`;
+    const hasEmbed = Boolean(player.embedUrl);
+    const screenContent = hasEmbed
+      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(player.embedUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" title="${esc(x.t)} ${esc(epLabel)}"></iframe>`
+      : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p></div></div>`;
+
+    const srvBar = player.servers.length
+      ? `<div class="server-bar"><span class="server-label">Servers</span>${player.servers.map((srv, idx) =>
+          `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
+        ).join("")}</div>`
+      : "";
+
+    const eps = x.aid ? (epCache.get(x.aid) || []) : [];
+    const curIdx = eps.findIndex(e => e.num === player.ep);
+    const prevEp = curIdx > 0 ? eps[curIdx - 1] : null;
+    const nextEp = curIdx >= 0 && curIdx < eps.length - 1 ? eps[curIdx + 1] : null;
+
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${player.fullPage ? " is-fullpage" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Player">`
+      + `<div class="screen${hasEmbed ? " is-live" : ""}" id="playerScreen">${screenContent}`
+      + `<div class="now"><small>${esc(x.section)} · ${badgeLabel(x)} · ${esc(epLabel)}</small><h3>${esc(x.t)}${player.epTitle ? ` — ${esc(player.epTitle)}` : ""}</h3></div>`
+      + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
+      + `</div>`
+      + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}</h3>`
+      + `<div class="player-tools">`
+      + (prevEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevEp.num}" data-play-pct="0" data-play-season="1">‹ Ep ${prevEp.num}</button>` : "")
+      + (nextEp ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextEp.num}" data-play-pct="0" data-play-season="1">Ep ${nextEp.num} ›</button>` : "")
+      + `<button type="button" class="player-tool-btn" data-toggle-fullpage="1">${player.fullPage ? "Exit Full Page" : "Full Page"}</button>`
+      + `<button type="button" class="player-tool-btn" data-go-fullscreen="1">Fullscreen</button>`
+      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "All Episodes"}</button>`
+      + `</div></div>`
+      + srvBar
+      + `<p>${esc(x.d)}</p>`
+      + `</div></div>`;
+  }
+
+  async function openPlayer(id, ep, pct, season) {
+    const x = byId(id);
+    if (!x) return;
+    currentDetail = null;
+    player.id = id;
+    player.ep = Number(ep) || 1;
+    player.season = Number(season) || 1;
+    player.epTitle = "";
+    player.servers = [];
+    player.activeServerIdx = 0;
+    player.embedUrl = "";
+    player.awUrl = "";
+
+    showOverlay(false);
+
+    if (!x.aid) {
+      player.dur = x.type === "Movie" ? (x.mins || 106) * 60 : 2880;
+      player.t = Math.round((player.dur * (Number(pct) || 0)) / 100);
+      player.playing = false;
+      clearInterval(player.timer);
+      renderLocalPlayer(x);
+      return;
+    }
+
+    renderPlayerShell(x, {
+      title: "Connecting to Aniwatch…",
+      body: `Fetching episode ${player.ep} streaming servers for ${x.t}.`
+    });
+
+    try {
+      const eps = await fetchEpisodes(x.aid);
+      if (player.id !== id) return;
+      const target = eps.find(e => e.num === player.ep) || eps[Math.max(0, player.ep - 1)] || eps[0];
+      if (!target) {
+        renderPlayerShell(x, { title: "No Episodes Available", body: "Aniwatch returned no playable episodes for this anime yet." });
+        return;
+      }
+      player.ep = target.num;
+      player.epId = target.id;
+      player.epTitle = target.title;
+      player.awUrl = target.href;
+
+      const servers = await fetchServers(target.id);
+      if (player.id !== id || player.epId !== target.id) return;
+      player.servers = servers;
+      player.activeServerIdx = 0;
+      player.embedUrl = servers[0]?.url || "";
+
+      saveProgress(id, player.ep, player.season, pct || 8, 1440);
+      renderPlayerShell(x, servers.length
+        ? { title: "Ready", body: "" }
+        : { title: "No Embed Servers Returned", body: "Try another episode or check back later." });
+    } catch {
+      if (player.id !== id) return;
+      renderPlayerShell(x, {
+        title: "Stream Temporarily Unreachable",
+        body: "Could not reach Aniwatch servers from this network. Check your connection and try again."
+      });
+    }
+  }
+
+  /* ================= OVERLAY & NAV ================= */
+  function showOverlay(keepScroll) {
+    const o = $("#overlay");
+    if (!o) return;
+    o.classList.add("open");
+    document.body.style.overflow = "hidden";
+    if (!keepScroll) o.scrollTop = 0;
+  }
+
+  function closeOverlay() {
+    const o = $("#overlay");
+    if (o) o.classList.remove("open");
+    document.body.style.overflow = "";
+    const host = $("#sheetHost");
+    if (host) host.innerHTML = "";
+    clearInterval(player.timer);
+    player.id = null;
+    player.embedUrl = "";
+    player.fullPage = false;
+    currentDetail = null;
+  }
+
+  function syncSearchAlign() {
+    const accBtn = document.querySelector(".nav .account-trigger");
+    if (accBtn && accBtn.offsetWidth) {
+      document.documentElement.style.setProperty("--account-w", accBtn.offsetWidth + "px");
+    }
+  }
+
+  function movePill(pill, btn) {
+    if (!pill || !btn || !btn.offsetWidth) return;
+    pill.style.width = btn.offsetWidth + "px";
+    pill.style.transform = `translateX(${btn.offsetLeft}px)`;
+    if (!pill.classList.contains("ready")) {
+      void pill.offsetWidth;
+      requestAnimationFrame(() => pill.classList.add("ready"));
+    }
+  }
+
+  function movePills() {
+    syncSearchAlign();
+    movePill($("#navPill"), document.querySelector("[data-nav].on"));
+    movePill($("#bbPill"), document.querySelector("[data-mnav].on"));
+  }
+
+  function setActiveNav(key) {
+    document.querySelectorAll("[data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === key));
+    document.querySelectorAll("[data-mnav]").forEach(b => b.classList.toggle("on", b.dataset.mnav === key));
+    movePills();
+  }
+
+  function animateSectionIn(dir) {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !document.body.animate) return;
+    const ease = "cubic-bezier(.2,.85,.25,1)";
+    const bg = $("#heroBg"), inner = $("#heroInner"), dots = $("#heroDots");
+    if (bg) bg.animate([{ opacity: 0.25, transform: "scale(1.045)" }, { opacity: 1, transform: "scale(1)" }], { duration: 640, easing: ease });
+    if (inner) inner.animate([{ opacity: 0, transform: `translateX(${dir * 30}px)` }, { opacity: 1, transform: "none" }], { duration: 560, easing: ease });
+    if (dots) dots.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: ease });
+    document.querySelectorAll("#main > section, #main > .spot").forEach((el, i) => {
+      el.animate([{ opacity: 0, transform: "translateY(20px)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: Math.min(i, 6) * 55, easing: ease, fill: "backwards" });
+    });
+  }
+
+  function scrollToBrowse() {
+    const el = document.getElementById("browseSec");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function setSection(sec) {
+    const dir = SECTION_ORDER.indexOf(sec) >= SECTION_ORDER.indexOf(state.section) ? 1 : -1;
+    const changed = sec !== state.section;
+    state.section = sec;
+    state.sub = "All";
+    state.genre = "All";
+    state.query = "";
+    state.browseLimit = BROWSE_STEP;
+    const si = $("#searchInput");
+    if (si) si.value = "";
+    state.heroIdx = 0;
+    setActiveNav(NAV_FOR_SECTION[sec]);
+    renderHero();
+    renderMain();
+    restartHeroTimer();
+    if (changed) animateSectionIn(dir);
+  }
+
+  function navGo(key) {
+    const sec = key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : "Anime";
+    setSection(sec);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openWatchlist() {
+    const ids = Object.keys(state.watchlist);
+    if (!ids.length) {
+      toast("Your watchlist is empty — tap + Watchlist on any title");
+      return;
+    }
+    if (!ids.some(id => byId(+id)?.section === state.section)) {
+      const first = byId(+ids[0]);
+      if (first) setSection(first.section);
+    }
+    const el = document.getElementById("watchlistSec");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function openSearch() {
+    const w = $("#searchWrap");
+    if (!w) return;
+    w.classList.add("open");
+    $("#searchBtn")?.setAttribute("aria-expanded", "true");
+    setTimeout(() => $("#searchInput")?.focus(), 60);
+  }
+
+  function closeSuggest() {
+    $("#suggest")?.classList.remove("open");
+    $("#searchWrap")?.classList.remove("open");
+    $("#searchBtn")?.setAttribute("aria-expanded", "false");
+  }
+
+  /* ================= EVENTS ================= */
+  document.addEventListener("error", ev => {
+    if (ev.target && ev.target.tagName === "IMG") {
+      ev.target.style.display = "none";
+    }
+  }, true);
+
+  document.addEventListener("click", ev => {
+    const t = ev.target;
+
+    const closeBtn = t.closest("[data-close-overlay]");
+    if (closeBtn || t === $("#overlay")) {
+      closeOverlay();
+      return;
+    }
+
+    const navBtn = t.closest("[data-nav]");
+    if (navBtn) {
+      navGo(navBtn.dataset.nav);
+      return;
+    }
+
+    const mnavBtn = t.closest("[data-mnav]");
+    if (mnavBtn) {
+      const k = mnavBtn.dataset.mnav;
+      if (k === "watchlist") { setActiveNav(k); openWatchlist(); }
+      else if (k === "search") { openSearch(); }
+      else navGo(k);
+      return;
+    }
+
+    const rmCw = t.closest("[data-remove-cw]");
+    if (rmCw) {
+      ev.stopPropagation();
+      const id = Number(rmCw.dataset.removeCw);
+      state.continueWatching = state.continueWatching.filter(c => c.id !== id);
+      saveState();
+      renderMain();
+      toast("Removed from Continue Watching");
+      return;
+    }
+
+    const playEl = t.closest("[data-play-id]");
+    if (playEl) {
+      openPlayer(Number(playEl.dataset.playId), Number(playEl.dataset.playEp || 1), Number(playEl.dataset.playPct || 0), Number(playEl.dataset.playSeason || 1));
+      return;
+    }
+
+    const detailEl = t.closest("[data-open-detail]");
+    if (detailEl) {
+      openDetail(Number(detailEl.dataset.openDetail), false);
+      return;
+    }
+
+    const wlEl = t.closest("[data-toggle-wl]");
+    if (wlEl) {
+      const id = Number(wlEl.dataset.toggleWl);
+      const x = byId(id);
+      if (!x) return;
+      if (state.watchlist[id]) { delete state.watchlist[id]; toast(`Removed “${x.t}” from your watchlist`); }
+      else { state.watchlist[id] = true; toast(`Added “${x.t}” to your watchlist`); }
+      saveState();
+      renderHero();
+      renderMain();
+      if ($("#overlay").classList.contains("open") && currentDetail === id) openDetail(id, true);
+      else if (player.id === id) {
+        const inL = !!state.watchlist[id];
+        wlEl.classList.toggle("in-list", inL);
+        wlEl.innerHTML = inL ? CHECK + " In Watchlist" : PLUS + " Watchlist";
+      }
+      return;
+    }
+
+    const likeEl = t.closest("[data-toggle-like]");
+    if (likeEl) {
+      const id = Number(likeEl.dataset.toggleLike);
+      const x = byId(id);
+      if (!x) return;
+      state.liked[id] = !state.liked[id];
+      saveState();
+      toast(state.liked[id] ? `You liked “${x.t}”` : "Removed your like");
+      if (currentDetail === id) openDetail(id, true);
+      return;
+    }
+
+    const heroDot = t.closest("[data-hero-idx]");
+    if (heroDot) {
+      state.heroIdx = Number(heroDot.dataset.heroIdx || 0);
+      renderHero();
+      restartHeroTimer();
+      return;
+    }
+
+    const fSub = t.closest("[data-filter-sub]");
+    if (fSub) {
+      state.sub = fSub.dataset.filterSub;
+      state.browseLimit = BROWSE_STEP;
+      renderMain();
+      if (fSub.dataset.scrollBrowse) scrollToBrowse();
+      return;
+    }
+
+    const fGenre = t.closest("[data-filter-genre]");
+    if (fGenre) {
+      state.genre = fGenre.dataset.filterGenre;
+      state.query = "";
+      state.browseLimit = BROWSE_STEP;
+      const si = $("#searchInput");
+      if (si) si.value = "";
+      renderMain();
+      return;
+    }
+
+    const rangeBtn = t.closest("[data-ep-range]");
+    if (rangeBtn && currentDetail !== null) {
+      epRangeStart = Number(rangeBtn.dataset.epRange || 0);
+      const host = $("#detailEpsHost");
+      const x = byId(currentDetail);
+      if (host && x) {
+        host.innerHTML = renderEpisodeRows(x);
+        bindEpJumpInput(x);
+      }
+      return;
+    }
+
+    const srvBtn = t.closest("[data-select-server]");
+    if (srvBtn && player.id !== null) {
+      const idx = Number(srvBtn.dataset.selectServer || 0);
+      const srv = player.servers[idx];
+      const x = byId(player.id);
+      if (srv && x) {
+        player.activeServerIdx = idx;
+        player.embedUrl = srv.url;
+        renderPlayerShell(x, { title: "Loading", body: "" });
+      }
+      return;
+    }
+
+    const seasonBtn = t.closest("[data-select-season]");
+    if (seasonBtn && currentDetail !== null) {
+      currentSeason = Number(seasonBtn.dataset.selectSeason || 1);
+      epShown = 12;
+      openDetail(currentDetail, true);
+      return;
+    }
+
+    if (t.closest("[data-more-eps]") && currentDetail !== null) {
+      epShown += 12;
+      openDetail(currentDetail, true);
+      return;
+    }
+
+    if (t.closest("[data-local-toggle]") && player.id !== null) {
+      toggleLocalPlay();
+      return;
+    }
+
+    const skipBtn = t.closest("[data-local-skip]");
+    if (skipBtn && player.id !== null) {
+      player.t = Math.min(player.dur, Math.max(0, player.t + Number(skipBtn.dataset.localSkip || 0)));
+      updateLocalPlayerUI();
+      saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur);
+      return;
+    }
+
+    const toastBtn = t.closest("[data-toast-msg]");
+    if (toastBtn) {
+      toast(toastBtn.dataset.toastMsg || "");
+      return;
+    }
+
+    if (t.closest("[data-toggle-fullpage]") && player.id !== null) {
+      player.fullPage = !player.fullPage;
+      const sheet = $("#playerSheet");
+      const btn = t.closest("[data-toggle-fullpage]");
+      if (sheet) sheet.classList.toggle("is-fullpage", player.fullPage);
+      if (btn) btn.textContent = player.fullPage ? "Exit Full Page" : "Full Page";
+      return;
+    }
+
+    if (t.closest("[data-go-fullscreen]")) {
+      const el = $("#playerScreen");
+      if (el && el.requestFullscreen) el.requestFullscreen().catch(() => toast("Fullscreen is unavailable here"));
+      else toast("Fullscreen is unavailable here");
+      return;
+    }
+
+    if (t.closest("[data-load-more]")) {
+      state.browseLimit += BROWSE_STEP;
+      renderMain();
+      return;
+    }
+
+    if (t.closest("[data-clear-search]")) {
+      state.query = "";
+      state.browseLimit = BROWSE_STEP;
+      const si = $("#searchInput");
+      if (si) si.value = "";
+      renderMain();
+      return;
+    }
+
+    const rowBtn = t.closest("[data-row-arrow]");
+    if (rowBtn) {
+      const row = rowBtn.parentElement?.querySelector(".row");
+      if (row) row.scrollBy({ left: Number(rowBtn.dataset.rowArrow) * row.clientWidth * 0.8, behavior: "smooth" });
+      return;
+    }
+
+    const headArrow = t.closest("[data-scroll-row]");
+    if (headArrow) {
+      const row = document.getElementById(headArrow.dataset.scrollRow);
+      if (row) row.scrollBy({ left: Number(headArrow.dataset.dir) * row.clientWidth * 0.8, behavior: "smooth" });
+      return;
+    }
+
+    const pickBtn = t.closest("[data-pick-suggest]");
+    if (pickBtn) {
+      const id = Number(pickBtn.dataset.pickSuggest);
+      closeSuggest();
+      const si = $("#searchInput");
+      if (si) si.value = "";
+      state.query = "";
+      const x = byId(id);
+      if (x && x.section !== state.section) setSection(x.section);
+      openDetail(id, false);
+      return;
+    }
+
+    if (!t.closest("#searchWrap") && !t.closest(".bottom-bar")) closeSuggest();
+  });
+
+  $("#logoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("anime"); });
+  $("#footLogoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("anime"); });
+  $("#searchBtn")?.addEventListener("click", () => {
+    if ($("#searchWrap")?.classList.contains("open")) closeSuggest();
+    else openSearch();
+  });
+
+  const searchInput = $("#searchInput");
+  const suggest = $("#suggest");
+  if (searchInput && suggest) {
+    searchInput.addEventListener("input", () => {
+      const q = searchInput.value.trim().toLowerCase();
+      if (!q) { suggest.classList.remove("open"); return; }
+      const hits = CATALOG.filter(x =>
+        x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q) ||
+        x.section.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)
+      ).slice(0, 8);
+      suggest.innerHTML = hits.length ? hits.map(x => {
+        const img = x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy">` : esc(x.gl);
+        return `<button type="button" data-pick-suggest="${x.id}"><span class="mini" style="background:${grad(x)};font-size:${glSize(x, 17)}px">${img}</span>`
+          + `<span class="grow"><b>${esc(x.t)}</b><span>${x.y} · ${(x.g || []).slice(0, 3).join(" · ")} · ★ ${Number(x.s || 8.0).toFixed(1)}</span></span>`
+          + `<span class="type-badge ${typeClass(x)}">${badgeLabel(x)}</span></button>`;
+      }).join("") : `<div class="none">Nothing found for “${esc(searchInput.value)}” in Anime or Cinema</div>`;
+      suggest.classList.add("open");
+    });
+
+    searchInput.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        state.query = searchInput.value;
+        state.browseLimit = BROWSE_STEP;
+        renderMain();
+        closeSuggest();
+        scrollToBrowse();
+      }
+    });
+
+    searchInput.addEventListener("focus", () => {
+      if (searchInput.value.trim()) searchInput.dispatchEvent(new Event("input"));
+    });
+  }
+
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") {
+      if (player.fullPage) {
+        player.fullPage = false;
+        $("#playerSheet")?.classList.remove("is-fullpage");
+      } else {
+        closeOverlay();
+      }
+      closeSuggest();
+    }
+  });
+
+  window.addEventListener("message", ev => {
+    if (player.id === null) return;
+    let payload = ev.data;
+    if (typeof payload === "string") {
+      try { payload = JSON.parse(payload); } catch { return; }
+    }
+    if (!payload || typeof payload !== "object") return;
+    const dur = Number(payload.duration || 0);
+    const cur = Number(payload.currentTime ?? payload.time ?? 0);
+    if (dur > 30 && cur > 5) {
+      const pct = Math.round((cur / dur) * 100);
+      if (Math.abs(pct - (state.continueWatching.find(c => c.id === player.id)?.pct || 0)) >= 3) {
+        saveProgress(player.id, player.ep, player.season, pct, dur);
+      }
+    }
+  });
+
+  window.addEventListener("scroll", () => {
+    $("#nav")?.classList.toggle("scrolled", window.scrollY > 40);
+  }, { passive: true });
+
+  $("#hero")?.addEventListener("mouseenter", () => clearInterval(state.heroTimer));
+  $("#hero")?.addEventListener("mouseleave", restartHeroTimer);
+  window.addEventListener("resize", movePills);
+  window.addEventListener("load", movePills);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePills);
+
+  /* ================= INIT ================= */
+  async function init() {
+    let animeItems = null;
+    try {
+      const res = await fetch("aniwatch-catalog.json?v=1");
+      if (res.ok) animeItems = await res.json();
+    } catch {}
+    buildCatalog(animeItems);
+    loadState();
+    renderHero();
+    renderMain();
+    restartHeroTimer();
+    requestAnimationFrame(movePills);
+    setTimeout(movePills, 250);
+  }
+
+  init();
+})();
