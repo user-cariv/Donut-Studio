@@ -2,7 +2,7 @@
 // social widgets, filter-list selectors and elements the user picked.
 (async () => {
   const s = await chrome.storage.local.get({
-    enabled: true, cosmetic: true, cookies: true, antiadblock: true, social: false,
+    enabled: true, ads: true, cosmetic: true, cookies: true, antiadblock: true, social: false,
     whitelist: [], pauseUntil: 0, hidden: {}, lists: {}, listCosmetic: null
   });
 
@@ -52,6 +52,9 @@
   if (!off) {
     if (s.cosmetic) {
       sel.push(...BASE);
+      if (s.ads && suffixes.includes("inxanitylabs.com")) {
+        sel.push(".ix-banner-top", ".ix-banner-game");
+      }
       const lc = s.listCosmetic;
       if (lc && (s.lists.easylist || s.lists.easyprivacy)) {
         sel.push(...(lc.generic || []));

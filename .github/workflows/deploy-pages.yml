@@ -87,6 +87,7 @@ jobs:
       contents: read
       actions: read
     env:
+      BLOCKER_ONLY: ${{ contains(github.event.head_commit.message, '[blocker-release]') && contains(github.event.head_commit.message, '[windows-only]') }}
       WINDOWS_ONLY: ${{ contains(github.event.head_commit.message, '[windows-only]') }}
     runs-on: windows-latest
     steps:
@@ -132,6 +133,7 @@ jobs:
           }
 
       - name: Select the Donut Boost build
+        if: env.BLOCKER_ONLY != 'true'
         id: boost
         shell: pwsh
         run: |
@@ -174,7 +176,7 @@ jobs:
           dotnet-version: "8.0.x"
 
       - name: Publish Donut Boost for Windows
-        if: steps.boost.outputs.reuse != 'true'
+        if: env.BLOCKER_ONLY != 'true' && steps.boost.outputs.reuse != 'true'
         shell: pwsh
         run: |
           dotnet publish "Windows/Donut Boost/DonutBoost.csproj" -c Release -r win-x64 --self-contained true -p:TargetLatestRuntimePatch=true -p:PublishSingleFile=false -p:PublishTrimmed=false "-p:Version=$env:DONUT_BOOST_BUILD_VERSION" "-p:AssemblyVersion=$env:DONUT_BOOST_BUILD_VERSION" "-p:FileVersion=$env:DONUT_BOOST_BUILD_VERSION" "-p:InformationalVersion=$env:DONUT_BOOST_BUILD_VERSION" -o "Windows/Donut Boost/publish/win-x64"
@@ -183,14 +185,14 @@ jobs:
           if ($appVersion -notin @($env:DONUT_BOOST_BUILD_VERSION, "$env:DONUT_BOOST_BUILD_VERSION.0")) { throw "App version $appVersion does not match $env:DONUT_BOOST_BUILD_VERSION" }
 
       - name: Install Go for the System Merge engine
-        if: steps.boost.outputs.reuse != 'true'
+        if: env.BLOCKER_ONLY != 'true' && steps.boost.outputs.reuse != 'true'
         uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version: '1.27.4'
           cache: false
 
       - name: Build the bundled System Merge engine
-        if: steps.boost.outputs.reuse != 'true'
+        if: env.BLOCKER_ONLY != 'true' && steps.boost.outputs.reuse != 'true'
         shell: pwsh
         run: |
           & "Windows/Donut Boost/SystemMerge/Build.ps1" -OutputDirectory "Windows/Donut Boost/publish/win-x64/system-merge/$env:DONUT_BOOST_BUILD_VERSION"
@@ -206,7 +208,7 @@ jobs:
           if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not found" }
 
       - name: Build Donut Boost installer
-        if: steps.boost.outputs.reuse != 'true'
+        if: env.BLOCKER_ONLY != 'true' && steps.boost.outputs.reuse != 'true'
         shell: pwsh
         run: |
           $compiler = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -219,6 +221,7 @@ jobs:
           }
 
       - name: Build and test Donut Launcher for Windows
+        if: env.BLOCKER_ONLY != 'true'
         shell: pwsh
         run: |
           [xml]$launcherProj = Get-Content "Windows/Donut Launcher/DonutLauncher/DonutLauncher.csproj" -Raw
@@ -238,6 +241,7 @@ jobs:
           }
           "DONUT_LAUNCHER_VERSION=$launcherVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Prepare website and update manifest
+        if: env.BLOCKER_ONLY != 'true'
         shell: pwsh
         env:
           REUSE_BOOST_INSTALLER: ${{ steps.boost.outputs.reuse }}
@@ -535,7 +539,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          & 'AdBlocker/publish.ps1' -SiteDirectory _site -WindowsOnly
+          if ($env:BLOCKER_ONLY -ne 'true') { & 'AdBlocker/publish.ps1' -SiteDirectory _site -WindowsOnly }
           $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/deploy-pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id'
           if ($run -notmatch '^\d+$') { throw 'Missing previous deployment' }
           gh run download $run -n github-pages -D previous
@@ -543,6 +547,16 @@ jobs:
           New-Item -ItemType Directory preserved | Out-Null
           tar -xf previous/artifact.tar -C preserved
           if ($LASTEXITCODE) { throw 'Previous deployment extraction failed' }
+          if ($env:BLOCKER_ONLY -eq 'true') {
+            & 'AdBlocker/publish.ps1' -SiteDirectory preserved -BlockerOnly
+            foreach ($platform in 'windows','extension') {
+              $feed = Get-Content "preserved/ad-blocker/$platform/update.json" -Raw | ConvertFrom-Json
+              $relative = [uri]::UnescapeDataString(([uri]$feed.download).AbsolutePath)
+              $file = Join-Path preserved ($relative -replace '^/Donut-Studio/', '')
+              if ((Get-FileHash -LiteralPath $file).Hash -ne $feed.sha256) { throw "Invalid $platform download" }
+            }
+            exit 0
+          }
           if ('${{ contains(github.event.head_commit.message, '[launcher-release]') }}' -eq 'true') {
             & ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory _site
             node .github/scripts/update-launcher-downloads.cjs
@@ -552,12 +566,14 @@ jobs:
           if ($LASTEXITCODE) { throw 'Download verification failed' }
 
       - name: Verify desktop update feeds
+        if: env.BLOCKER_ONLY != 'true'
         shell: pwsh
         run: |
           $version = (Get-Content windows-version.txt -Raw).Trim()
           foreach ($path in 'convert-windows.json','ad-blocker/windows/update.json') {
             $feed = Get-Content "_site/$path" -Raw | ConvertFrom-Json
-            if ($feed.version -ne $version) { throw "Wrong release version in $path" }
+            $expected = if ($path -like 'ad-blocker/*') { ([xml](Get-Content AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj -Raw)).Project.PropertyGroup.Version } else { $version }
+            if ($feed.version -ne $expected) { throw "Wrong release version in $path" }
           }
           if ($env:WINDOWS_ONLY -ne 'true') {
             $macVersion = (Get-Content desktop-version.txt -Raw).Trim()

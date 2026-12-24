@@ -1092,5 +1092,25 @@
    "domainType": "thirdParty",
    "resourceTypes": ["main_frame"]
   }
+ },
+ {
+  "id": 54,
+  "priority": 1,
+  "action": { "type": "block" },
+  "condition": {
+   "requestDomains": ["bauval.org", "araplhn.org", "highperformanceformat.com", "effectivegatecpm.com", "profitablecpmrate.com", "topcreativeformat.com", "profitableratecpm.com", "highrevenuenetwork.com", "revenuecpmgate.com", "onclickalgo.com", "onclckmn.com", "popunder.net", "popads.net", "popcash.net", "onclickads.net"],
+   "domainType": "thirdParty",
+   "resourceTypes": ["script", "sub_frame", "main_frame", "xmlhttprequest", "image", "ping"]
+  }
+ },
+ {
+  "id": 55,
+  "priority": 1,
+  "action": { "type": "block" },
+  "condition": {
+   "isUrlFilterCaseSensitive": true, "regexFilter": "/(14|22)/[a-f0-9]{32}$",
+   "domainType": "thirdParty",
+   "resourceTypes": ["script"]
+  }
  }
 ]

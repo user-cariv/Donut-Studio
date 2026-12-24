@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$SiteDirectory,
     [Parameter(Mandatory,ParameterSetName="All")][string]$MacPackageDirectory,
-    [Parameter(Mandatory,ParameterSetName="Windows")][switch]$WindowsOnly
+    [Parameter(Mandatory,ParameterSetName="Windows")][switch]$WindowsOnly,
+    [Parameter(Mandatory,ParameterSetName="Blocker")][switch]$BlockerOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,10 +39,12 @@ $windowsLink = Publish-Package 'windows' $windowsVersion $windowsInstaller 'exe'
 
 if ($WindowsOnly) { return }
 
+if (!$BlockerOnly) {
 $macVersion = (Get-Content -LiteralPath (Join-Path $MacPackageDirectory 'version.txt') -Raw).Trim()
 $macInstaller = Join-Path $MacPackageDirectory "donut-adblocker-$macVersion.pkg"
 $macLink = Publish-Package 'macos' $macVersion $macInstaller 'pkg'
 
+}
 $extensionDirectory = Join-Path $PSScriptRoot 'Extension'
 $manifest = Get-Content -LiteralPath (Join-Path $extensionDirectory 'manifest.json') -Raw | ConvertFrom-Json
 $bundleVersion = (Get-Content -LiteralPath (Join-Path $extensionDirectory 'bundle-version.txt') -Raw).Trim()
@@ -58,6 +61,18 @@ try {
     }
 } finally { $archive.Dispose() }
 $extensionLink = Publish-Package 'extension' $manifest.version $zip 'zip'
+
+if ($BlockerOnly) {
+    foreach ($route in 'ad-blocker.html','ad-blocker/index.html') {
+        $path = Join-Path $site $route
+        $html = Get-Content -LiteralPath $path -Raw
+        $html = $html -replace 'ad-blocker/windows/[0-9.]+/Install%20Donut%20Blocker.exe', $windowsLink
+        $html = $html -replace 'ad-blocker/extension/donut-adblocker-[0-9.]+[.]zip', $extensionLink
+        if (!$html.Contains($windowsLink) -or !$html.Contains($extensionLink)) { throw "Missing links in $route" }
+        Set-Content -LiteralPath $path -Value $html -Encoding utf8
+    }
+    return
+}
 
 $page = Join-Path $site 'ad-blocker.html'
 $html = Get-Content -LiteralPath $page -Raw

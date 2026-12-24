@@ -11,11 +11,14 @@ let version = fs.readFileSync("windows-version.txt", "utf8").trim();
 assert.match(version, /^\d+\.\d+\.\d+$/);
 for (const file of [
   "Windows/Donut/Donut.csproj", "Windows/Donut Island/WinIsland.csproj",
-  "Windows/Donut Boost/DonutBoost.csproj", "AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj"
+  "Windows/Donut Boost/DonutBoost.csproj"
 ]) check(file, /<Version>([^<]+)<\/Version>/g);
-for (const dir of ["Windows/Donut", "Windows/Donut Island", "Windows/Donut Boost", "AdBlocker/Windows"])
+for (const dir of ["Windows/Donut", "Windows/Donut Island", "Windows/Donut Boost"])
   check(dir + "/installer.iss", /#define (?:My)?AppVersion "([^"]+)"/g);
 const windowsVersion = version;
+version = fs.readFileSync("AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj", "utf8").match(/<Version>([0-9]+[.][0-9]+[.][0-9]+)<\/Version>/)[1];
+check("AdBlocker/Windows/installer.iss", /#define AppVersion "([^"]+)"/g);
+console.log("Blocker Windows " + version);
 version = fs.readFileSync("desktop-version.txt", "utf8").trim();
 assert.match(version, /^\d+\.\d+\.\d+$/);
 for (const file of ["Mac OS/Donut/Info.plist", "Mac OS/Donut Boost/Info.plist", "Donut Island/build.sh"])

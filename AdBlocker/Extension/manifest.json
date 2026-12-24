@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Donut AdBlocker",
-  "version": "1.1.8",
+  "version": "1.1.9",
   "minimum_chrome_version": "111",
   "description": "Block ads, trackers, cookie banners and YouTube ads. Fast, private, and nothing leaves your browser.",
   "permissions": [
@@ -53,14 +53,14 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*.hdhub4u.cl/*"],
+      "matches": ["*://*/*"],
       "js": ["popup-guard.js"],
       "run_at": "document_start",
       "world": "MAIN",
       "all_frames": true
     },
     {
-      "matches": ["*://*.hdhub4u.cl/*"],
+      "matches": ["*://*/*"],
       "js": ["popup-settings.js"],
       "run_at": "document_start",
       "all_frames": true
