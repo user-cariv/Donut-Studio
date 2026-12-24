@@ -517,13 +517,13 @@
   }
 
   /* ---- Game Player View ---- */
-  const WRAPPER_HOSTS = /(?:^|\.)(play\.gamesportedtobrowser\.com|inxanitylabs\.com|ps2\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|quenq\.com|hollowknight\.io|degloved\.net|web\.archive\.org|doom\.pieter\.com|gta\.deloskiyt\.pl|gta2\.deloskiyt\.pl|playgta5\.site|playgta5\.com|v2\.fiveplay\.lol|monkeyball-online\.pages\.dev|q3js\.com)$/i;
+  const WRAPPER_HOSTS = /(?:^|\.)(ps2\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|web\.archive\.org)$/i;
   const isWrapperHost = url => {
     try {
       const u = new URL(url);
-      return WRAPPER_HOSTS.test(u.hostname) || u.hostname === 'fiveplay.lol';
+      return WRAPPER_HOSTS.test(u.hostname);
     } catch {
-      return /play\.gamesportedtobrowser\.com|inxanitylabs\.com|playgta5\.com/i.test(url || '');
+      return false;
     }
   };
 
@@ -535,17 +535,17 @@
     }
 
     const rawSources = (g.sources && g.sources.length) ? g.sources : [{ name: g.by || 'Play Host', url: g.url, embed: g.embed !== false, mp: g.mp }];
-    // Prefer clean standalone embeddable hosts first; never frame third-party website wrappers inside Donut Games
     const sources = rawSources.map(s => {
       if (isWrapperHost(s.url)) {
         return { ...s, embed: false, wrapperOnly: true, name: !s.name || s.name === 'Donut Player' ? 'External Player' : s.name };
       }
       return s;
     });
-    let activeIdx = sources.findIndex(s => !s.down && s.embed !== false);
-    if (activeIdx < 0) {
-      activeIdx = Math.min(Math.max(0, g.defaultSource || 0), sources.length - 1);
-      if (sources[activeIdx]?.down) {
+    let activeIdx = Math.min(Math.max(0, g.defaultSource || 0), sources.length - 1);
+    if (sources[activeIdx]?.down || sources[activeIdx]?.embed === false) {
+      const directIdx = sources.findIndex(s => !s.down && s.embed !== false);
+      if (directIdx >= 0) activeIdx = directIdx;
+      else if (sources[activeIdx]?.down) {
         const liveIdx = sources.findIndex(s => !s.down);
         if (liveIdx >= 0) activeIdx = liveIdx;
       }
@@ -711,7 +711,7 @@
       document.getElementById('open-tab-btn').href = s.url;
       document.querySelectorAll('#player-sources .src-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.srcIdx) === idx));
       if (fullPage) setFullPage(true);
-      if (s.embed === false || (g.isolated && isWrapperHost(s.url))) {
+      if (s.embed === false) {
         window.open(s.url, '_blank', 'noopener');
         showToast(`Opened ${g.title} in a dedicated tab`);
         return;
@@ -1127,7 +1127,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=21');
+      const res = await fetch('games-catalog.json?v=22');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
