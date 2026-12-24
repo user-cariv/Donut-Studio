@@ -66,7 +66,7 @@ body.dark-mode .hub-nav.is-scrolled,
   contain: style;
 }
 
-body.dark-mode #donut-ai-root,
+:is(body.dark-mode, body[data-donut-ai-theme="dark"]) #donut-ai-root,
 :root[data-theme="dark"] #donut-ai-root {
   --ai-surface: rgba(33, 27, 23, .92);
   --ai-surface-solid: #211b17;
@@ -372,7 +372,7 @@ body.attendance-page #donut-ai-root {
   color: #713b27;
 }
 
-body.dark-mode .donut-ai-close,
+:is(body.dark-mode, body[data-donut-ai-theme="dark"]) .donut-ai-close,
 :root[data-theme="dark"] .donut-ai-close {
   border-color: #8d5a42;
   background: linear-gradient(145deg, #57382c, #33221c);
@@ -689,8 +689,8 @@ body.dark-mode .donut-ai-close,
 
 #donut-ai-root textarea.donut-ai-input:focus,
 #donut-ai-root textarea.donut-ai-input:focus-visible,
-body.dark-mode #donut-ai-root textarea.donut-ai-input:focus,
-body.dark-mode #donut-ai-root textarea.donut-ai-input:focus-visible,
+:is(body.dark-mode, body[data-donut-ai-theme="dark"]) #donut-ai-root textarea.donut-ai-input:focus,
+:is(body.dark-mode, body[data-donut-ai-theme="dark"]) #donut-ai-root textarea.donut-ai-input:focus-visible,
 :root[data-theme="dark"] #donut-ai-root textarea.donut-ai-input:focus,
 :root[data-theme="dark"] #donut-ai-root textarea.donut-ai-input:focus-visible {
   outline: 0 !important;
