@@ -723,7 +723,12 @@
       const iframe = document.createElement('iframe');
       iframe.src = s.url;
       iframe.title = g.title;
-      iframe.allow = 'fullscreen; autoplay; gamepad; pointer-lock; keyboard-map *; accelerometer; gyroscope; clipboard-read; clipboard-write';
+      iframe.allow = 'fullscreen; autoplay; gamepad; pointer-lock; cross-origin-isolated; keyboard-map *; accelerometer; gyroscope; clipboard-read; clipboard-write';
+      if (s.corpIsolated) {
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads');
+      } else if (window.crossOriginIsolated) {
+        iframe.setAttribute('credentialless', '');
+      }
       iframe.allowFullscreen = true;
       stage.append(iframe);
       if (fpBar) stage.append(fpBar);
@@ -959,7 +964,7 @@
     app.innerHTML = `<div class="wrap tv-auth-wrap">
       <section class="tv-auth-card" aria-labelledby="auth-gate-title">
         <div class="tv-auth-mark">
-          <img src="donut-games-logo.webp?v=2" width="92" height="92" alt="Donut Games">
+          <img src="donut-games-logo.webp?v=3" width="92" height="57" alt="Donut Games">
         </div>
         <p class="tv-auth-eyebrow">Donut Studio · Donut Games</p>
         <h1 id="auth-gate-title">Sign in to play Donut Games</h1>
@@ -1102,12 +1107,27 @@
   }
 
   async function init() {
+    if ('serviceWorker' in navigator && !window.crossOriginIsolated && /\/games\/$/i.test(location.pathname) && /^https?:$/i.test(location.protocol) && !sessionStorage.getItem('dg-coi-reload')) {
+      navigator.serviceWorker.register('./games-coi-sw.js?v=1', { scope: './games/' }).then(reg => {
+        const reloadOnce = () => {
+          if (sessionStorage.getItem('dg-coi-reload')) return;
+          sessionStorage.setItem('dg-coi-reload', '1');
+          location.reload();
+        };
+        if (navigator.serviceWorker.controller) reloadOnce();
+        else {
+          const sw = reg.installing || reg.waiting || reg.active;
+          if (sw?.state === 'activated') reloadOnce();
+          else sw?.addEventListener('statechange', () => { if (sw.state === 'activated') reloadOnce(); });
+        }
+      }).catch(() => {});
+    }
     readUrlState();
     wireShell();
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=18');
+      const res = await fetch('games-catalog.json?v=21');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));

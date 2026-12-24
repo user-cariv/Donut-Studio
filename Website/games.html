@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src https: http:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src https: http:; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#0d0e12">
   <meta name="mobile-web-app-capable" content="yes">
@@ -12,18 +12,18 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" type="image/png" sizes="192x192" href="donut-games-bookmark.png">
   <link rel="shortcut icon" type="image/png" href="donut-games-bookmark.png">
-  <link rel="apple-touch-icon" href="donut-games-logo.webp?v=2">
+  <link rel="apple-touch-icon" href="donut-games-logo.webp?v=3">
   <title>Donut Games — Play Browser Games · Donut Studio</title>
   <meta name="description" content="Play free browser games with no download on Donut Games in a sleek Apple TV interface.">
-  <link rel="preload" as="fetch" href="games-catalog.json?v=18" crossorigin>
+  <link rel="preload" as="fetch" href="games-catalog.json?v=21" crossorigin>
   <link rel="stylesheet" href="account.css?v=profile-edit-4">
   <link rel="stylesheet" href="donut-ai.css?v=7">
-  <link rel="stylesheet" href="games.css?v=20">
+  <link rel="stylesheet" href="games.css?v=21">
 </head>
 <body>
   <header class="tv-header">
     <a class="tv-brand" href="games.html" id="brand-home" aria-label="Donut Games home">
-      <img class="tv-brand-mark" src="donut-games-logo.webp?v=2" width="40" height="40" alt="">
+      <img class="tv-brand-mark" src="donut-games-logo.webp?v=3" width="46" height="28" alt="">
       <span class="tv-brand-text">Donut Games</span>
     </a>
 
@@ -141,7 +141,7 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-15" defer></script>
-  <script src="games.js?v=20" defer></script>
+  <script src="games.js?v=21" defer></script>
   <script src="donut-ai.js?v=9" defer></script>
 </body>
 </html>
