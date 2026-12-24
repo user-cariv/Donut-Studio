@@ -516,7 +516,15 @@
   }
 
   /* ---- Game Player View ---- */
-  const isWrapperHost = url => /play\.gamesportedtobrowser\.com/i.test(url || '');
+  const WRAPPER_HOSTS = /(?:^|\.)(play\.gamesportedtobrowser\.com|inxanitylabs\.com|ps2\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|quenq\.com|hollowknight\.io|degloved\.net|web\.archive\.org|doom\.pieter\.com|gta\.deloskiyt\.pl|gta2\.deloskiyt\.pl|playgta5\.site)$/i;
+  const isWrapperHost = url => {
+    try {
+      const u = new URL(url);
+      return WRAPPER_HOSTS.test(u.hostname) || u.hostname === 'fiveplay.lol';
+    } catch {
+      return /play\.gamesportedtobrowser\.com|inxanitylabs\.com/i.test(url || '');
+    }
+  };
 
   function renderGameView(slug) {
     const g = BY_SLUG.get(slug);
@@ -529,7 +537,7 @@
     // Prefer clean standalone embeddable hosts first; never frame third-party website wrappers inside Donut Games
     const sources = rawSources.map(s => {
       if (isWrapperHost(s.url)) {
-        return { ...s, embed: false, wrapperOnly: true, name: 'External Player' };
+        return { ...s, embed: false, wrapperOnly: true, name: !s.name || s.name === 'Donut Player' ? 'External Player' : s.name };
       }
       return s;
     });
@@ -585,7 +593,7 @@
                 </button>
                 <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
               </div>
-              <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Launches in a dedicated browser tab · Full Page supported for inline titles' : 'Plays directly inside Donut Games · Zero third-party portal chrome'}</p>
+              <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Launches standalone in a new tab (third-party portal chrome hidden) · Full Page theater supported' : 'Plays directly inside Donut Games · Zero third-party portal chrome'}</p>
             </div>
           </div>
         </div>
@@ -646,6 +654,7 @@
       document.getElementById('open-tab-btn').href = s.url;
       document.getElementById('fp-open-tab').href = s.url;
       document.querySelectorAll('#player-sources .src-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.srcIdx) === idx));
+      if (fullPage) setFullPage(true);
       if (s.embed === false || (g.isolated && isWrapperHost(s.url))) {
         window.open(s.url, '_blank', 'noopener');
         showToast(`Opened ${g.title} directly in a new tab`);
@@ -662,11 +671,14 @@
       iframe.allowFullscreen = true;
       stage.append(iframe);
       if (fpBar) stage.append(fpBar);
-      if (fullPage) setFullPage(true);
     };
 
     document.getElementById('player-launch-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, false); });
-    document.getElementById('player-launch-fullpage-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, true); });
+    document.getElementById('player-launch-fullpage-btn')?.addEventListener('click', e => {
+      e.stopPropagation();
+      if (sources[activeIdx]?.embed === false) setFullPage(true);
+      else launchSource(activeIdx, true);
+    });
     document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx, false));
     document.querySelectorAll('#player-sources .src-btn:not(.down)').forEach(btn => { btn.onclick = () => launchSource(Number(btn.dataset.srcIdx)); });
     document.getElementById('fullpage-game-btn').onclick = () => {
