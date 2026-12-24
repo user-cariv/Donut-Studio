@@ -25,10 +25,10 @@
   ];
 
   const FALLBACK_ANIME = [
-    { aid: 6920, slug: "jujutsu-kaisen-2nd-season", t: "Jujutsu Kaisen 2nd Season", y: 2023, k: "Series", sub: "Anime Series", e: "24 Episodes", n: 24, s: 8.9, a: "16+", g: ["Action", "Fantasy", "Supernatural"], d: "A student swallows a cursed finger and enters a secret war against curses.", c: ["#1e1b4b", "#7c3aed"], gl: "呪", tag: "trending", art: "watch-hero-jjk.jpg" },
-    { aid: 6066, slug: "demon-slayer-entertainment-district-arc", t: "Demon Slayer: Entertainment District Arc", y: 2021, k: "Series", sub: "Anime Series", e: "11 Episodes", n: 11, s: 8.9, a: "16+", g: ["Action", "Fantasy", "Shounen"], d: "Tanjiro and Tengen Uzui infiltrate the red-light district to hunt an Upper Rank demon.", c: ["#052e2b", "#14b8a6"], gl: "鬼", tag: "trending", art: "watch-hero-demon-slayer.jpg" },
-    { aid: 5148, slug: "frieren-beyond-journeys-end", t: "Frieren: Beyond Journey's End", y: 2023, k: "Series", sub: "Anime Series", e: "28 Episodes", n: 28, s: 9.4, a: "13+", g: ["Adventure", "Drama", "Fantasy"], d: "After the hero party saves the world, an immortal elf travels north to understand human connection.", c: ["#1e293b", "#94a3b8"], gl: "葬", tag: "trending", art: "watch-hero-frieren.jpg" },
-    { aid: 42, slug: "one-piece", t: "One Piece", y: 1999, k: "Series", sub: "Anime Series", e: "1180 Episodes", n: 1180, s: 8.7, a: "13+", g: ["Action", "Adventure", "Fantasy"], d: "Monkey D. Luffy sets sail across the Grand Line to find the legendary One Piece.", c: ["#7c2d12", "#f59e0b"], gl: "海", tag: "trending", art: "watch-hero-one-piece.jpg" }
+    { aid: 6920, al: 145064, tmdb: 95479, tt: "tv", tmdbSe: 2, slug: "jujutsu-kaisen-2nd-season", t: "Jujutsu Kaisen 2nd Season", y: 2023, k: "Series", sub: "Anime Series", e: "24 Episodes", n: 24, s: 8.9, a: "16+", g: ["Action", "Fantasy", "Supernatural"], d: "A student swallows a cursed finger and enters a secret war against curses.", c: ["#1e1b4b", "#7c3aed"], gl: "呪", tag: "trending", art: "watch-hero-jjk.jpg" },
+    { aid: 6066, al: 142329, tmdb: 85937, tt: "tv", tmdbSe: 3, slug: "demon-slayer-entertainment-district-arc", t: "Demon Slayer: Entertainment District Arc", y: 2021, k: "Series", sub: "Anime Series", e: "11 Episodes", n: 11, s: 8.9, a: "16+", g: ["Action", "Fantasy", "Shounen"], d: "Tanjiro and Tengen Uzui infiltrate the red-light district to hunt an Upper Rank demon.", c: ["#052e2b", "#14b8a6"], gl: "鬼", tag: "trending", art: "watch-hero-demon-slayer.jpg" },
+    { aid: 5148, al: 154587, tmdb: 209867, tt: "tv", slug: "frieren-beyond-journeys-end", t: "Frieren: Beyond Journey's End", y: 2023, k: "Series", sub: "Anime Series", e: "28 Episodes", n: 28, s: 9.4, a: "13+", g: ["Adventure", "Drama", "Fantasy"], d: "After the hero party saves the world, an immortal elf travels north to understand human connection.", c: ["#1e293b", "#94a3b8"], gl: "葬", tag: "trending", art: "watch-hero-frieren.jpg" },
+    { aid: 42, al: 21, tmdb: 37854, tt: "tv", slug: "one-piece", t: "One Piece", y: 1999, k: "Series", sub: "Anime Series", e: "1180 Episodes", n: 1180, s: 8.7, a: "13+", g: ["Action", "Adventure", "Fantasy"], d: "Monkey D. Luffy sets sail across the Grand Line to find the legendary One Piece.", c: ["#7c2d12", "#f59e0b"], gl: "海", tag: "trending", art: "watch-hero-one-piece.jpg" }
   ];
 
   const LOGO_SVG = '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -626,6 +626,43 @@
 
   const INDIAN_CINEMA_LANGS = new Set(["hi", "ta", "te", "ml", "kn", "pa", "mr", "bn", "gu", "or"]);
 
+  function buildAnimeServers(x, ep) {
+    const al = Number(x.al || 0);
+    const tmdb = Number(x.tmdb || 0);
+    const epNum = Math.max(1, Number(ep || 1));
+    const list = [];
+
+    const tt = (x.k === "Movie" || x.tt === "movie") ? "movie" : "tv";
+    const se = Number(x.tmdbSe || 1);
+    const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
+    const tmdbServers = tmdb ? [
+      { type: "HD", name: "Server 1", url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true` },
+      { type: "MULTI-AUDIO", name: "Server 2", url: `https://player.moonflix.website/${tmdbSeg}` },
+      { type: "CLEAN HD", name: "Server 3", url: `https://vidora.ac/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true` },
+      { type: "FAST", name: "Server 4", url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1` }
+    ] : [];
+
+    if (tt === "movie" && tmdbServers.length) {
+      list.push(...tmdbServers);
+      if (al) {
+        list.push({ type: "SUB", name: "Server 5", url: `https://vidnest.fun/anime/${al}/1/sub` });
+        list.push({ type: "DUB", name: "Server 6", url: `https://vidnest.fun/anime/${al}/1/dub` });
+      }
+      return list;
+    }
+
+    if (al) {
+      list.push({ type: "SUB", name: "Server 1", url: `https://vidnest.fun/anime/${al}/${epNum}/sub` });
+      if (!x.dubEp || Number(x.dubEp) >= epNum) {
+        list.push({ type: "DUB", name: "Server 2", url: `https://vidnest.fun/anime/${al}/${epNum}/dub` });
+      }
+    }
+    tmdbServers.forEach((s, idx) => {
+      list.push({ ...s, name: `Server ${list.length + 1}` });
+    });
+    return list;
+  }
+
   function buildCinemaServers(x, season, ep) {
     const tmdb = Number(x.tmdb || 0);
     if (!tmdb) return [];
@@ -982,9 +1019,14 @@
     let nextTarget = null;
     if (x.aid) {
       const eps = epCache.get(x.aid) || [];
-      const curIdx = eps.findIndex(e => e.num === player.ep);
-      if (curIdx > 0) prevTarget = { se: 1, ep: eps[curIdx - 1].num, label: `‹ Ep ${eps[curIdx - 1].num}` };
-      if (curIdx >= 0 && curIdx < eps.length - 1) nextTarget = { se: 1, ep: eps[curIdx + 1].num, label: `Ep ${eps[curIdx + 1].num} ›` };
+      if (eps.length) {
+        const curIdx = eps.findIndex(e => e.num === player.ep);
+        if (curIdx > 0) prevTarget = { se: 1, ep: eps[curIdx - 1].num, label: `‹ Ep ${eps[curIdx - 1].num}` };
+        if (curIdx >= 0 && curIdx < eps.length - 1) nextTarget = { se: 1, ep: eps[curIdx + 1].num, label: `Ep ${eps[curIdx + 1].num} ›` };
+      } else if (x.type !== "Movie") {
+        if (player.ep > 1) prevTarget = { se: 1, ep: player.ep - 1, label: `‹ Ep ${player.ep - 1}` };
+        if (player.ep < Number(x.n || 1)) nextTarget = { se: 1, ep: player.ep + 1, label: `Ep ${player.ep + 1} ›` };
+      }
     } else if (x.tmdbType === "tv") {
       const sCount = seasonsOf(x);
       const maxEp = seasonEpisodeCount(x, player.season);
@@ -1063,6 +1105,28 @@
     player.dur = x.type === "Movie" ? 6300 : 1440;
     player.t = startSec > 0 ? startSec : Math.round((player.dur * (Number(pct) || 0)) / 100);
 
+    const directAnimeServers = buildAnimeServers(x, player.ep);
+    if (directAnimeServers.length) {
+      player.servers = directAnimeServers;
+      player.activeServerIdx = 0;
+      player.embedUrl = directAnimeServers[0]?.url || "";
+      saveProgress(id, player.ep, player.season, Math.max(1, Math.round((player.t / player.dur) * 100)), player.dur, player.t, false);
+      renderPlayerShell(x, { title: "Ready", body: "" });
+      startStreamProgressTracker(id);
+
+      // Enrich episode title and prev/next navigation quietly from cached/live episode list
+      fetchEpisodes(x.aid).then(eps => {
+        if (player.id !== id || !eps.length) return;
+        const target = eps.find(e => e.num === player.ep) || eps[Math.max(0, player.ep - 1)];
+        if (target && target.title && player.epTitle !== target.title) {
+          player.epTitle = target.title;
+          const h3 = document.querySelector("#playerSheet .player-body-top h3");
+          if (h3) h3.firstChild && (h3.firstChild.textContent = `${x.t}${x.type === "Movie" ? "" : ` — Episode ${player.ep}`}`);
+        }
+      }).catch(() => {});
+      return;
+    }
+
     renderPlayerShell(x, {
       title: "Preparing stream…",
       body: `Loading ${x.t}${x.type === "Movie" ? "" : ` · Episode ${player.ep}`}${player.t > 5 ? ` · Resuming at ${fmtTime(player.t)}` : ""}.`
@@ -1080,8 +1144,27 @@
       player.epId = target.id;
       player.epTitle = target.title;
 
-      const servers = await fetchServers(target.id);
-      if (player.id !== id || player.epId !== target.id) return;
+      // Resolve AniList ID dynamically if catalog didn't have one
+      if (!x.al) {
+        try {
+          const alRes = await fetch("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              query: "query($s:String){Page(perPage:1){media(search:$s,type:ANIME,sort:SEARCH_MATCH){id}}}",
+              variables: { s: x.t }
+            })
+          });
+          if (alRes.ok) {
+            const alData = await alRes.json();
+            const alId = Number(alData?.data?.Page?.media?.[0]?.id || 0);
+            if (alId > 0) x.al = alId;
+          }
+        } catch {}
+      }
+
+      const servers = buildAnimeServers(x, player.ep);
+      if (player.id !== id) return;
       player.servers = servers;
       player.activeServerIdx = 0;
       player.embedUrl = servers[0]?.url || "";
@@ -1585,7 +1668,7 @@
   /* ================= INIT ================= */
   async function init() {
     const [animeItems, cinemaItems] = await Promise.all([
-      fetch("aniwatch-catalog.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("aniwatch-catalog.json?v=2").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     buildCatalog(animeItems, cinemaItems);
