@@ -13,33 +13,53 @@
 
   const destinations = {
     "": "Donut Studio",
+    "index.html": "Donut Studio",
+    "games/": "Donut Games",
+    "games.html": "Donut Games",
     "convert/": "Donut Converts",
+    "convert.html": "Donut Converts",
     "island/": "Donut Island",
+    "island.html": "Donut Island",
     "boost/": "Donut Boosts",
+    "boost.html": "Donut Boosts",
     "ad-blocker/": "Donut AdBlocker",
+    "ad-blocker.html": "Donut AdBlocker",
     "attendance/": "Donut Attendance",
+    "attendance.html": "Donut Attendance",
     "launcher/": "Donut Launcher",
+    "launcher.html": "Donut Launcher",
+    "admin/": "Donut Analytics",
+    "analytics/": "Donut Analytics",
+    "analytics.html": "Donut Analytics",
   };
-  const from = new URLSearchParams(location.search).get("from");
+  const fromParam = new URLSearchParams(location.search).get("from");
   const back = document.getElementById("account-settings-back");
   const homeHref = back.href;
   let returnHref = homeHref;
   let returnLabel = "Donut Studio";
-  if (from) {
-    const home = new URL("./", document.baseURI);
+  const home = new URL("./", document.baseURI);
+  const candidates = [fromParam, document.referrer].filter(Boolean);
+  for (const candidate of candidates) {
     try {
-      const returnUrl = new URL(from, home);
-      const route = returnUrl.pathname.slice(home.pathname.length);
-      if (returnUrl.origin === home.origin && returnUrl.pathname.startsWith(home.pathname) && Object.hasOwn(destinations, route)) {
-        returnUrl.search = "";
+      const returnUrl = new URL(candidate, home);
+      if (returnUrl.origin !== home.origin || !returnUrl.pathname.startsWith(home.pathname)) continue;
+      let route = returnUrl.pathname.slice(home.pathname.length);
+      if (route.endsWith("/index.html")) route = route.slice(0, -10);
+      else if (route === "index.html") route = "";
+      if (route && !route.endsWith("/") && !route.endsWith(".html")) route += "/";
+      if (Object.hasOwn(destinations, route) && route !== "account-settings/" && route !== "account-settings.html") {
+        if (route !== "games/" && route !== "games.html") returnUrl.search = "";
         if (!/^#[\w-]+$/.test(returnUrl.hash) || returnUrl.hash === "#account") returnUrl.hash = "";
         returnHref = returnUrl.href;
         returnLabel = destinations[route];
+        break;
       }
     } catch {
-      // The link already points to the homepage if the source URL is invalid.
+      // Try next candidate or fall back to homepage.
     }
   }
+  back.href = returnHref;
+  back.lastElementChild.textContent = "Back to " + returnLabel;
   for (const link of tabs.querySelectorAll("a")) {
     link.href = location.pathname + location.search + link.hash;
   }
@@ -60,8 +80,8 @@
     const user = api.getUser();
     status.hidden = api.isReady();
     guest.hidden = !api.isReady() || Boolean(user);
-    back.href = user ? returnHref : homeHref;
-    back.lastElementChild.textContent = "Back to " + (user ? returnLabel : "Donut Studio");
+    back.href = returnHref;
+    back.lastElementChild.textContent = "Back to " + returnLabel;
     document.body.classList.toggle("account-guest-view", !guest.hidden);
     renderSection();
     for (const form of forms) {
