@@ -10,12 +10,16 @@ function check(file, pattern) {
 let version = fs.readFileSync("windows-version.txt", "utf8").trim();
 assert.match(version, /^\d+\.\d+\.\d+$/);
 for (const file of [
-  "Windows/Donut/Donut.csproj", "Windows/Donut Island/WinIsland.csproj",
+  "Windows/Donut Island/WinIsland.csproj",
   "Windows/Donut Boost/DonutBoost.csproj"
 ]) check(file, /<Version>([^<]+)<\/Version>/g);
-for (const dir of ["Windows/Donut", "Windows/Donut Island", "Windows/Donut Boost"])
+for (const dir of ["Windows/Donut Island", "Windows/Donut Boost"])
   check(dir + "/installer.iss", /#define (?:My)?AppVersion "([^"]+)"/g);
 const windowsVersion = version;
+const convertVersion = fs.readFileSync("Windows/Donut/Donut.csproj", "utf8").match(/<Version>([0-9]+[.][0-9]+[.][0-9]+)<\/Version>/)[1];
+version = convertVersion;
+check("Windows/Donut/installer.iss", /#define MyAppVersion "([^"]+)"/g);
+console.log("Convert Windows " + convertVersion);
 version = fs.readFileSync("AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj", "utf8").match(/<Version>([0-9]+[.][0-9]+[.][0-9]+)<\/Version>/)[1];
 check("AdBlocker/Windows/installer.iss", /#define AppVersion "([^"]+)"/g);
 console.log("Blocker Windows " + version);
@@ -26,5 +30,5 @@ for (const file of ["Mac OS/Donut/Info.plist", "Mac OS/Donut Boost/Info.plist", 
 check("AdBlocker/MacOS/build.sh", /^version=([\d.]+)$/gm);
 check("Mac OS/Donut/Donut.xcodeproj/project.pbxproj", /MARKETING_VERSION = ([\d.]+);/g);
 const tag = process.argv[2] || (process.env.GITHUB_REF_TYPE === "tag" && process.env.GITHUB_REF_NAME);
-if (tag) assert.equal(tag.replace(/^(?:windows-|island-)?v/, ""), /^(windows|island)-/.test(tag) ? windowsVersion : version, "Release tag");
+if (tag) assert.equal(tag.replace(/^(?:windows-|island-)?v/, ""), tag.startsWith("windows-") ? convertVersion : tag.startsWith("island-") ? windowsVersion : version, "Release tag");
 console.log("Windows " + windowsVersion + ", macOS " + version);

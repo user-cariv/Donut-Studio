@@ -17,7 +17,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 {
     private readonly FileConverter converter = new();
     private readonly Action changeShortcut;
+    private readonly Func<Task> checkUpdates;
     private OutputFormat? selectedFormat;
+    private DateTime nextCheck;
+    private Rect? normalBounds;
+    internal bool Installing { get; set; }
     private bool isBusy;
     private bool isDragActive;
     private string status = "Choose a format";
@@ -41,7 +45,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     public bool IsBusy
     {
         get => isBusy;
-        private set { isBusy = value; OnPropertyChanged(); }
+        private set
+        {
+            isBusy = value;
+            OnPropertyChanged();
+            RefreshUpdateControls();
+        }
     }
 
     public bool IsDragActive
@@ -58,17 +67,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UsageAnalytics_Click(object sender, System.Windows.RoutedEventArgs e) => _usageAnalytics.Configure(this);
 
-    private void Account_Click(object sender, RoutedEventArgs e) => _account.ShowDialog(this, darkTheme: false);
+    private void Account_Click(object sender, RoutedEventArgs e) => _account.ShowDialog(this, darkTheme: true);
 
     private void RefreshAccountUi()
     {
-        AccountButton.Content = _account.IsSignedIn ? _account.ShortLabel : "Sign in";
+        AccountName.Text = _account.IsSignedIn ? _account.DisplayName : "You're signed out";
+        AccountDetail.Text = _account.IsSignedIn ? _account.Email : "Sign in or create an account to use Donut Studio across apps.";
+        AccountButton.Content = _account.IsSignedIn ? "Manage account" : "Sign in";
         AccountButton.ToolTip = _account.IsSignedIn
             ? $"Signed in as {_account.DisplayName} ({_account.Email})"
             : "Sign in or create a Donut Studio account";
     }
 
-    public MainWindow(Action changeShortcut)
+    public MainWindow(Action changeShortcut, Func<Task> checkUpdates)
     {
         InitializeComponent();
         _usageAnalytics = new Donut.Analytics.WindowsUsage(this, "convert", System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Donut"));
@@ -76,6 +87,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _account.AccountChanged += RefreshAccountUi;
         RefreshAccountUi();
         this.changeShortcut = changeShortcut;
+        this.checkUpdates = checkUpdates;
+        VersionLabel.Text = "Version " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3);
+        ShortcutLabel.Text = ShortcutSettings.Load().DisplayName;
         DataContext = this;
     }
 
@@ -108,6 +122,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         LoadLogo();
+        if (SystemParameters.WorkArea.Height < Height) Height = Math.Max(514, SystemParameters.WorkArea.Height);
+        if (!SystemParameters.ClientAreaAnimation) return;
 
         var animation = new DoubleAnimation
         {
@@ -128,7 +144,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             && FindVisualParent<WpfButton>(source) is not null)
             return;
 
-        if (e.ButtonState == MouseButtonState.Pressed)
+        if (e.ClickCount == 2) { ToggleSize(); return; }
+        if (normalBounds == null && e.ButtonState == MouseButtonState.Pressed)
             DragMove();
     }
 
@@ -136,8 +153,95 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Close_Click(object sender, RoutedEventArgs e) => Hide();
 
-    private void ChangeShortcut_Click(object sender, RoutedEventArgs e) =>
+    private void ChangeShortcut_Click(object sender, RoutedEventArgs e)
+    {
         changeShortcut();
+        ShortcutLabel.Text = ShortcutSettings.Load().DisplayName;
+    }
+
+    private void Size_Click(object sender, RoutedEventArgs e) => ToggleSize();
+
+    private void ToggleSize()
+    {
+        if (normalBounds is Rect original)
+        {
+            Left = original.Left;
+            Top = original.Top;
+            Width = original.Width;
+            Height = original.Height;
+            normalBounds = null;
+        }
+        else
+        {
+            normalBounds = new Rect(Left, Top, Width, Height);
+            var area = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+            var start = PointFromScreen(new System.Windows.Point(area.Left, area.Top));
+            var end = PointFromScreen(new System.Windows.Point(area.Right, area.Bottom));
+            Left += start.X;
+            Top += start.Y;
+            Width = end.X - start.X;
+            Height = end.Y - start.Y;
+        }
+        SizeButton.Content = normalBounds == null ? "\uE922" : "\uE923";
+        SizeButton.ToolTip = normalBounds == null ? "Maximize" : "Restore";
+    }
+
+    private void Page_Checked(object sender, RoutedEventArgs e)
+    {
+        if (AccountPage == null) return;
+        FrameworkElement selected = sender == SettingsTab ? SettingsPage :
+            sender == AccountTab ? AccountPage : ConvertPage;
+        foreach (FrameworkElement page in new FrameworkElement[] { ConvertPage, SettingsPage, AccountPage })
+            page.Visibility = page == selected ? Visibility.Visible : Visibility.Collapsed;
+        if (sender == SettingsTab) ShortcutLabel.Text = ShortcutSettings.Load().DisplayName;
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var slide = new TranslateTransform();
+        selected.RenderTransform = slide;
+        var duration = TimeSpan.FromMilliseconds(250);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        slide.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, duration) { EasingFunction = ease });
+        selected.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+    }
+
+    private bool checkingUpdates;
+
+    internal void SetUpdateActivity(bool active)
+    {
+        checkingUpdates = active;
+        RefreshUpdateControls();
+    }
+
+    private void RefreshUpdateControls()
+    {
+        UpdateNow.IsEnabled = UpdateCheck.IsEnabled = !checkingUpdates && !IsBusy;
+        UpdateCheck.Content = checkingUpdates ? "Updating..." : "Check for updates";
+        UpdateNow.Content = checkingUpdates ? "Please wait..." : "Update Now";
+    }
+
+    private async void Update_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsBusy || Installing || checkingUpdates) return;
+        await checkUpdates();
+    }
+
+    private async Task RefreshUpdateBannerAsync()
+    {
+        if (DateTime.UtcNow < nextCheck) return;
+        nextCheck = DateTime.UtcNow.AddHours(4);
+        try
+        {
+            var update = await WindowsUpdate.FindAsync();
+            if (update == null) return;
+            UpdateVersion.Text = $"Version {update.Version.ToString(3)} is ready to install.";
+            UpdateBanner.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            // Background checks must never interrupt file drops. Manual checks report errors.
+            System.Diagnostics.Debug.WriteLine(ex.Message);
+            nextCheck = DateTime.UtcNow.AddMinutes(15);
+        }
+    }
 
     private static T? FindVisualParent<T>(DependencyObject child)
         where T : DependencyObject
@@ -155,13 +259,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public void ShowForDrop()
     {
+        ConvertTab.IsChecked = true;
         if (!IsVisible)
             Show();
+        _ = RefreshUpdateBannerAsync();
         Activate();
     }
 
     private void Format_Click(object sender, RoutedEventArgs e)
     {
+        if (IsBusy || Installing) return;
         if (sender is WpfButton button && button.Tag is OutputFormat format)
         {
             foreach (FormatTile tile in Formats)
@@ -176,12 +283,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private async void Window_Drop(object sender, System.Windows.DragEventArgs e)
     {
         IsDragActive = false;
-        if (IsBusy
+        if (IsBusy || Installing
             || selectedFormat is null
-            || !e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+            || e.Data.GetData(System.Windows.DataFormats.FileDrop) is not string[] droppedFiles)
             return;
 
-        var files = ((string[])e.Data.GetData(System.Windows.DataFormats.FileDrop))
+        var files = droppedFiles
             .Where(File.Exists)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -191,6 +298,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
+        ConvertTab.IsChecked = true;
         OutputFormat format = selectedFormat.Value;
         IsBusy = true;
         Status = $"Converting {files.Length} file{(files.Length == 1 ? "" : "s")}…";
@@ -262,10 +370,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Window_DragOver(object sender, System.Windows.DragEventArgs e)
     {
-        IsDragActive = !IsBusy
+        IsDragActive = !IsBusy && !Installing
             && selectedFormat is not null
             && e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop);
-        e.Effects = IsBusy || selectedFormat is null
+        e.Effects = !IsDragActive
             ? System.Windows.DragDropEffects.None
             : System.Windows.DragDropEffects.Copy;
         e.Handled = true;
@@ -286,6 +394,15 @@ public sealed class FormatTile : INotifyPropertyChanged
     public OutputFormat Format { get; }
     public string Label { get; }
     public string Detail { get; }
+    public string Icon => Format switch
+    {
+        OutputFormat.Jpeg => "\uEB9F",
+        OutputFormat.Png => "\uE91B",
+        OutputFormat.Webp => "\uE774",
+        OutputFormat.Heic => "\uE8EA",
+        OutputFormat.Tiff => "\uE749",
+        _ => "\uE8A5"
+    };
     public System.Windows.Media.Brush Brush { get; }
     public double Left { get; }
     public double Top { get; }

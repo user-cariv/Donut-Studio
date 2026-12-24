@@ -52,6 +52,12 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp installer.iss "/DPublishDir=$env:DONUT_PUBLISH_DIR" "/DMyAppVersion=$env:DONUT_RELEASE_VERSION" "/O$env:RUNNER_TEMP"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Verify Convert upgrade, relaunch and saved preferences
+        shell: pwsh
+        run: |
+          $env:CANDIDATE = Join-Path $env:RUNNER_TEMP 'Install-Donut-Convert.exe'
+          ./.github/scripts/test-windows-upgrade.ps1 Convert
+
       - name: Publish Windows installer
         env:
           GH_TOKEN: ${{ github.token }}

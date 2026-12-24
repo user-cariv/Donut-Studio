@@ -168,8 +168,11 @@ public sealed class FileConverter
         };
         image.AutoOrient();
         image.Alpha(AlphaAction.Remove);
-        image.Format = MagickFormat.Rgb;
-        byte[] pixels = image.ToByteArray();
+        // HEIF expects packed RGB24 even for indexed and grayscale sources.
+        image.ColorSpace = ColorSpace.sRGB;
+        using var sourcePixels = image.GetPixels();
+        byte[] pixels = sourcePixels.ToByteArray(PixelMapping.RGB)
+            ?? throw new InvalidDataException("Could not read image pixels.");
         int width = checked((int)image.Width);
         int height = checked((int)image.Height);
 
@@ -188,7 +191,9 @@ public sealed class FileConverter
             HeifChroma.InterleavedRgb24);
         heifImage.AddPlane(HeifChannel.Interleaved, width, height, 8);
         HeifPlaneData plane = heifImage.GetPlane(HeifChannel.Interleaved);
-        int rowBytes = width * 3;
+        int rowBytes = checked(width * 3);
+        if (pixels.Length != checked(height * rowBytes) || plane.Stride < rowBytes)
+            throw new InvalidDataException("Unexpected HEIC image dimensions.");
         for (int row = 0; row < height; row++)
         {
             Marshal.Copy(

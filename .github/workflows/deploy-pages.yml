@@ -572,7 +572,8 @@ jobs:
           $version = (Get-Content windows-version.txt -Raw).Trim()
           foreach ($path in 'convert-windows.json','ad-blocker/windows/update.json') {
             $feed = Get-Content "_site/$path" -Raw | ConvertFrom-Json
-            $expected = if ($path -like 'ad-blocker/*') { ([xml](Get-Content AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj -Raw)).Project.PropertyGroup.Version } else { $version }
+            $projectFile = if ($path -like 'ad-blocker/*') { 'AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj' } else { 'Windows/Donut/Donut.csproj' }
+            $expected = ([xml](Get-Content $projectFile -Raw)).Project.PropertyGroup.Version
             if ($feed.version -ne $expected) { throw "Wrong release version in $path" }
           }
           if ($env:WINDOWS_ONLY -ne 'true') {

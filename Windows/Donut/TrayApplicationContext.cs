@@ -16,6 +16,7 @@ public sealed class TrayApplicationContext : IDisposable
     private readonly HwndSource hotKeySource;
     private readonly Forms.ToolStripItem updateItem;
     private MainWindow? window;
+    private bool installing;
     private const int HotKeyId = 7001;
     private const int WmHotKey = 0x0312;
 
@@ -57,18 +58,21 @@ public sealed class TrayApplicationContext : IDisposable
     private async Task CheckForUpdatesAsync()
     {
         const string title = "Donut Convert Updates";
+        if (!updateItem.Enabled || window?.IsBusy == true) return;
+        var owner = window?.IsVisible == true ? window : null;
         updateItem.Enabled = false;
+        window?.SetUpdateActivity(true);
         updateItem.Text = "Checking for updates…";
         try
         {
             var update = await WindowsUpdate.FindAsync();
             if (update is null)
             {
-                System.Windows.MessageBox.Show("You have the latest version of Donut Convert.", title);
+                System.Windows.MessageBox.Show(owner, "You have the latest version of Donut Convert.", title);
                 return;
             }
 
-            var choice = System.Windows.MessageBox.Show(
+            var choice = System.Windows.MessageBox.Show(owner,
                 $"Donut Convert {update.Version} is available. Download it and open Windows Setup?",
                 title, MessageBoxButton.YesNo, MessageBoxImage.Information);
             if (choice != MessageBoxResult.Yes)
@@ -84,6 +88,8 @@ public sealed class TrayApplicationContext : IDisposable
                     return;
                 }
 
+                installing = true;
+                if (window != null) window.Installing = true;
                 using var setup = Process.Start(new ProcessStartInfo(installer)
                 {
                     UseShellExecute = true,
@@ -97,6 +103,8 @@ public sealed class TrayApplicationContext : IDisposable
             }
             finally
             {
+                installing = false;
+                if (window != null) window.Installing = false;
                 WindowsUpdate.DeleteInstaller(installer);
             }
         }
@@ -108,13 +116,14 @@ public sealed class TrayApplicationContext : IDisposable
             or OperationCanceledException or InvalidOperationException or Win32Exception
             or UnauthorizedAccessException or PlatformNotSupportedException)
         {
-            System.Windows.MessageBox.Show($"The update could not be completed.\n\n{ex.Message}",
+            System.Windows.MessageBox.Show(owner, $"The update could not be completed.\n\n{ex.Message}",
                 title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
             updateItem.Text = "Check for Updates";
             updateItem.Enabled = true;
+            window?.SetUpdateActivity(false);
         }
     }
 
@@ -154,9 +163,11 @@ public sealed class TrayApplicationContext : IDisposable
 
     public void ShowHud()
     {
+        if (installing) return;
         if (window is null)
         {
-            window = new MainWindow(ConfigureShortcut);
+            window = new MainWindow(ConfigureShortcut, CheckForUpdatesAsync);
+            window.SetUpdateActivity(!updateItem.Enabled);
             window.Closed += (_, _) => window = null;
         }
 
