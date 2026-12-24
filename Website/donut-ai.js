@@ -14,6 +14,7 @@
     convert: { id: "convert", label: "Donut Converts", suggestions: ["Supported formats", "Download Converts", "How Shift drop works", "Is it 100% local?"] },
     island: { id: "island", label: "Donut Island", suggestions: ["Supported MacBooks", "Windows setup", "Download Island", "Phone Link & Calendar"] },
     launcher: { id: "launcher", label: "Donut Launcher", suggestions: ["Windows games on Mac", "Game stores", "Xbox Cloud Gaming", "Download Launcher"] },
+    games: { id: "games", label: "Donut Games", suggestions: ["Popular browser games", "Full Page mode", "Donut Launcher", "All apps overview"] },
     boost: { id: "boost", label: "Donut Boosts", suggestions: ["How Boosts works", "Download Boosts", "iPhone hotspot setup", "Android tethering"] },
     "ad-blocker": { id: "ad-blocker", label: "Donut AdBlocker", suggestions: ["What it blocks", "Install extension", "Windows & Mac download", "Support email"] },
     attendance: { id: "attendance", label: "Donut Attendance", suggestions: ["Timetable AI", "Install on phone / iPad", "How sync works", "Where files are stored"] },
@@ -308,6 +309,12 @@
           text: "Donut Launcher is available for Apple silicon Macs running macOS 26.4 or later. Browse Steam, Epic Games, Xbox and GOG together. On Mac, compatible Windows games will run through Wine and supported Xbox games will open in Xbox Cloud Gaming.",
           actions: [{ label: "Explore Launcher", route: "launcher/", fallback: "launcher.html" }]
         };
+      case "games":
+        return {
+          topic: "games",
+          text: "Donut Games lets you play 411 browser games directly with zero downloads in an Apple TV Liquid Glass interface.\n- Supports Full Page viewport mode and Monitor Fullscreen across the catalog.\n- Browse Recent and Favorite games anytime from the top pill tabs.",
+          actions: [{ label: "Open Donut Games", route: "games/", fallback: "games.html" }]
+        };
       case "boost":
         return {
           topic: "boost",
@@ -431,6 +438,9 @@
     if (/\b(donut launcher|windows games on mac|xbox cloud gaming)\b/.test(words) ||
         (page.id === "launcher" && /\b(games?|stores?|xbox|download|steam|gog|epic|launcher)\b/.test(words) && !/\bboosts?\b/.test(words))) {
       return productReply("launcher");
+    }
+    if (/\b(donut games|browser games|full page)\b/.test(words) || (page.id === "games" && /\b(games?|popular|play|full\s*page|recent|favorite)\b/.test(words))) {
+      return productReply("games");
     }
     if (/\b(price|pricing|cost|paid|free|trial|pass|passes|activation|redeem)\b/.test(words) && (page.id === "boost" || /\bboosts?\b/.test(words))) {
       return {

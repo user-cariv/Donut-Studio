@@ -19,7 +19,6 @@
   const spotChipsEl = document.getElementById('spot-chips');
   const searchPanelTop = document.getElementById('hs-panel-top');
   const toastEl = document.getElementById('donut-toast');
-  const langBox = document.getElementById('nav-lang');
   const toTopBtn = document.querySelector('.to-top');
 
   let CATALOG = null;
@@ -38,7 +37,7 @@
     heroIdx: 0,
     spotTag: 'All',
     f: { phone: false, mp: false, own: false, pad: false, newOnly: false },
-    lang: readJSON(K_LANG, 'en'),
+    lang: 'en',
     recent: readJSON(K_RECENT, []),
     saved: readJSON(K_SAVED, []),
     likes: readJSON(K_LIKES, {})
@@ -942,7 +941,6 @@
         const pop = document.getElementById('fpop');
         if (pop && !pop.hidden) { pop.hidden = true; document.getElementById('fpill')?.setAttribute('aria-expanded', 'false'); }
       }
-      if (langBox.open && !langBox.contains(e.target)) langBox.open = false;
     });
 
     document.getElementById('brand-home').addEventListener('click', e => { e.preventDefault(); resetToHome(); });
@@ -959,18 +957,6 @@
     });
 
     document.getElementById('footer-suggest-link').addEventListener('click', e => { e.preventDefault(); openSuggestModal(); });
-
-    const applyLang = code => {
-      state.lang = I18N[code] ? code : 'en';
-      writeJSON(K_LANG, state.lang);
-      const info = I18N[state.lang];
-      langBox.querySelector('summary').innerHTML = `<i class="fl" aria-hidden="true" style="background-position-y:${info.pos}"></i><span>${info.code}</span>`;
-      langBox.open = false;
-      render();
-    };
-    langBox.querySelectorAll('button[data-lang]').forEach(btn => { btn.onclick = () => applyLang(btn.dataset.lang); });
-    const initInfo = I18N[state.lang] || I18N.en;
-    langBox.querySelector('summary').innerHTML = `<i class="fl" aria-hidden="true" style="background-position-y:${initInfo.pos}"></i><span>${initInfo.code}</span>`;
 
     if (toTopBtn) {
       toTopBtn.hidden = false;
