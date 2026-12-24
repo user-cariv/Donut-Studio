@@ -1,72 +1,63 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src https: http:; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self'; upgrade-insecure-requests">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#0c0c0d">
+  <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Donut Games">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="icon" type="image/png" sizes="192x192" href="donut-games-bookmark.png">
   <link rel="shortcut icon" type="image/png" href="donut-games-bookmark.png">
   <link rel="apple-touch-icon" href="donut-games-logo.webp">
-  <title>Donut Games — Free browser games: PC and console ports</title>
-  <meta name="description" content="Play 411 free browser games with no download and no install on Donut Games: PC and console ports running right in your browser tab.">
+  <title>Donut Games — Play 411 Browser Games · Donut Studio</title>
+  <meta name="description" content="Play 411 free browser games with no download on Donut Games: PC and console ports in a clean Apple TV-style showcase.">
   <link rel="preload" as="fetch" href="games-catalog.json" crossorigin>
-  <link rel="stylesheet" href="games.css?v=1">
+  <link rel="stylesheet" href="games.css?v=2">
 </head>
-<body class="cg">
-  <header>
-    <nav aria-label="Main">
-      <div class="nav-main ix-nb-on">
-        <button type="button" class="cg-btn cg-menu-btn" id="cg-menu-btn" aria-label="Menu" aria-expanded="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+<body>
+  <header class="tv-header">
+    <button type="button" class="tv-menu-btn" id="cg-menu-btn" aria-label="Menu" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+
+    <a class="tv-brand" href="games.html" id="brand-home" aria-label="Donut Games home">
+      <img class="tv-brand-mark" src="donut-games-logo.webp" width="28" height="28" alt="">
+      <span class="tv-brand-text">Donut <span class="tv-brand-pill">Games</span></span>
+    </a>
+
+    <form class="tv-search" id="top-search-form" role="search">
+      <svg class="tv-search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input type="search" id="top-search-input" name="q" placeholder="Search 411 games, series, genres…" aria-label="Search games" autocomplete="off">
+      <button type="button" class="tv-search-clear" id="top-search-clear" hidden aria-label="Clear search">×</button>
+      <div class="hs-panel" id="hs-panel-top" role="listbox" aria-label="Search suggestions" hidden></div>
+    </form>
+
+    <div class="tv-hdr-right">
+      <a class="tv-pill-link" href="index.html" title="Back to Donut Studio">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+        <span>Studio</span>
+      </a>
+      <div class="ix-nb" id="ix-nb">
+        <button type="button" class="tv-icon-btn" id="notif-btn" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="ix-nb-count" id="notif-badge" hidden>0</span>
         </button>
-        <a class="logo" href="games.html" id="brand-home" aria-label="Donut Games home">
-          <img class="donut-logo-mark" src="donut-games-logo.webp" width="28" height="28" alt="">
-          <span class="logo-wm">DONUT<span class="dotl"></span><span class="logo-sub">GAMES</span></span>
-        </a>
-        <form class="cg-search hs-host" id="top-search-form" role="search">
-          <input type="search" id="top-search-input" name="q" placeholder="Search games" aria-label="Search games" autocomplete="off">
-          <button type="button" class="hs-close" id="top-search-clear" hidden aria-label="Clear search">×</button>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <div class="hs-panel" id="hs-panel-top" role="listbox" aria-label="Search suggestions" hidden></div>
-        </form>
-        <a class="donut-back-studio" href="index.html" title="Back to Donut Studio">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-5.5h5V20"/></svg>
-          <span>Studio</span>
-        </a>
-        <div class="ix-nb" id="ix-nb">
-          <button type="button" class="ix-nb-btn" id="notif-btn" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-            <span class="ix-nb-count" id="notif-badge" hidden>0</span>
-          </button>
-          <div class="ix-nb-panel" id="notif-panel" role="dialog" aria-modal="false" aria-label="Notifications" hidden></div>
-        </div>
-        <button type="button" class="cg-btn cg-sbtn" id="mobile-search-btn" aria-label="Search games">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        </button>
-        <a class="nav-acct" href="account-settings.html" id="nav-signin">Sign in</a>
+        <div class="ix-nb-panel" id="notif-panel" role="dialog" aria-modal="false" aria-label="Notifications" hidden></div>
       </div>
-      <button class="btn sm pri nav-btn" id="nav-install" type="button">
-        <span class="nav-pad huge-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
-        </span>
-        <span>Install app</span>
+      <a class="tv-pill-link" href="account-settings.html" id="nav-signin"><span>Account</span></a>
+      <button class="tv-cta-pill" id="nav-install" type="button">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/></svg>
+        <span>Get App</span>
       </button>
-    </nav>
+    </div>
   </header>
 
   <aside class="cg-side" id="cg-side" aria-label="Browse Donut Games"></aside>
   <div class="cg-back" id="cg-back" hidden></div>
-
-  <div class="ix-fake" id="ix-fake" role="note" hidden>
-    <span>Watch out for fake Donut Games sites. Our official home is <b>Donut Studio</b>.<span class="ix-fake-add"> Save us in your bookmarks or <button type="button" class="ix-fake-inst" id="fake-inst-btn">install the app</button>.</span></span>
-    <button type="button" class="ix-fake-x" id="fake-dismiss-btn" aria-label="Dismiss">×</button>
-  </div>
 
   <main id="app"></main>
 
@@ -74,34 +65,33 @@
     <div class="sf-in">
       <div class="sf-cols">
         <div>
-          <h2>Games</h2>
+          <h2>Explore</h2>
           <ul>
             <li><a href="?plat=pc" data-nav="plat:pc">PC games</a></li>
             <li><a href="?plat=ps2" data-nav="plat:ps2">PS2 games</a></li>
             <li><a href="?plat=psp" data-nav="plat:psp">PSP games</a></li>
             <li><a href="?plat=mp" data-nav="plat:mp">Multiplayer games</a></li>
             <li><a href="?plat=phone" data-nav="plat:phone">Phone games</a></li>
-            <li><a href="?cg=new" data-nav="view:new">New games</a></li>
-            <li><a href="?sort=rating" data-nav="sort:rating">Top rated games</a></li>
-            <li><a href="games.html" data-nav="home">All games</a></li>
+            <li><a href="?cg=new" data-nav="view:new">New &amp; Updated</a></li>
+            <li><a href="?sort=rating" data-nav="sort:rating">Top Rated</a></li>
+            <li><a href="games.html" data-nav="home">All Games</a></li>
           </ul>
         </div>
         <div>
-          <h2>Franchises</h2>
+          <h2>Collections</h2>
           <ul>
-            <li><a href="?cat=gta" data-nav="cat:gta">GTA games</a></li>
-            <li><a href="?cat=call-of-duty" data-nav="cat:call-of-duty">Call of Duty games</a></li>
-            <li><a href="?cat=mario" data-nav="cat:mario">Mario games</a></li>
-            <li><a href="?cat=need-for-speed" data-nav="cat:need-for-speed">Need for Speed games</a></li>
-            <li><a href="?cat=fifa" data-nav="cat:fifa">FIFA and PES games</a></li>
-            <li><a href="?cat=wwe" data-nav="cat:wwe">WWE games</a></li>
-            <li><a href="?cat=tekken" data-nav="cat:tekken">Tekken games</a></li>
-            <li><a href="?cat=pokemon" data-nav="cat:pokemon">Pokémon games</a></li>
-            <li><a href="?view=categories" data-nav="view:categories">All series →</a></li>
+            <li><a href="?cat=gta" data-nav="cat:gta">GTA Series</a></li>
+            <li><a href="?cat=call-of-duty" data-nav="cat:call-of-duty">Call of Duty</a></li>
+            <li><a href="?cat=mario" data-nav="cat:mario">Mario</a></li>
+            <li><a href="?cat=need-for-speed" data-nav="cat:need-for-speed">Need for Speed</a></li>
+            <li><a href="?cat=fifa" data-nav="cat:fifa">FIFA &amp; PES</a></li>
+            <li><a href="?cat=wwe" data-nav="cat:wwe">WWE</a></li>
+            <li><a href="?cat=tekken" data-nav="cat:tekken">Tekken</a></li>
+            <li><a href="?view=categories" data-nav="view:categories">All Categories ›</a></li>
           </ul>
         </div>
         <div>
-          <h2>Popular</h2>
+          <h2>Featured Titles</h2>
           <ul>
             <li><a href="?game=gta-v" data-nav="game:gta-v">GTA V</a></li>
             <li><a href="?game=gta-iv" data-nav="game:gta-iv">GTA IV</a></li>
@@ -109,43 +99,37 @@
             <li><a href="?game=gta-vice-city" data-nav="game:gta-vice-city">GTA Vice City</a></li>
             <li><a href="?game=counter-strike" data-nav="game:counter-strike">Counter-Strike 1.6</a></li>
             <li><a href="?game=skate-3" data-nav="game:skate-3">Skate 3</a></li>
-            <li><a href="?game=bo1-zombies" data-nav="game:bo1-zombies">Black Ops Zombies</a></li>
-            <li><a href="?game=gta-sa" data-nav="game:gta-sa">GTA San Andreas PS2 Version</a></li>
-            <li><a href="?game=gta-3" data-nav="game:gta-3">GTA III</a></li>
             <li><a href="?game=minecraft" data-nav="game:minecraft">Minecraft 1.8.8</a></li>
           </ul>
         </div>
         <div>
           <h2>Donut Games</h2>
           <ul>
-            <li><a href="#about-donut-games">About</a></li>
-            <li><a href="?view=changelog" data-nav="view:changelog">Changelog</a></li>
+            <li><a href="?view=library" data-nav="view:library">My Library</a></li>
+            <li><a href="?view=saved" data-nav="view:saved">Saved Games</a></li>
+            <li><a href="?view=changelog" data-nav="view:changelog">Release Notes</a></li>
+            <li><a href="#suggest" id="footer-suggest-link">Suggest a Game</a></li>
             <li><a href="launcher.html">Donut Launcher</a></li>
-            <li><a href="index.html">Donut Studio Home</a></li>
-            <li><a href="#suggest" id="footer-suggest-link">Suggest a game</a></li>
-            <li><a href="?view=saved" data-nav="view:saved">Saved games</a></li>
-            <li><a href="?view=library" data-nav="view:library">My library</a></li>
           </ul>
         </div>
         <div>
-          <h2>Resources</h2>
+          <h2>Donut Studio</h2>
           <ul>
-            <li><a href="index.html#apps">All Donut Apps</a></li>
+            <li><a href="index.html">Studio Home</a></li>
+            <li><a href="index.html#apps">All Apps</a></li>
             <li><a href="index.html#support">Support</a></li>
             <li><a href="account-settings.html">Account Settings</a></li>
-            <li><a href="?view=categories" data-nav="view:categories">Browse Series</a></li>
           </ul>
         </div>
       </div>
       <div class="sf-about">
-        <p>Donut Games is a curated collection of free browser games and web ports runnable right in a browser tab with no download or installation.</p>
-        <p>Links point directly to playable web ports, public mirrors, and community browser builds. Donut Studio makes no claim over third-party game trademarks or copyrights.</p>
-        <p>Part of the <b>Donut Studio</b> suite · <a href="index.html">donut studio</a> · © 2026 Donut Games</p>
+        <p>Donut Games streams playable web ports and classic titles directly in your browser tab with no downloads or installation.</p>
+        <p>Copyright © 2026 <b>Donut Studio</b> · Donut Games. Third-party titles remain the property of their respective creators and hosts.</p>
       </div>
     </div>
   </footer>
 
-  <details class="nav-lang" id="nav-lang" data-no-i18n>
+  <details class="nav-lang" id="nav-lang">
     <summary aria-label="Language: English"><i class="fl" aria-hidden="true" style="background-position-y:0%"></i><span>EN</span></summary>
     <ul>
       <li><button type="button" data-lang="en"><i class="fl" aria-hidden="true" style="background-position-y:0%"></i>English</button></li>
@@ -159,11 +143,11 @@
   </details>
 
   <button class="to-top" type="button" hidden aria-label="Back to top">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 15-6-6-6 6"/></svg>
   </button>
 
   <div class="donut-toast" id="donut-toast" role="status" hidden></div>
 
-  <script src="games.js?v=1" defer></script>
+  <script src="games.js?v=2" defer></script>
 </body>
 </html>
