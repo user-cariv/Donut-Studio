@@ -46,14 +46,14 @@
   const HERO_SLUGS = ['gta-v', 'modern-warfare-2', 'cyberpunk-2077', 'minecraft', 'counter-strike'];
 
   const FEATURED_CATS = [
-    { slug: 'gta', title: 'GTA Series', count: 15, img: 'games-assets/covers/gta-v.webp' },
-    { slug: 'call-of-duty', title: 'Call of Duty', count: 9, img: 'games-assets/covers/modern-warfare-2.webp' },
+    { slug: 'gta', title: 'GTA Series', count: 15, img: 'games-assets/covers/gta-v-official.jpg' },
+    { slug: 'call-of-duty', title: 'Call of Duty', count: 9, img: 'games-assets/covers/modern-warfare-2-official.jpg' },
     { slug: 'fifa', title: 'FIFA & PES', count: 16, img: 'games-assets/covers/fifa-14-art.webp' },
     { slug: 'call-of-duty-zombies', title: 'COD Zombies', count: 8, img: 'games-assets/covers/bo1-zombies.webp' },
-    { slug: 'half-life-series', title: 'Half-Life', count: 6, img: 'games-assets/covers/counter-strike.webp' },
-    { slug: 'need-for-speed', title: 'Need for Speed', count: 8, img: 'games-assets/covers/nfs-most-wanted-art.webp' },
+    { slug: 'half-life-series', title: 'Half-Life', count: 6, img: 'games-assets/covers/counter-strike-official.jpg' },
+    { slug: 'need-for-speed', title: 'Need for Speed', count: 8, img: 'games-assets/covers/nfs-most-wanted-official.jpg' },
     { slug: 'mario', title: 'Mario', count: 12, img: 'games-assets/covers/super-mario-zombies.webp' },
-    { slug: 'resident-evil', title: 'Resident Evil', count: 6, img: 'games-assets/covers/resident-evil-4-approved.webp' },
+    { slug: 'resident-evil', title: 'Resident Evil', count: 6, img: 'games-assets/covers/resident-evil-4-official.jpg' },
     { slug: 'wwe', title: 'WWE', count: 5, img: 'games-assets/covers/wwe-here-comes-the-pain-art.webp' },
     { slug: 'dragon-ball', title: 'Dragon Ball Z', count: 6, img: 'games-assets/covers/dragon-ball-bt3.webp' },
     { slug: 'spider-man-games', title: 'Spider-Man', count: 3, img: 'games-assets/covers/spider-man-2-approved.webp' },
@@ -237,7 +237,7 @@
             const genre = (h.tags || [])[0] || 'Featured';
             const mode = h.mp ? 'Multiplayer' : 'Single Player';
             return `<article class="tv-hero-slide${i === idx ? ' is-active' : ''}" data-slide-idx="${i}">
-              <img class="tv-hero-bg" src="${esc(h.cover)}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}">
+              <img class="tv-hero-bg" src="${esc(h.hero || h.cover)}" alt="" loading="${i < 2 ? 'eager' : 'lazy'}">
               <div class="tv-hero-scrim" aria-hidden="true"></div>
               <div class="tv-hero-body">
                 <p class="tv-hero-eyebrow">Donut Games Spotlight · ${esc(genre)} · ${esc(mode)}</p>
@@ -1127,7 +1127,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=22');
+      const res = await fetch('games-catalog.json?v=23');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
