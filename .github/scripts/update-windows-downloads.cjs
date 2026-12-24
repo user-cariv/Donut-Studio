@@ -30,6 +30,15 @@ for (const [manifest, installer] of [
   }
   copy(manifest);
 }
+const extensionVersion = JSON.parse(read('AdBlocker/Extension/manifest.json')).version;
+assert.match(extensionVersion, /^\d+\.\d+\.\d+$/);
+const extension = 'ad-blocker/extension/donut-adblocker-' + extensionVersion + '.zip';
+const extensionFeed = JSON.parse(read('_site/ad-blocker/extension/update.json'));
+assert.equal(extensionFeed.version, extensionVersion);
+assert.ok(extensionFeed.download.endsWith('/' + extension));
+assert.equal(crypto.createHash('sha256').update(fs.readFileSync('_site/' + extension)).digest('hex'), extensionFeed.sha256.toLowerCase());
+copy(extension);
+copy('ad-blocker/extension/update.json');
 for (const file of ['Install Donut Boost.exe','Install Donut Island.exe','Install Donut Island.zip']) copy(file);
 for (const [page, prefix] of [['convert','windows-v'],['boost','updates/'],['ad-blocker','ad-blocker/windows/']]) {
   const pageVersion = page === 'ad-blocker' ? blockerVersion : page === 'convert' ? convertVersion : version;
@@ -37,7 +46,11 @@ for (const [page, prefix] of [['convert','windows-v'],['boost','updates/'],['ad-
     const target = 'preserved/' + file;
     const html = read(target);
     const pattern = new RegExp(prefix + '[0-9]+[.][0-9]+[.][0-9]+/Install[^"]+[.]exe', 'g');
-    const revised = html.replace(pattern, link => link.replace(/[0-9]+[.][0-9]+[.][0-9]+/, pageVersion));
+    let revised = html.replace(pattern, link => link.replace(/[0-9]+[.][0-9]+[.][0-9]+/, pageVersion));
+    if (page === 'ad-blocker') {
+      revised = revised.replace(/ad-blocker\/extension\/donut-adblocker-[0-9.]+[.]zip/g, extension);
+      assert.ok(revised.includes(extension), file);
+    }
     if (file.endsWith('/index.html')) assert.ok(revised.includes(prefix + pageVersion + '/Install'), file);
     if (html !== revised) fs.writeFileSync(target, revised);
   }

@@ -569,7 +569,7 @@ jobs:
         if: env.BLOCKER_ONLY != 'true'
         shell: pwsh
         run: |
-          $version = (Get-Content windows-version.txt -Raw).Trim()
+          $version = $env:DONUT_BOOST_BUILD_VERSION
           foreach ($path in 'convert-windows.json','ad-blocker/windows/update.json') {
             $feed = Get-Content "_site/$path" -Raw | ConvertFrom-Json
             $projectFile = if ($path -like 'ad-blocker/*') { 'AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj' } else { 'Windows/Donut/Donut.csproj' }
