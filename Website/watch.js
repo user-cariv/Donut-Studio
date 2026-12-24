@@ -93,6 +93,7 @@
   let epShown = 12;
   let epRangeStart = 0;
   let epFilter = "";
+  let pendingPlay = null;
   const EP_TITLES = ["The Beginning", "A New Path", "Turning Point", "The Promise", "Into the Fire", "What Was Lost", "No Way Back", "The Reckoning", "Quiet Before", "Crossroads", "The Truth Surfaces", "Standing Tall", "Beyond the Limit", "Fading Light", "The Long Night", "Reunion", "Breaking Point", "The Answer", "Ashes and Embers", "Homeward", "The Final Lesson", "Everything Changes", "Last Stand", "A New Dawn"];
 
   const $ = s => document.querySelector(s);
@@ -1061,9 +1062,37 @@
       + `</div></div>`;
   }
 
+  function renderWatchAuthGate(x) {
+    const bgImg = x.art || x.poster;
+    const art = bgImg
+      ? `<img class="dw-auth-bg" src="${esc(bgImg)}" alt="">`
+      : `<div class="dw-auth-bg" style="background:${grad(x)}"></div>`;
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet" id="playerSheet" role="dialog" aria-modal="true" aria-label="Sign in to watch">`
+      + `<div class="dw-auth-gate">${art}`
+      + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close">${XICON}</button>`
+      + `<div class="dw-auth-card">`
+      + `<div class="dw-auth-eyebrow">Donut Studio · Donut Watch</div>`
+      + `<h2>Sign in to watch ${esc(x.t)}</h2>`
+      + `<p>Sign in or create one free Donut Studio account to stream anime, movies &amp; web series and sync Continue Watching across your devices.</p>`
+      + `<div class="dw-auth-actions">`
+      + `<button type="button" class="btn-play" data-watch-auth="signin">Sign In →</button>`
+      + `<button type="button" class="btn-glass" data-watch-auth="create">+ Create Account</button>`
+      + `</div></div></div></div>`;
+  }
+
   async function openPlayer(id, ep, pct, season, resumeSec) {
     const x = byId(id);
     if (!x) return;
+    if (!getSignedInUserId()) {
+      pendingPlay = { id, ep, pct, season, resumeSec };
+      currentDetail = null;
+      player.id = null;
+      showOverlay(false);
+      renderWatchAuthGate(x);
+      toast("Sign in or create an account to watch on Donut Watch");
+      return;
+    }
+    pendingPlay = null;
     const saved = getSavedProgress(id);
     const useSaved = saved && (!ep || Number(ep) === saved.ep) && (!season || Number(season) === saved.season);
     const startSec = Number(resumeSec ?? (useSaved ? saved.t : 0)) || 0;
@@ -1195,6 +1224,7 @@
 
   function closeOverlay() {
     const wasPlaying = player.id !== null;
+    pendingPlay = null;
     const o = $("#overlay");
     if (o) o.classList.remove("open");
     document.body.style.overflow = "";
@@ -1367,6 +1397,13 @@
         Number(playEl.dataset.playSeason || 1),
         playEl.dataset.playTime !== undefined ? Number(playEl.dataset.playTime) : undefined
       );
+      return;
+    }
+
+    const authBtn = t.closest("[data-watch-auth]");
+    if (authBtn) {
+      const mode = authBtn.dataset.watchAuth === "create" ? "create" : "signin";
+      window.DonutAccount?.open?.(mode);
       return;
     }
 
@@ -1642,6 +1679,13 @@
     renderHero();
     renderMain();
     syncSearchAlign();
+    if (getSignedInUserId() && pendingPlay) {
+      const req = pendingPlay;
+      pendingPlay = null;
+      openPlayer(req.id, req.ep, req.pct, req.season, req.resumeSec);
+    } else if (!getSignedInUserId() && player.id !== null) {
+      closeOverlay();
+    }
   });
 
   window.addEventListener("donut-preferences-change", () => {
