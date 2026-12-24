@@ -580,6 +580,7 @@
       <div class="player-slot" id="game-player-slot">
         <div class="player" id="game-player-stage">
           <div class="player-fp-bar" id="player-fp-bar">
+            <button type="button" id="fp-crop-btn" hidden>⚙ Options</button>
             <button type="button" id="fp-os-fs-btn">⛶ Monitor Fullscreen</button>
             <button type="button" class="fp-stop" id="fp-exit-game-btn">✕ Exit Game</button>
             <button type="button" class="fp-exit" id="fp-exit-btn">✕ Exit Full Page</button>
@@ -613,6 +614,7 @@
           <button type="button" class="tv-action-btn" id="fullpage-game-btn">⛶ Full Page</button>
           <button type="button" class="tv-action-btn tv-btn-fs" id="fullscreen-game-btn">⛶ Fullscreen</button>
           <button type="button" class="tv-action-btn tv-btn-exit" id="exit-game-btn" hidden>✕ Exit Game</button>
+          <button type="button" class="tv-action-btn" id="toggle-crop-btn" hidden>⚙ Host Options</button>
           <a class="tv-action-btn" id="open-tab-btn" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
           <button type="button" class="tv-action-btn" id="share-copy-btn">Share</button>
         </div>
@@ -670,12 +672,24 @@
       document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx, false));
     };
 
+    let cropObserver = null;
+    const clearCrop = () => {
+      if (cropObserver) { cropObserver.disconnect(); cropObserver = null; }
+      const cbtn = document.getElementById('toggle-crop-btn');
+      const fpCrop = document.getElementById('fp-crop-btn');
+      if (cbtn) { cbtn.hidden = true; cbtn.setAttribute('aria-pressed', 'false'); cbtn.textContent = '⚙ Host Options'; }
+      if (fpCrop) fpCrop.hidden = true;
+    };
+
     const stopGame = () => {
+      clearCrop();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       setFullPage(false);
       const stage = document.getElementById('game-player-stage');
       const fpBar = document.getElementById('player-fp-bar');
       if (!stage) return;
+      stage.classList.remove('is-uncropped');
+      stage.querySelector('.player-crop-box')?.remove();
       stage.querySelector('iframe')?.remove();
       if (!stage.querySelector('#player-poster')) {
         stage.insertAdjacentHTML('beforeend', posterHtml);
@@ -716,9 +730,12 @@
         showToast(`Opened ${g.title} in a dedicated tab`);
         return;
       }
+      clearCrop();
       const stage = document.getElementById('game-player-stage');
       const fpBar = document.getElementById('player-fp-bar');
+      stage.classList.remove('is-uncropped');
       stage.querySelector('#player-poster')?.remove();
+      stage.querySelector('.player-crop-box')?.remove();
       stage.querySelector('iframe')?.remove();
       const iframe = document.createElement('iframe');
       iframe.src = s.url;
@@ -730,11 +747,61 @@
         iframe.setAttribute('credentialless', '');
       }
       iframe.allowFullscreen = true;
-      stage.append(iframe);
+
+      const cropTop = Number(s.cropTop || g.cropTop || 0);
+      if (cropTop > 0) {
+        iframe.className = 'player-crop-iframe';
+        iframe.setAttribute('scrolling', 'no');
+        const box = document.createElement('div');
+        box.className = 'player-crop-box';
+        const vp = document.createElement('div');
+        vp.className = 'player-crop-viewport';
+        vp.append(iframe);
+        box.append(vp);
+        stage.append(box);
+        const fitCrop = () => {
+          if (stage.classList.contains('is-uncropped')) return;
+          const bw = stage.clientWidth || 662;
+          const bh = stage.clientHeight || 372;
+          const sc = Math.min(bw / 662.4, bh / 372.6);
+          vp.style.width = `${Math.round(662.4 * sc)}px`;
+          vp.style.height = `${Math.round(372.6 * sc)}px`;
+          iframe.style.transform = `translate(${(-28.8 * sc).toFixed(2)}px, ${(-cropTop * sc).toFixed(2)}px) scale(${sc.toFixed(5)})`;
+        };
+        fitCrop();
+        requestAnimationFrame(fitCrop);
+        if (typeof ResizeObserver !== 'undefined') {
+          cropObserver = new ResizeObserver(fitCrop);
+          cropObserver.observe(stage);
+        }
+        const cbtn = document.getElementById('toggle-crop-btn');
+        const fpCrop = document.getElementById('fp-crop-btn');
+        if (cbtn) cbtn.hidden = false;
+        if (fpCrop) fpCrop.hidden = false;
+      } else {
+        stage.append(iframe);
+      }
+
       if (fpBar) stage.append(fpBar);
       const exitBtn = document.getElementById('exit-game-btn');
       if (exitBtn) exitBtn.hidden = false;
     };
+
+    const toggleCropMode = () => {
+      const stage = document.getElementById('game-player-stage');
+      if (!stage) return;
+      const uncropped = stage.classList.toggle('is-uncropped');
+      const cbtn = document.getElementById('toggle-crop-btn');
+      const fpCrop = document.getElementById('fp-crop-btn');
+      if (cbtn) {
+        cbtn.setAttribute('aria-pressed', uncropped ? 'true' : 'false');
+        cbtn.textContent = uncropped ? '✕ Clean Screen' : '⚙ Host Options';
+      }
+      if (fpCrop) fpCrop.textContent = uncropped ? '✕ Clean Screen' : '⚙ Options';
+      if (!uncropped) window.dispatchEvent(new Event('resize'));
+    };
+    document.getElementById('toggle-crop-btn').onclick = toggleCropMode;
+    document.getElementById('fp-crop-btn').onclick = toggleCropMode;
 
     bindPoster();
     document.querySelectorAll('#player-sources .src-btn:not(.down)').forEach(btn => { btn.onclick = () => launchSource(Number(btn.dataset.srcIdx)); });
@@ -1127,7 +1194,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=23');
+      const res = await fetch('games-catalog.json?v=24');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
