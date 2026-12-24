@@ -581,7 +581,7 @@
         <div class="player" id="game-player-stage">
           <div class="player-fp-bar" id="player-fp-bar">
             <button type="button" id="fp-os-fs-btn">⛶ Monitor Fullscreen</button>
-            <a id="fp-open-tab" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
+            <button type="button" class="fp-stop" id="fp-exit-game-btn">✕ Exit Game</button>
             <button type="button" class="fp-exit" id="fp-exit-btn">✕ Exit Full Page</button>
           </div>
           <div class="poster" id="player-poster">
@@ -595,7 +595,7 @@
                   </button>
                   <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
                 </div>
-                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'This external host blocks embedding; Play Now opens it standalone · Full Page theater supported' : 'Plays directly inside Donut Games · Zero third-party portal chrome'}</p>
+                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'External host restricts framing; opens directly · Full Page & Exit controls included' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
               </div>
             </div>
           </div>
@@ -611,11 +611,13 @@
           <button type="button" class="tv-action-btn" id="like-down-btn" aria-pressed="${vote === -1}">👎</button>
           <button type="button" class="tv-action-btn" id="save-game-btn" aria-pressed="${saved}">${saved ? '✓ Favorited' : '+ Favorite'}</button>
           <button type="button" class="tv-action-btn" id="fullpage-game-btn">⛶ Full Page</button>
-          <button type="button" class="tv-action-btn" id="fullscreen-game-btn">⛶ Fullscreen</button>
+          <button type="button" class="tv-action-btn tv-btn-fs" id="fullscreen-game-btn">⛶ Fullscreen</button>
+          <button type="button" class="tv-action-btn tv-btn-exit" id="exit-game-btn" hidden>✕ Exit Game</button>
           <a class="tv-action-btn" id="open-tab-btn" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
           <button type="button" class="tv-action-btn" id="share-copy-btn">Share</button>
         </div>
       </div>
+      <p class="player-deck-note">Saves stay in your browser. Click inside the game for controls — press <kbd>Esc</kbd> to unlock cursor or exit Full Page.</p>
 
       ${g.availabilityNote || g.note ? `<div class="g-note-warn">${esc(g.availabilityNote || g.note)}</div>` : ''}
 
@@ -642,6 +644,48 @@
       ${related.length ? `<section class="sec" style="margin-top:34px"><div class="sech"><h2>Related Games</h2></div><div class="tv-rail">${related.slice(0, 10).map(rg => renderCard(rg, false)).join('')}</div></section>` : ''}
     </div>`;
 
+    const posterHtml = `<div class="poster" id="player-poster">
+      <img src="${esc(g.cover)}" alt="${esc(g.title)}" width="1280" height="720">
+      <div class="player-play-overlay">
+        <div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+            <button type="button" class="tv-btn-play" id="player-launch-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              <span>${esc(tr('playNow'))}</span>
+            </button>
+            <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
+          </div>
+          <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'External host restricts framing; opens directly · Full Page & Exit controls included' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
+        </div>
+      </div>
+    </div>`;
+
+    const bindPoster = () => {
+      document.getElementById('player-launch-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, false); });
+      document.getElementById('player-launch-fullpage-btn')?.addEventListener('click', e => {
+        e.stopPropagation();
+        if (sources[activeIdx]?.embed === false) setFullPage(true);
+        else launchSource(activeIdx, true);
+      });
+      document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx, false));
+    };
+
+    const stopGame = () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      setFullPage(false);
+      const stage = document.getElementById('game-player-stage');
+      const fpBar = document.getElementById('player-fp-bar');
+      if (!stage) return;
+      stage.querySelector('iframe')?.remove();
+      if (!stage.querySelector('#player-poster')) {
+        stage.insertAdjacentHTML('beforeend', posterHtml);
+        if (fpBar) stage.append(fpBar);
+        bindPoster();
+      }
+      const exitBtn = document.getElementById('exit-game-btn');
+      if (exitBtn) exitBtn.hidden = true;
+    };
+
     const setFullPage = on => {
       const stage = document.getElementById('game-player-stage');
       if (!stage) return;
@@ -665,12 +709,11 @@
       activeIdx = idx;
       recordPlay(g.slug);
       document.getElementById('open-tab-btn').href = s.url;
-      document.getElementById('fp-open-tab').href = s.url;
       document.querySelectorAll('#player-sources .src-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.srcIdx) === idx));
       if (fullPage) setFullPage(true);
       if (s.embed === false || (g.isolated && isWrapperHost(s.url))) {
         window.open(s.url, '_blank', 'noopener');
-        showToast(`Opened ${g.title} directly in a new tab`);
+        showToast(`Opened ${g.title} in a dedicated tab`);
         return;
       }
       const stage = document.getElementById('game-player-stage');
@@ -680,19 +723,15 @@
       const iframe = document.createElement('iframe');
       iframe.src = s.url;
       iframe.title = g.title;
-      iframe.allow = 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write';
+      iframe.allow = 'fullscreen; autoplay; gamepad; pointer-lock; keyboard-map *; accelerometer; gyroscope; clipboard-read; clipboard-write';
       iframe.allowFullscreen = true;
       stage.append(iframe);
       if (fpBar) stage.append(fpBar);
+      const exitBtn = document.getElementById('exit-game-btn');
+      if (exitBtn) exitBtn.hidden = false;
     };
 
-    document.getElementById('player-launch-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, false); });
-    document.getElementById('player-launch-fullpage-btn')?.addEventListener('click', e => {
-      e.stopPropagation();
-      if (sources[activeIdx]?.embed === false) setFullPage(true);
-      else launchSource(activeIdx, true);
-    });
-    document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx, false));
+    bindPoster();
     document.querySelectorAll('#player-sources .src-btn:not(.down)').forEach(btn => { btn.onclick = () => launchSource(Number(btn.dataset.srcIdx)); });
     document.getElementById('fullpage-game-btn').onclick = () => {
       const stage = document.getElementById('game-player-stage');
@@ -700,8 +739,11 @@
       else setFullPage(!stage?.classList.contains('is-fullpage'));
     };
     document.getElementById('fp-exit-btn').onclick = () => setFullPage(false);
+    document.getElementById('fp-exit-game-btn').onclick = stopGame;
+    document.getElementById('exit-game-btn').onclick = stopGame;
     document.getElementById('fp-os-fs-btn').onclick = () => {
-      document.getElementById('game-player-stage')?.requestFullscreen?.().catch(() => {});
+      const stage = document.getElementById('game-player-stage');
+      stage?.requestFullscreen?.().catch(() => {});
     };
     document.getElementById('save-game-btn').onclick = () => {
       const on = state.saved.includes(g.slug);
@@ -716,7 +758,11 @@
     document.getElementById('fullscreen-game-btn').onclick = () => {
       const stage = document.getElementById('game-player-stage');
       if (stage && !stage.querySelector('iframe') && sources[activeIdx]?.embed !== false) launchSource(activeIdx, false);
-      stage?.requestFullscreen?.().catch(() => {});
+      if (stage?.requestFullscreen) {
+        stage.requestFullscreen().catch(() => setFullPage(true));
+      } else {
+        setFullPage(true);
+      }
     };
     document.getElementById('share-copy-btn').onclick = async () => {
       try { await navigator.clipboard.writeText(location.href); showToast('Link copied to clipboard'); } catch { showToast('Copy link from address bar'); }
@@ -1061,7 +1107,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=14');
+      const res = await fetch('games-catalog.json?v=16');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
