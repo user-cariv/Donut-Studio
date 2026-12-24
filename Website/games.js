@@ -517,13 +517,13 @@
   }
 
   /* ---- Game Player View ---- */
-  const WRAPPER_HOSTS = /(?:^|\.)(play\.gamesportedtobrowser\.com|inxanitylabs\.com|ps2\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|quenq\.com|hollowknight\.io|degloved\.net|web\.archive\.org|doom\.pieter\.com|gta\.deloskiyt\.pl|gta2\.deloskiyt\.pl|playgta5\.site)$/i;
+  const WRAPPER_HOSTS = /(?:^|\.)(play\.gamesportedtobrowser\.com|inxanitylabs\.com|ps2\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|quenq\.com|hollowknight\.io|degloved\.net|web\.archive\.org|doom\.pieter\.com|gta\.deloskiyt\.pl|gta2\.deloskiyt\.pl|playgta5\.site|playgta5\.com|v2\.fiveplay\.lol|monkeyball-online\.pages\.dev|q3js\.com)$/i;
   const isWrapperHost = url => {
     try {
       const u = new URL(url);
       return WRAPPER_HOSTS.test(u.hostname) || u.hostname === 'fiveplay.lol';
     } catch {
-      return /play\.gamesportedtobrowser\.com|inxanitylabs\.com/i.test(url || '');
+      return /play\.gamesportedtobrowser\.com|inxanitylabs\.com|playgta5\.com/i.test(url || '');
     }
   };
 
@@ -648,6 +648,11 @@
     };
 
     const launchSource = (idx, fullPage = false) => {
+      if (!getSignedInUser()) {
+        window.DonutAccount?.open?.('signin');
+        showToast('Sign in or create a Donut Studio account to play.');
+        return;
+      }
       const s = sources[idx];
       if (!s || s.down) return;
       activeIdx = idx;
@@ -893,11 +898,43 @@
     pushUrlState(); render(); scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  let authBootSettled = false;
+  const getSignedInUser = () => window.DonutAccount?.getUser?.() || null;
+  const isAuthReady = () => Boolean(window.DonutAccount?.isReady?.()) || authBootSettled;
+
+  function renderAuthGate() {
+    app.innerHTML = `<div class="wrap tv-auth-wrap">
+      <section class="tv-auth-card" aria-labelledby="auth-gate-title">
+        <div class="tv-auth-mark">
+          <img src="donut-games-logo.webp" width="76" height="76" alt="Donut Games">
+        </div>
+        <p class="tv-auth-eyebrow">Donut Studio · Donut Games</p>
+        <h1 id="auth-gate-title">Sign in to play Donut Games</h1>
+        <p class="tv-auth-copy">Use one free Donut Studio account to unlock all 411 browser games, Full Page mode, Favorites, and Recent history across your devices.</p>
+        <div class="tv-auth-actions">
+          <button type="button" class="tv-btn-play" data-donut-account="signin">
+            <span>Sign in</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="tv-btn-glass" data-donut-account="create">+ Create account</button>
+        </div>
+      </section>
+    </div>`;
+  }
+
   function render() {
     if (!CATALOG) return;
     stopHeroTimer();
     syncNavPill(false);
     swapContent(() => {
+      if (!getSignedInUser()) {
+        if (!isAuthReady()) {
+          app.innerHTML = '<div class="wrap"><div style="padding:110px 0;color:var(--dim);text-align:center">Checking your Donut Studio account…</div></div>';
+          return;
+        }
+        renderAuthGate();
+        return;
+      }
       if (state.view === 'game') renderGameView(state.game);
       else if (state.view === 'categories') renderCategoriesView();
       else if (state.view === 'changelog') renderChangelogView();
@@ -920,6 +957,13 @@
     });
 
     document.addEventListener('click', e => {
+      const authBtn = e.target.closest('[data-donut-account]');
+      if (authBtn) {
+        const mode = authBtn.dataset.donutAccount === 'signin' ? 'signin' : 'create';
+        window.DonutAccount?.open?.(mode);
+        return;
+      }
+
       const card = e.target.closest('a.card[data-slug]');
       if (card) { e.preventDefault(); closeSpotlight(); navigate({ view: 'game', game: card.dataset.slug, page: 1 }); return; }
 
@@ -944,7 +988,14 @@
     });
 
     document.getElementById('brand-home').addEventListener('click', e => { e.preventDefault(); resetToHome(); });
-    openSearchBtn.addEventListener('click', () => openSpotlight(state.q));
+    openSearchBtn.addEventListener('click', () => {
+      if (!getSignedInUser()) {
+        window.DonutAccount?.open?.('signin');
+        showToast('Sign in to search and play games.');
+        return;
+      }
+      openSpotlight(state.q);
+    });
     closeSpotlightBtn.addEventListener('click', closeSpotlight);
     spotlight.addEventListener('click', e => { if (e.target === spotlight) closeSpotlight(); });
     searchInput.addEventListener('input', () => renderTopSearchPanel(searchInput.value));
@@ -966,6 +1017,16 @@
     }
     addEventListener('resize', () => syncNavPill(true), { passive: true });
     addEventListener('popstate', () => { readUrlState(); render(); });
+    addEventListener('donut-account-change', () => {
+      authBootSettled = true;
+      render();
+    });
+    setTimeout(() => {
+      if (!authBootSettled && !window.DonutAccount?.isReady?.()) {
+        authBootSettled = true;
+        render();
+      }
+    }, 1800);
     addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         const st = document.getElementById('game-player-stage');
