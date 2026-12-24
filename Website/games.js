@@ -516,6 +516,8 @@
   }
 
   /* ---- Game Player View ---- */
+  const isWrapperHost = url => /play\.gamesportedtobrowser\.com/i.test(url || '');
+
   function renderGameView(slug) {
     const g = BY_SLUG.get(slug);
     if (!g) {
@@ -523,11 +525,21 @@
       return;
     }
 
-    const sources = (g.sources && g.sources.length) ? g.sources : [{ name: g.by || 'Play Host', url: g.url, embed: g.embed !== false, mp: g.mp }];
-    let activeIdx = Math.min(Math.max(0, g.defaultSource || 0), sources.length - 1);
-    if (sources[activeIdx]?.down) {
-      const liveIdx = sources.findIndex(s => !s.down);
-      if (liveIdx >= 0) activeIdx = liveIdx;
+    const rawSources = (g.sources && g.sources.length) ? g.sources : [{ name: g.by || 'Play Host', url: g.url, embed: g.embed !== false, mp: g.mp }];
+    // Prefer clean standalone embeddable hosts first; never frame third-party website wrappers inside Donut Games
+    const sources = rawSources.map(s => {
+      if (isWrapperHost(s.url)) {
+        return { ...s, embed: false, wrapperOnly: true, name: 'External Player' };
+      }
+      return s;
+    });
+    let activeIdx = sources.findIndex(s => !s.down && s.embed !== false);
+    if (activeIdx < 0) {
+      activeIdx = Math.min(Math.max(0, g.defaultSource || 0), sources.length - 1);
+      if (sources[activeIdx]?.down) {
+        const liveIdx = sources.findIndex(s => !s.down);
+        if (liveIdx >= 0) activeIdx = liveIdx;
+      }
     }
 
     const saved = state.saved.includes(g.slug);
@@ -557,15 +569,23 @@
       </div>
 
       <div class="player" id="game-player-stage">
+        <div class="player-fp-bar" id="player-fp-bar">
+          <button type="button" id="fp-os-fs-btn">⛶ Monitor Fullscreen</button>
+          <a id="fp-open-tab" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
+          <button type="button" class="fp-exit" id="fp-exit-btn">✕ Exit Full Page</button>
+        </div>
         <div class="poster" id="player-poster">
           <img src="${esc(g.cover)}" alt="${esc(g.title)}" width="1280" height="720">
           <div class="player-play-overlay">
             <div>
-              <button type="button" class="tv-btn-play" id="player-launch-btn">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                <span>${esc(tr('playNow'))}</span>
-              </button>
-              <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Launches in a dedicated browser tab' : 'Streams inline · Fullscreen ready'}</p>
+              <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+                <button type="button" class="tv-btn-play" id="player-launch-btn">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  <span>${esc(tr('playNow'))}</span>
+                </button>
+                <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
+              </div>
+              <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Launches in a dedicated browser tab · Full Page supported for inline titles' : 'Plays directly inside Donut Games · Zero third-party portal chrome'}</p>
             </div>
           </div>
         </div>
@@ -579,6 +599,7 @@
           <button type="button" class="tv-action-btn" id="like-up-btn" aria-pressed="${vote === 1}">👍 Like</button>
           <button type="button" class="tv-action-btn" id="like-down-btn" aria-pressed="${vote === -1}">👎</button>
           <button type="button" class="tv-action-btn" id="save-game-btn" aria-pressed="${saved}">${saved ? '✓ Favorited' : '+ Favorite'}</button>
+          <button type="button" class="tv-action-btn" id="fullpage-game-btn">⛶ Full Page</button>
           <button type="button" class="tv-action-btn" id="fullscreen-game-btn">⛶ Fullscreen</button>
           <a class="tv-action-btn" id="open-tab-btn" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
           <button type="button" class="tv-action-btn" id="share-copy-btn">Share</button>
@@ -610,23 +631,53 @@
       ${related.length ? `<section class="sec" style="margin-top:34px"><div class="sech"><h2>Related Games</h2></div><div class="tv-rail">${related.slice(0, 10).map(rg => renderCard(rg, false)).join('')}</div></section>` : ''}
     </div>`;
 
-    const launchSource = idx => {
+    const setFullPage = on => {
+      const stage = document.getElementById('game-player-stage');
+      if (!stage) return;
+      stage.classList.toggle('is-fullpage', on);
+      document.body.classList.toggle('cg-lock', on);
+    };
+
+    const launchSource = (idx, fullPage = false) => {
       const s = sources[idx];
       if (!s || s.down) return;
       activeIdx = idx;
       recordPlay(g.slug);
       document.getElementById('open-tab-btn').href = s.url;
+      document.getElementById('fp-open-tab').href = s.url;
       document.querySelectorAll('#player-sources .src-btn').forEach(b => b.classList.toggle('on', Number(b.dataset.srcIdx) === idx));
-      if (s.embed === false || g.isolated) {
+      if (s.embed === false || (g.isolated && isWrapperHost(s.url))) {
         window.open(s.url, '_blank', 'noopener');
-        showToast(`Opened ${g.title} on ${s.name || 'host'}`);
+        showToast(`Opened ${g.title} directly in a new tab`);
         return;
       }
-      document.getElementById('game-player-stage').innerHTML = `<iframe src="${esc(s.url)}" title="${esc(g.title)}" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>`;
+      const stage = document.getElementById('game-player-stage');
+      const fpBar = document.getElementById('player-fp-bar');
+      stage.querySelector('#player-poster')?.remove();
+      stage.querySelector('iframe')?.remove();
+      const iframe = document.createElement('iframe');
+      iframe.src = s.url;
+      iframe.title = g.title;
+      iframe.allow = 'fullscreen; autoplay; gamepad; clipboard-read; clipboard-write';
+      iframe.allowFullscreen = true;
+      stage.append(iframe);
+      if (fpBar) stage.append(fpBar);
+      if (fullPage) setFullPage(true);
     };
 
-    document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx));
+    document.getElementById('player-launch-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, false); });
+    document.getElementById('player-launch-fullpage-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, true); });
+    document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx, false));
     document.querySelectorAll('#player-sources .src-btn:not(.down)').forEach(btn => { btn.onclick = () => launchSource(Number(btn.dataset.srcIdx)); });
+    document.getElementById('fullpage-game-btn').onclick = () => {
+      const stage = document.getElementById('game-player-stage');
+      if (stage && !stage.querySelector('iframe') && sources[activeIdx]?.embed !== false) launchSource(activeIdx, true);
+      else setFullPage(!stage?.classList.contains('is-fullpage'));
+    };
+    document.getElementById('fp-exit-btn').onclick = () => setFullPage(false);
+    document.getElementById('fp-os-fs-btn').onclick = () => {
+      document.getElementById('game-player-stage')?.requestFullscreen?.().catch(() => {});
+    };
     document.getElementById('save-game-btn').onclick = () => {
       const on = state.saved.includes(g.slug);
       state.saved = on ? state.saved.filter(x => x !== g.slug) : [g.slug, ...state.saved];
@@ -639,7 +690,7 @@
     document.getElementById('like-down-btn').onclick = () => setVote(-1);
     document.getElementById('fullscreen-game-btn').onclick = () => {
       const stage = document.getElementById('game-player-stage');
-      if (stage && !stage.querySelector('iframe')) launchSource(activeIdx);
+      if (stage && !stage.querySelector('iframe') && sources[activeIdx]?.embed !== false) launchSource(activeIdx, false);
       stage?.requestFullscreen?.().catch(() => {});
     };
     document.getElementById('share-copy-btn').onclick = async () => {
@@ -851,7 +902,13 @@
     }
     addEventListener('resize', () => syncNavPill(true), { passive: true });
     addEventListener('popstate', () => { readUrlState(); render(); });
-    addEventListener('keydown', e => { if (e.key === 'Escape' && !spotlight.hidden) closeSpotlight(); });
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        const st = document.getElementById('game-player-stage');
+        if (st?.classList.contains('is-fullpage')) { st.classList.remove('is-fullpage'); document.body.classList.remove('cg-lock'); return; }
+        if (!spotlight.hidden) closeSpotlight();
+      }
+    });
   }
 
   async function init() {
