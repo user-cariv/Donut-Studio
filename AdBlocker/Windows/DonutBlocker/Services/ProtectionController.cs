@@ -22,6 +22,8 @@ public sealed class ProtectionController
     private readonly ConcurrentQueue<string> _recent = new();
     private readonly object _gate = new();
     private DnsServer? _server;
+    private readonly SemaphoreSlim _listRefresh = new(1, 1);
+    private readonly SemaphoreSlim _engineReload = new(1, 1);
     private Timer? _housekeeping;
     private Timer? _networkDebounce;
 
@@ -244,16 +246,30 @@ public sealed class ProtectionController
 
     public async Task ReloadEngineAsync()
     {
-        var blocked = await Task.Run(() => ListManager.LoadDomains(S));
-        Engine.Set(blocked, BlockEngine.Normalize(S.Allowed), BlockEngine.Normalize(S.Custom));
+        await _engineReload.WaitAsync();
+        try
+        {
+            var blocked = await Task.Run(() => ListManager.LoadDomains(S));
+            Engine.Set(blocked, BlockEngine.Normalize(S.Allowed), BlockEngine.Normalize(S.Custom));
+        }
+        finally { _engineReload.Release(); }
     }
 
     /// <summary>Downloads any selected list that isn't on disk yet, then rebuilds the block set.</summary>
     public async Task EnsureListsAsync()
     {
+        await _listRefresh.WaitAsync();
+        try { await LoadSelectedAsync(); }
+        finally { _listRefresh.Release(); }
+    }
+
+    private async Task LoadSelectedAsync()
+    {
         var missing = SelectedIds().Where(id => !File.Exists(ListManager.FileFor(id))).ToList();
         if (missing.Count > 0)
         {
+            // Apply cached protection while a new list downloads.
+            await ReloadEngineAsync();
             var (ok, _) = await ListManager.UpdateAsync(missing);
             if (ok > 0)
             {
@@ -265,6 +281,13 @@ public sealed class ProtectionController
     }
 
     public async Task<string> UpdateListsAsync()
+    {
+        if (!await _listRefresh.WaitAsync(0)) return "An update is already in progress.";
+        try { return await RefreshSelectedAsync(); }
+        finally { _listRefresh.Release(); }
+    }
+
+    private async Task<string> RefreshSelectedAsync()
     {
         var ids = SelectedIds();
         if (ids.Count == 0)

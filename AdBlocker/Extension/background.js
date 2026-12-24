@@ -13,7 +13,7 @@ const DEFAULTS = {
   social: false,
   params: true,
   fingerprint: false,
-  lists: { easylist: false, easyprivacy: false },
+  lists: { easylist: true, easyprivacy: false },
   whitelist: [],
   customDomains: "",
   hidden: {},
@@ -52,8 +52,15 @@ function apply() {
 async function replaceRange(range, rules) {
   const existing = await dnr.getDynamicRules();
   const remove = existing.filter((r) => r.id >= range[0] && r.id <= range[1]).map((r) => r.id);
-  if (remove.length) await dnr.updateDynamicRules({ removeRuleIds: remove });
-  return addSafely(rules);
+  if (!remove.length && !rules.length) return;
+  // Swap in one operation so requests during refresh remain filtered.
+  try {
+    await dnr.updateDynamicRules({ removeRuleIds: remove, addRules: rules });
+  } catch (error) {
+    if (range === RULE_LISTS) throw error; // keep the last working community rules
+    if (remove.length) await dnr.updateDynamicRules({ removeRuleIds: remove });
+    return addSafely(rules);
+  }
 }
 
 // A single bad rule makes Chrome reject the whole batch, so split until the bad ones drop out.
@@ -87,7 +94,7 @@ function buildListRules(listRules) {
   const out = [];
   let id = RULE_LISTS[0];
   for (const r of listRules) {
-    const condition = { urlFilter: r.p };
+    const condition = r.domains ? { requestDomains: r.domains } : { urlFilter: r.p };
     if (r.t && r.t.length) condition.resourceTypes = r.t;
     if (r.tp) condition.domainType = "thirdParty";
     out.push({ id: id++, priority: 1, action: { type: "block" }, condition });
@@ -145,7 +152,12 @@ async function doApply() {
   let listRules = [];
   if (on && (s.lists.easylist || s.lists.easyprivacy)) {
     const stored = await chrome.storage.local.get({ listRules: [] });
-    listRules = buildListRules(stored.listRules);
+    listRules = buildListRules(stored.listRules.filter(rule => {
+      if (rule.source === "easylist") return s.ads && s.lists.easylist;
+      if (rule.source === "easyprivacy") return s.trackers && s.lists.easyprivacy;
+      // Older caches lack a source label. Refresh on upgrade.
+      return s.ads && s.trackers;
+    }));
   }
   await replaceRange(RULE_LISTS, listRules);
 
@@ -156,7 +168,7 @@ async function doApply() {
 }
 
 function refreshLists() {
-  return updateLists().catch((e) => console.error("list update failed", e)).then(apply);
+  return updateLists().catch((e) => console.error("list update failed", e)).then(() => queue);
 }
 
 function schedulePause(until) {
@@ -176,7 +188,7 @@ chrome.alarms.onAlarm.addListener((a) => {
 chrome.storage.onChanged.addListener((ch, area) => {
   if (area !== "local") return;
   if (ch.pauseUntil) schedulePause(ch.pauseUntil.newValue || 0);
-  if (ch.lists) { refreshLists(); return; }
+  if (ch.lists && ch.lists.oldValue !== undefined) { apply(); refreshLists(); return; }
   if (APPLY_KEYS.some((k) => k in ch)) apply();
 });
 
@@ -210,6 +222,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   const s = await getSettings();
   schedulePause(s.pauseUntil);
   await apply();
+  if (s.lists.easylist || s.lists.easyprivacy) await refreshLists();
 });
 
 chrome.runtime.onStartup.addListener(async () => {

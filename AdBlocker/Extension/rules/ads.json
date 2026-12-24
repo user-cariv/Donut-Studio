@@ -1077,8 +1077,17 @@
    "type": "block"
   },
   "condition": {
-   "requestDomains": ["brightfuturedev.surf", "desconintl.com"],
-   "resourceTypes": ["main_frame", "sub_frame", "script", "xmlhttprequest", "image"]
+   "requestDomains": [
+    "brightfuturedev.surf",
+    "desconintl.com"
+   ],
+   "resourceTypes": [
+    "main_frame",
+    "sub_frame",
+    "script",
+    "xmlhttprequest",
+    "image"
+   ]
   }
  },
  {
@@ -1088,29 +1097,65 @@
    "type": "block"
   },
   "condition": {
-   "requestDomains": ["onclickads.net", "popads.net", "popcash.net"],
+   "requestDomains": [
+    "onclickads.net",
+    "popads.net",
+    "popcash.net"
+   ],
    "domainType": "thirdParty",
-   "resourceTypes": ["main_frame"]
+   "resourceTypes": [
+    "main_frame"
+   ]
   }
  },
  {
   "id": 54,
   "priority": 1,
-  "action": { "type": "block" },
+  "action": {
+   "type": "block"
+  },
   "condition": {
-   "requestDomains": ["bauval.org", "araplhn.org", "highperformanceformat.com", "effectivegatecpm.com", "profitablecpmrate.com", "topcreativeformat.com", "profitableratecpm.com", "highrevenuenetwork.com", "revenuecpmgate.com", "onclickalgo.com", "onclckmn.com", "popunder.net", "popads.net", "popcash.net", "onclickads.net"],
+   "requestDomains": [
+    "bauval.org",
+    "araplhn.org",
+    "highperformanceformat.com",
+    "effectivegatecpm.com",
+    "profitablecpmrate.com",
+    "topcreativeformat.com",
+    "profitableratecpm.com",
+    "highrevenuenetwork.com",
+    "revenuecpmgate.com",
+    "onclickalgo.com",
+    "onclckmn.com",
+    "popunder.net",
+    "popads.net",
+    "popcash.net",
+    "onclickads.net"
+   ],
    "domainType": "thirdParty",
-   "resourceTypes": ["script", "sub_frame", "main_frame", "xmlhttprequest", "image", "ping"]
+   "resourceTypes": [
+    "script",
+    "sub_frame",
+    "main_frame",
+    "xmlhttprequest",
+    "image",
+    "ping"
+   ]
   }
  },
  {
   "id": 55,
   "priority": 1,
-  "action": { "type": "block" },
+  "action": {
+   "type": "block"
+  },
   "condition": {
-   "isUrlFilterCaseSensitive": true, "regexFilter": "/(14|21|22)/[a-f0-9]{32}$",
+   "isUrlFilterCaseSensitive": true,
+   "regexFilter": "/(14|21|22)/[a-f0-9]{32}$",
    "domainType": "thirdParty",
-   "resourceTypes": ["script"]
+   "resourceTypes": [
+    "script"
+   ]
   }
  },
  {
@@ -1175,6 +1220,256 @@
    "urlFilter": "/site/ads.js^",
    "resourceTypes": [
     "script"
+   ]
+  }
+ },
+ {
+  "id": 60,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "requestDomains": [
+    "ads.mopub.com",
+    "ads-api.twitter.com",
+    "ads.roku.com",
+    "ads.inmobi.com",
+    "adroll.com",
+    "adtelligent.com",
+    "adskeeper.co.uk",
+    "adivery.com",
+    "adzerk.net",
+    "bidvertiser.com",
+    "bidmachine.io",
+    "buysellads.com",
+    "carbonads.net",
+    "clickadu.com",
+    "clickaine.com",
+    "doubleverify.com",
+    "e-planning.net",
+    "exosrv.com",
+    "hilltopads.net",
+    "hilltopads.com",
+    "instreamatic.com",
+    "madserving.com",
+    "mintegral.com",
+    "mobfox.com",
+    "nativeads.com",
+    "onetag-sys.com",
+    "pub.network",
+    "push.house",
+    "richads.com",
+    "richaudience.com",
+    "smartclip.net",
+    "smaato.net",
+    "sonobi.com",
+    "startappservice.com",
+    "vungle.com",
+    "zeropark.com",
+    "pagead2.googlesyndication.com",
+    "adcolony.com",
+    "applovin.com",
+    "unityads.unity3d.com",
+    "chartboost.com",
+    "supersonicads.com",
+    "fyber.com",
+    "tapjoy.com",
+    "admob.com",
+    "kochava.com",
+    "flurry.com",
+    "adtech.com",
+    "ads.linkedin.com",
+    "ads.youtube.com",
+    "adition.com",
+    "adition.de",
+    "adscale.de",
+    "improvedigital.com",
+    "adblade.com",
+    "adbrite.com",
+    "adbutler.com",
+    "adgear.com",
+    "adgrx.com",
+    "admixer.net",
+    "bannerflow.com",
+    "bidtheatre.com",
+    "btrll.com",
+    "districtm.io",
+    "emxdgt.com",
+    "eyeota.net",
+    "gwallet.com",
+    "liadm.com",
+    "mathtag.com",
+    "mookie1.com",
+    "nexac.com",
+    "sitescout.com",
+    "sovrn.com",
+    "tribalfusion.com",
+    "turn.com",
+    "undertone.com",
+    "zemanta.com"
+   ],
+   "domainType": "thirdParty",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 61,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/pagead/ads^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 62,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/gampad/ads^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 63,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/adserver/serve^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 64,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/prebid.js^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 65,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/adsbygoogle.js^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 66,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/popunder.js^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 67,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/ads/vast.xml^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 68,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "urlFilter": "/adserver/ad.js^",
+   "resourceTypes": [
+    "script",
+    "image",
+    "sub_frame",
+    "xmlhttprequest",
+    "media",
+    "ping",
+    "other"
    ]
   }
  }

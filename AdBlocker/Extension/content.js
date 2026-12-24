@@ -2,7 +2,7 @@
 // social widgets, filter-list selectors and elements the user picked.
 (async () => {
   const s = await chrome.storage.local.get({
-    enabled: true, ads: true, cosmetic: true, cookies: true, antiadblock: true, social: false,
+    enabled: true, ads: true, trackers: true, cosmetic: true, cookies: true, antiadblock: true, social: false,
     whitelist: [], pauseUntil: 0, hidden: {}, lists: {}, listCosmetic: null
   });
 
@@ -25,6 +25,9 @@
     '[id*="google_ads"]', "[data-ad-slot]", "[data-google-query-id]",
     'iframe[src*="doubleclick.net"]', 'iframe[src*="googlesyndication.com"]', 'iframe[src*="adnxs.com"]',
     'a[href*="doubleclick.net/"]', 'a[href*="googleadservices.com/pagead"]',
+    '[data-ad-client][data-ad-format]', '[id^="adserver-banner-"]', '.ad-container iframe[src*="/ads/"]',
+    '.ad-placement', '.ad-unit', '.advertisement-container', '.adsterra-banner', '.ad-wrapper[data-ad-id]',
+    'iframe[src*="highperformanceformat.com"]',
     ".ad-slot", ".ad-banner", ".advert", ".sponsored-ad",
     "#taboola-below-article", '[id^="taboola-"]', ".taboola", ".OUTBRAIN", ".outbrain-widget"
   ];
@@ -51,15 +54,17 @@
   const sel = [];
   if (!off) {
     if (s.cosmetic) {
-      sel.push(...BASE);
+      if (s.ads) sel.push(...BASE);
       if (s.ads && suffixes.includes("inxanitylabs.com")) {
         sel.push(".ix-banner-top", ".ix-banner-game");
       }
-      const lc = s.listCosmetic;
-      if (lc && (s.lists.easylist || s.lists.easyprivacy)) {
-        sel.push(...(lc.generic || []));
-        for (const h of suffixes) if (lc.hosts && lc.hosts[h]) sel.push(...lc.hosts[h]);
-      }
+      const addCosmetic = lc => {
+        if (!lc) return;
+        if (Array.isArray(lc.generic)) sel.push(...lc.generic);
+        for (const h of suffixes) if (Array.isArray(lc.hosts?.[h])) sel.push(...lc.hosts[h]);
+      };
+      if (s.ads && s.lists.easylist) addCosmetic(s.listCosmetic?.easylist);
+      if (s.trackers && s.lists.easyprivacy) addCosmetic(s.listCosmetic?.easyprivacy);
     }
     if (s.cookies) sel.push(...COOKIE);
     if (s.antiadblock) sel.push(...AAB);

@@ -330,12 +330,12 @@ public partial class MainWindow : Window
         else if (_pc.IsOn)
         {
             StatusTitle.Text = "Protected";
-            StatusSub.Text = "Ads and trackers are blocked in every app on this PC.";
+            StatusSub.Text = "Blocking known ad and tracking domains on this PC.";
         }
         else
         {
             StatusTitle.Text = "Protection off";
-            StatusSub.Text = _pc.LastError ?? "Turn on to block ads and trackers in every app on this PC.";
+            StatusSub.Text = _pc.LastError ?? "Turn on to block known ad and tracking domains on this PC.";
         }
     }
 
@@ -434,20 +434,66 @@ public partial class MainWindow : Window
 
     private void ManageExtensions_Click(object sender, RoutedEventArgs e) => NavExtensions.IsChecked = true;
 
+    private int _pageIndex;
+
+    private static DoubleAnimation Motion(double from, double to, int milliseconds) =>
+        new(from, to, TimeSpan.FromMilliseconds(milliseconds))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop
+        };
+
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (PageExtensions == null) return;
-        var selected = sender == NavLists ? PageLists : sender == NavSettings ? PageSettings :
-            sender == NavExtensions ? PageExtensions : PageHome;
-        foreach (var page in new[] { PageHome, PageLists, PageSettings, PageExtensions })
-            page.Visibility = page == selected ? Visibility.Visible : Visibility.Collapsed;
-        if (!SystemParameters.ClientAreaAnimation) return;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var slide = new System.Windows.Media.TranslateTransform();
-        selected.RenderTransform = slide;
-        var duration = new Duration(TimeSpan.FromMilliseconds(210));
-        slide.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new DoubleAnimation(7, 0, duration) { EasingFunction = ease });
-        selected.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+        var tabs = new[] { NavHome, NavLists, NavSettings, NavExtensions };
+        var pages = new[] { PageHome, PageLists, PageSettings, PageExtensions };
+        int next = Array.IndexOf(tabs, (RadioButton)sender);
+        if (next < 0 || next == _pageIndex) return;
+        int previous = _pageIndex;
+        _pageIndex = next;
+        bool animate = SystemParameters.ClientAreaAnimation && IsLoaded;
+        double direction = Math.Sign(next - previous);
+
+        // Retarget from the current visual position even on fast repeated clicks.
+        double start = GlassOffset.Y;
+        double target = tabs[next].TranslatePoint(new Point(), tabs[0]).Y;
+        GlassOffset.Y = target;
+        GlassOffset.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty,
+            animate ? Motion(start, target, 330) : null);
+        var stretch = new DoubleAnimationUsingKeyFrames { FillBehavior = FillBehavior.Stop };
+        stretch.KeyFrames.Add(new LinearDoubleKeyFrame(GlassScale.ScaleY, TimeSpan.Zero));
+        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(1.13, TimeSpan.FromMilliseconds(105)));
+        stretch.KeyFrames.Add(new EasingDoubleKeyFrame(1, TimeSpan.FromMilliseconds(330))
+            { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        GlassScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, animate ? stretch : null);
+
+        for (int i = 0; i < pages.Length; i++)
+        {
+            var page = pages[i];
+            bool entering = i == next;
+            bool visible = page.Visibility == Visibility.Visible;
+            double opacity = visible ? page.Opacity : 0;
+            var slide = page.RenderTransform as System.Windows.Media.TranslateTransform;
+            double offset = visible ? slide?.Y ?? 0 : direction * 18;
+            page.BeginAnimation(OpacityProperty, null);
+            page.IsHitTestVisible = entering;
+            page.Focusable = entering;
+            Panel.SetZIndex(page, entering ? 2 : 1);
+            page.Visibility = entering || (animate && i == previous) ? Visibility.Visible : Visibility.Collapsed;
+            page.Opacity = entering ? 1 : 0;
+            page.RenderTransform = System.Windows.Media.Transform.Identity;
+            if (!animate || page.Visibility != Visibility.Visible) continue;
+
+            slide = new System.Windows.Media.TranslateTransform();
+            page.RenderTransform = slide;
+            int ms = entering ? 320 : 165;
+            slide.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Motion(offset, entering ? 0 : -direction * 12, ms));
+            var fade = Motion(opacity, page.Opacity, entering ? 260 : ms);
+            if (!entering)
+                fade.Completed += (_, _) => { if (!page.IsHitTestVisible) page.Visibility = Visibility.Collapsed; };
+            page.BeginAnimation(OpacityProperty, fade);
+        }
     }
 
     // ---------- Buttons ----------

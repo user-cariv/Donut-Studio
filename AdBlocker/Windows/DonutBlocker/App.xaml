@@ -200,7 +200,6 @@
                     <ControlTemplate TargetType="RadioButton">
                         <Border x:Name="bd" CornerRadius="7" Height="36" Margin="0,0,0,5" Background="Transparent">
                             <Grid>
-                                <Border x:Name="marker" Width="3" Height="17" Background="#F4B37A" CornerRadius="2" HorizontalAlignment="Left" Opacity="0"/>
                                 <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="{TemplateBinding Tag}" Margin="13,0,0,0" VerticalAlignment="Center"/>
                                 <ContentPresenter Margin="39,0,0,0" VerticalAlignment="Center"/>
                             </Grid>
@@ -210,8 +209,7 @@
                                 <Setter TargetName="bd" Property="Background" Value="#0FFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#17FFFFFF"/>
-                                <Setter TargetName="marker" Property="Opacity" Value="1"/>
+                                <Setter TargetName="bd" Property="Background" Value="Transparent"/>
                                 <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>

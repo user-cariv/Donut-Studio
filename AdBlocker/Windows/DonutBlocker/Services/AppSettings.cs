@@ -25,7 +25,7 @@ public sealed class AppSettings
 {
     public bool Protect { get; set; } = true;
     public bool UseStevenBlack { get; set; } = true;
-    public bool UseAdGuard { get; set; } = false;
+    public bool UseAdGuard { get; set; } = true;
     public List<string> Allowed { get; set; } = new();
     public List<string> Custom { get; set; } = new();
     public string Upstream { get; set; } = "System";

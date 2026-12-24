@@ -60,12 +60,31 @@
                     </LinearGradientBrush>
                 </Border.Background>
                 <DockPanel LastChildFill="False">
-                    <StackPanel DockPanel.Dock="Top">
+                    <Grid DockPanel.Dock="Top">
+                        <Border x:Name="NavGlass" Height="36" VerticalAlignment="Top" CornerRadius="10" IsHitTestVisible="False"
+                                BorderBrush="#34FFFFFF" BorderThickness="1" RenderTransformOrigin=".5,.5">
+                            <Border.RenderTransform>
+                                <TransformGroup>
+                                    <ScaleTransform x:Name="GlassScale"/>
+                                    <TranslateTransform x:Name="GlassOffset"/>
+                                </TransformGroup>
+                            </Border.RenderTransform>
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint=".12,1">
+                                    <GradientStop Color="#34E2F2FF"/>
+                                    <GradientStop Color="#15FFFFFF" Offset=".56"/>
+                                    <GradientStop Color="#20FFE1C3" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Border Width="3" Height="17" CornerRadius="2" Background="#FFB472" HorizontalAlignment="Left"/>
+                        </Border>
+                        <StackPanel>
                     <RadioButton x:Name="NavHome" GroupName="nav" Tag="&#xE80F;" Style="{StaticResource NavButton}" Content="Home" Checked="Nav_Checked" IsChecked="True"/>
                     <RadioButton x:Name="NavLists" GroupName="nav" Tag="&#xEA18;" Style="{StaticResource NavButton}" Content="Blocklists" Checked="Nav_Checked" />
                     <RadioButton x:Name="NavSettings" GroupName="nav" Tag="&#xE713;" Style="{StaticResource NavButton}" Content="Settings" Checked="Nav_Checked" />
                     <RadioButton x:Name="NavExtensions" GroupName="nav" Tag="&#xEA86;" Style="{StaticResource NavButton}" Content="Extensions" Checked="Nav_Checked" />
-                    </StackPanel>
+                        </StackPanel>
+                    </Grid>
                     <StackPanel DockPanel.Dock="Bottom">
                         <Button x:Name="SidebarAccountBtn" Content="Sign in" Click="Account_Click" Cursor="Hand" Foreground="White" FontSize="14">
                             <Button.Template>
@@ -84,7 +103,7 @@
                     </StackPanel>
                 </DockPanel>
             </Border>
-            <Grid Grid.Row="1" Grid.Column="1">
+            <Grid Grid.Row="1" Grid.Column="1" ClipToBounds="True">
                 <Border CornerRadius="0,0,11,0">
                     <Border.Background>
                         <LinearGradientBrush StartPoint="0,0" EndPoint="1,.55">
@@ -244,7 +263,7 @@
                     <StackPanel Margin="23,20,23,24" MaxWidth="940">
                         <TextBlock Text="Block lists" Style="{StaticResource H1}"/>
                         <TextBlock Style="{StaticResource Lead}"
-                                   Text="Lists decide what gets blocked. Bigger lists block more, and they refresh by themselves every day."/>
+                                   Text="Enable both lists for broader protection. Selected lists refresh daily."/>
 
                         <Border Style="{StaticResource Panel}">
                             <StackPanel>
@@ -281,7 +300,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Text="AdGuard DNS filter" Style="{StaticResource RowTitle}"/>
-                                        <TextBlock Text="Stronger blocking for ads and trackers. Rarely breaks sites." Style="{StaticResource Caption}"/>
+                                        <TextBlock Text="Adds coverage for browser and in-app ads. Allow trusted sites below." Style="{StaticResource Caption}"/>
                                     </StackPanel>
                                     <ToggleButton x:Name="SwAdGuard" Grid.Column="1" Style="{StaticResource SwitchToggle}"
                                                   VerticalAlignment="Center"/>

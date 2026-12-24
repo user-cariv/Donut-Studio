@@ -21,7 +21,7 @@ public static class ListManager
 
     private static HttpClient CreateHttp()
     {
-        var c = new HttpClient { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 64L * 1024 * 1024 };
+        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 64L * 1024 * 1024 };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("DonutBlocker/1.0");
         return c;
     }
@@ -40,9 +40,16 @@ public static class ListManager
             {
                 var text = await Http.GetStringAsync(def.Url);
                 if (text.Length < 1000) throw new InvalidDataException("list looks empty");
-                var tmp = FileFor(id) + ".tmp";
-                await File.WriteAllTextAsync(tmp, text);
-                File.Move(tmp, FileFor(id), true);
+                // Keep the working cache on captive portals and truncated responses.
+                if (!await Task.Run(() => HasEnoughDomains(text)))
+                    throw new InvalidDataException("Not a usable domain list");
+                var tmp = FileFor(id) + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    await File.WriteAllTextAsync(tmp, text);
+                    File.Move(tmp, FileFor(id), true);
+                }
+                finally { if (File.Exists(tmp)) File.Delete(tmp); }
                 ok++;
             }
             catch
@@ -51,6 +58,16 @@ public static class ListManager
             }
         }
         return (ok, failed);
+    }
+
+    private static bool HasEnoughDomains(string text)
+    {
+        using var reader = new StringReader(text);
+        var domains = new HashSet<string>(StringComparer.Ordinal);
+        while (reader.ReadLine() is string line)
+            if (ParseLine(line) is string domain && domains.Add(domain) && domains.Count >= 1000)
+                return true;
+        return false;
     }
 
     public static HashSet<string> LoadDomains(AppSettings s)
@@ -68,11 +85,28 @@ public static class ListManager
             if (!File.Exists(file)) continue;
             try
             {
+                var domains = new HashSet<string>(StringComparer.Ordinal);
+                var exceptions = new List<string>();
                 foreach (var line in File.ReadLines(file))
                 {
-                    var d = ParseLine(line);
-                    if (d != null) set.Add(d);
+                    if (line.StartsWith("@@||", StringComparison.Ordinal) && ParseLine(line.Substring(2)) is string exception)
+                        exceptions.Add(exception);
+                    else if (line.EndsWith("^$badfilter", StringComparison.Ordinal) && ParseLine(line[..^"$badfilter".Length]) is string disabled)
+                        exceptions.Add(disabled);
+                    else if (ParseLine(line) is string domain)
+                        domains.Add(domain);
                 }
+                // Never generalize a list-specific exception into a global allow.
+                foreach (var exception in exceptions)
+                {
+                    var name = exception;
+                    while (name.Contains('.'))
+                    {
+                        domains.Remove(name);
+                        name = name.Substring(name.IndexOf('.') + 1);
+                    }
+                }
+                set.UnionWith(domains);
             }
             catch { }
         }
@@ -101,6 +135,7 @@ public static class ListManager
             int end = line.IndexOfAny(new[] { '^', '$', '/', '*' });
             if (end < 0) end = line.Length;
             else if (line[end] != '^') return null;      // wildcards and paths are not DNS rules
+            if (end < line.Length - 1 && !line.EndsWith("^$important", StringComparison.Ordinal)) return null;
             domain = line.Substring(2, end - 2);
         }
         else

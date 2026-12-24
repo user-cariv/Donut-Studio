@@ -21,7 +21,9 @@ const TYPE_MAP = {
   websocket: "websocket"
 };
 
-const MAX_NET = 20000;   // Chrome allows 30,000 dynamic rules; keep headroom
+// Keep space for custom rules even on older Chromium releases.
+const MAX_NET = 3400;
+const MAX_DOMAINS = 140000;
 const MAX_COSM = 4000;
 
 const BAD_SELECTOR = /:-abp-|:has-text|:xpath|:matches-|:remove|\+js\(|:style|:upward|:nth-ancestor|:min-text|:watch-attr/;
@@ -64,14 +66,20 @@ function parseList(text, out) {
     let third = false;
     let ok = true;
     if (opts) {
-      for (const o of opts.split(",")) {
+      for (const o of new Set(opts.split(","))) {
         if (o === "third-party" || o === "3p") third = true;
-        else if (TYPE_MAP[o]) types.push(TYPE_MAP[o]);
+        else if (Object.hasOwn(TYPE_MAP, o)) types.push(TYPE_MAP[o]);
         else { ok = false; break; }
       }
     }
     if (!ok) continue;
 
+    // Exact domain anchors share one requestDomains rule per batch. Keep
+    // resource type and third-party restrictions on their original filters.
+    if (!opts && /^\|\|(?:[a-z0-9-]+\.)+[a-z]{2,}\^$/i.test(pattern)) {
+      if (out.domains.size < MAX_DOMAINS) out.domains.add(pattern.slice(2,-1).toLowerCase());
+      continue;
+    }
     if (out.net.length < MAX_NET) {
       const key = pattern + "|" + types.join() + "|" + third;
       if (!out.seen.has(key)) {
@@ -83,8 +91,12 @@ function parseList(text, out) {
 }
 
 async function updateLists() {
-  const s = await chrome.storage.local.get({ lists: {} });
-  const out = { net: [], generic: [], hosts: {}, hostCount: 0, seen: new Set() };
+  const s = await chrome.storage.local.get({ lists: {}, listsInfo: {} });
+  const selection = lists => Object.keys(LIST_URLS).filter(key => lists[key]).join(",");
+  const source = selection(s.lists);
+  const rules = [];
+  const cosmetic = {};
+  let networkCount = 0, cosmeticCount = 0, remaining = MAX_NET, available = MAX_DOMAINS;
   const errors = [];
   let loaded = 0;
   let wanted = 0;
@@ -93,15 +105,49 @@ async function updateLists() {
     if (!s.lists[key]) continue;
     wanted++;
     try {
-      const res = await fetch(url, { cache: "no-store" });
+      const res = await fetch(url, {
+        cache: "no-store", redirect: "error", credentials: "omit", signal: AbortSignal.timeout(25000)
+      });
       if (!res.ok) throw new Error("HTTP " + res.status);
-      parseList(await res.text(), out);
+      // Bound decoded bytes too, including when Content-Length is absent.
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let size = 0, text = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 8 * 1024 * 1024) {
+          await reader.cancel();
+          throw new Error("Filter list exceeds the download limit");
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+      if (!text.startsWith("[Adblock Plus ") || !text.toLowerCase().includes("! title: " + key))
+        throw new Error("Unexpected filter list");
+      const out = { net: [], generic: [], hosts: Object.create(null), hostCount: 0, domains: new Set(), seen: new Set() };
+      parseList(text, out);
+      if (out.domains.size < 10000) throw new Error("Incomplete filter list");
+      const domains = [...out.domains].sort().slice(0, available);
+      available -= domains.length;
+      for (let i = 0; i < domains.length; i += 500)
+        rules.push({ source: key, domains: domains.slice(i, i + 500) });
+      const filters = out.net.slice(0, remaining);
+      remaining -= filters.length;
+      for (const filter of filters) rules.push({ ...filter, source: key });
+      networkCount += domains.length + filters.length;
+      cosmetic[key] = { generic: out.generic, hosts: out.hosts };
+      cosmeticCount += out.generic.length + out.hostCount;
       loaded++;
     } catch (e) {
       errors.push(key);
     }
   }
 
+  // A slower download must not overwrite a newer selection.
+  const current = await chrome.storage.local.get({ lists: {} });
+  if (source !== selection(current.lists)) return;
   if (wanted === 0) {
     await chrome.storage.local.set({
       listRules: [],
@@ -110,19 +156,23 @@ async function updateLists() {
     });
     return;
   }
-  if (loaded === 0) {
-    // Nothing downloaded: keep whatever we had, just report the error.
-    const old = await chrome.storage.local.get({ listsInfo: {} });
-    await chrome.storage.local.set({ listsInfo: { ...old.listsInfo, errors, failedAt: Date.now() } });
+  if (!loaded || (errors.length && s.listsInfo.source === source && s.listsInfo.complete)) {
+    // Preserve a complete cache when one provider is temporarily offline.
+    if (s.listsInfo.source && s.listsInfo.source !== source) {
+      await chrome.storage.local.set({ listRules: [], listCosmetic: { generic: [], hosts: {} }, listsInfo: { errors, failedAt: Date.now() } });
+    } else {
+      await chrome.storage.local.set({ listsInfo: { ...s.listsInfo, errors, failedAt: Date.now() } });
+    }
     return;
   }
   await chrome.storage.local.set({
-    listRules: out.net,
-    listCosmetic: { generic: out.generic, hosts: out.hosts },
+    listRules: rules,
+    listCosmetic: cosmetic,
     listsInfo: {
       updated: Date.now(),
-      net: out.net.length,
-      cosmetic: out.generic.length + out.hostCount,
+      source, complete: errors.length === 0,
+      net: networkCount,
+      cosmetic: cosmeticCount,
       errors
     }
   });

@@ -6,6 +6,15 @@ namespace DonutBlocker.Services;
 public static class BuiltIn
 {
     public static readonly string[] Domains = (
+        "ads-api.twitter.com ads.roku.com ads.inmobi.com adroll.com adskeeper.co.uk adivery.com " +
+        "adzerk.net bidvertiser.com bidmachine.io buysellads.com carbonads.net clickadu.com " +
+        "clickaine.com doubleverify.com e-planning.net ezodn.com exosrv.com hilltopads.net " +
+        "hilltopads.com instreamatic.com madserving.com mintegral.com mobfox.com nativeads.com " +
+        "onetag-sys.com pub.network push.house richads.com richaudience.com smaato.net sonobi.com " +
+        "startappservice.com zeropark.com brightfuturedev.surf desconintl.com bauval.org araplhn.org " +
+        "highperformanceformat.com effectivegatecpm.com profitablecpmrate.com topcreativeformat.com " +
+        "profitableratecpm.com highrevenuenetwork.com revenuecpmgate.com onclickalgo.com onclckmn.com " +
+        "popunder.net d7oc8z3lu6svo.cloudfront.net " +
         "doubleclick.net googlesyndication.com googleadservices.com adservice.google.com 2mdn.net " +
         "pagead2.googlesyndication.com googletagservices.com adnxs.com adsrvr.org advertising.com " +
         "taboola.com outbrain.com criteo.com criteo.net pubmatic.com rubiconproject.com openx.net " +
