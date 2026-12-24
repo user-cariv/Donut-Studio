@@ -5,12 +5,12 @@
     <Application.Resources>
 
         <!-- Colors -->
-        <SolidColorBrush x:Key="BgBrush" Color="#0B0B0E"/>
-        <SolidColorBrush x:Key="PanelBrush" Color="#0EFFFFFF"/>
-        <SolidColorBrush x:Key="HairBrush" Color="#17FFFFFF"/>
+        <SolidColorBrush x:Key="BgBrush" Color="#1B2027"/>
+        <SolidColorBrush x:Key="PanelBrush" Color="#10FFFFFF"/>
+        <SolidColorBrush x:Key="HairBrush" Color="#25FFFFFF"/>
         <SolidColorBrush x:Key="TextBrush" Color="#F0FFFFFF"/>
-        <SolidColorBrush x:Key="Text2Brush" Color="#A0FFFFFF"/>
-        <SolidColorBrush x:Key="Text3Brush" Color="#66FFFFFF"/>
+        <SolidColorBrush x:Key="Text2Brush" Color="#CEFFFFFF"/>
+        <SolidColorBrush x:Key="Text3Brush" Color="#B5FFFFFF"/>
         <SolidColorBrush x:Key="AccentBrush" Color="#FF9F0A"/>
         <SolidColorBrush x:Key="Accent2Brush" Color="#FFC861"/>
         <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="0,1">
@@ -54,7 +54,7 @@
             <Setter Property="Background" Value="{StaticResource PanelBrush}"/>
             <Setter Property="BorderBrush" Value="{StaticResource HairBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="CornerRadius" Value="13"/>
         </Style>
 
         <!-- Pill buttons -->
@@ -63,11 +63,11 @@
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Padding" Value="18,9"/>
+            <Setter Property="Padding" Value="13,7"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="#1FFFFFFF" CornerRadius="999" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="bd" Background="#1FFFFFFF" CornerRadius="7" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -88,11 +88,11 @@
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Padding" Value="18,9"/>
+            <Setter Property="Padding" Value="13,7"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{StaticResource AccentGradient}" CornerRadius="999" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="bd" Background="{StaticResource AccentGradient}" CornerRadius="7" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -112,8 +112,8 @@
             <Setter Property="Foreground" Value="{StaticResource Text2Brush}"/>
             <Setter Property="FontSize" Value="14"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Width" Value="36"/>
-            <Setter Property="Height" Value="28"/>
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="34"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -198,16 +198,21 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" CornerRadius="10" Padding="14,10" Margin="0,0,0,4" Background="Transparent">
-                            <ContentPresenter/>
+                        <Border x:Name="bd" CornerRadius="7" Height="36" Margin="0,0,0,5" Background="Transparent">
+                            <Grid>
+                                <Border x:Name="marker" Width="3" Height="17" Background="#F4B37A" CornerRadius="2" HorizontalAlignment="Left" Opacity="0"/>
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="16" Text="{TemplateBinding Tag}" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                <ContentPresenter Margin="39,0,0,0" VerticalAlignment="Center"/>
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
                                 <Setter TargetName="bd" Property="Background" Value="#0FFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#29FF9F0A"/>
-                                <Setter Property="Foreground" Value="{StaticResource Accent2Brush}"/>
+                                <Setter TargetName="bd" Property="Background" Value="#17FFFFFF"/>
+                                <Setter TargetName="marker" Property="Opacity" Value="1"/>
+                                <Setter Property="Foreground" Value="White"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -224,7 +229,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="bd" CornerRadius="999" Padding="16,8" Background="#14FFFFFF"
+                        <Border x:Name="bd" CornerRadius="7" Padding="16,8" Background="#14FFFFFF"
                                 BorderThickness="1" BorderBrush="Transparent">
                             <ContentPresenter/>
                         </Border>

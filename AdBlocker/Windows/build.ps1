@@ -34,7 +34,7 @@ try {
     }
     New-Item -ItemType Directory -Path $extensionOutput -Force | Out-Null
     Get-ChildItem -LiteralPath $extensionSource -Force |
-        Where-Object { $_.Name -notin @('README.md', 'update.json') } |
+        Where-Object { $_.Name -notin @('README.md', 'update.json', '_metadata') } |
         ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $extensionOutput -Recurse -Force }
     Set-Content -LiteralPath (Join-Path $extensionOutput 'bundle-version.txt') -Value $extensionManifest.version -Encoding ascii
     Write-Host "Bundled browser extension v$($extensionManifest.version) in .\publish\Extension\browser-extension" -ForegroundColor Green

@@ -1108,9 +1108,74 @@
   "priority": 1,
   "action": { "type": "block" },
   "condition": {
-   "isUrlFilterCaseSensitive": true, "regexFilter": "/(14|22)/[a-f0-9]{32}$",
+   "isUrlFilterCaseSensitive": true, "regexFilter": "/(14|21|22)/[a-f0-9]{32}$",
    "domainType": "thirdParty",
    "resourceTypes": ["script"]
+  }
+ },
+ {
+  "id": 56,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "requestDomains": [
+    "d7oc8z3lu6svo.cloudfront.net"
+   ],
+   "domainType": "thirdParty",
+   "resourceTypes": [
+    "script"
+   ]
+  }
+ },
+ {
+  "id": 57,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "requestDomains": [
+    "cloudfront.net"
+   ],
+   "urlFilter": "?lzcod=",
+   "domainType": "thirdParty",
+   "resourceTypes": [
+    "script"
+   ]
+  }
+ },
+ {
+  "id": 58,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "requestDomains": [
+    "gamingretro.online"
+   ],
+   "urlFilter": "/site/ads-config.js^",
+   "resourceTypes": [
+    "script"
+   ]
+  }
+ },
+ {
+  "id": 59,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "requestDomains": [
+    "gamingretro.online"
+   ],
+   "urlFilter": "/site/ads.js^",
+   "resourceTypes": [
+    "script"
+   ]
   }
  }
 ]

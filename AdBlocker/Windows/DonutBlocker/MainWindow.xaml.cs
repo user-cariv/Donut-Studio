@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Media.Animation;
 using System.Linq;
 using System.Security;
 using System.Threading.Tasks;
@@ -168,7 +169,7 @@ public partial class MainWindow : Window
         {
             Process.Start(new ProcessStartInfo
             {
-                FileName = appDirectory,
+                FileName = Path.GetDirectoryName(extensionManifest)!,
                 UseShellExecute = true
             });
         }
@@ -338,6 +339,23 @@ public partial class MainWindow : Window
         }
     }
 
+    private readonly System.Collections.Generic.Queue<long>[] _samples = { new(), new(), new(), new() };
+    private DateTime _nextSample;
+
+    private void Sample(int index, long value, System.Windows.Shapes.Polyline chart)
+    {
+        var series = _samples[index];
+        series.Enqueue(value);
+        if (series.Count > 22) series.Dequeue();
+        long min = series.Min(), range = series.Max() - min;
+        var points = new System.Windows.Media.PointCollection();
+        int i = 0;
+        foreach (var n in series)
+            points.Add(new Point(1 + 40.0 * i++ / Math.Max(1, series.Count - 1),
+                range == 0 ? 16 : 18 - 16.0 * (n - min) / range));
+        chart.Points = points;
+    }
+
     private void RefreshLive()
     {
         var (today, total, queries) = _pc.Stats.Snapshot();
@@ -349,6 +367,15 @@ public partial class MainWindow : Window
         ListsUpdated.Text = _pc.S.ListsUpdated.Year < 2000 ? "Never" : _pc.S.ListsUpdated.ToString("g");
 
         if (!IsVisible) return;
+        if (DateTime.UtcNow >= _nextSample)
+        {
+            _nextSample = DateTime.UtcNow.AddSeconds(3);
+            Sample(0, today, ChartToday);
+            Sample(1, total, ChartTotal);
+            Sample(2, queries, ChartQueries);
+            Sample(3, _pc.Engine.Count, ChartDomains);
+        }
+
         var fresh = _pc.DrainRecent();
         foreach (var name in fresh)
             _recent.Insert(0, name);
@@ -368,19 +395,59 @@ public partial class MainWindow : Window
     private void TitleBar_MouseDown(object sender, MouseButtonEventArgs e)
     {
         if (e.ButtonState != MouseButtonState.Pressed) return;
+        if (e.ClickCount == 2) { ToggleWindowSize(); return; }
+        if (_restoreBounds.HasValue) return;
         try { DragMove(); } catch { }
     }
 
     private void BtnMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Hide();
 
+    private Rect? _restoreBounds;
+
+    private void BtnMax_Click(object sender, RoutedEventArgs e) => ToggleWindowSize();
+
+    private void ToggleWindowSize()
+    {
+        if (_restoreBounds is Rect bounds)
+        {
+            Left = bounds.Left;
+            Top = bounds.Top;
+            Width = bounds.Width;
+            Height = bounds.Height;
+            _restoreBounds = null;
+        }
+        else
+        {
+            _restoreBounds = new Rect(Left, Top, Width, Height);
+            var area = System.Windows.Forms.Screen.FromHandle(new System.Windows.Interop.WindowInteropHelper(this).Handle).WorkingArea;
+            var origin = PointFromScreen(new Point(area.Left, area.Top));
+            var end = PointFromScreen(new Point(area.Right, area.Bottom));
+            Left += origin.X - 9;
+            Top += origin.Y - 9;
+            Width = end.X - origin.X + 18;
+            Height = end.Y - origin.Y + 18;
+        }
+        MaximizeButton.Content = _restoreBounds.HasValue ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = _restoreBounds.HasValue ? "Restore" : "Maximize";
+    }
+
+    private void ManageExtensions_Click(object sender, RoutedEventArgs e) => NavExtensions.IsChecked = true;
+
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (PageHome == null || PageLists == null || PageSettings == null) return;
-        var tag = (sender as FrameworkElement)?.Tag as string;
-        PageHome.Visibility = tag == "Home" ? Visibility.Visible : Visibility.Collapsed;
-        PageLists.Visibility = tag == "Lists" ? Visibility.Visible : Visibility.Collapsed;
-        PageSettings.Visibility = tag == "Settings" ? Visibility.Visible : Visibility.Collapsed;
+        if (PageExtensions == null) return;
+        var selected = sender == NavLists ? PageLists : sender == NavSettings ? PageSettings :
+            sender == NavExtensions ? PageExtensions : PageHome;
+        foreach (var page in new[] { PageHome, PageLists, PageSettings, PageExtensions })
+            page.Visibility = page == selected ? Visibility.Visible : Visibility.Collapsed;
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var slide = new System.Windows.Media.TranslateTransform();
+        selected.RenderTransform = slide;
+        var duration = new Duration(TimeSpan.FromMilliseconds(210));
+        slide.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, new DoubleAnimation(7, 0, duration) { EasingFunction = ease });
+        selected.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
     }
 
     // ---------- Buttons ----------
