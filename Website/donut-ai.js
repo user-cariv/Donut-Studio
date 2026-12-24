@@ -312,7 +312,7 @@
       case "games":
         return {
           topic: "games",
-          text: "Donut Games lets you play 411 browser games directly with zero downloads in an Apple TV Liquid Glass interface.\n- Supports Full Page viewport mode and Monitor Fullscreen across the catalog.\n- Browse Recent and Favorite games anytime from the top pill tabs.",
+          text: "Donut Games lets you play browser games directly with zero downloads in an Apple TV Liquid Glass interface.\n- Supports Full Page viewport mode and Monitor Fullscreen across the catalog.\n- Browse Recent and Favorite games anytime from the top pill tabs.",
           actions: [{ label: "Open Donut Games", route: "games/", fallback: "games.html" }]
         };
       case "boost":

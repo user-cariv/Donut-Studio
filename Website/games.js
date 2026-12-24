@@ -327,7 +327,7 @@
       <section class="sec" aria-label="Continue Playing">
         <div class="sech">
           <h2>${esc(recGames.length ? tr('continuePlaying') : 'Popular Right Now')}</h2>
-          <a class="sech-more" href="?view=${recGames.length ? 'recent' : 'games'}" data-nav="view:${recGames.length ? 'recent' : 'games'}">${recGames.length ? 'Open Recent ›' : 'All 411 Games ›'}</a>
+          <a class="sech-more" href="?view=${recGames.length ? 'recent' : 'games'}" data-nav="view:${recGames.length ? 'recent' : 'games'}">${recGames.length ? 'Open Recent ›' : 'All Games ›'}</a>
         </div>
         <div class="tv-rail">${continueList.map((g, i) => renderCard(g, i < 5)).join('')}</div>
       </section>
@@ -342,7 +342,7 @@
 
       <section class="sec">
         <div class="sech">
-          <h2>Top Charts <span>411</span></h2>
+          <h2>Top Charts</h2>
           <a class="sech-more" href="?view=games" data-nav="view:games">Explore All ›</a>
         </div>
         <div class="tv-rail">${topGames.map(g => renderCard(g, false)).join('')}</div>
@@ -396,7 +396,7 @@
     const pageSlice = shown.slice((state.page - 1) * PER_PAGE, state.page * PER_PAGE);
 
     let title = tr('allGames');
-    let kick = `Donut Games · ${shown.length} Titles`;
+    let kick = 'Donut Games · Library';
     let emptyMsg = 'No titles match these filters yet.';
 
     if (state.q.trim()) {
@@ -451,7 +451,7 @@
         <div class="fwrap">
           <button class="fpill${anyFilter ? ' on' : ''}" id="fpill" type="button" aria-haspopup="dialog" aria-expanded="false">
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-            <span>Filters · ${shown.length}</span>
+            <span>Filters</span>
           </button>
           <div class="fpop" id="fpop" role="dialog" aria-label="Filter games" hidden>
             ${filterBtns.map(b => `<button class="fsw" type="button" role="switch" data-f="${b.k}" aria-checked="${!!state.f[b.k]}"><span>${b.name}<em>${b.n}</em></span><i aria-hidden="true"></i></button>`).join('')}
@@ -910,7 +910,7 @@
         </div>
         <p class="tv-auth-eyebrow">Donut Studio · Donut Games</p>
         <h1 id="auth-gate-title">Sign in to play Donut Games</h1>
-        <p class="tv-auth-copy">Use one free Donut Studio account to unlock all 411 browser games, Full Page mode, Favorites, and Recent history across your devices.</p>
+        <p class="tv-auth-copy">Use one free Donut Studio account to unlock browser games, Full Page mode, Favorites, and Recent history across your devices.</p>
         <div class="tv-auth-actions">
           <button type="button" class="tv-btn-play" data-donut-account="signin">
             <span>Sign in</span>
