@@ -577,24 +577,26 @@
         <div class="rt ${pct >= 70 ? 'rt-pos' : ''}"><b>${label}</b> · ${pct}% liked (${dispTotal} votes)</div>
       </div>
 
-      <div class="player" id="game-player-stage">
-        <div class="player-fp-bar" id="player-fp-bar">
-          <button type="button" id="fp-os-fs-btn">⛶ Monitor Fullscreen</button>
-          <a id="fp-open-tab" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
-          <button type="button" class="fp-exit" id="fp-exit-btn">✕ Exit Full Page</button>
-        </div>
-        <div class="poster" id="player-poster">
-          <img src="${esc(g.cover)}" alt="${esc(g.title)}" width="1280" height="720">
-          <div class="player-play-overlay">
-            <div>
-              <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
-                <button type="button" class="tv-btn-play" id="player-launch-btn">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                  <span>${esc(tr('playNow'))}</span>
-                </button>
-                <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
+      <div class="player-slot" id="game-player-slot">
+        <div class="player" id="game-player-stage">
+          <div class="player-fp-bar" id="player-fp-bar">
+            <button type="button" id="fp-os-fs-btn">⛶ Monitor Fullscreen</button>
+            <a id="fp-open-tab" href="${esc(sources[activeIdx]?.url || g.url)}" target="_blank" rel="noopener">Open in Tab ↗</a>
+            <button type="button" class="fp-exit" id="fp-exit-btn">✕ Exit Full Page</button>
+          </div>
+          <div class="poster" id="player-poster">
+            <img src="${esc(g.cover)}" alt="${esc(g.title)}" width="1280" height="720">
+            <div class="player-play-overlay">
+              <div>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+                  <button type="button" class="tv-btn-play" id="player-launch-btn">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <span>${esc(tr('playNow'))}</span>
+                  </button>
+                  <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
+                </div>
+                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'This external host blocks embedding; Play Now opens it standalone · Full Page theater supported' : 'Plays directly inside Donut Games · Zero third-party portal chrome'}</p>
               </div>
-              <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Launches standalone in a new tab (third-party portal chrome hidden) · Full Page theater supported' : 'Plays directly inside Donut Games · Zero third-party portal chrome'}</p>
             </div>
           </div>
         </div>
@@ -643,8 +645,13 @@
     const setFullPage = on => {
       const stage = document.getElementById('game-player-stage');
       if (!stage) return;
-      stage.classList.toggle('is-fullpage', on);
-      document.body.classList.toggle('cg-lock', on);
+      if (on) {
+        if (stage.parentElement !== document.body) document.body.append(stage);
+        stage.classList.add('is-fullpage');
+        document.body.classList.add('cg-lock', 'cg-fullpage');
+      } else {
+        exitFullPage(false);
+      }
     };
 
     const launchSource = (idx, fullPage = false) => {
@@ -922,8 +929,20 @@
     </div>`;
   }
 
+  function exitFullPage(destroyOrphan = false) {
+    const stage = document.getElementById('game-player-stage');
+    const slot = document.getElementById('game-player-slot');
+    if (stage) {
+      stage.classList.remove('is-fullpage');
+      if (slot && stage.parentElement !== slot) slot.append(stage);
+      else if (destroyOrphan && stage.parentElement === document.body) stage.remove();
+    }
+    document.body.classList.remove('cg-lock', 'cg-fullpage');
+  }
+
   function render() {
     if (!CATALOG) return;
+    exitFullPage(true);
     stopHeroTimer();
     syncNavPill(false);
     swapContent(() => {
@@ -1030,7 +1049,7 @@
     addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         const st = document.getElementById('game-player-stage');
-        if (st?.classList.contains('is-fullpage')) { st.classList.remove('is-fullpage'); document.body.classList.remove('cg-lock'); return; }
+        if (st?.classList.contains('is-fullpage')) { exitFullPage(false); return; }
         if (!spotlight.hidden) closeSpotlight();
       }
     });
