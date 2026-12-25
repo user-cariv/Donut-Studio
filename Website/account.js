@@ -602,7 +602,8 @@
     if (!target || dropdown.hidden) return;
     const rect = target.getBoundingClientRect();
     const dw = dropdown.offsetWidth || 292;
-    const left = Math.max(12, Math.min(window.innerWidth - dw - 12, rect.left));
+    const centeredLeft = rect.left + (rect.width / 2) - (dw / 2);
+    const left = Math.max(12, Math.min(window.innerWidth - dw - 12, centeredLeft));
     const maxTop = Math.max(12, window.innerHeight - dropdown.offsetHeight - 12);
     const top = Math.min(maxTop, rect.bottom + 10);
     dropdown.style.top = `${Math.round(top)}px`;
