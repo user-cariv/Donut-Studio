@@ -10,7 +10,7 @@
       monthly: 10,
       yearly: 75,
       featured: false,
-      cta: "Choose Anime",
+      cta: "Buy Now",
       includes: { anime: true, cinema: false, cartoons: false, sports: false },
       features: [
         { label: "Anime series & movies (Sub & Dub)", on: true },
@@ -29,7 +29,7 @@
       monthly: 15,
       yearly: 90,
       featured: false,
-      cta: "Choose Anime + Cinema",
+      cta: "Buy Now",
       includes: { anime: true, cinema: true, cartoons: false, sports: false },
       features: [
         { label: "Anime series & movies (Sub & Dub)", on: true },
@@ -48,7 +48,7 @@
       monthly: 20,
       yearly: 100,
       featured: false,
-      cta: "Choose Cinema + Sports",
+      cta: "Buy Now",
       includes: { anime: false, cinema: true, cartoons: false, sports: true },
       features: [
         { label: "Anime series & movies (Sub & Dub)", on: false },
@@ -68,7 +68,7 @@
       yearly: 120,
       featured: true,
       badge: "Best Value",
-      cta: "Choose All Inclusive",
+      cta: "Buy Now",
       includes: { anime: true, cinema: true, cartoons: true, sports: true },
       features: [
         { label: "Anime series & movies (Sub & Dub)", on: true },

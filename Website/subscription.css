@@ -68,17 +68,18 @@ button{font:inherit;color:inherit;cursor:pointer}
   display:inline-flex;
   align-items:center;
   gap:8px;
-  min-height:38px;
-  padding:0 16px;
+  min-height:42px;
+  padding:0 20px;
   border-radius:999px;
-  background:rgba(255,255,255,.08);
-  border:1px solid rgba(255,255,255,.14);
-  color:#e5e7ef;
-  font-size:13px;
-  font-weight:600;
-  transition:background .18s ease,transform .18s ease;
+  background:linear-gradient(135deg,rgba(255,138,61,.26),rgba(255,95,64,.18));
+  border:1.5px solid #ff9b57;
+  color:#fff;
+  font-size:13.5px;
+  font-weight:700;
+  box-shadow:0 0 0 1px rgba(255,138,61,.24),0 10px 28px rgba(255,122,24,.28);
+  transition:background .18s ease,transform .18s ease,box-shadow .18s ease;
 }
-.sub-back:hover{background:rgba(255,255,255,.15);transform:translateX(-2px)}
+.sub-back:hover{background:linear-gradient(135deg,rgba(255,138,61,.38),rgba(255,95,64,.28));box-shadow:0 0 0 1px rgba(255,155,87,.4),0 12px 32px rgba(255,122,24,.38);transform:translateX(-2px)}
 
 /* Hero */
 .sub-hero{text-align:center;max-width:720px;margin:28px auto 40px}
