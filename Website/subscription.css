@@ -36,7 +36,10 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* Exact Donut Watch Floating Fixed Header (overrides account.css width & gap rules) */
 body{font-family:"Sora",system-ui,sans-serif}
-body>header.nav,body>header.nav.is-scrolled{
+:root[data-theme="dark"] body.dark-mode>header.nav,
+body.dark-mode>header.nav,
+body>header.nav,
+body>header.nav.is-scrolled{
   position:fixed!important;
   top:16px!important;
   left:50%!important;
@@ -53,6 +56,7 @@ body>header.nav,body>header.nav.is-scrolled{
   gap:20px!important;
   padding:0 16px!important;
   border-radius:999px!important;
+  color:#f5f7ff!important;
   background:linear-gradient(180deg,rgba(29,30,36,.92),rgba(15,16,20,.9))!important;
   backdrop-filter:blur(28px) saturate(1.65)!important;
   -webkit-backdrop-filter:blur(28px) saturate(1.65)!important;
