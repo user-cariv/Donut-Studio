@@ -527,7 +527,8 @@ footer .logo .mark svg{width:34px;height:34px}
 }
 
 /* The shared site header is sticky and already occupies space in the layout. */
-.watch-home { padding-top:clamp(30px,6vh,68px) }
+.watch-home { padding-top:clamp(30px,6vh,68px); padding-bottom:0 }
+.watch-rating { margin:clamp(44px,6vh,68px) 0 clamp(6px,1vh,12px) }
 #nav .nav-links { gap:0 }
 #nav .nav-center { min-width:0 }
 @media(max-width:1220px) {
@@ -582,7 +583,7 @@ footer .logo .mark svg{width:34px;height:34px}
   .cw-card p { font-size: 11px; }
   .cw-thumb .play-chip { left: 10px; bottom: 10px; width: 34px; height: 34px; }
   .cw-thumb .left { right: 8px; bottom: 9px; font-size: 10px; }
-  .watch-home { padding-top: 25px; padding-bottom: 30px; }
+  .watch-home { padding-top: 25px; padding-bottom: 12px; }
   .watch-home h1 { font-size: clamp(29px, 7.5vw, 42px); line-height: 1.04; margin-bottom: 16px; }
   .watch-choices { gap: 8px; }
   .watch-choices button { min-height: 136px; padding: 15px 16px; border-radius: 16px; }
