@@ -28,7 +28,10 @@
 
     let admin = false;
     try {
-      const eligibility = await isolated.rpc("donut_admin_eligible").abortSignal(AbortSignal.timeout(4500));
+      const rpc = isolated.rpc("donut_admin_eligible");
+      const eligibility = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+        ? await rpc.abortSignal(AbortSignal.timeout(4500))
+        : await rpc;
       admin = !eligibility.error && eligibility.data === true;
     } catch {
       // An unavailable eligibility check must not block a normal sign-in.

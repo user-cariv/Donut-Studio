@@ -387,9 +387,19 @@
     return (sessions || []).find(s => s?.start && s.start > now) || null;
   }
 
+  async function fetchWithTimeout(url, opts, timeoutMs) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const tm = controller ? setTimeout(() => controller.abort(), timeoutMs) : 0;
+    try {
+      return await fetch(url, controller ? { ...opts, signal: controller.signal } : opts);
+    } finally {
+      if (tm) clearTimeout(tm);
+    }
+  }
+
   async function fetchLiveF1Streams(fallbackStreams) {
     try {
-      const res = await fetch(F1_SOURCE_URL, { cache: "no-store", signal: AbortSignal.timeout(7000) });
+      const res = await fetchWithTimeout(F1_SOURCE_URL, { cache: "no-store" }, 7000);
       if (res.ok) {
         const parsed = parseF1SourceTxt(await res.text());
         if (parsed.length) return parsed;
@@ -401,7 +411,7 @@
   async function fetchOpenF1Sessions(fallbackSessions) {
     try {
       const yr = new Date().getUTCFullYear();
-      const res = await fetch(`https://api.openf1.org/v1/sessions?year=${yr}`, { cache: "no-store", signal: AbortSignal.timeout(7000) });
+      const res = await fetchWithTimeout(`https://api.openf1.org/v1/sessions?year=${yr}`, { cache: "no-store" }, 7000);
       if (res.ok) {
         const arr = await res.json();
         const mapped = (Array.isArray(arr) ? arr : []).map(s => {
@@ -504,7 +514,7 @@
   async function fetchLiveSports() {
     for (const base of SPORTS_API_BASES) {
       try {
-        const res = await fetch(`${base}/api/matches/all`, { cache: "no-store", signal: AbortSignal.timeout(9000) });
+        const res = await fetchWithTimeout(`${base}/api/matches/all`, { cache: "no-store" }, 9000);
         if (!res.ok) continue;
         const data = await res.json();
         if (Array.isArray(data) && data.length) {
@@ -826,7 +836,7 @@
         + `<span class="sub">Anime, Cinema, Cartoons &amp; Sports</span>`
         + `<div class="arrows"><button type="button" class="chip" data-clear-search="1">Clear search</button></div></div>`
         + (shown.length
-          ? `<div class="grid">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
+          ? `<div class="grid${state.section === "Sports" ? " sports-grid" : ""}">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
             + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more</button></div>` : "")
           : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>No matches found</h3><p>No title in Anime, Cinema, Cartoons, or Sports matches that search.</p></div>`)
         + `</section>`;
@@ -897,7 +907,7 @@
       ? `Browse ${state.sub === "All" ? state.section : state.sub}`
       : `${state.genre} · ${state.sub === "All" ? state.section : state.sub}`;
     const grid = shown.length
-      ? `<div class="grid">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
+      ? `<div class="grid${state.section === "Sports" ? " sports-grid" : ""}">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
         + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more</button></div>` : "")
       : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>${state.section === "Sports" && !P.length ? "Loading live matches…" : "Nothing here yet"}</h3><p>${state.section === "Sports" && !P.length ? "Live sports schedule is loading or temporarily unavailable. Please refresh in a moment." : `No titles match that filter in ${esc(state.section)}.`}</p></div>`;
 
@@ -1096,21 +1106,23 @@
 
     // Fast, ad-sandbox-safe AniList-exact servers FIRST (exact season match, no Turnstile delay)
     if (al) {
-      list.push({ type: "SUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: true });
+      list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: true });
       if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
-        list.push({ type: "DUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: true });
+        list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: true });
       }
-      list.push({ type: "SUB · HD", name: `Server ${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
+      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
     }
 
-    // Secondary TMDB-backed clean servers — clean 1080p/HD first, zero V watermark
+    // Secondary TMDB-backed clean servers — skip heavy ad-script vidgold on Smart TVs
     if (tmdb) {
-      list.push({ type: "HD · 1080p", name: `Server ${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true });
+      list.push({ type: "1080p", name: `S${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true });
       if (!al) {
-        list.push({ type: "FAST · HD", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
+        list.push({ type: "FAST HD", name: `S${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
       }
-      list.push({ type: "HINDI · 4K", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false });
-      list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false });
+      if (!tvMode) {
+        list.push({ type: "HINDI 4K", name: `S${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false });
+        list.push({ type: "BACKUP", name: `S${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false });
+      }
     }
 
     return list;
@@ -1129,7 +1141,7 @@
     const vidly = { type: "HINDI 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false };
     const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false };
     const ordered = tvMode
-      ? [autoembed, vidnest, vidlink, vidly, gold]
+      ? [autoembed, vidnest, vidlink]
       : [vidlink, vidnest, autoembed, vidly, gold];
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }

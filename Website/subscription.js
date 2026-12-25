@@ -126,7 +126,7 @@
         if (route.endsWith("/index.html")) route = route.slice(0, -10);
         else if (route === "index.html") route = "";
         if (route && !route.endsWith("/") && !route.endsWith(".html")) route += "/";
-        if (Object.hasOwn(DESTINATIONS, route) && route !== "subscription/" && route !== "subscription.html") {
+        if (Object.prototype.hasOwnProperty.call(DESTINATIONS, route) && route !== "subscription/" && route !== "subscription.html") {
           back.href = u.href;
           label.textContent = "Back to " + DESTINATIONS[route];
           return;

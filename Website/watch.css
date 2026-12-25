@@ -818,7 +818,7 @@ body.tv-mode .card.ranked{width:230px}
 body.tv-mode .poster{height:294px;aspect-ratio:auto}
 body.tv-mode .card.sport-card{width:calc((100% - 48px) / 4)!important;flex:none!important}
 body.tv-mode .card.sport-card .poster{height:184px!important;aspect-ratio:auto!important}
-body.tv-mode .grid:has(.sport-card){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:18px!important}
+body.tv-mode .grid.sports-grid,body.tv-mode .grid:has(.sport-card){grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:18px!important}
 body.tv-mode .grid .card.sport-card{width:auto!important}
 body.tv-mode .grid .card.sport-card .poster{height:178px!important;aspect-ratio:auto!important}
 body.tv-mode .cw-thumb{height:176px;aspect-ratio:auto}
