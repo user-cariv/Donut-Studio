@@ -148,8 +148,15 @@
   const manualTrigger = document.body.hasAttribute("data-account-manual");
   const settingsPage = document.body.hasAttribute("data-account-settings");
   const settingsUrl = new URL("account-settings/", document.baseURI);
+  const subscriptionUrl = new URL("subscription/", document.baseURI);
   const getSettingsUrl = () => {
     const destination = new URL(settingsUrl);
+    const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
+    destination.searchParams.set("from", location.pathname + section);
+    return destination;
+  };
+  const getSubscriptionUrl = () => {
+    const destination = new URL(subscriptionUrl);
     const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
     destination.searchParams.set("from", location.pathname + section);
     return destination;
@@ -1187,6 +1194,7 @@
     trackApp,
     isReady: () => authReady,
     getSettingsUrl,
+    getSubscriptionUrl,
     open,
     openLogoModal,
     updateName,
@@ -1241,7 +1249,7 @@
     if (action === "settings") {
       window.location.assign(getSettingsUrl());
     } else if (action === "subscription") {
-      openSubscriptionModal();
+      window.location.assign(getSubscriptionUrl());
     } else if (action === "logo") {
       openLogoModal();
     } else if (action === "signout") {

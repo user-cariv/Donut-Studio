@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><script src="clean-route.js" data-clean-path="subscription/"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#06070c">
+  <meta name="description" content="Donut Watch subscription plans — Anime, Cinema, Cartoons, and Sports. Currently free for all current users.">
+  <title>Subscription · Donut Studio</title>
+  <link rel="icon" type="image/svg+xml" href="donut-home-logo.svg?v=1">
+  <link rel="shortcut icon" type="image/svg+xml" href="donut-home-logo.svg?v=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="account.css?v=avatar-3">
+  <link rel="stylesheet" href="donut-ai.css?v=8">
+  <link rel="stylesheet" href="subscription.css?v=1">
+</head>
+<body class="dark-mode" data-donut-ai-theme="dark" data-subscription-page>
+  <div class="sub-ambient sub-ambient-a" aria-hidden="true"></div>
+  <div class="sub-ambient sub-ambient-b" aria-hidden="true"></div>
+
+  <header class="sub-nav">
+    <a class="sub-brand" href="./" aria-label="Donut Studio home">
+      <img src="donut-home-logo.svg?v=1" width="30" height="30" alt="">
+      <span>Donut <em>Studio</em></span>
+    </a>
+    <nav class="sub-nav-links" aria-label="Navigation">
+      <a href="./">Home</a>
+      <a href="watch/">Donut Watch</a>
+      <a href="games/">Donut Games</a>
+      <a href="./#apps">Other Apps</a>
+    </nav>
+    <div class="nav-actions"></div>
+  </header>
+
+  <main class="sub-main">
+    <a class="sub-back" id="sub-back" href="watch/">
+      <span aria-hidden="true">←</span>
+      <span id="sub-back-label">Back to Donut Watch</span>
+    </a>
+
+    <section class="sub-hero" aria-labelledby="sub-title">
+      <span class="sub-early-pill"><i></i> Coming Soon · Free for current users</span>
+      <h1 id="sub-title">Choose your plan.</h1>
+      <p class="sub-subtitle">Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current Donut Studio users keep free access while paid plans prepare to launch.</p>
+
+      <div class="sub-billing" role="group" aria-label="Billing cycle">
+        <span class="sub-billing-pill" id="sub-billing-pill" aria-hidden="true"></span>
+        <button type="button" class="sub-billing-btn is-active" data-cycle="monthly" aria-pressed="true">Monthly</button>
+        <button type="button" class="sub-billing-btn" data-cycle="yearly" aria-pressed="false">
+          Yearly <span class="sub-save-tag">Save up to 67%</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="sub-grid" id="sub-grid" aria-label="Subscription plans"></section>
+
+    <section class="sub-compare" aria-labelledby="compare-title">
+      <div class="sub-section-head">
+        <h2 id="compare-title">Compare plans</h2>
+        <p>Every plan works seamlessly on Desktop, Mobile, and Smart TV with your single Donut Studio account.</p>
+      </div>
+      <div class="sub-table-wrap">
+        <table class="sub-table">
+          <thead>
+            <tr>
+              <th scope="col">Feature</th>
+              <th scope="col">Anime</th>
+              <th scope="col">Anime + Cinema</th>
+              <th scope="col">Cinema + Sports</th>
+              <th scope="col" class="is-featured">All Inclusive</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Monthly price</td>
+              <td>₹10</td>
+              <td>₹15</td>
+              <td>₹20</td>
+              <td class="is-featured">₹30</td>
+            </tr>
+            <tr>
+              <td>Yearly price</td>
+              <td>₹75</td>
+              <td>₹90</td>
+              <td>₹100</td>
+              <td class="is-featured">₹120</td>
+            </tr>
+            <tr>
+              <td>Anime (Sub &amp; Dub)</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="no" aria-label="Not included">—</td>
+              <td class="yes is-featured" aria-label="Included">✓</td>
+            </tr>
+            <tr>
+              <td>Cinema (Movies &amp; Web Series)</td>
+              <td class="no" aria-label="Not included">—</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes is-featured" aria-label="Included">✓</td>
+            </tr>
+            <tr>
+              <td>Sports (Coming soon)</td>
+              <td class="no" aria-label="Not included">—</td>
+              <td class="no" aria-label="Not included">—</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes is-featured" aria-label="Included">✓</td>
+            </tr>
+            <tr>
+              <td>Cartoons (Coming soon)</td>
+              <td class="no" aria-label="Not included">—</td>
+              <td class="no" aria-label="Not included">—</td>
+              <td class="no" aria-label="Not included">—</td>
+              <td class="yes is-featured" aria-label="Included">✓</td>
+            </tr>
+            <tr>
+              <td>Continue Watching &amp; Watchlist sync</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes is-featured" aria-label="Included">✓</td>
+            </tr>
+            <tr>
+              <td>Desktop, Mobile &amp; Smart TV</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes" aria-label="Included">✓</td>
+              <td class="yes is-featured" aria-label="Included">✓</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sub-faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions &amp; Answers</h2>
+      <div class="sub-faq-list">
+        <details open>
+          <summary>Is Donut Watch free right now?</summary>
+          <p>Yes. Every current Donut Studio user has full access for free. Paid subscription plans shown on this page are coming soon and won’t charge you today.</p>
+        </details>
+        <details>
+          <summary>Which plan should I pick for everything?</summary>
+          <p><strong>All Inclusive</strong> gives you access to Anime, Cinema, Cartoons, and Sports for <strong>₹30/month</strong> or <strong>₹120/year</strong> (effectively ₹10/month — saving 67% compared to monthly billing).</p>
+        </details>
+        <details>
+          <summary>Can I change or upgrade my plan later?</summary>
+          <p>When billing launches, you’ll be able to switch between Monthly and Yearly billing or upgrade plans anytime from your Donut Studio account.</p>
+        </details>
+        <details>
+          <summary>Which devices are included?</summary>
+          <p>Your single Donut Studio account works across Windows, macOS, Android, iPhone, iPad, and Smart TVs (including LG webOS, Samsung Tizen, and Android TV).</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="sub-footer">
+    <div class="sub-footer-row">
+      <a class="sub-footer-brand" href="./">
+        <img src="donut-home-logo.svg?v=1" width="24" height="24" alt="">
+        <span>Donut Studio</span>
+      </a>
+      <span>Simple plans. Free for current users.</span>
+      <a href="watch/">Donut Watch</a>
+      <span>© 2026 Donut Studio</span>
+    </div>
+  </footer>
+
+  <div class="sub-modal-layer" id="sub-modal" hidden>
+    <section class="sub-modal" role="dialog" aria-modal="true" aria-labelledby="sub-modal-title" tabindex="-1">
+      <button type="button" class="sub-modal-close" id="sub-modal-close" aria-label="Close">×</button>
+      <span class="sub-early-pill"><i></i> Coming Soon · Free</span>
+      <h2 id="sub-modal-title">Plan selected</h2>
+      <p id="sub-modal-copy">No payment is required today.</p>
+      <div class="sub-modal-summary" id="sub-modal-summary"></div>
+      <button type="button" class="sub-modal-cta" id="sub-modal-ok">Got it — continue free</button>
+    </section>
+  </div>
+
+  <script src="supabase-config.js?v=auth-2" defer></script>
+  <script src="vendor/supabase-js-2.119.2.js" defer></script>
+  <script src="account.js?v=sync-23" defer></script>
+  <script src="subscription.js?v=1" defer></script>
+  <script src="donut-ai.js?v=11" defer></script>
+</body>
+</html>

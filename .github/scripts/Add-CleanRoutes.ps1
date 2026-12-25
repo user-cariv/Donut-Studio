@@ -16,6 +16,7 @@ $pages = [ordered]@{
     'watch.html' = 'watch/'
     'attendance.html' = 'attendance/'
     'account-settings.html' = 'account-settings/'
+    'subscription.html' = 'subscription/'
     'analytics.html' = 'analytics/'
     'admin.html' = 'admin/'
 }
