@@ -690,9 +690,11 @@
 
   function restartHeroTimer() {
     clearInterval(state.heroTimer);
+    if (tvMode) return;
     const list = heroList();
     if (!list.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     state.heroTimer = setInterval(() => {
+      if (tvMode) { clearInterval(state.heroTimer); return; }
       state.heroIdx = (state.heroIdx + 1) % list.length;
       renderHero();
     }, 6500);
@@ -811,12 +813,16 @@
           type: (el.dataset.type || "sub").toUpperCase(),
           name: (el.dataset.serverName || "Server").trim(),
           url,
-          sandboxSafe: /megaplay\.buzz|moonflix\.website/i.test(url)
+          sandboxSafe: true
         });
       }
     }
-    srvCache.set(epId, list);
-    return list;
+    const cleanList = list.some(s => /megaplay\.buzz/i.test(s.url))
+      ? list.filter(s => !/1anime\.site/i.test(s.url))
+      : list;
+    cleanList.sort((a, b) => (/megaplay\.buzz/i.test(b.url) ? 1 : 0) - (/megaplay\.buzz/i.test(a.url) ? 1 : 0));
+    srvCache.set(epId, cleanList);
+    return cleanList;
   }
 
   /* ================= DETAIL SHEET ================= */
@@ -1146,14 +1152,15 @@
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
-    const screenContent = hasEmbed
-      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
+      const screenContent = hasEmbed
+      ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Connecting to Donut Watch…</span></div>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvBar = player.servers.length
       ? `<div class="server-bar"><span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
           `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-        ).join("")}</div>`
+        ).join("")}<span class="server-hint">Slow or blank? Switch server.</span></div>`
       : "";
 
     let prevTarget = null;
@@ -1194,12 +1201,23 @@
       + (prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : "")
       + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
       + `<button type="button" class="player-tool-btn" data-toggle-fullpage="1">${player.fullPage ? "Exit Full Page" : "Full Page"}</button>`
+      + (player.servers.length > 1 ? `<button type="button" class="player-tool-btn" data-next-server="1">Next Server</button>` : "")
       + `<button type="button" class="player-tool-btn" data-go-fullscreen="1">Fullscreen</button>`
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "All Episodes"}</button>`
       + `</div></div>`
       + srvBar
       + `<p>${esc(x.d)}</p>`
       + `</div></div>`;
+
+    if (hasEmbed) {
+      const frame = $("#watchFrame");
+      const loader = $("#playerLoading");
+      if (loader) {
+        const hideLoader = () => { loader.classList.add("is-hidden"); };
+        frame?.addEventListener("load", hideLoader, { once: true });
+        setTimeout(hideLoader, 7500);
+      }
+    }
   }
 
   function renderWatchAuthGate(x) {
@@ -1307,12 +1325,13 @@
                 sandboxSafe: true
               }));
             if (added.length) {
-              player.servers.push(...added.map((s, idx) => ({ ...s, name: `Server ${player.servers.length + idx + 1}` })));
+              const baseLen = player.servers.length;
+              player.servers.push(...added.map((s, idx) => ({ ...s, name: `Server ${baseLen + idx + 1}` })));
               const bar = document.querySelector("#playerSheet .server-bar");
               if (bar) {
                 bar.innerHTML = `<span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
                   `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-                ).join("")}`;
+                ).join("")}<span class="server-hint">Slow or blank? Switch server.</span>`;
               }
             }
           } catch {}
@@ -1732,6 +1751,19 @@
       return;
     }
 
+    if (t.closest("[data-next-server]") && player.id !== null && player.servers.length > 1) {
+      const nextIdx = (player.activeServerIdx + 1) % player.servers.length;
+      const srv = player.servers[nextIdx];
+      const x = byId(player.id);
+      if (srv && x) {
+        player.activeServerIdx = nextIdx;
+        player.embedUrl = srv.url;
+        renderPlayerShell(x, { title: "Loading", body: "" });
+        toast(`Switched to ${srv.type} · ${srv.name}`);
+      }
+      return;
+    }
+
     const seasonBtn = t.closest("[data-select-season]");
     if (seasonBtn && currentDetail !== null) {
       currentSeason = Number(seasonBtn.dataset.selectSeason || 1);
@@ -1776,8 +1808,27 @@
 
     if (t.closest("[data-go-fullscreen]")) {
       const el = $("#playerScreen");
-      if (el && el.requestFullscreen) el.requestFullscreen().catch(() => toast("Fullscreen is unavailable here"));
-      else toast("Fullscreen is unavailable here");
+      const req = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen);
+      if (req) {
+        try {
+          const p = req.call(el);
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              player.fullPage = true;
+              $("#playerSheet")?.classList.add("is-fullpage");
+              toast("Switched to Full Page mode");
+            });
+          }
+        } catch {
+          player.fullPage = true;
+          $("#playerSheet")?.classList.add("is-fullpage");
+          toast("Switched to Full Page mode");
+        }
+      } else if (player.id !== null) {
+        player.fullPage = !player.fullPage;
+        $("#playerSheet")?.classList.toggle("is-fullpage", player.fullPage);
+        toast(player.fullPage ? "Switched to Full Page mode" : "Exited Full Page mode");
+      }
       return;
     }
 
@@ -1968,7 +2019,9 @@
   document.addEventListener("pointerdown", () => {
     if (!TV_UA_RX.test(navigator.userAgent || "") && tvMode) {
       tvMode = false;
+      document.documentElement.classList.remove("tv-mode");
       document.body.classList.remove("tv-mode");
+      restartHeroTimer();
     }
   }, { passive: true });
 
