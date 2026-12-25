@@ -69,7 +69,12 @@
   const qrBox = document.getElementById("bill-qr-box");
   const qrCaption = document.getElementById("bill-qr-caption");
   const upiLink = document.getElementById("bill-upi-link");
-  const chipsWrap = document.getElementById("bill-amount-chips");
+  const selectedPlanEl = document.getElementById("bill-selected-plan");
+
+  function updateSelectedPlanBadge() {
+    if (!selectedPlanEl) return;
+    selectedPlanEl.textContent = `${currentNote} · ₹${currentAmount}`;
+  }
 
   function buildUpiUri(amount, note) {
     const params = new URLSearchParams({
@@ -248,24 +253,9 @@
       const niceCycle = qCycle === "yearly" ? "Yearly" : (qCycle === "monthly" ? "Monthly" : "");
       const nicePlan = qOpt || (qPlan === "all-inclusive" ? "All Inclusive" : qPlan === "combo" ? "Combo Plan" : qPlan === "single" ? "Single Plan" : "Donut Watch");
       currentNote = niceCycle ? `${nicePlan} · ${niceCycle}` : nicePlan;
-      if (chipsWrap) {
-        chipsWrap.querySelectorAll(".bill-chip").forEach(btn => {
-          btn.classList.toggle("is-active", Number(btn.dataset.amt) === currentAmount);
-        });
-      }
     }
+    updateSelectedPlanBadge();
   }
-
-  chipsWrap?.addEventListener("click", e => {
-    const btn = e.target.closest(".bill-chip");
-    if (!btn) return;
-    const amt = Number(btn.dataset.amt || 0);
-    if (!amt) return;
-    currentAmount = amt;
-    currentNote = btn.dataset.label || "Donut Watch";
-    chipsWrap.querySelectorAll(".bill-chip").forEach(b => b.classList.toggle("is-active", b === btn));
-    renderQr();
-  });
 
   // Mobile-only: save user's UPI ID and launch pre-filled UPI payment link
   const upiForm = document.getElementById("bill-user-upi-form");
@@ -327,7 +317,7 @@
     const isMode = step === "mode";
     const isUpi = step === "upi";
     if (summaryStep) summaryStep.hidden = !isSummary;
-    if (chipsWrap) chipsWrap.hidden = isSummary;
+    if (selectedPlanEl) selectedPlanEl.hidden = isSummary;
     if (modeWrap) modeWrap.hidden = !isMode;
     if (upiStep) upiStep.hidden = !isUpi;
     if (modeBadge) modeBadge.hidden = isSummary;

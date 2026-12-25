@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
-  <link rel="stylesheet" href="billing.css?v=11">
+  <link rel="stylesheet" href="billing.css?v=12">
 </head>
 <body class="dark-mode" data-donut-ai-theme="dark" data-analytics-product="watch" data-billing-page>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -111,14 +111,8 @@
           <div id="bill-active-method-view"></div>
         </div>
 
-        <div class="bill-amount-chips" id="bill-amount-chips" role="group" aria-label="Plan amount" hidden>
-          <button type="button" class="bill-chip" data-amt="10" data-label="Single Plan · Monthly">Single ₹10/mo</button>
-          <button type="button" class="bill-chip" data-amt="75" data-label="Single Plan · Yearly">Single ₹75/yr</button>
-          <button type="button" class="bill-chip" data-amt="20" data-label="Combo Plan · Monthly">Combo ₹20/mo</button>
-          <button type="button" class="bill-chip" data-amt="100" data-label="Combo Plan · Yearly">Combo ₹100/yr</button>
-          <button type="button" class="bill-chip" data-amt="30" data-label="All Inclusive · Monthly">All ₹30/mo</button>
-          <button type="button" class="bill-chip is-active" data-amt="120" data-label="All Inclusive · Yearly">All ₹120/yr</button>
-        </div>
+        <!-- Selected plan & amount are carried from Pricing via JS (no visible plan chips) -->
+        <div class="bill-selected-plan" id="bill-selected-plan" hidden></div>
 
         <!-- Step 1: Mode selector (all 4 options: UPI Active + 3 Coming Soon) -->
         <div id="bill-mode-wrap" hidden>
@@ -242,7 +236,7 @@
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="vendor/qrcode.js" defer></script>
   <script src="account.js?v=sync-27" defer></script>
-  <script src="billing.js?v=11" defer></script>
+  <script src="billing.js?v=12" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>
