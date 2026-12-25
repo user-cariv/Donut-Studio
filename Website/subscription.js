@@ -3,87 +3,76 @@
 
   const PLANS = [
     {
-      id: "anime",
-      kicker: "Starter",
-      name: "Anime",
-      desc: "Every anime series and movie in Sub & Dub.",
+      id: "single",
+      kicker: "Single Plan",
+      name: "Any 1 Category",
+      desc: "Same simple price for Anime, Cinema, Cartoons, or Sports.",
       monthly: 10,
       yearly: 75,
       devices: "1 device",
       featured: false,
       cta: "Buy Now",
-      includes: { anime: true, cinema: false, cartoons: false, sports: false },
+      options: ["Anime", "Cinema", "Cartoons", "Sports"],
+      defaultOption: "Anime",
       features: [
-        { label: "Anime series & movies (Sub & Dub)", on: true },
-        { label: "Cinema (Movies & Web Series)", on: false },
-        { label: "Cartoons", on: false, soon: true },
-        { label: "Sports", on: false, soon: true },
+        { label: "Pick any 1: Anime, Cinema, Cartoons or Sports", on: true },
+        { label: "Same price for every single plan", on: true },
         { label: "1 device (Desktop, Mobile or TV)", on: true },
-        { label: "HD streaming & cloud sync", on: true }
+        { label: "HD streaming & cloud sync", on: true },
+        { label: "Continue Watching & Watchlist", on: true }
       ]
     },
     {
-      id: "anime-cinema",
-      kicker: "Popular",
-      name: "Anime + Cinema",
-      desc: "Full anime catalog plus Hollywood, Bollywood & web series.",
-      monthly: 15,
-      yearly: 90,
-      devices: "2 devices",
-      featured: false,
-      cta: "Buy Now",
-      includes: { anime: true, cinema: true, cartoons: false, sports: false },
-      features: [
-        { label: "Anime series & movies (Sub & Dub)", on: true },
-        { label: "Cinema (Movies & Web Series)", on: true },
-        { label: "Cartoons", on: false, soon: true },
-        { label: "Sports", on: false, soon: true },
-        { label: "2 devices at once", on: true },
-        { label: "HD streaming & cloud sync", on: true }
-      ]
-    },
-    {
-      id: "cinema-sports",
-      kicker: "Live & Film",
-      name: "Cinema + Sports",
-      desc: "Movies, web series, and upcoming live sports coverage.",
+      id: "combo",
+      kicker: "Combo Plan",
+      name: "Any 2 Categories",
+      desc: "Same combo price for any pair you choose.",
       monthly: 20,
       yearly: 100,
       devices: "2 devices",
       featured: false,
       cta: "Buy Now",
-      includes: { anime: false, cinema: true, cartoons: false, sports: true },
+      options: [
+        "Anime + Cinema",
+        "Cinema + Sports",
+        "Anime + Sports",
+        "Anime + Cartoons",
+        "Cinema + Cartoons",
+        "Cartoons + Sports"
+      ],
+      defaultOption: "Anime + Cinema",
       features: [
-        { label: "Anime series & movies (Sub & Dub)", on: false },
-        { label: "Cinema (Movies & Web Series)", on: true },
-        { label: "Cartoons", on: false, soon: true },
-        { label: "Sports", on: true, soon: true },
+        { label: "Pick any 2 categories together", on: true },
+        { label: "Same price for every combo plan", on: true },
         { label: "2 devices at once", on: true },
-        { label: "HD streaming & cloud sync", on: true }
+        { label: "HD streaming & cloud sync", on: true },
+        { label: "Continue Watching & Watchlist", on: true }
       ]
     },
     {
       id: "all-inclusive",
       kicker: "Everything",
       name: "All Inclusive",
-      desc: "Unlock Anime, Cinema, Cartoons, and Sports in one plan.",
+      desc: "Unlock Anime, Cinema, Cartoons, and Sports together.",
       monthly: 30,
       yearly: 120,
       devices: "4 devices",
       featured: true,
       badge: "Best Value",
       cta: "Buy Now",
-      includes: { anime: true, cinema: true, cartoons: true, sports: true },
+      options: ["Anime + Cinema + Cartoons + Sports"],
+      defaultOption: "Anime + Cinema + Cartoons + Sports",
       features: [
         { label: "Anime series & movies (Sub & Dub)", on: true },
         { label: "Cinema (Movies & Web Series)", on: true },
-        { label: "Cartoons", on: true, soon: true },
-        { label: "Sports", on: true, soon: true },
+        { label: "Cartoons & Sports included", on: true, soon: true },
         { label: "4 devices at once", on: true },
         { label: "HD streaming & cloud sync", on: true }
       ]
     }
   ];
+
+  const selectedOptions = Object.fromEntries(PLANS.map(p => [p.id, p.defaultOption]));
 
   const DESTINATIONS = {
     "": "Donut Studio",
@@ -175,6 +164,13 @@
         return `<li${cls}><span class="sub-feat-ico" aria-hidden="true">${ico}</span><span>${esc(f.label)}${soon}</span></li>`;
       }).join("");
 
+      const chosen = selectedOptions[plan.id] || plan.defaultOption;
+      const picksHtml = plan.options.length > 1
+        ? `<div class="sub-picks" role="group" aria-label="Choose ${esc(plan.kicker)}">${plan.options.map(opt =>
+            `<button type="button" class="sub-pick-chip${opt === chosen ? " is-selected" : ""}" data-plan-id="${esc(plan.id)}" data-pick-opt="${esc(opt)}" aria-pressed="${String(opt === chosen)}">${esc(opt)}</button>`
+          ).join("")}</div>`
+        : `<div class="sub-picks"><span class="sub-pick-chip is-selected">${esc(chosen)}</span></div>`;
+
       return `<article class="sub-card${plan.featured ? " is-featured" : ""}">
         <div class="sub-card-top">
           <span class="sub-plan-kicker">${esc(plan.kicker)}</span>
@@ -190,6 +186,7 @@
           </div>
           <p class="sub-price-sub">${subText}</p>
         </div>
+        ${picksHtml}
         <button type="button" class="sub-cta" data-pick-plan="${esc(plan.id)}">${esc(plan.cta)}</button>
         <ul class="sub-features">${feats}</ul>
       </article>`;
@@ -199,13 +196,10 @@
   function openModal(plan) {
     if (!modalLayer || !plan) return;
     const price = cycle === "yearly" ? `₹${plan.yearly} / year` : `₹${plan.monthly} / month`;
-    const includedList = Object.entries(plan.includes)
-      .filter(([, on]) => on)
-      .map(([k]) => k[0].toUpperCase() + k.slice(1))
-      .join(", ");
-    if (modalTitle) modalTitle.textContent = plan.name;
+    const includedList = selectedOptions[plan.id] || plan.defaultOption;
+    if (modalTitle) modalTitle.textContent = plan.kicker === "Everything" ? plan.name : `${plan.kicker} · ${includedList}`;
     if (modalCopy) {
-      modalCopy.textContent = "Paid subscriptions are coming soon. Because you are a current Donut Studio user, you already have free access today — no payment is required.";
+      modalCopy.textContent = "Paid subscriptions are coming soon. Because you are a current Donut Watch user, you already have free access today — no payment is required.";
     }
     if (modalSummary) {
       modalSummary.innerHTML = `
@@ -234,6 +228,13 @@
   });
 
   grid?.addEventListener("click", e => {
+    const optBtn = e.target.closest("[data-pick-opt]");
+    if (optBtn) {
+      const pid = optBtn.dataset.planId;
+      selectedOptions[pid] = optBtn.dataset.pickOpt;
+      renderPlans();
+      return;
+    }
     const btn = e.target.closest("[data-pick-plan]");
     if (!btn) return;
     const plan = PLANS.find(p => p.id === btn.dataset.pickPlan);

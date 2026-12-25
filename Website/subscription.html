@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
-  <link rel="stylesheet" href="subscription.css?v=3">
+  <link rel="stylesheet" href="subscription.css?v=4">
 </head>
 <body class="dark-mode" data-donut-ai-theme="dark" data-analytics-product="watch" data-subscription-page>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -81,9 +81,8 @@
           <thead>
             <tr>
               <th scope="col">Feature</th>
-              <th scope="col">Anime</th>
-              <th scope="col">Anime + Cinema</th>
-              <th scope="col">Cinema + Sports</th>
+              <th scope="col">Single Plan</th>
+              <th scope="col">Combo Plan</th>
               <th scope="col" class="is-featured">All Inclusive</th>
             </tr>
           </thead>
@@ -91,48 +90,47 @@
             <tr>
               <td>Monthly price</td>
               <td>₹10</td>
-              <td>₹15</td>
               <td>₹20</td>
               <td class="is-featured">₹30</td>
             </tr>
             <tr>
               <td>Yearly price</td>
               <td>₹75</td>
-              <td>₹90</td>
               <td>₹100</td>
               <td class="is-featured">₹120</td>
             </tr>
             <tr>
+              <td>Categories included</td>
+              <td>Any 1 category</td>
+              <td>Any 2 categories</td>
+              <td class="is-featured">All 4 categories</td>
+            </tr>
+            <tr>
               <td>Anime (Sub &amp; Dub)</td>
-              <td class="yes" aria-label="Included">✓</td>
-              <td class="yes" aria-label="Included">✓</td>
-              <td class="no" aria-label="Not included">—</td>
+              <td>Selectable</td>
+              <td>Selectable</td>
               <td class="yes is-featured" aria-label="Included">✓</td>
             </tr>
             <tr>
               <td>Cinema (Movies &amp; Web Series)</td>
-              <td class="no" aria-label="Not included">—</td>
-              <td class="yes" aria-label="Included">✓</td>
-              <td class="yes" aria-label="Included">✓</td>
+              <td>Selectable</td>
+              <td>Selectable</td>
               <td class="yes is-featured" aria-label="Included">✓</td>
             </tr>
             <tr>
               <td>Sports (Coming soon)</td>
-              <td class="no" aria-label="Not included">—</td>
-              <td class="no" aria-label="Not included">—</td>
-              <td class="yes" aria-label="Included">✓</td>
+              <td>Selectable</td>
+              <td>Selectable</td>
               <td class="yes is-featured" aria-label="Included">✓</td>
             </tr>
             <tr>
               <td>Cartoons (Coming soon)</td>
-              <td class="no" aria-label="Not included">—</td>
-              <td class="no" aria-label="Not included">—</td>
-              <td class="no" aria-label="Not included">—</td>
+              <td>Selectable</td>
+              <td>Selectable</td>
               <td class="yes is-featured" aria-label="Included">✓</td>
             </tr>
             <tr>
               <td>Continue Watching &amp; Watchlist sync</td>
-              <td class="yes" aria-label="Included">✓</td>
               <td class="yes" aria-label="Included">✓</td>
               <td class="yes" aria-label="Included">✓</td>
               <td class="yes is-featured" aria-label="Included">✓</td>
@@ -141,12 +139,10 @@
               <td>Devices at once</td>
               <td>1 device</td>
               <td>2 devices</td>
-              <td>2 devices</td>
               <td class="is-featured">4 devices</td>
             </tr>
             <tr>
               <td>Desktop, Mobile &amp; Smart TV</td>
-              <td class="yes" aria-label="Included">✓</td>
               <td class="yes" aria-label="Included">✓</td>
               <td class="yes" aria-label="Included">✓</td>
               <td class="yes is-featured" aria-label="Included">✓</td>
@@ -204,7 +200,7 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-24" defer></script>
-  <script src="subscription.js?v=4" defer></script>
+  <script src="subscription.js?v=5" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>
