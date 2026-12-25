@@ -714,9 +714,7 @@
         <div class="player" id="game-player-stage">
           <div class="player-fp-bar" id="player-fp-bar">
             <button type="button" id="fp-crop-btn" hidden>⚙ Options</button>
-            <button type="button" id="fp-os-fs-btn">⛶ Monitor Fullscreen</button>
             <button type="button" class="fp-stop" id="fp-exit-game-btn">✕ Exit Game</button>
-            <button type="button" class="fp-exit" id="fp-exit-btn">✕ Exit Full Page</button>
             <button type="button" class="fp-controls-toggle" id="fp-controls-toggle" aria-label="Hide game controls" aria-expanded="true" aria-controls="player-fp-bar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <div class="poster" id="player-poster">
@@ -728,9 +726,8 @@
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                     <span>${esc(tr('playNow'))}</span>
                   </button>
-                  <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
                 </div>
-                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Direct full-screen launch · Click Play Now to start playing' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
+                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Click Play Now to start playing' : 'Plays directly inside Donut Games'}</p>
               </div>
             </div>
           </div>
@@ -745,15 +742,13 @@
           <button type="button" class="tv-action-btn" id="like-up-btn" aria-pressed="${vote === 1}">👍 Like</button>
           <button type="button" class="tv-action-btn" id="like-down-btn" aria-pressed="${vote === -1}">👎</button>
           <button type="button" class="tv-action-btn" id="save-game-btn" aria-pressed="${saved}">${saved ? '✓ Favorited' : '+ Favorite'}</button>
-          <button type="button" class="tv-action-btn" id="fullpage-game-btn">⛶ Full Page</button>
-          <button type="button" class="tv-action-btn tv-btn-fs" id="fullscreen-game-btn">⛶ Fullscreen</button>
           <button type="button" class="tv-action-btn tv-btn-exit" id="exit-game-btn" hidden>✕ Exit Game</button>
           <button type="button" class="tv-action-btn" id="toggle-crop-btn" hidden>⚙ Host Options</button>
           <button type="button" class="tv-action-btn" id="open-tab-btn">Launch Window ↗</button>
           <button type="button" class="tv-action-btn" id="share-copy-btn">Share</button>
         </div>
       </div>
-      <p class="player-deck-note">${g.phone ? "Touch controls supported." : "Keyboard or controller recommended."} Use Full Page for a larger view. Select Exit Full Page to return.</p>
+      <p class="player-deck-note">${g.phone ? "Touch controls supported." : "Keyboard or controller recommended."}</p>
 
       ${g.availabilityNote || g.note ? `<div class="g-note-warn">${esc(g.availabilityNote || g.note)}</div>` : ''}
 
@@ -789,9 +784,8 @@
               <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
               <span>${esc(tr('playNow'))}</span>
             </button>
-            <button type="button" class="tv-btn-glass" id="player-launch-fullpage-btn">⛶ Play Full Page</button>
           </div>
-          <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Direct full-screen launch · Click Play Now to start playing' : 'Plays directly inside Donut Games · Full Page & Fullscreen supported'}</p>
+          <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Click Play Now to start playing' : 'Plays directly inside Donut Games'}</p>
         </div>
       </div>
     </div>`;
@@ -980,20 +974,13 @@
     bindPoster();
     if (!sources.some(s => s.url && !s.down)) {
       document.querySelector('.player-play-overlay').textContent = 'Currently unavailable';
-      document.querySelectorAll('#player-sources button, #open-tab-btn, #fullpage-game-btn, #fullscreen-game-btn').forEach(btn => { btn.disabled = true; });
+      document.querySelectorAll('#player-sources button, #open-tab-btn').forEach(btn => { btn.disabled = true; });
       document.getElementById('player-poster').style.pointerEvents = 'none';
     }
     document.getElementById('open-tab-btn').onclick = () => {
       if (requirePlayerAccount()) window.open(sources[activeIdx].url, '_blank', 'noopener');
     };
     document.querySelectorAll('#player-sources .src-btn:not(.down)').forEach(btn => { btn.onclick = () => launchSource(Number(btn.dataset.srcIdx)); });
-    document.getElementById('fullpage-game-btn').onclick = () => {
-      if (!requirePlayerAccount()) return;
-      const stage = document.getElementById('game-player-stage');
-      if (stage && !stage.querySelector('iframe') && sources[activeIdx]?.embed !== false) launchSource(activeIdx, true);
-      else setFullPage(!stage?.classList.contains('is-fullpage'));
-    };
-    document.getElementById('fp-exit-btn').onclick = () => setFullPage(false);
     document.getElementById('fp-exit-game-btn').onclick = stopGame;
     document.getElementById('exit-game-btn').onclick = stopGame;
     document.getElementById('fp-controls-toggle').onclick = event => {
@@ -1007,10 +994,6 @@
         ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>'
         : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
     };
-    document.getElementById('fp-os-fs-btn').onclick = () => {
-      const stage = document.getElementById('game-player-stage');
-      stage?.requestFullscreen?.().catch(() => {});
-    };
     document.getElementById('save-game-btn').onclick = () => {
       const on = state.saved.includes(g.slug);
       state.saved = on ? state.saved.filter(x => x !== g.slug) : [g.slug, ...state.saved];
@@ -1022,16 +1005,6 @@
     const setVote = val => { state.likes[g.slug] = state.likes[g.slug] === val ? 0 : val; writeJSON(K_LIKES, state.likes); renderGameView(slug); };
     document.getElementById('like-up-btn').onclick = () => setVote(1);
     document.getElementById('like-down-btn').onclick = () => setVote(-1);
-    document.getElementById('fullscreen-game-btn').onclick = () => {
-      if (!requirePlayerAccount()) return;
-      const stage = document.getElementById('game-player-stage');
-      if (stage && !stage.querySelector('iframe') && sources[activeIdx]?.embed !== false) launchSource(activeIdx, false);
-      if (stage?.requestFullscreen) {
-        stage.requestFullscreen().catch(() => setFullPage(true));
-      } else {
-        setFullPage(true);
-      }
-    };
     document.getElementById('share-copy-btn').onclick = async () => {
       try { await navigator.clipboard.writeText(location.href); showToast('Link copied to clipboard'); } catch { showToast('Copy link from address bar'); }
     };

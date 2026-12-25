@@ -1172,7 +1172,6 @@
 
     $("#sheetHost").innerHTML = `<div class="sheet detail-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
       + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
-      + `<button type="button" class="close-x hero-cast-btn" data-play-full="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}" aria-label="Play full page">${FULLICON}</button>`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close">${XICON}</button>`
       + `<div class="dh-inner"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span><h2 style="margin-top:14px">${esc(x.t)}</h2></div></div>`
       + `<div class="detail-body">`
@@ -1189,7 +1188,6 @@
       + `<button type="button" class="dm-icon-btn${inList ? " on" : ""}" data-toggle-wl="${id}">${inList ? CHECK : PLUS}<span>${inList ? "In My List" : "My List"}</span></button>`
       + `<button type="button" class="dm-icon-btn${liked ? " on" : ""}" data-toggle-like="${id}">${THUMBUP}<span>${liked ? "Liked" : "Rate"}</span></button>`
       + `<button type="button" class="dm-icon-btn" data-share-detail="${id}">${SHAREICON}<span>Share</span></button>`
-      + `<button type="button" class="dm-icon-btn" data-play-full="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${FULLICON}<span>Full Screen</span></button>`
       + `</div>`
       + `<div class="dm-tabs" role="tablist">`
       + `<button type="button" role="tab" aria-selected="${detailTab === "episodes"}" class="dm-tab-btn${detailTab === "episodes" ? " on" : ""}" data-detail-tab="episodes">${watchHead}</button>`
@@ -1418,9 +1416,7 @@
       + `<div class="player-tools">`
       + (prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : "")
       + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
-      + `<button type="button" class="player-tool-btn" data-toggle-fullpage="1">${player.fullPage ? "Exit Full Page" : "Full Page"}</button>`
       + (player.servers.length > 1 ? `<button type="button" class="player-tool-btn" data-next-server="1">Next Server</button>` : "")
-      + `<button type="button" class="player-tool-btn" data-go-fullscreen="1">${getFullscreenEl() ? "Exit Fullscreen" : "Fullscreen"}</button>`
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "All Episodes"}</button>`
       + `</div></div>`
       + srvBar
