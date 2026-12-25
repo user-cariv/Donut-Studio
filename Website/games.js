@@ -2,6 +2,17 @@
 (() => {
   'use strict';
 
+  if (!window.__donutGamesShield) {
+    window.__donutGamesShield = true;
+    const nativeOpen = window.open?.bind(window);
+    window.open = function guardedGameOpen(url, target, features) {
+      if (document.getElementById('game-player-stage')?.querySelector('iframe')) {
+        return null;
+      }
+      return nativeOpen ? nativeOpen(url, target, features) : null;
+    };
+  }
+
   const PER_PAGE = 65;
   const K_RECENT = 'dg-recent';
   const K_SAVED = 'dg-saved';
@@ -908,6 +919,7 @@
         iframe.setAttribute('credentialless', '');
       }
       iframe.allowFullscreen = true;
+      iframe.setAttribute('referrerpolicy', 'no-referrer');
       iframe.addEventListener('load', hideLoading, { once: true });
 
       const cropTop = Number(s.cropTop || g.cropTop || 0);

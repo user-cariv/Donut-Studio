@@ -730,6 +730,34 @@
     }
   }
 
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf)$/i;
+  let shieldBlockedCount = 0;
+
+  function isBlockedEmbed(rawUrl) {
+    try {
+      const h = new URL(rawUrl).hostname.toLowerCase();
+      return BLOCKED_EMBED_HOSTS_RX.test(h);
+    } catch {
+      return true;
+    }
+  }
+
+  function installPopupShield() {
+    if (window.__donutWatchShield) return;
+    window.__donutWatchShield = true;
+    const nativeOpen = window.open?.bind(window);
+    window.open = function guardedOpen(url, target, features) {
+      if (player.id !== null) {
+        shieldBlockedCount++;
+        const badge = document.getElementById("dwShieldBadge");
+        if (badge) badge.textContent = `Shield ON · ${shieldBlockedCount} blocked`;
+        return null;
+      }
+      return nativeOpen ? nativeOpen(url, target, features) : null;
+    };
+  }
+  installPopupShield();
+
   function normalizeEmbedUrl(rawUrl) {
     // Strip 1anime popup-ad wrapper to load the clean megaplay player directly
     const mp = String(rawUrl || "").match(/^https:\/\/1anime\.site\/megaplay\/stream\/(.+)$/i);
@@ -836,7 +864,7 @@
         });
       }
     }
-    const cleanList = list.filter(s => !/moonflix\.website/i.test(s.url));
+    const cleanList = list.filter(s => !isBlockedEmbed(s.url));
     const filteredList = cleanList.some(s => /megaplay\.buzz/i.test(s.url))
       ? cleanList.filter(s => !/1anime\.site/i.test(s.url))
       : cleanList;
@@ -1166,12 +1194,13 @@
       ? `<img src="${esc(bgImg)}" alt="">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
-    const hasEmbed = Boolean(player.embedUrl);
+    const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
-      const sandboxAttr = ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"';
+    const sandboxAttr = ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"';
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
+    const shieldBadgeHtml = `<span class="dw-shield-pill" id="dwShieldBadge" title="Blocks popups, popunders, and top-page redirects automatically on every device">🛡 Shield ON${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span>`;
       const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Connecting to Donut Watch…</span></div>`
         + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
@@ -1180,7 +1209,7 @@
     const srvBar = player.servers.length
       ? `<div class="server-bar"><span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
           `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-        ).join("")}<span class="server-hint">Slow or blank? Switch server.</span></div>`
+        ).join("")}${shieldBadgeHtml}<span class="server-hint">Slow or blank? Switch server.</span></div>`
       : "";
 
     let prevTarget = null;
@@ -1351,7 +1380,7 @@
               if (bar) {
                 bar.innerHTML = `<span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
                   `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-                ).join("")}<span class="server-hint">Slow or blank? Switch server.</span>`;
+                ).join("")}<span class="dw-shield-pill" id="dwShieldBadge" title="Blocks popups, popunders, and top-page redirects automatically on every device">🛡 Shield ON${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span><span class="server-hint">Slow or blank? Switch server.</span>`;
               }
             }
           } catch {}
