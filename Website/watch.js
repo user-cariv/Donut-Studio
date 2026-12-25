@@ -57,13 +57,15 @@
     Anime: ["All", "Anime Series", "Anime Movies"],
     Cinema: ["All", "Hollywood", "Bollywood", "Web Series"],
     Cartoons: ["All", "Cartoon Series", "Cartoon Movies"],
-    Sports: ["All", "Live", "Highlights", "Upcoming", "Basketball", "American Football", "Football", "Fight", "Cricket", "Darts", "Other"]
+    Sports: ["All", "Live", "F1", "Highlights", "Upcoming", "Basketball", "American Football", "Football", "Fight", "Cricket", "Darts", "Other"]
   };
   const ANIME_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Mystery", "Romance", "School", "Sci-Fi", "Shounen", "Slice of Life", "Sports", "Supernatural", "Psychological"];
   const CINEMA_GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Series", "Thriller"];
   const CARTOON_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Family", "Fantasy", "Kids", "Mystery", "Sci-Fi", "Superhero", "Supernatural"];
-  const SPORTS_GENRES = ["All", "Live", "Highlights", "Upcoming", "NBA", "NFL", "Premier League", "UFC", "WWE", "Cricket", "Football", "Basketball", "Darts"];
+  const SPORTS_GENRES = ["All", "Live", "F1", "Highlights", "Upcoming", "NBA", "NFL", "Premier League", "UFC", "WWE", "Cricket", "Football", "Basketball", "Darts"];
   const SPORTS_API_BASES = ["https://reedstreams.pk", "https://reedstreams.st"];
+  const F1_SOURCE_URL = "https://f1net1.dpdns.org/source.txt";
+  const F1_LIVE_BUFFER_MS = 20 * 60 * 1000;
   const SPORT_CAT_NAMES = {
     "american-football": "American Football",
     basketball: "Basketball",
@@ -364,6 +366,141 @@
     };
   }
 
+  function parseF1SourceTxt(txt) {
+    const out = [];
+    for (const line of String(txt || "").split(/\r?\n/)) {
+      const parts = line.split("|").map(s => s.trim());
+      if (parts.length < 3) continue;
+      const [name, slug, url] = parts;
+      if (/^https?:\/\//i.test(url)) out.push({ name: name || slug, url });
+    }
+    return out;
+  }
+
+  function findActiveF1Session(sessions) {
+    const now = Date.now();
+    return (sessions || []).find(s => s?.start && s?.end && now >= s.start - F1_LIVE_BUFFER_MS && now <= s.end + F1_LIVE_BUFFER_MS) || null;
+  }
+
+  function findNextF1Session(sessions) {
+    const now = Date.now();
+    return (sessions || []).find(s => s?.start && s.start > now) || null;
+  }
+
+  async function fetchLiveF1Streams(fallbackStreams) {
+    try {
+      const res = await fetch(F1_SOURCE_URL, { cache: "no-store", signal: AbortSignal.timeout(7000) });
+      if (res.ok) {
+        const parsed = parseF1SourceTxt(await res.text());
+        if (parsed.length) return parsed;
+      }
+    } catch {}
+    return Array.isArray(fallbackStreams) ? fallbackStreams : [];
+  }
+
+  async function fetchOpenF1Sessions(fallbackSessions) {
+    try {
+      const yr = new Date().getUTCFullYear();
+      const res = await fetch(`https://api.openf1.org/v1/sessions?year=${yr}`, { cache: "no-store", signal: AbortSignal.timeout(7000) });
+      if (res.ok) {
+        const arr = await res.json();
+        const mapped = (Array.isArray(arr) ? arr : []).map(s => {
+          const start = Date.parse(s.date_start || "");
+          const end = Date.parse(s.date_end || "");
+          if (!start || !end) return null;
+          return {
+            name: String(s.session_name || s.session_type || "Session").trim(),
+            loc: String(s.location || s.country_name || "Grand Prix").trim(),
+            circuit: String(s.circuit_short_name || "").trim(),
+            start,
+            end
+          };
+        }).filter(Boolean).sort((a, b) => a.start - b.start);
+        if (mapped.length) return mapped;
+      }
+    } catch {}
+    return Array.isArray(fallbackSessions) ? fallbackSessions : [];
+  }
+
+  function buildF1Items(f1Sessions, f1LiveStreams, f1Replays) {
+    const active = findActiveF1Session(f1Sessions);
+    const items = [];
+    if (active && f1LiveStreams.length) {
+      const servers = f1LiveStreams.map((s, i) => ({
+        type: /4k|uhd/i.test(s.name) ? "4K" : (/hd/i.test(s.name) ? "HD" : "LIVE"),
+        name: s.name || `Stream ${i + 1}`,
+        url: s.url,
+        lang: "Live"
+      }));
+      items.push({
+        sportId: `f1-live-${active.start}`,
+        isSport: true,
+        isF1: true,
+        isLive: true,
+        statusLabel: "LIVE NOW",
+        sportStatus: "live",
+        league: "Formula 1",
+        venue: active.circuit || active.loc || "",
+        sportServers: servers,
+        t: `${active.loc || "Formula 1"} · ${active.name || "Live"}`,
+        y: new Date(active.start).getFullYear(),
+        k: "Live",
+        type: "Live Sport",
+        section: "Sports",
+        sub: "F1",
+        e: "LIVE",
+        n: servers.length,
+        s: 9.4,
+        a: "LIVE",
+        g: ["Live", "F1", "Formula 1"],
+        poster: "watch-hero-sports.jpg",
+        art: "watch-hero-sports.jpg",
+        d: "",
+        c: ["#450a0a", "#dc2626"],
+        gl: "F1",
+        tag: "live"
+      });
+    }
+    // When F1 is NOT live: replays appear in F1 tab AND Highlights tab.
+    // When F1 IS live: replays are removed from F1 tab (live stream takes its place) and kept in Highlights tab.
+    for (let i = 0; i < (f1Replays || []).length; i++) {
+      const r = f1Replays[i];
+      if (!r?.id || !r?.url || !r?.t) continue;
+      const thumb = r.p || `https://i.ytimg.com/vi/${r.id}/hqdefault.jpg`;
+      items.push({
+        sportId: `hl-${r.id}`,
+        isSport: true,
+        isF1: true,
+        isF1Replay: true,
+        isHighlight: true,
+        isLive: false,
+        statusLabel: "Replay",
+        sportStatus: "highlights",
+        league: "Formula 1",
+        venue: "",
+        sportServers: [{ type: "YT · HD", name: "YouTube Replay", url: r.url, lang: "Official" }],
+        t: String(r.t).trim(),
+        y: r.pub ? Number(r.pub.slice(0, 4)) : new Date().getFullYear(),
+        k: "Replay",
+        type: "F1 Replay",
+        section: "Sports",
+        sub: active ? "Highlights" : "F1",
+        e: "Replay",
+        n: 1,
+        s: 9.2,
+        a: "HD",
+        g: active ? ["Highlights", "F1", "Formula 1"] : ["F1", "Highlights", "Formula 1"],
+        poster: thumb,
+        art: thumb,
+        d: "",
+        c: ["#450a0a", "#ef4444"],
+        gl: "F1",
+        tag: i < 3 ? "new" : ""
+      });
+    }
+    return { items, active, next: findNextF1Session(f1Sessions) };
+  }
+
   async function fetchLiveSports() {
     for (const base of SPORTS_API_BASES) {
       try {
@@ -602,6 +739,8 @@
     return pool().filter(x => {
       const okSub = state.sub === "All"
         || (x.isSport && state.sub === "Live" && x.isLive)
+        || (x.isSport && state.sub === "F1" && x.isF1 && (x.isLive || x.sub === "F1"))
+        || (x.isSport && state.sub === "Highlights" && x.isHighlight)
         || (x.isSport && state.sub === "Upcoming" && x.sportStatus === "upcoming")
         || x.sub === state.sub;
       const okGen = state.genre === "All" || (x.g || []).includes(state.genre);
@@ -724,9 +863,13 @@
           + rowSection("Sci-Fi & Fantasy", "Worlds beyond imagination", genreRow("Sci-Fi")));
     } else if (state.section === "Sports") {
       const liveNow = P.filter(x => x.isLive);
+      const f1Live = P.filter(x => x.isF1 && x.isLive);
+      const f1Replays = P.filter(x => x.isF1Replay && !f1Live.length);
+      const f1RowItems = f1Live.length ? f1Live : f1Replays;
       const highlights = P.filter(x => x.isHighlight);
       const liveOrPop = P.filter(x => !x.isHighlight && (x.tag === "trending" || x.isLive));
       rows = (liveNow.length ? rowSection("Live Now", "", liveNow.slice(0, rowLimit)) : "")
+        + (f1RowItems.length ? rowSection("Formula 1", f1Live.length ? "Live now" : "Replays", f1RowItems.slice(0, rowLimit)) : "")
         + (highlights.length ? rowSection("Match Highlights", "Official highlights", highlights.slice(0, rowLimit)) : "")
         + rowSection("Featured Matches", "", (liveOrPop.length ? liveOrPop : P.filter(x => !x.isHighlight)).slice(0, rowLimit))
         + rowSection("Basketball", "", bySub("Basketball"))
@@ -734,7 +877,7 @@
         + rowSection("Football", "", bySub("Football"))
         + rowSection("Combat Sports", "", bySub("Fight"))
         + (tvMode ? "" :
-            rowSection("Cricket & More", "", P.filter(x => !x.isHighlight && !["Basketball", "American Football", "Football", "Fight"].includes(x.sub)).slice(0, rowLimit)));
+            rowSection("Cricket & More", "", P.filter(x => !x.isHighlight && !x.isF1 && !["Basketball", "American Football", "Football", "Fight"].includes(x.sub)).slice(0, rowLimit)));
     } else {
       rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
@@ -2467,14 +2610,21 @@
     }
     renderMain();
     requestAnimationFrame(movePills);
-    const [animeItems, cinemaItems, cartoonItems, highlightRaw] = await Promise.all([
+    const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=202612250440").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252020").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("sports-highlights.json?v=202612251613").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("sports-highlights.json?v=202612251613").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("f1-data.json?v=202612251715").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
-    const highlightItems = Array.isArray(highlightRaw) ? highlightRaw.map(normalizeHighlightItem).filter(Boolean) : [];
-    buildCatalog(animeItems, cinemaItems, cartoonItems, highlightItems);
+    let f1Sessions = Array.isArray(f1Raw?.sessions) ? f1Raw.sessions : [];
+    let f1LiveStreams = Array.isArray(f1Raw?.liveStreams) ? f1Raw.liveStreams : [];
+    const f1Replays = Array.isArray(f1Raw?.replays) ? f1Raw.replays : [];
+    const f1ReplayIds = new Set(f1Replays.map(r => `hl-${r.id}`));
+    const highlightItems = (Array.isArray(highlightRaw) ? highlightRaw.map(normalizeHighlightItem).filter(Boolean) : [])
+      .filter(h => !f1ReplayIds.has(h.sportId));
+    const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
+    buildCatalog(animeItems, cinemaItems, cartoonItems, initialF1.concat(highlightItems));
     trackWatchActive();
     loadState();
     renderHero();
@@ -2494,10 +2644,19 @@
       return true;
     };
     const resumedNow = tryAutoResume();
-    const refreshLiveSports = () => fetchLiveSports().then(sportItems => {
-      if (!sportItems.length || currentDetail !== null || player.id !== null) return;
+    const refreshLiveSports = () => Promise.all([
+      fetchLiveSports(),
+      fetchOpenF1Sessions(f1Sessions),
+      fetchLiveF1Streams(f1LiveStreams)
+    ]).then(([sportItems, nextSessions, nextLiveStreams]) => {
+      if (currentDetail !== null || player.id !== null) return;
       if (tvMode && state.section === "Sports" && document.activeElement?.closest("#main")) return;
-      buildCatalog(animeItems, cinemaItems, cartoonItems, sportItems.concat(highlightItems));
+      f1Sessions = nextSessions;
+      f1LiveStreams = nextLiveStreams;
+      const f1Items = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
+      const mergedSports = (sportItems.length ? sportItems : CATALOG.filter(x => x.isSport && !x.isHighlight && !x.isF1))
+        .concat(f1Items, highlightItems);
+      buildCatalog(animeItems, cinemaItems, cartoonItems, mergedSports);
       if (!resumedNow && resumeKey && resumeKey.startsWith("sp:")) tryAutoResume();
       if (state.section === "Sports" || state.query.trim()) {
         renderHero();

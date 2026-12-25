@@ -27,26 +27,27 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Refresh YouTube sports highlights (prune >7 days old)
+      - name: Refresh YouTube sports highlights & F1 live/replay data
         run: node scripts/update-sports-highlights.mjs
 
-      - name: Validate highlights JSON and watch.js
+      - name: Validate highlights JSON, F1 data, and watch.js
         run: |
           node -e "const d=JSON.parse(require('fs').readFileSync('Website/sports-highlights.json','utf8')); if(!Array.isArray(d)) throw new Error('Invalid highlights JSON');"
+          node -e "const f=JSON.parse(require('fs').readFileSync('Website/f1-data.json','utf8')); if(!Array.isArray(f.sessions)||!Array.isArray(f.replays)) throw new Error('Invalid f1-data JSON');"
           node --check Website/watch.js
 
       - name: Commit highlights and trigger Pages deploy
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Website/sports-highlights.json Website/watch.html Website/watch.js; then
-            echo "No new sports highlights found."
+          if git diff --quiet -- Website/sports-highlights.json Website/f1-data.json Website/watch.html Website/watch.js; then
+            echo "No new sports highlights or F1 updates found."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Website/sports-highlights.json Website/watch.html Website/watch.js
-          git commit -m "[site-only] Auto-refresh daily YouTube sports highlights"
+          git add Website/sports-highlights.json Website/f1-data.json Website/watch.html Website/watch.js
+          git commit -m "[site-only] Auto-refresh daily YouTube sports highlights & F1 data"
           for attempt in 1 2 3; do
             if git push origin main; then
               break
