@@ -149,6 +149,7 @@
   const settingsPage = document.body.hasAttribute("data-account-settings");
   const settingsUrl = new URL("account-settings/", document.baseURI);
   const subscriptionUrl = new URL("subscription/", document.baseURI);
+  const billingUrl = new URL("billing/", document.baseURI);
   const getSettingsUrl = () => {
     const destination = new URL(settingsUrl);
     const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
@@ -157,6 +158,12 @@
   };
   const getSubscriptionUrl = () => {
     const destination = new URL(subscriptionUrl);
+    const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
+    destination.searchParams.set("from", location.pathname + section);
+    return destination;
+  };
+  const getBillingUrl = () => {
+    const destination = new URL(billingUrl);
     const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
     destination.searchParams.set("from", location.pathname + section);
     return destination;
@@ -1195,6 +1202,7 @@
     isReady: () => authReady,
     getSettingsUrl,
     getSubscriptionUrl,
+    getBillingUrl,
     open,
     openLogoModal,
     updateName,
@@ -1251,10 +1259,7 @@
     } else if (action === "subscription") {
       window.location.assign(getSubscriptionUrl());
     } else if (action === "billing") {
-      const dest = new URL(settingsUrl);
-      dest.searchParams.set("from", location.pathname);
-      dest.hash = "#payments";
-      window.location.assign(dest);
+      window.location.assign(getBillingUrl());
     } else if (action === "logo") {
       openLogoModal();
     } else if (action === "signout") {

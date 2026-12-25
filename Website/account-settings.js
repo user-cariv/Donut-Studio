@@ -4,7 +4,6 @@
   const guest = document.getElementById("account-settings-guest");
   const tabs = document.getElementById("account-settings-tabs");
   const profile = document.getElementById("account-settings-profile");
-  const payments = document.getElementById("account-settings-payments");
   const forms = [...profile.querySelectorAll("[data-profile-field]")];
   const signOut = document.getElementById("profile-sign-out");
   const signOutMessage = document.getElementById("profile-sign-out-message");
@@ -76,14 +75,17 @@
   }
 
   function renderSection() {
+    if (location.hash === "#payments") {
+      const dest = new URL("billing/", document.baseURI);
+      if (fromParam) dest.searchParams.set("from", fromParam);
+      window.location.replace(dest.href);
+      return;
+    }
     const user = api.getUser();
-    const section = location.hash === "#payments" ? "#payments" : "#profile";
     tabs.hidden = !user;
-    profile.hidden = !user || section !== "#profile";
-    payments.hidden = !user || section !== "#payments";
+    profile.hidden = !user;
     for (const link of tabs.querySelectorAll("a")) {
-      if (link.hash === section) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
+      link.setAttribute("aria-current", "page");
     }
   }
 
