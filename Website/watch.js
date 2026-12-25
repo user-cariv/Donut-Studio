@@ -808,13 +808,13 @@
       list.push({ type: "SUB · HD", name: `Server ${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
     }
 
-    // Secondary TMDB-backed clean servers (removed moonflix QR/robot interstitial; sandbox-safe, lightweight first)
+    // Secondary TMDB-backed clean servers — prefer Hindi → English where available
     if (tmdb) {
-      list.push({ type: "FAST · HD", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1`, sandboxSafe: true });
+      list.push({ type: "HINDI · ENG", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi`, sandboxSafe: true });
       if (!al) {
-        list.push({ type: "MULTI-AUDIO", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}`, sandboxSafe: true });
+        list.push({ type: "ENG · MULTI", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}`, sandboxSafe: true });
       }
-      list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads`, sandboxSafe: true });
+      list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: true });
     }
 
     return list;
@@ -826,16 +826,13 @@
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
-    const isIndian = x.sub === "Bollywood" || INDIAN_CINEMA_LANGS.has((x.lang || "").toLowerCase());
-    // Removed moonflix (in-iframe 20s "Confirm you're not a robot" QR interstitial),
-    // vidora.ac (anti-sandbox/popups), and embed.filmu.in (duplicate of vidly.pro).
-    const vidnest = { type: isIndian ? "FAST · HD" : "FAST · HD", name: "Server", url: `https://vidnest.fun/${seg}`, sandboxSafe: true };
-    const vidly = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1`, sandboxSafe: true };
-    const vidlink = { type: "DONUT HD", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true`, sandboxSafe: true };
-    const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads`, sandboxSafe: true };
-    const ordered = isIndian
-      ? [vidly, vidnest, vidlink, gold]
-      : [vidnest, vidly, vidlink, gold];
+    // Default language order: Hindi first, then English, then other languages.
+    // Removed moonflix (in-iframe 20s QR interstitial), vidora.ac (popups), and embed.filmu.in (duplicate of vidly.pro).
+    const vidly = { type: "HINDI · ENG", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi`, sandboxSafe: true };
+    const vidnest = { type: "ENG · MULTI", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
+    const vidlink = { type: "DONUT HD", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&lang=hi`, sandboxSafe: true };
+    const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: true };
+    const ordered = [vidly, vidnest, vidlink, gold];
     return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
   }
 
@@ -1218,7 +1215,7 @@
     const srvBar = player.servers.length
       ? `<div class="server-bar"><span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
           `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-        ).join("")}${shieldBadgeHtml}<span class="server-hint">Low quality or blank? Pick 1080p in player gear or Switch server.</span></div>`
+        ).join("")}${shieldBadgeHtml}<span class="server-hint">Audio prefers Hindi → English where available · Switch inside gear icon.</span></div>`
       : "";
 
     let prevTarget = null;
@@ -1260,7 +1257,7 @@
       + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
       + `<button type="button" class="player-tool-btn" data-toggle-fullpage="1">${player.fullPage ? "Exit Full Page" : "Full Page"}</button>`
       + (player.servers.length > 1 ? `<button type="button" class="player-tool-btn" data-next-server="1">Next Server</button>` : "")
-      + `<button type="button" class="player-tool-btn" data-go-fullscreen="1">Fullscreen</button>`
+      + `<button type="button" class="player-tool-btn" data-go-fullscreen="1">${getFullscreenEl() ? "Exit Fullscreen" : "Fullscreen"}</button>`
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "All Episodes"}</button>`
       + `</div></div>`
       + srvBar
@@ -1486,7 +1483,8 @@
     pendingPlay = null;
     const o = $("#overlay");
     if (o) o.classList.remove("open");
-    document.body.classList.remove("dw-playing");
+    if (getFullscreenEl()) exitAnyFullscreen();
+    document.body.classList.remove("dw-playing", "dw-fullpage");
     document.body.style.overflow = "";
     const host = $("#sheetHost");
     if (host) host.innerHTML = "";
@@ -1612,6 +1610,35 @@
     $("#searchBtn")?.setAttribute("aria-expanded", "false");
   }
 
+  function getFullscreenEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  }
+
+  function exitAnyFullscreen() {
+    const fn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+    if (!fn) return Promise.resolve();
+    try {
+      const p = fn.call(document);
+      return p && typeof p.catch === "function" ? p.catch(() => {}) : Promise.resolve();
+    } catch {
+      return Promise.resolve();
+    }
+  }
+
+  function syncFullscreenUi() {
+    const inFs = Boolean(getFullscreenEl());
+    const sheet = $("#playerSheet");
+    if (sheet) sheet.classList.toggle("is-fullpage", Boolean(player.fullPage));
+    document.body.classList.toggle("dw-fullpage", Boolean(player.fullPage));
+    const fpBtn = document.querySelector("[data-toggle-fullpage]");
+    if (fpBtn && !fpBtn.querySelector("svg")) fpBtn.textContent = player.fullPage ? "Exit Full Page" : "Full Page";
+    const fsBtn = document.querySelector("[data-go-fullscreen]");
+    if (fsBtn && !fsBtn.querySelector("svg")) fsBtn.textContent = inFs ? "Exit Fullscreen" : "Fullscreen";
+  }
+
+  document.addEventListener("fullscreenchange", syncFullscreenUi);
+  document.addEventListener("webkitfullscreenchange", syncFullscreenUi);
+
   /* ================= EVENTS ================= */
   document.addEventListener("error", ev => {
     if (ev.target && ev.target.tagName === "IMG") {
@@ -1658,6 +1685,7 @@
     const playFullEl = t.closest("[data-play-full]");
     if (playFullEl) {
       player.fullPage = true;
+      document.body.classList.add("dw-fullpage");
       openPlayer(
         Number(playFullEl.dataset.playFull),
         Number(playFullEl.dataset.playEp || 1),
@@ -1862,34 +1890,43 @@
 
     if (t.closest("[data-toggle-fullpage]") && player.id !== null) {
       player.fullPage = !player.fullPage;
-      const sheet = $("#playerSheet");
-      const btn = t.closest("[data-toggle-fullpage]");
-      if (sheet) sheet.classList.toggle("is-fullpage", player.fullPage);
-      if (btn) btn.textContent = player.fullPage ? "Exit Full Page" : "Full Page";
+      syncFullscreenUi();
       return;
     }
 
     if (t.closest("[data-go-fullscreen]")) {
-      const el = $("#playerScreen");
+      if (getFullscreenEl()) {
+        exitAnyFullscreen().then(() => {
+          player.fullPage = false;
+          syncFullscreenUi();
+        });
+        return;
+      }
+      if (player.fullPage && !document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
+        player.fullPage = false;
+        syncFullscreenUi();
+        return;
+      }
+      const el = $("#playerSheet") || $("#playerScreen");
       const req = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen);
       if (req) {
         try {
           const p = req.call(el);
           if (p && typeof p.catch === "function") {
             p.catch(() => {
-              player.fullPage = true;
-              $("#playerSheet")?.classList.add("is-fullpage");
-              toast("Switched to Full Page mode");
+              player.fullPage = !player.fullPage;
+              syncFullscreenUi();
+              toast(player.fullPage ? "Switched to Full Page mode" : "Exited Full Page mode");
             });
           }
         } catch {
-          player.fullPage = true;
-          $("#playerSheet")?.classList.add("is-fullpage");
-          toast("Switched to Full Page mode");
+          player.fullPage = !player.fullPage;
+          syncFullscreenUi();
+          toast(player.fullPage ? "Switched to Full Page mode" : "Exited Full Page mode");
         }
       } else if (player.id !== null) {
         player.fullPage = !player.fullPage;
-        $("#playerSheet")?.classList.toggle("is-fullpage", player.fullPage);
+        syncFullscreenUi();
         toast(player.fullPage ? "Switched to Full Page mode" : "Exited Full Page mode");
       }
       return;
@@ -2096,11 +2133,11 @@
     // Back / Return keys across Web, Android TV, LG webOS (461), and Samsung Tizen (10009)
     if (ev.key === "Escape" || ev.key === "GoBack" || ev.key === "BrowserBack" || kc === 461 || kc === 10009 || (ev.key === "Backspace" && !inInput)) {
       ev.preventDefault();
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
+      if (getFullscreenEl()) {
+        exitAnyFullscreen().then(() => syncFullscreenUi());
       } else if (player.fullPage) {
         player.fullPage = false;
-        $("#playerSheet")?.classList.remove("is-fullpage");
+        syncFullscreenUi();
       } else if ($("#overlay")?.classList.contains("open")) {
         closeOverlay();
       } else {
