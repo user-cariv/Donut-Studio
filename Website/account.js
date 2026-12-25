@@ -585,8 +585,8 @@
     const p = location.pathname.toLowerCase();
     const items = [
       { action: "settings", icon: "user", label: "Account Settings" },
-      { action: "subscription", icon: "card", label: "Subscription" },
-      { action: "billing", icon: "card", label: "Billing & Payment Method" }
+      { action: "subscription", icon: "card", label: "Pricing" },
+      { action: "billing", icon: "card", label: "Billing & Subscription" }
     ];
     if (prod === "watch" || /\/watch(?:\/|\.html)?$/i.test(p)) {
       items.push(
