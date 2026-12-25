@@ -42,15 +42,15 @@ img { display: block; max-width: 100%; }
 /* Floating Apple TV Liquid Glass Capsule Header */
 .tv-header {
   position: fixed;
-  top: 10px;
-  left: var(--pad);
-  right: var(--pad);
+  top: 12px;
+  left: 0;
+  right: 0;
   z-index: 60;
-  width: auto;
-  max-width: none;
-  min-height: 52px;
-  margin: 0;
-  padding: 4px 10px 4px 16px;
+  width: min(1120px, calc(100% - 48px));
+  max-width: 1120px;
+  min-height: 54px;
+  margin: 0 auto;
+  padding: 5px 12px 5px 18px;
   border-radius: 999px;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -1043,30 +1043,11 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
   min-height: 40px;
 }
 
-/* Responsive Top Nav */
-@media (max-width: 1060px) {
-  .tv-header {
-    border-radius: 26px;
-    padding: 10px 16px;
-    grid-template-columns: 1fr auto;
-    grid-template-rows: auto auto;
-    gap: 10px 12px;
-  }
-  .tv-brand { grid-column: 1; grid-row: 1; }
-  .tv-hdr-right { grid-column: 2; grid-row: 1; }
-  .tv-center-nav {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    justify-self: center;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-    gap: 12px;
-  }
-  .tv-center-nav::-webkit-scrollbar { display: none; }
-  .tv-nav-pills a, .tv-nav-pills button { padding: 7px 13px; font-size: 13px; }
-  .tv-nav-ext { gap: 14px; }
-  .tv-nav-ext a { font-size: 13px; }
+/* Responsive Top Nav — keep single compact pill matching Donut Watch */
+@media (max-width: 1120px) {
+  .tv-nav-ext, .tv-nav-sep { display: none; }
+  .tv-header { width: calc(100% - 32px); gap: 10px; }
+  .tv-nav-pills a, .tv-nav-pills button { padding: 6px 12px; font-size: 13px; }
 }
 
 /* Keep the slide width and translation in sync across rotations. */
