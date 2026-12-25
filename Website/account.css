@@ -65,6 +65,16 @@ body.dark-mode .hub-support-email:focus-visible{outline-color:#fff4eb}
 .account-user-card{display:flex;align-items:center;gap:12px;margin:19px 0 14px;padding:14px;border:1px solid #eee1d5;border-radius:16px;background:#fff}
 .account-avatar{display:grid;width:42px;height:42px;flex:none;place-items:center;border-radius:50%;background:linear-gradient(135deg,#ffa63d,#ff7552);color:#28190f;font-weight:800}
 .account-user-card strong,.account-user-card small{display:block;overflow:hidden;text-overflow:ellipsis}.account-user-card strong{font-size:14px}.account-user-card small{margin-top:3px;color:#81746c;font-size:12px}
+.account-menu-name-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.account-menu-handle{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(255,117,82,.14);color:#c25228;font-size:11px;font-weight:700}
+.account-menu-sync{display:flex;align-items:center;gap:8px;margin:0 0 14px;font-size:12.5px;color:#62564e;font-weight:600}
+.account-menu-dot{width:8px;height:8px;border-radius:50%;background:#34c759;box-shadow:0 0 8px rgba(52,199,89,.6);flex:none}
+.account-menu-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:2px}
+.account-menu-link{display:inline-flex;align-items:center;justify-content:center;min-height:42px;margin-top:0;padding:0 10px;text-decoration:none;font-size:12.5px;text-align:center}
+.account-menu-signout{margin-top:10px;color:#b43a2a}
+body.dark-mode .account-menu-handle,:root[data-theme="dark"] .account-menu-handle,body[data-donut-ai-theme="dark"] .account-menu-handle{background:rgba(255,171,120,.16);color:#ffba90}
+body.dark-mode .account-menu-sync,:root[data-theme="dark"] .account-menu-sync,body[data-donut-ai-theme="dark"] .account-menu-sync{color:#a8b2c9}
+body.dark-mode .account-menu-signout,:root[data-theme="dark"] .account-menu-signout,body[data-donut-ai-theme="dark"] .account-menu-signout{border-color:rgba(255,110,96,.32);background:rgba(255,69,58,.12);color:#ff9e94}
 .account-profile-forms{display:grid;gap:12px;margin:0 0 6px}
 .account-profile-form .account-label{margin-top:4px}
 .account-inline-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}

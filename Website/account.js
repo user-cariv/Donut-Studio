@@ -246,6 +246,26 @@
           <p class="account-message" aria-live="polite"></p>
         </form>
       </div>
+      <div class="account-panel" id="account-panel-menu" role="region" aria-label="Account quick menu" hidden>
+        <div class="account-user-card">
+          <div class="account-avatar" id="account-menu-avatar">A</div>
+          <div style="min-width:0;flex:1">
+            <div class="account-menu-name-row">
+              <strong id="account-menu-name">Ariv</strong>
+              <span class="account-menu-handle" id="account-menu-handle" hidden></span>
+            </div>
+            <small id="account-menu-email"></small>
+          </div>
+        </div>
+        <p class="account-menu-sync"><span class="account-menu-dot" aria-hidden="true"></span><span>Synced across Donut Studio apps &amp; devices</span></p>
+        <div class="account-menu-links">
+          <a class="account-secondary account-menu-link" href="index.html">Donut Studio Home</a>
+          <a class="account-secondary account-menu-link" href="index.html#apps">All Apps</a>
+          <a class="account-secondary account-menu-link" href="index.html#support">Support</a>
+        </div>
+        <button class="account-primary" type="button" id="account-menu-full">Open full account settings →</button>
+        <button class="account-secondary account-menu-signout" type="button" id="account-menu-signout">Sign out</button>
+      </div>
       ${welcomePrompt ? '<button class="account-reset-link account-guest" type="button" hidden>Continue without signing in</button>' : ""}
     </section>`;
   document.body.append(layer);
@@ -269,6 +289,10 @@
   const dialog = layer.querySelector(".account-dialog");
   const closeButton = layer.querySelector(".account-close");
   const guestButton = layer.querySelector(".account-guest");
+  const tabsWrap = layer.querySelector(".account-tabs");
+  const titleEl = layer.querySelector("#account-title");
+  const copyEl = layer.querySelector("#account-copy");
+  const menuPanel = layer.querySelector("#account-panel-menu");
   const tabs = [...layer.querySelectorAll("[role=tab]")];
   const panels = [...layer.querySelectorAll("[role=tabpanel]")];
   const displayName = (user) => user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Donut Studio member";
@@ -315,10 +339,42 @@
     panels.forEach((panel) => { panel.hidden = panel.id !== `account-panel-${name}`; });
   };
   const open = (tab = "create", automatic = false) => {
-    if (readAccount()) {
-      if (!settingsPage) window.location.assign(getSettingsUrl());
+    const signedUser = readAccount();
+    if (signedUser) {
+      if (settingsPage) return;
+      if (tabsWrap) tabsWrap.hidden = true;
+      panels.forEach((p) => { p.hidden = true; });
+      const resetPanel = layer.querySelector("#account-panel-reset");
+      if (resetPanel) resetPanel.hidden = true;
+      if (guestButton) guestButton.hidden = true;
+      if (titleEl) titleEl.textContent = signedUser.name || signedUser.username || "Your Account";
+      if (copyEl) copyEl.textContent = "Manage your Donut Studio profile, session, or open full settings.";
+      const avatarEl = layer.querySelector("#account-menu-avatar");
+      const nameEl = layer.querySelector("#account-menu-name");
+      const handleEl = layer.querySelector("#account-menu-handle");
+      const emailEl = layer.querySelector("#account-menu-email");
+      const initial = (signedUser.name || signedUser.username || signedUser.email || "D").trim().charAt(0).toUpperCase();
+      if (avatarEl) avatarEl.textContent = initial || "D";
+      if (nameEl) nameEl.textContent = signedUser.name || "Donut Studio member";
+      if (handleEl) {
+        if (signedUser.username) {
+          handleEl.textContent = `@${signedUser.username}`;
+          handleEl.hidden = false;
+        } else {
+          handleEl.hidden = true;
+        }
+      }
+      if (emailEl) emailEl.textContent = signedUser.email || "";
+      if (menuPanel) menuPanel.hidden = false;
+      layer.hidden = false;
+      document.body.style.overflow = "hidden";
+      layer.querySelector("#account-menu-full")?.focus({ preventScroll: true });
       return;
     }
+    if (menuPanel) menuPanel.hidden = true;
+    if (tabsWrap) tabsWrap.hidden = false;
+    if (titleEl) titleEl.textContent = "One account, every Donut Studio app.";
+    if (copyEl) copyEl.textContent = accountCopy;
     if (guestButton) guestButton.hidden = !automatic;
     layer.hidden = false;
     document.body.style.overflow = "hidden";
@@ -722,7 +778,33 @@
     return !error && typeof data?.text === "string" ? data : null;
   };
 
-  buttons.forEach((button) => button.addEventListener("click", () => open()));
+  buttons.forEach((button) => button.addEventListener("click", (e) => {
+    e.preventDefault();
+    open();
+  }));
+  accountLinks.forEach((link) => {
+    if (link.hasAttribute("data-account-local") || settingsPage) return;
+    link.addEventListener("click", (e) => {
+      if (readAccount()) {
+        e.preventDefault();
+        open();
+      }
+    });
+  });
+  layer.querySelector("#account-menu-full")?.addEventListener("click", () => {
+    close();
+    window.location.assign(getSettingsUrl());
+  });
+  layer.querySelector("#account-menu-signout")?.addEventListener("click", async () => {
+    const btn = layer.querySelector("#account-menu-signout");
+    if (btn) { btn.disabled = true; btn.textContent = "Signing out…"; }
+    try {
+      await signOut({ redirect: false });
+      close();
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "Sign out"; }
+    }
+  });
   if (manualTrigger || settingsPage) {
     document.addEventListener("click", (event) => {
       const trigger = event.target.closest("[data-donut-account]");
@@ -893,7 +975,7 @@
         layer.querySelector("#account-password-new")?.focus();
       } else if (authUser && returningFromAuthLink && !recovering && !settingsPage) {
         window.location.replace(settingsUrl);
-      } else if (authUser && !layer.hidden && !recovering && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+      } else if (authUser && !layer.hidden && (!menuPanel || menuPanel.hidden) && !recovering && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
         close();
       } else if (event === "SIGNED_OUT") {
         recovering = false;
