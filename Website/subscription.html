@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06070c">
-  <meta name="description" content="Donut Watch subscription plans — Anime, Cinema, Cartoons, and Sports. Currently free for all current users.">
+  <meta name="description" content="Donut Watch subscription plans — Anime, Cinema, Cartoons, and Sports. Pay securely via UPI.">
   <title>Pricing · Donut Watch</title>
   <link rel="icon" type="image/png" sizes="512x512" href="donut-watch-icon-512.png?v=3">
   <link rel="icon" type="image/png" sizes="192x192" href="donut-watch-icon-192.png?v=3">
@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
   <link rel="stylesheet" href="subscription.css?v=11">
+  <link rel="stylesheet" href="subscription-checkout.css?v=1">
 </head>
 <body class="dark-mode" data-donut-ai-theme="dark" data-analytics-product="watch" data-subscription-page>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -63,9 +64,9 @@
     </a>
 
     <section class="sub-hero" aria-labelledby="sub-title">
-      <span class="sub-early-pill"><i></i> Coming Soon · Free for current users</span>
+      <span class="sub-early-pill is-paid"><i></i> Paid plans live · Pay via UPI</span>
       <h1 id="sub-title">Choose your plan.</h1>
-      <p class="sub-subtitle">Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current Donut Watch users keep free access while paid plans prepare to launch.</p>
+      <p class="sub-subtitle">Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. Pick a plan, pay via UPI, and your subscription activates automatically after verification.</p>
 
       <div class="sub-billing" role="group" aria-label="Billing cycle">
         <span class="sub-billing-pill" id="sub-billing-pill" aria-hidden="true"></span>
@@ -163,8 +164,8 @@
       <h2 id="faq-title">Questions &amp; Answers</h2>
       <div class="sub-faq-list">
         <details open>
-          <summary>Is Donut Watch free right now?</summary>
-          <p>Yes. Every current Donut Studio user has full access for free. Paid subscription plans shown on this page are coming soon and won’t charge you today.</p>
+          <summary>How do I pay?</summary>
+          <p>Choose a plan and tap Buy Now. Sign in, pay the exact amount via UPI to the ID shown, then enter your 12-digit UTR. Your subscription activates automatically once the payment is verified.</p>
         </details>
         <details>
           <summary>Which plan should I pick for everything?</summary>
@@ -172,7 +173,7 @@
         </details>
         <details>
           <summary>Can I change or upgrade my plan later?</summary>
-          <p>When billing launches, you’ll be able to switch between Monthly and Yearly billing or upgrade plans anytime from your Donut Studio account.</p>
+          <p>You can switch between Monthly and Yearly billing or upgrade plans anytime from your Donut Studio account.</p>
         </details>
         <details>
           <summary>Which devices are included?</summary>
@@ -215,7 +216,8 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-27" defer></script>
-  <script src="subscription.js?v=11" defer></script>
+  <script src="subscription-checkout.js?v=1" defer></script>
+  <script src="subscription.js?v=12" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>

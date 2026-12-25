@@ -286,7 +286,13 @@
     const btn = e.target.closest("[data-pick-plan]");
     if (!btn) return;
     const plan = PLANS.find(p => p.id === btn.dataset.pickPlan);
-    if (plan) openModal(plan);
+    if (plan && window.DonutWatchCheckout) {
+      window.DonutWatchCheckout.open({
+        planId: plan.id,
+        cycle,
+        optionLabel: selectedOptions[plan.id] || plan.defaultOption
+      });
+    } else if (plan) openModal(plan);
   });
 
   modalClose?.addEventListener("click", closeModal);
