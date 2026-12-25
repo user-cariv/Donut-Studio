@@ -149,8 +149,7 @@
     const fallbackName = user?.name || user?.username || "";
 
     if (!latest && !savedUpi) {
-      host.innerHTML = `<div class="bill-empty"><strong>No active payment method</strong><p>You haven't paid for a plan yet. When you pay, the method you used (such as UPI with your UPI address, name, and phone number) will appear here.</p><button type="button" class="bill-btn bill-btn-primary" id="bill-open-modes">Pay for a Plan →</button></div>`;
-      document.getElementById("bill-open-modes")?.addEventListener("click", () => showStep("mode"));
+      host.innerHTML = `<div class="bill-empty"><strong>No Active Payment Method Is Used</strong></div>`;
       return;
     }
 
@@ -193,7 +192,7 @@
       } else if (saved) {
         methodUsedEl.textContent = `UPI · ${saved}`;
       } else {
-        methodUsedEl.textContent = "No active payment method";
+        methodUsedEl.textContent = "No Active Payment Method Is Used";
       }
     }
     renderActiveMethodSummary();
