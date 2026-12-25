@@ -201,11 +201,23 @@
     if (modalCopy) {
       modalCopy.textContent = "Paid subscriptions are coming soon. Because you are a current Donut Watch user, you already have free access today — no payment is required.";
     }
+    const numPrice = cycle === "yearly" ? plan.yearly : plan.monthly;
+    const payLink = document.getElementById("sub-modal-pay");
+    if (payLink) {
+      const dest = new URL("billing/", document.baseURI);
+      dest.searchParams.set("plan", plan.id);
+      dest.searchParams.set("cycle", cycle);
+      dest.searchParams.set("opt", includedList);
+      dest.searchParams.set("amount", String(numPrice));
+      dest.searchParams.set("from", location.pathname + location.search);
+      payLink.href = dest.href;
+    }
     if (modalSummary) {
       modalSummary.innerHTML = `
         <div class="sub-modal-row"><span>Future price</span><strong>${esc(price)}</strong></div>
         <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
         <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
+        <div class="sub-modal-row"><span>UPI ID</span><strong>8928426270@fam</strong></div>
         <div class="sub-modal-row"><span>Your price today</span><strong>₹0 · Free (Current User)</strong></div>
       `;
     }

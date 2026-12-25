@@ -1,6 +1,10 @@
 (() => {
   "use strict";
 
+  const MERCHANT_UPI = "8928426270@fam";
+  const MERCHANT_NAME = "Donut Watch";
+  const SAVED_UPI_PREFIX = "donut_saved_upi_v1_";
+
   const DESTINATIONS = {
     "": "Donut Studio",
     "index.html": "Donut Studio",
@@ -50,19 +54,174 @@
     }
   }
 
+  function upiStorageKey() {
+    const uid = window.DonutAccount?.getUserId?.() || "guest";
+    return SAVED_UPI_PREFIX + uid;
+  }
+
   function renderAccountDetails() {
     const user = window.DonutAccount?.getUser?.();
     const nameEl = document.getElementById("bill-user-name");
     const emailEl = document.getElementById("bill-user-email");
-    if (!nameEl || !emailEl) return;
-    if (user) {
-      nameEl.textContent = user.name || user.username || "Donut Member";
-      emailEl.textContent = user.email || "—";
-    } else {
-      nameEl.textContent = "Not signed in";
-      emailEl.textContent = "Sign in to link billing";
+    if (nameEl && emailEl) {
+      if (user) {
+        nameEl.textContent = user.name || user.username || "Donut Member";
+        emailEl.textContent = user.email || "—";
+      } else {
+        nameEl.textContent = "Not signed in";
+        emailEl.textContent = "Sign in to link billing";
+      }
+    }
+    renderSavedUpi();
+  }
+
+  /* ================= LIVE UPI QR CODE ================= */
+  let currentAmount = 120;
+  let currentNote = "All Inclusive · Yearly";
+
+  const qrBox = document.getElementById("bill-qr-box");
+  const qrCaption = document.getElementById("bill-qr-caption");
+  const upiLink = document.getElementById("bill-upi-link");
+  const customInput = document.getElementById("bill-custom-input");
+  const chipsWrap = document.getElementById("bill-amount-chips");
+  const copyBtn = document.getElementById("bill-copy-upi");
+
+  function buildUpiUri(amount, note) {
+    const params = new URLSearchParams({
+      pa: MERCHANT_UPI,
+      pn: MERCHANT_NAME,
+      am: String(amount),
+      cu: "INR",
+      tn: note || MERCHANT_NAME
+    });
+    return "upi://pay?" + params.toString();
+  }
+
+  function renderQr() {
+    const amt = Math.max(1, Math.min(100000, Math.round(Number(currentAmount) || 0)));
+    const uri = buildUpiUri(amt, currentNote);
+    if (upiLink) upiLink.href = uri;
+    if (qrCaption) qrCaption.textContent = `${currentNote} · ₹${amt}`;
+    if (!qrBox) return;
+    if (typeof window.qrcode === "function") {
+      try {
+        const qr = window.qrcode(0, "M");
+        qr.addData(uri);
+        qr.make();
+        qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+        return;
+      } catch {}
+    }
+    qrBox.textContent = MERCHANT_UPI;
+  }
+
+  function applyQuerySelection() {
+    const qs = new URLSearchParams(location.search);
+    const qAmt = Number(qs.get("amount") || 0);
+    const qPlan = qs.get("plan") || "";
+    const qCycle = qs.get("cycle") || "";
+    const qOpt = qs.get("opt") || "";
+    if (qAmt >= 1 && qAmt <= 100000) {
+      currentAmount = Math.round(qAmt);
+      const niceCycle = qCycle === "yearly" ? "Yearly" : (qCycle === "monthly" ? "Monthly" : "");
+      const nicePlan = qOpt || (qPlan === "all-inclusive" ? "All Inclusive" : qPlan === "combo" ? "Combo Plan" : qPlan === "single" ? "Single Plan" : "Donut Watch");
+      currentNote = niceCycle ? `${nicePlan} · ${niceCycle}` : nicePlan;
+      if (customInput) customInput.value = String(currentAmount);
+      if (chipsWrap) {
+        chipsWrap.querySelectorAll(".bill-chip").forEach(btn => {
+          btn.classList.toggle("is-active", Number(btn.dataset.amt) === currentAmount);
+        });
+      }
     }
   }
+
+  chipsWrap?.addEventListener("click", e => {
+    const btn = e.target.closest(".bill-chip");
+    if (!btn) return;
+    const amt = Number(btn.dataset.amt || 0);
+    if (!amt) return;
+    currentAmount = amt;
+    currentNote = btn.dataset.label || "Donut Watch";
+    if (customInput) customInput.value = String(amt);
+    chipsWrap.querySelectorAll(".bill-chip").forEach(b => b.classList.toggle("is-active", b === btn));
+    renderQr();
+  });
+
+  customInput?.addEventListener("input", () => {
+    const raw = Number(customInput.value);
+    if (raw >= 1 && raw <= 100000) {
+      currentAmount = Math.round(raw);
+      currentNote = "Donut Watch Plan";
+      chipsWrap?.querySelectorAll(".bill-chip").forEach(b => {
+        b.classList.toggle("is-active", Number(b.dataset.amt) === currentAmount);
+      });
+      renderQr();
+    }
+  });
+
+  copyBtn?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(MERCHANT_UPI);
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = MERCHANT_UPI;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); } catch {}
+      ta.remove();
+    }
+    copyBtn.textContent = "Copied ✓";
+    setTimeout(() => { copyBtn.textContent = "Copy UPI ID"; }, 1800);
+  });
+
+  /* ================= USER'S SAVED UPI ID ================= */
+  const upiForm = document.getElementById("bill-user-upi-form");
+  const upiInput = document.getElementById("bill-user-upi-input");
+  const savedBadge = document.getElementById("bill-saved-upi-badge");
+  const removeBtn = document.getElementById("bill-remove-upi");
+  const msgEl = document.getElementById("bill-upi-msg");
+  const UPI_RX = /^[\w.-]{2,}@[a-zA-Z0-9.-]{2,}$/;
+
+  function renderSavedUpi() {
+    let saved = "";
+    try { saved = localStorage.getItem(upiStorageKey()) || ""; } catch {}
+    if (savedBadge) {
+      savedBadge.hidden = !saved;
+      savedBadge.textContent = saved ? `Saved: ${saved}` : "";
+    }
+    if (removeBtn) removeBtn.hidden = !saved;
+    if (upiInput && !upiInput.value && saved) upiInput.value = saved;
+  }
+
+  upiForm?.addEventListener("submit", e => {
+    e.preventDefault();
+    const val = (upiInput?.value || "").trim();
+    if (!UPI_RX.test(val)) {
+      if (msgEl) {
+        msgEl.classList.add("is-err");
+        msgEl.textContent = "Please enter a valid UPI ID (e.g. name@okaxis or 9876543210@ybl).";
+      }
+      return;
+    }
+    try { localStorage.setItem(upiStorageKey(), val); } catch {}
+    if (msgEl) {
+      msgEl.classList.remove("is-err");
+      msgEl.textContent = `Saved ${val} as your UPI payment method.`;
+    }
+    renderSavedUpi();
+  });
+
+  removeBtn?.addEventListener("click", () => {
+    try { localStorage.removeItem(upiStorageKey()); } catch {}
+    if (upiInput) upiInput.value = "";
+    if (msgEl) {
+      msgEl.classList.remove("is-err");
+      msgEl.textContent = "Saved UPI ID removed.";
+    }
+    renderSavedUpi();
+  });
 
   const plansLink = document.getElementById("bill-plans-link");
   if (plansLink) {
@@ -72,7 +231,10 @@
   }
 
   setupBackLink();
+  applyQuerySelection();
   renderAccountDetails();
+  renderQr();
+
   if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
     document.documentElement.classList.add("tv-mode");
     document.body.classList.add("tv-mode");
@@ -87,6 +249,7 @@
     }
   });
   window.addEventListener("donut-account-change", renderAccountDetails);
+  window.addEventListener("load", renderQr);
   setTimeout(renderAccountDetails, 400);
   setTimeout(renderAccountDetails, 1200);
 })();

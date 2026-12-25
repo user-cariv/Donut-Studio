@@ -161,11 +161,59 @@ footer{margin-top:auto;padding:24px clamp(18px,4.5vw,64px) 22px;border-top:1px s
 @media (max-width:1100px){
   body>header.nav .studio-links,body>header.nav .nav-divider{display:none!important}
 }
+.bill-live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 12px;border-radius:999px;background:rgba(52,211,153,.14);border:1px solid rgba(52,211,153,.35);color:#6ee7b7;font-size:11.5px;font-weight:700;white-space:nowrap}
+.bill-live-pill i{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.8)}
+
+/* UPI QR Code Section */
+.bill-upi-layout{display:grid;grid-template-columns:252px minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+.bill-qr-panel{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+.bill-qr-box{width:210px;height:210px;padding:12px;border-radius:16px;background:#fff;display:grid;place-items:center;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.bill-qr-box svg{width:100%;height:100%;display:block}
+.bill-qr-caption{font-size:12.5px;font-weight:700;color:#e5e7ef;text-align:center}
+.bill-upi-open{width:100%;height:42px;font-size:13.5px}
+
+.bill-upi-controls{display:grid;gap:18px;min-width:0}
+.bill-upi-id-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 16px;border-radius:16px;background:rgba(255,138,61,.1);border:1px solid rgba(255,152,82,.35)}
+.bill-mini-label{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:#a8abb5;margin-bottom:4px;text-transform:uppercase}
+.bill-upi-id-text{font-size:19px;font-weight:800;color:#fff;letter-spacing:-.01em;overflow-wrap:anywhere}
+.bill-copy-btn{height:38px;padding:0 16px;border-radius:999px;background:#fff;color:#0a0c14;border:0;font-size:13px;font-weight:700;white-space:nowrap;transition:transform .15s ease,background .15s ease}
+.bill-copy-btn:hover{transform:translateY(-1px);background:#fff3ea}
+
+.bill-amount-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.bill-chip{padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#d7ddef;font-size:12.5px;font-weight:600;transition:background .15s ease,border-color .15s ease,color .15s ease}
+.bill-chip:hover{background:rgba(255,255,255,.12);color:#fff}
+.bill-chip.is-active{background:#fff;border-color:#fff;color:#0a0c14;font-weight:700}
+
+.bill-custom-amt{display:block;max-width:260px}
+.bill-input-wrap{display:flex;align-items:center;height:44px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);padding:0 14px;gap:6px}
+.bill-input-wrap:focus-within{border-color:#ff9b57}
+.bill-rs{font-size:16px;font-weight:700;color:#ffb074}
+.bill-input-wrap input{background:none;border:0;outline:0;color:#fff;font:inherit;font-size:15px;font-weight:700;width:100%}
+.bill-note{margin:0;font-size:12.5px;line-height:1.5;color:#8f94a3}
+
+.bill-method.is-active{background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.35)}
+.bill-method.is-enabled-soon{background:rgba(255,138,61,.08);border-color:rgba(255,152,82,.35)}
+.bill-tag.is-active{background:rgba(52,211,153,.2);color:#6ee7b7}
+.bill-tag.is-soon-accent{background:rgba(255,138,61,.22);color:#ffb074;white-space:nowrap}
+
+/* User UPI ID Form */
+.bill-user-upi-form{margin-top:20px;padding-top:18px;border-top:1px solid rgba(255,255,255,.09)}
+.bill-user-upi-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.bill-user-upi-head label{font-size:13.5px;font-weight:700;color:#fff}
+.bill-saved-badge{padding:3px 10px;border-radius:999px;background:rgba(52,211,153,.16);border:1px solid rgba(52,211,153,.34);color:#6ee7b7;font-size:12px;font-weight:700}
+.bill-user-upi-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bill-user-upi-row input{flex:1 1 260px;min-width:0;height:44px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;font:inherit;font-size:14px;outline:0}
+.bill-user-upi-row input:focus{border-color:#ff9b57}
+.bill-form-msg{margin:8px 0 0;min-height:18px;font-size:12.5px;color:#6ee7b7}
+.bill-form-msg.is-err{color:#fca5a5}
+
 @media (max-width:860px){
   body>header.nav,body>header.nav.is-scrolled{left:12px!important;right:12px!important;transform:none!important;width:auto!important;padding:0 12px!important;height:62px!important;min-height:62px!important}
   body>header.nav .nav-center{display:none!important}
   .bill-main{padding:92px 0 88px}
   .bill-grid{grid-template-columns:1fr}
+  .bill-upi-layout{grid-template-columns:1fr}
+  .bill-qr-panel{width:100%}
   .bill-card{padding:22px 18px}
   .bill-methods{grid-template-columns:1fr}
   .foot-row{gap:6px 16px;font-size:12.5px}

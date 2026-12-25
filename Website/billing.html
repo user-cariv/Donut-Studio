@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
-  <link rel="stylesheet" href="billing.css?v=2">
+  <link rel="stylesheet" href="billing.css?v=3">
 </head>
 <body class="dark-mode" data-donut-ai-theme="dark" data-billing-page>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -87,29 +87,86 @@
         </div>
       </section>
 
+      <section class="bill-card bill-span-2" aria-labelledby="upi-qr-title">
+        <div class="bill-card-head">
+          <div>
+            <span class="bill-kicker">UPI Payment · Active</span>
+            <h2 id="upi-qr-title">Scan QR or Pay to UPI ID</h2>
+          </div>
+          <span class="bill-live-pill"><i></i> Active</span>
+        </div>
+        <p class="bill-copy">Select a plan or enter an amount to generate a live scannable UPI QR code for <strong>8928426270@fam</strong>. Works with GPay, PhonePe, Paytm, FamPay &amp; BHIM.</p>
+
+        <div class="bill-upi-layout">
+          <div class="bill-qr-panel">
+            <div class="bill-qr-box" id="bill-qr-box" aria-label="UPI QR code for 8928426270@fam"></div>
+            <div class="bill-qr-caption" id="bill-qr-caption">All Inclusive · ₹120 / year</div>
+            <a class="bill-btn bill-btn-primary bill-upi-open" id="bill-upi-link" href="upi://pay?pa=8928426270@fam&amp;pn=Donut%20Watch&amp;am=120&amp;cu=INR">Open UPI App →</a>
+          </div>
+
+          <div class="bill-upi-controls">
+            <div class="bill-upi-id-row">
+              <div>
+                <span class="bill-mini-label">Official Donut Watch UPI ID</span>
+                <strong class="bill-upi-id-text" id="bill-merchant-upi">8928426270@fam</strong>
+              </div>
+              <button type="button" class="bill-copy-btn" id="bill-copy-upi">Copy UPI ID</button>
+            </div>
+
+            <div class="bill-amount-group">
+              <span class="bill-mini-label">Choose Plan Amount</span>
+              <div class="bill-amount-chips" id="bill-amount-chips" role="group" aria-label="Plan amount">
+                <button type="button" class="bill-chip" data-amt="10" data-label="Single Plan · Monthly">Single ₹10/mo</button>
+                <button type="button" class="bill-chip" data-amt="75" data-label="Single Plan · Yearly">Single ₹75/yr</button>
+                <button type="button" class="bill-chip" data-amt="20" data-label="Combo Plan · Monthly">Combo ₹20/mo</button>
+                <button type="button" class="bill-chip" data-amt="100" data-label="Combo Plan · Yearly">Combo ₹100/yr</button>
+                <button type="button" class="bill-chip" data-amt="30" data-label="All Inclusive · Monthly">All ₹30/mo</button>
+                <button type="button" class="bill-chip is-active" data-amt="120" data-label="All Inclusive · Yearly">All ₹120/yr</button>
+              </div>
+            </div>
+
+            <label class="bill-custom-amt" for="bill-custom-input">
+              <span class="bill-mini-label">Or enter custom amount (INR)</span>
+              <div class="bill-input-wrap">
+                <span class="bill-rs" aria-hidden="true">₹</span>
+                <input id="bill-custom-input" type="number" min="1" max="100000" step="1" value="120" inputmode="numeric" placeholder="Enter amount">
+              </div>
+            </label>
+
+            <p class="bill-note">Current Donut Watch users keep free access — payment is only needed if you choose to support or pre-pay your plan.</p>
+          </div>
+        </div>
+      </section>
+
       <section class="bill-card bill-span-2" aria-labelledby="methods-title">
         <div class="bill-card-head">
           <div>
             <span class="bill-kicker">Payment Methods</span>
-            <h2 id="methods-title">No card on file — none needed today</h2>
+            <h2 id="methods-title">Manage your payment options</h2>
           </div>
-          <span class="bill-soon-pill">Coming Soon</span>
+          <span class="bill-live-pill"><i></i> UPI &amp; Bank Enabled</span>
         </div>
-        <p class="bill-copy">When subscriptions launch, you’ll be able to pay securely using any of these options:</p>
+
         <div class="bill-methods">
-          <div class="bill-method">
+          <div class="bill-method is-active">
             <span class="bill-method-ico" aria-hidden="true">₹</span>
-            <div><strong>UPI</strong><span>GPay, PhonePe, Paytm, BHIM</span></div>
-            <span class="bill-tag">Soon</span>
+            <div>
+              <strong>UPI · 8928426270@fam</strong>
+              <span>Instant QR &amp; UPI app payments (GPay, PhonePe, Paytm, FamPay)</span>
+            </div>
+            <span class="bill-tag is-active">Active</span>
+          </div>
+          <div class="bill-method is-enabled-soon">
+            <span class="bill-method-ico" aria-hidden="true">⌂</span>
+            <div>
+              <strong>Bank Payment (NetBanking / Transfer)</strong>
+              <span>Enabled option — direct bank transfer &amp; NetBanking coming soon</span>
+            </div>
+            <span class="bill-tag is-soon-accent">Coming Soon</span>
           </div>
           <div class="bill-method">
             <span class="bill-method-ico" aria-hidden="true">▣</span>
             <div><strong>Credit &amp; Debit Cards</strong><span>Visa, Mastercard, RuPay</span></div>
-            <span class="bill-tag">Soon</span>
-          </div>
-          <div class="bill-method">
-            <span class="bill-method-ico" aria-hidden="true">⌂</span>
-            <div><strong>NetBanking</strong><span>All major Indian banks</span></div>
             <span class="bill-tag">Soon</span>
           </div>
           <div class="bill-method">
@@ -118,6 +175,19 @@
             <span class="bill-tag">Soon</span>
           </div>
         </div>
+
+        <form class="bill-user-upi-form" id="bill-user-upi-form" novalidate>
+          <div class="bill-user-upi-head">
+            <label for="bill-user-upi-input">Your UPI ID (optional)</label>
+            <span class="bill-saved-badge" id="bill-saved-upi-badge" hidden></span>
+          </div>
+          <div class="bill-user-upi-row">
+            <input id="bill-user-upi-input" type="text" placeholder="Enter your UPI ID (e.g. yourname@okaxis or 9876543210@ybl)" autocomplete="off" spellcheck="false">
+            <button type="submit" class="bill-btn bill-btn-primary">Save UPI ID</button>
+            <button type="button" class="bill-btn bill-btn-ghost" id="bill-remove-upi" hidden>Remove</button>
+          </div>
+          <p class="bill-form-msg" id="bill-upi-msg" aria-live="polite"></p>
+        </form>
       </section>
 
       <section class="bill-card bill-span-2" aria-labelledby="history-title">
@@ -149,7 +219,8 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-25" defer></script>
-  <script src="billing.js?v=2" defer></script>
+  <script src="vendor/qrcode.js" defer></script>
+  <script src="billing.js?v=3" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>

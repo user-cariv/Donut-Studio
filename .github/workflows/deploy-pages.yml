@@ -648,7 +648,7 @@ jobs:
           cp Website/admin/index.html _site/admin/
           grep -Fq 'Donut Launcher' _site/admin-console.js
           test -s _site/admin-launcher.png
-          mkdir -p _site/attendance _site/games _site/watch _site/games-assets _site/account-settings _site/subscription _site/billing _site/convert _site/island _site/boost _site/ad-blocker
+          mkdir -p _site/attendance _site/games _site/watch _site/games-assets _site/account-settings _site/subscription _site/billing _site/vendor _site/convert _site/island _site/boost _site/ad-blocker
           cp Website/convert.html Website/island.html Website/boost.html Website/ad-blocker.html _site/
           cp Website/convert/index.html _site/convert/
           cp Website/island/index.html _site/island/
@@ -662,6 +662,7 @@ jobs:
           cp Website/subscription/index.html _site/subscription/
           cp Website/billing.{html,css,js} _site/
           cp Website/billing/index.html _site/billing/
+          cp Website/vendor/qrcode.js _site/vendor/
           cp Website/games.{html,css,js} Website/games-coi-sw.js Website/games-sw.js Website/games-catalog.json Website/donut-games-* Website/hub.css _site/
           cp Website/games/index.html _site/games/
           cp -r Website/games-assets/. _site/games-assets/
