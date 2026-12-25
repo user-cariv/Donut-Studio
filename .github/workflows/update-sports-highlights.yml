@@ -1,0 +1,58 @@
+name: Update Donut Watch sports highlights
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: sports-highlights-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Refresh YouTube sports highlights (prune >7 days old)
+        run: node scripts/update-sports-highlights.mjs
+
+      - name: Validate highlights JSON and watch.js
+        run: |
+          node -e "const d=JSON.parse(require('fs').readFileSync('Website/sports-highlights.json','utf8')); if(!Array.isArray(d)) throw new Error('Invalid highlights JSON');"
+          node --check Website/watch.js
+
+      - name: Commit highlights and trigger Pages deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- Website/sports-highlights.json Website/watch.html Website/watch.js; then
+            echo "No new sports highlights found."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Website/sports-highlights.json Website/watch.html Website/watch.js
+          git commit -m "[site-only] Auto-refresh daily YouTube sports highlights"
+          for attempt in 1 2 3; do
+            if git push origin main; then
+              break
+            fi
+            echo "Push rejected (attempt $attempt); rebasing onto origin/main..."
+            git fetch origin main
+            git rebase -X ours origin/main || { git rebase --abort; exit 1; }
+          done
+          gh workflow run deploy-pages.yml --ref main -f site_only=true || true
