@@ -687,7 +687,7 @@
       "slug": "gta-v",
       "title": "GTA V",
       "by": "Donut Games",
-      "url": "https://v4.fiveplay.lol/",
+      "url": "https://gta5-87g.pages.dev/",
       "cover": "games-assets/covers/gta-v-official.jpg",
       "tags": [
         "Open world"
@@ -714,7 +714,6 @@
       "mp": true,
       "pad": false,
       "own": false,
-      "down": false,
       "isNew": false,
       "isUpdated": false,
       "added": "2026-10-07",
@@ -733,65 +732,18 @@
       "sources": [
         {
           "name": "Donut Server 1",
-          "url": "https://v4.fiveplay.lol/",
-          "platform": "",
-          "embed": true,
-          "corpIsolated": true,
-          "mp": false,
-          "extra": "Plays inside Donut Games with cross-origin isolation"
+          "url": "https://gta5-87g.pages.dev/",
+          "embed": true
         },
         {
           "name": "Donut Server 2",
-          "url": "https://gta5-87g.pages.dev/",
-          "platform": "",
-          "embed": true,
-          "mp": false,
-          "extra": "Another copy of the browser port"
+          "url": "https://gta.deloskiyt.pl/",
+          "embed": true
         },
         {
           "name": "Donut Server 3",
-          "url": "https://gta.deloskiyt.pl/",
-          "platform": "",
-          "embed": true,
-          "mp": false,
-          "extra": "",
-          "down": "The author moved the servers to Donut Games"
-        },
-        {
-          "name": "Donut Server 4",
           "url": "https://playgta5.site/",
-          "platform": "",
-          "embed": true,
-          "mp": false,
-          "extra": "A newer copy",
-          "down": "Now an artwork page, it no longer starts the game"
-        },
-        {
-          "name": "Donut Server 5",
-          "url": "https://melo.ngo/",
-          "platform": "",
-          "embed": false,
-          "mp": false,
-          "extra": "GTA V Browser Edition",
-          "down": "The Donut Games is gone"
-        },
-        {
-          "name": "Donut Server 6",
-          "url": "https://gtav.radianceplay.com/",
-          "platform": "",
-          "embed": false,
-          "mp": false,
-          "extra": "The GTA V web launcher",
-          "down": "The domain is parked and for sale, no game there now"
-        },
-        {
-          "name": "Donut Server 7",
-          "url": "https://gta2.deloskiyt.pl/",
-          "platform": "",
-          "embed": false,
-          "mp": false,
-          "extra": "Second server by the same author",
-          "down": "The author moved the servers to Donut Games"
+          "embed": true
         }
       ],
       "related": [],
@@ -1515,7 +1467,7 @@
       "slug": "gta-3",
       "title": "GTA III",
       "by": "Donut Games",
-      "url": "https://quenq.com/apps/iii-online/",
+      "url": "https://wasm.rip/files/gta3/index.html",
       "cover": "games-assets/covers/gta-3-official.jpg",
       "tags": [
         "Open world",
@@ -1543,7 +1495,6 @@
       "mp": false,
       "pad": true,
       "own": false,
-      "down": false,
       "isNew": false,
       "isUpdated": false,
       "added": "2026-10-08",
@@ -1562,28 +1513,13 @@
       "sources": [
         {
           "name": "Donut Server 1",
-          "url": "https://quenq.com/apps/iii-online/",
-          "platform": "pc",
-          "embed": true,
-          "mp": false,
-          "extra": "Save import and export"
+          "url": "https://wasm.rip/files/gta3/index.html",
+          "embed": true
         },
         {
           "name": "Donut Server 2",
-          "url": "https://wasm.rip/files/gta3/index.html",
-          "platform": "pc",
-          "embed": true,
-          "mp": false,
-          "extra": "",
-          "down": "The game no longer starts"
-        },
-        {
-          "name": "Donut Server 3",
-          "url": "https://wasmarcade.com/gta3",
-          "platform": "pc",
-          "embed": false,
-          "mp": false,
-          "extra": ""
+          "url": "https://quenq.com/apps/iii-online/",
+          "embed": true
         }
       ],
       "related": [
@@ -1736,7 +1672,7 @@
       "slug": "fnaf",
       "title": "Five Nights at Freddy's",
       "by": "Donut Games",
-      "url": "https://fnaffree.io/embed/fnaf-free",
+      "url": "https://play.1gdata.com/ursfa9sn/index.html",
       "cover": "games-assets/covers/fnaf-official.jpg",
       "tags": [
         "Horror",
@@ -1782,7 +1718,6 @@
       "mp": false,
       "pad": true,
       "own": true,
-      "down": false,
       "isNew": false,
       "isUpdated": true,
       "added": "2026-10-21",
@@ -1801,19 +1736,13 @@
       "sources": [
         {
           "name": "Donut Server 1",
-          "url": "https://fnaffree.io/embed/fnaf-free",
-          "platform": "pc",
-          "embed": true,
-          "mp": false,
-          "extra": ""
+          "url": "https://play.1gdata.com/ursfa9sn/index.html",
+          "embed": true
         },
         {
           "name": "Donut Server 2",
           "url": "https://endoblance.itch.io/fnafnes",
-          "platform": "web",
-          "embed": false,
-          "mp": false,
-          "extra": "Five Nights at Freddy's NES: an 8-bit remake in GDevelop with the Night 1 office, cameras and Custom Night. Keyboard or gamepad, no touch controls"
+          "embed": false
         }
       ],
       "related": [],
@@ -2118,7 +2047,7 @@
       "slug": "hollow-knight",
       "title": "Hollow Knight",
       "by": "Donut Games",
-      "url": "https://fnaffree.io/embed/hollow-knight",
+      "url": "https://play.1gdata.com/d0w73soc/index.html",
       "cover": "games-assets/covers/hollow-knight-official.jpg",
       "tags": [
         "Metroidvania",
@@ -2146,7 +2075,6 @@
       "mp": false,
       "pad": false,
       "own": true,
-      "down": false,
       "isNew": false,
       "isUpdated": false,
       "added": "2026-10-20",
@@ -2165,27 +2093,13 @@
       "sources": [
         {
           "name": "Donut Server 1",
-          "url": "https://fnaffree.io/embed/hollow-knight",
-          "platform": "pc",
-          "embed": true,
-          "mp": false,
-          "extra": "Another site hosting the same port"
+          "url": "https://play.1gdata.com/d0w73soc/index.html",
+          "embed": true
         },
         {
           "name": "Donut Server 2",
-          "url": "https://hollowknight.io/embed/hollow-knight-unblocked?pub_id=&preroll=0",
-          "platform": "pc",
-          "embed": true,
-          "mp": false,
-          "extra": "Another site hosting the same port"
-        },
-        {
-          "name": "Donut Server 3",
           "url": "https://justplayweb.com/play/hollow-knight/",
-          "platform": "pc",
-          "embed": false,
-          "mp": false,
-          "extra": "Donut Games port, game files load automatically"
+          "embed": false
         }
       ],
       "related": [
@@ -7534,7 +7448,7 @@
       "slug": "dice-a-million",
       "title": "Dice A Million",
       "by": "Donut Games",
-      "url": "https://ubghyper.github.io/games/Dice-a-Million.html",
+      "url": "https://wasm.rip/files/diceAmillion/diceamillion.html",
       "cover": "games-assets/covers/dice-a-million-official.jpg",
       "tags": [
         "Roguelite",
@@ -7560,7 +7474,6 @@
       "mp": false,
       "pad": false,
       "own": true,
-      "down": false,
       "isNew": false,
       "isUpdated": false,
       "added": "2026-10-08",
@@ -7570,11 +7483,8 @@
       "sources": [
         {
           "name": "Donut Games",
-          "url": "https://ubghyper.github.io/games/Dice-a-Million.html",
-          "platform": "pc",
-          "embed": true,
-          "mp": false,
-          "extra": ""
+          "url": "https://wasm.rip/files/diceAmillion/diceamillion.html",
+          "embed": true
         }
       ],
       "related": [],
@@ -14328,7 +14238,7 @@
       "slug": "sandspiel",
       "title": "Sandspiel",
       "by": "Donut Games",
-      "url": "https://sandspiel.club/",
+      "url": "https://ubghyper.github.io/GameList.github.io/sandspiel/",
       "cover": "games-assets/covers/sandspiel.webp",
       "tags": [
         "Sandbox",
@@ -14360,7 +14270,6 @@
       "mp": false,
       "pad": false,
       "own": true,
-      "down": false,
       "isNew": false,
       "isUpdated": false,
       "added": "2026-11-14",
@@ -14369,12 +14278,14 @@
       "defaultSource": 0,
       "sources": [
         {
-          "name": "Donut Games",
+          "name": "Donut Server 1",
+          "url": "https://ubghyper.github.io/GameList.github.io/sandspiel/",
+          "embed": true
+        },
+        {
+          "name": "Donut Server 2",
           "url": "https://sandspiel.club/",
-          "platform": "web",
-          "embed": true,
-          "mp": false,
-          "extra": ""
+          "embed": true
         }
       ],
       "related": [],
@@ -20151,7 +20062,7 @@
       "slug": "subway-surfers",
       "title": "Subway Surfers",
       "by": "Donut Games",
-      "url": "https://poki.com/en/g/subway-surfers",
+      "url": "https://ubghyper.github.io/GameList.github.io/Subway-Surfers/",
       "cover": "games-assets/covers/subway-surfers-art.webp",
       "tags": [
         "Arcade",
@@ -20185,7 +20096,6 @@
       "mp": false,
       "pad": false,
       "own": false,
-      "down": false,
       "isNew": true,
       "isUpdated": false,
       "added": "2026-12-23",
@@ -20195,11 +20105,8 @@
       "sources": [
         {
           "name": "Donut Games",
-          "url": "https://poki.com/en/g/subway-surfers",
-          "platform": "web",
-          "embed": true,
-          "mp": false,
-          "extra": "SYBO's own web version on Donut Games. Keyboard on a computer, swipes on a phone; ads sit around the game"
+          "url": "https://ubghyper.github.io/GameList.github.io/Subway-Surfers/",
+          "embed": true
         }
       ],
       "related": [],

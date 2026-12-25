@@ -685,17 +685,20 @@
     const se = Number(x.tmdbSe || 1);
     const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
     const tmdbServers = tmdb ? [
-      { type: "HD", name: "Server 1", url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true` },
-      { type: "MULTI-AUDIO", name: "Server 2", url: `https://player.moonflix.website/${tmdbSeg}` },
+      { type: "HD", name: "Server 1", url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads` },
+      { type: "MULTI-AUDIO", name: "Server 2", url: `https://player.moonflix.website/${tmdbSeg}`, sandboxSafe: true },
       { type: "CLEAN HD", name: "Server 3", url: `https://vidora.ac/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true` },
       { type: "FAST", name: "Server 4", url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1` }
     ] : [];
 
-    if (tt === "movie" && tmdbServers.length) {
+    if (tmdbServers.length) {
       list.push(...tmdbServers);
       if (al) {
-        list.push({ type: "SUB", name: "Server 5", url: `https://vidnest.fun/anime/${al}/1/sub` });
-        list.push({ type: "DUB", name: "Server 6", url: `https://vidnest.fun/anime/${al}/1/dub` });
+        const epArg = tt === "movie" ? 1 : epNum;
+        list.push({ type: "SUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub` });
+        if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
+          list.push({ type: "DUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub` });
+        }
       }
       return list;
     }
@@ -706,9 +709,6 @@
         list.push({ type: "DUB", name: "Server 2", url: `https://vidnest.fun/anime/${al}/${epNum}/dub` });
       }
     }
-    tmdbServers.forEach((s, idx) => {
-      list.push({ ...s, name: `Server ${list.length + 1}` });
-    });
     return list;
   }
 
@@ -719,8 +719,8 @@
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
     const isIndian = x.sub === "Bollywood" || INDIAN_CINEMA_LANGS.has((x.lang || "").toLowerCase());
-    const gold = { type: "DONUT HD", name: "Server 1", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true` };
-    const moon = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: isIndian ? "Server 1" : "Server 2", url: `https://player.moonflix.website/${seg}` };
+    const gold = { type: "DONUT HD", name: "Server 1", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads` };
+    const moon = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: isIndian ? "Server 1" : "Server 2", url: `https://player.moonflix.website/${seg}`, sandboxSafe: true };
     const vidly = { type: "FAST", name: "Server 3", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1` };
     const vidora = { type: "CLEAN HD", name: "Server 4", url: `https://vidora.ac/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true` };
     const filmu = { type: "BACKUP", name: "Server 5", url: `https://embed.filmu.in/${seg}` };
@@ -759,7 +759,8 @@
         list.push({
           type: (el.dataset.type || "sub").toUpperCase(),
           name: (el.dataset.serverName || "Server").trim(),
-          url
+          url,
+          sandboxSafe: /megaplay\.buzz|moonflix\.website/i.test(url)
         });
       }
     }
@@ -1089,11 +1090,15 @@
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
     const hasEmbed = Boolean(player.embedUrl);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
+    const activeSrv = player.servers[player.activeServerIdx];
+    const sandboxAttr = activeSrv?.sandboxSafe
+      ? ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"'
+      : '';
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
     const screenContent = hasEmbed
-      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
+      ? `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvBar = player.servers.length

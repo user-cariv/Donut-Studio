@@ -778,9 +778,11 @@
       iframe.src = s.url;
       iframe.title = g.title;
       iframe.allow = 'fullscreen; autoplay; gamepad; pointer-lock; cross-origin-isolated; keyboard-map *; accelerometer; gyroscope; clipboard-read; clipboard-write';
-      if (s.corpIsolated) {
-        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads');
-      } else if (window.crossOriginIsolated) {
+      if (s.noSandbox !== true) {
+        // Block popup tabs and top-frame ad redirects natively on devices without ad blockers.
+        iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads allow-modals allow-orientation-lock');
+      }
+      if (!s.corpIsolated && window.crossOriginIsolated) {
         iframe.setAttribute('credentialless', '');
       }
       iframe.allowFullscreen = true;
