@@ -212,10 +212,10 @@
       if (modalPill) { modalPill.classList.add("is-paid"); modalPill.innerHTML = "<i></i> Paid Plan · Pay via UPI"; }
       if (modalOk) modalOk.textContent = "Close";
     } else {
-      if (pill) { pill.classList.remove("is-paid"); pill.innerHTML = "<i></i> Coming Soon · Free for current users"; }
-      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current Donut Watch users keep free access while paid plans prepare to launch.";
-      if (modalPill) { modalPill.classList.remove("is-paid"); modalPill.innerHTML = "<i></i> Coming Soon · Free"; }
-      if (modalOk) modalOk.textContent = "Got it — continue free";
+      if (pill) { pill.classList.add("is-paid"); pill.innerHTML = "<i></i> Paid plans live · Pay via UPI"; }
+      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. Pick a plan, pay via UPI, and your subscription activates automatically after verification.";
+      if (modalPill) { modalPill.classList.add("is-paid"); modalPill.innerHTML = "<i></i> Paid Plan · Pay via UPI"; }
+      if (modalOk) modalOk.textContent = "Close";
     }
   }
 
