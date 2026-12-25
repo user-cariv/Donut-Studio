@@ -579,29 +579,29 @@
     const items = [
       { action: "settings", icon: "user", label: "Account Settings" },
       { action: "subscription", icon: "card", label: "Subscription" },
-      { action: "logo", icon: "image", label: "Change Account Logo" }
+      { action: "billing", icon: "card", label: "Billing & Payment Method" }
     ];
     if (prod === "watch" || /\/watch(?:\/|\.html)?$/i.test(p)) {
       items.push(
         { action: "watch:watchlist", icon: "bookmark", label: "My Watchlist" },
         { action: "watch:history", icon: "history", label: "Viewing History" },
-        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
+        { href: "index.html#apps", icon: "grid", label: "All Donut Studio Apps" }
       );
     } else if (prod === "games" || /\/games(?:\/|\.html)?$/i.test(p)) {
       items.push(
         { action: "games:favorite", icon: "heart", label: "Favorite Games" },
         { action: "games:recent", icon: "history", label: "Recent Games" },
         { action: "games:browse", icon: "gamepad", label: "Browse All Games" },
-        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
+        { href: "index.html#apps", icon: "grid", label: "All Donut Studio Apps" }
       );
     } else if (prod === "attendance" || /\/attendance(?:\/|\.html)?$/i.test(p)) {
       items.push(
         { action: "attendance:sync", icon: "refresh", label: "Sync Account Data" },
-        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
+        { href: "index.html#apps", icon: "grid", label: "All Donut Studio Apps" }
       );
     } else if (p === "/" || p === "/Donut-Studio/" || /\/index\.html$/i.test(p)) {
       items.push(
-        { href: "#apps", icon: "grid", label: "All Donut Apps" },
+        { href: "#apps", icon: "grid", label: "All Donut Studio Apps" },
         { href: "watch.html", icon: "play", label: "Donut Watch" },
         { href: "games.html", icon: "gamepad", label: "Donut Games" }
       );
@@ -610,7 +610,7 @@
       if (hasDl) items.push({ href: "#downloads", icon: "download", label: "Downloads & Setup" });
       items.push(
         { href: "index.html", icon: "home", label: "Donut Studio Home" },
-        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
+        { href: "index.html#apps", icon: "grid", label: "All Donut Studio Apps" }
       );
     }
     return items;
@@ -1250,6 +1250,11 @@
       window.location.assign(getSettingsUrl());
     } else if (action === "subscription") {
       window.location.assign(getSubscriptionUrl());
+    } else if (action === "billing") {
+      const dest = new URL(settingsUrl);
+      dest.searchParams.set("from", location.pathname);
+      dest.hash = "#payments";
+      window.location.assign(dest);
     } else if (action === "logo") {
       openLogoModal();
     } else if (action === "signout") {

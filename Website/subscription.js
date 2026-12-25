@@ -251,4 +251,10 @@
 
   setupBackLink();
   renderPlans();
+  window.addEventListener("donut-account-menu", e => {
+    const act = e?.detail?.action || "";
+    if (act === "watch:watchlist" || act === "watch:history") {
+      window.location.assign(new URL("watch/", document.baseURI).href);
+    }
+  });
 })();
