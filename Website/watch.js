@@ -45,7 +45,8 @@
   const SUBS = {
     Anime: ["All", "Anime Series", "Anime Movies"],
     Cinema: ["All", "Hollywood", "Bollywood", "Web Series"],
-    Cartoons: ["All"]
+    Cartoons: ["All"],
+    Sports: ["All"]
   };
   const ANIME_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Mystery", "Romance", "School", "Sci-Fi", "Shounen", "Slice of Life", "Sports", "Supernatural", "Psychological"];
   const CINEMA_GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Series", "Thriller"];
@@ -54,8 +55,8 @@
     ["#052e16", "#16a34a"], ["#450a0a", "#ef4444"], ["#713f12", "#f59e0b"],
     ["#0f172a", "#0ea5e9"], ["#134e4a", "#14b8a6"], ["#292524", "#d97706"]
   ];
-  const NAV_FOR_SECTION = { Home: "home", Anime: "anime", Cinema: "cinema", Cartoons: "cartoons" };
-  const SECTION_ORDER = ["Home", "Anime", "Cinema", "Cartoons"];
+  const NAV_FOR_SECTION = { Home: "home", Anime: "anime", Cinema: "cinema", Cartoons: "cartoons", Sports: "sports" };
+  const SECTION_ORDER = ["Home", "Anime", "Cinema", "Cartoons", "Sports"];
 
   let CATALOG = [];
   const epCache = new Map();
@@ -453,13 +454,34 @@
       return;
     }
 
-    if (state.section === "Cartoons") {
+    const SOON_INFO = {
+      Cartoons: {
+        badge: "Cartoons · Coming Soon",
+        heroBadge: "CARTOONS · COMING SOON",
+        heroH: "Cartoons,<br>Coming Soon.",
+        meta: ["Animated Films", "TV Serials", "Family Classics"],
+        heroP: "We’re building a clean, ad-free home for classic cartoons and animated movies inside Donut Watch.",
+        cardH: "Animated classics &amp; TV serials are on the way.",
+        cardP: "We are curating clean, ad-free cartoons and animated feature films for Donut Watch. Check back soon — or dive into our anime library and Cinema collection right now."
+      },
+      Sports: {
+        badge: "Sports · Coming Soon",
+        heroBadge: "SPORTS · COMING SOON",
+        heroH: "Sports,<br>Coming Soon.",
+        meta: ["Live Matches", "Highlights", "Tournaments"],
+        heroP: "Live matches, sports highlights, and major tournaments are coming soon inside Donut Watch.",
+        cardH: "Live sports &amp; match highlights are on the way.",
+        cardP: "We are preparing clean, distraction-free coverage for live sports, replays, and highlights on Donut Watch. Check back soon — or dive into Anime and Cinema right now."
+      }
+    };
+    const soon = SOON_INFO[state.section];
+    if (soon) {
       main.innerHTML = continueHTML()
         + `<section class="soon-wrap"><div class="soon-card">`
         + `<div class="soon-emblem">${LOGO_SVG}</div>`
-        + `<div><span class="soon-badge">Cartoons · Coming Soon</span>`
-        + `<h2>Animated classics &amp; TV serials are on the way.</h2>`
-        + `<p>We are curating clean, ad-free cartoons and animated feature films for Donut Watch. Check back soon — or dive into our anime library and Cinema collection right now.</p>`
+        + `<div><span class="soon-badge">${soon.badge}</span>`
+        + `<h2>${soon.cardH}</h2>`
+        + `<p>${soon.cardP}</p>`
         + `<div class="hero-cta" style="margin-top:24px;width:min(420px,100%)">`
         + `<button type="button" class="btn-play" data-nav="anime">Explore Anime</button>`
         + `<button type="button" class="btn-glass" data-nav="cinema">Explore Cinema</button>`
@@ -548,14 +570,29 @@
     heroEl.hidden = state.section === "Home";
     if (heroEl.hidden) return;
 
-    if (state.section === "Cartoons") {
+    const HERO_SOON = {
+      Cartoons: {
+        badge: "CARTOONS · COMING SOON",
+        h: "Cartoons,<br>Coming Soon.",
+        meta: ["Animated Films", "TV Serials", "Family Classics"],
+        p: "We’re building a clean, ad-free home for classic cartoons and animated movies inside Donut Watch."
+      },
+      Sports: {
+        badge: "SPORTS · COMING SOON",
+        h: "Sports,<br>Coming Soon.",
+        meta: ["Live Matches", "Highlights", "Tournaments"],
+        p: "Live matches, sports highlights, and major tournaments are coming soon inside Donut Watch."
+      }
+    };
+    if (HERO_SOON[state.section]) {
+      const sHero = HERO_SOON[state.section];
       heroEl.classList.add("hero-soon");
       $("#heroBg").innerHTML = `<div class="hero-soon-bg"></div>`;
       $("#heroInner").innerHTML = `<div class="hero-fade">`
-        + `<div class="hero-kicker"><span class="type-badge t-cartoon" style="font-size:11px;padding:5px 11px">CARTOONS · COMING SOON</span><span class="rank">Donut Watch Preview</span></div>`
-        + `<h1>Cartoons,<br>Coming Soon.</h1>`
-        + `<div class="hero-meta"><span>Animated Films</span><span>·</span><span>TV Serials</span><span>·</span><span>Family Classics</span></div>`
-        + `<p>We’re building a clean, ad-free home for classic cartoons and animated movies inside Donut Watch.</p>`
+        + `<div class="hero-kicker"><span class="type-badge t-cartoon" style="font-size:11px;padding:5px 11px">${sHero.badge}</span><span class="rank">Donut Watch Preview</span></div>`
+        + `<h1>${sHero.h}</h1>`
+        + `<div class="hero-meta">${sHero.meta.map(m => `<span>${m}</span>`).join("<span>·</span>")}</div>`
+        + `<p>${sHero.p}</p>`
         + `<div class="hero-cta"><button type="button" class="btn-play" data-nav="anime">Watch Anime</button>`
         + `<button type="button" class="btn-glass" data-nav="cinema">Explore Cinema</button></div></div>`;
       $("#heroDots").innerHTML = "";
@@ -1355,7 +1392,7 @@
   }
 
   function navGo(key) {
-    const sec = key === "home" ? "Home" : key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : "Anime";
+    const sec = key === "home" ? "Home" : key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : key === "sports" ? "Sports" : "Anime";
     setSection(sec);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }

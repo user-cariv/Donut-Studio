@@ -486,7 +486,8 @@ footer .logo .mark svg{width:34px;height:34px}
   margin:0 0 36px; text-align:center; letter-spacing:-.05em;
   font-family:var(--disp); font-size:clamp(42px,6.1vw,78px); font-weight:800; line-height:.98; letter-spacing:-.02em; text-shadow:0 10px 50px rgba(0,0,0,.5); text-wrap:balance;
 }
-.watch-choices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(10px,1vw,16px) }
+.watch-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(10px,1vw,16px) }
+@media (max-width:1120px) { .watch-choices { grid-template-columns:repeat(2,minmax(0,1fr)) } }
 .watch-choices button {
   position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:flex-end;
   align-items:flex-start; min-height:clamp(370px,54vh,540px); border-radius:26px; overflow:hidden;
@@ -499,10 +500,11 @@ footer .logo .mark svg{width:34px;height:34px}
 [data-nav="anime"] .choice-art { background-image:url("watch-hero-frieren.jpg"); background-position:70% center }
 [data-nav="cinema"] .choice-art { background-image:url("watch-hero-cinema.jpg") }
 [data-nav="cartoons"] .choice-art { background-image:url("donut-watch-thumbnail.png"); background-size:auto 249%; background-position:90% 44% }
+[data-nav="sports"] .choice-art { background-image:url("watch-hero-sports.jpg"); background-position:center 35% }
 .watch-choices strong { font-size:clamp(28px,3vw,46px); letter-spacing:-.05em }
 .watch-choices span:not(.choice-art) { font-size:15px; line-height:1.55; color:#e0e3ef; margin:8px 0 24px; min-height:4.65em }
 .watch-choices b { background:white; color:#10131c; padding:13px 19px; border-radius:30px; font-size:14px }
-.watch-choices [data-nav="cartoons"] b { color:#fff; background:#ffffff1c }
+.watch-choices [data-nav="cartoons"] b, .watch-choices [data-nav="sports"] b { color:#fff; background:#ffffff1c }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .watch-choices button:hover .choice-art { transform:scale(1.055) }
 }
@@ -516,7 +518,7 @@ footer .logo .mark svg{width:34px;height:34px}
   .watch-choices span:not(.choice-art) { min-height:0; max-width:74%; margin:5px 0 14px; font-size:13px }
   .watch-choices b { font-size:12px; padding:9px 14px }
   [data-nav="cartoons"] .choice-art { background-size:365% auto; background-position:90% 49% }
-  .bottom-bar { max-width:360px; margin-inline:auto }
+  .bottom-bar { max-width:420px; margin-inline:auto }
   .bottom-bar [data-mnav="search"] { display:none }
 }
 @media (max-width:680px) {
