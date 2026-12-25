@@ -1,9 +1,12 @@
 {
   "name": "Donut Games",
   "short_name": "Donut Games",
-  "start_url": "./games/",
-  "scope": "./games/",
-  "display": "browser",
+  "description": "Play free browser games with controller and Smart TV remote support — a Donut Studio app.",
+  "start_url": "/Donut-Studio/games/",
+  "scope": "/Donut-Studio/",
+  "display": "standalone",
+  "orientation": "any",
+  "categories": ["games", "entertainment"],
   "icons": [
     {
       "src": "donut-games-icon-dark-192.png",

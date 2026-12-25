@@ -1274,3 +1274,24 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
     background: linear-gradient(180deg, rgba(29, 30, 36, .96), rgba(15, 16, 20, .94));
   }
 }
+
+/* ---------- SMART TV / D-PAD 10-FOOT MODE ---------- */
+body.tv-mode { cursor: none; }
+body.tv-mode .tv-rail-btn { display: none !important; }
+body.tv-mode :focus {
+  outline: 3px solid #fff !important;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px rgba(255,255,255,.2), 0 20px 44px rgba(0,0,0,.65) !important;
+}
+body.tv-mode .tv-card:focus,
+body.tv-mode .tv-cat-card:focus {
+  transform: scale(1.055);
+  z-index: 6;
+}
+body.tv-mode .tv-tab:focus,
+body.tv-mode .tv-action-btn:focus,
+body.tv-mode .src-btn:focus,
+body.tv-mode .vchip:focus {
+  background: rgba(255,255,255,.22);
+  color: #fff;
+}

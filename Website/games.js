@@ -1187,11 +1187,96 @@
     addEventListener('resize', () => syncNavPill(true), { passive: true });
     addEventListener('popstate', () => { readUrlState(); render(); });
     addEventListener('donut-account-change', render);
+
+    /* ---- Smart TV / Remote D-Pad Navigation ---- */
+    const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
+    let tvMode = TV_UA_RX.test(navigator.userAgent || '');
+    if (tvMode) document.body.classList.add('tv-mode');
+    try { window.tizen?.tvinputdevice?.registerKeyBatch?.(['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop']); } catch {}
+
+    const tvCandidates = () => {
+      const roots = !spotlight.hidden ? [spotlight] : [document.querySelector('.tv-header'), app, document.getElementById('site-footer')];
+      const out = [];
+      for (const root of roots) {
+        if (!root || root.hidden) continue;
+        for (const el of root.querySelectorAll('a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), [tabindex="0"]')) {
+          if (el.closest('[hidden]') || el.classList.contains('tv-rail-btn')) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 4 || r.height < 4) continue;
+          const cs = getComputedStyle(el);
+          if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+          out.push({ el, r, cx: r.left + r.width / 2, cy: r.top + r.height / 2 });
+        }
+      }
+      return out;
+    };
+
+    const moveTvFocus = dir => {
+      if (!tvMode) { tvMode = true; document.body.classList.add('tv-mode'); }
+      const items = tvCandidates();
+      if (!items.length) return false;
+      const cur = document.activeElement;
+      const curItem = items.find(i => i.el === cur);
+      if (!curItem) {
+        const first = items.find(i => i.el.matches('#player-launch-btn, .tv-btn-play, .tv-card, .tv-tab')) || items[0];
+        first.el.focus({ preventScroll: true });
+        first.el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        return true;
+      }
+      let best = null, bestScore = Infinity;
+      for (const item of items) {
+        if (item.el === cur) continue;
+        const dx = item.cx - curItem.cx, dy = item.cy - curItem.cy;
+        let primary = 0, cross = 0;
+        if (dir === 'ArrowRight') { if (dx <= 6) continue; primary = dx; cross = Math.abs(dy); }
+        else if (dir === 'ArrowLeft') { if (dx >= -6) continue; primary = -dx; cross = Math.abs(dy); }
+        else if (dir === 'ArrowDown') { if (dy <= 6) continue; primary = dy; cross = Math.abs(dx); }
+        else if (dir === 'ArrowUp') { if (dy >= -6) continue; primary = -dy; cross = Math.abs(dx); }
+        const overlapX = Math.min(curItem.r.right, item.r.right) - Math.max(curItem.r.left, item.r.left);
+        const overlapY = Math.min(curItem.r.bottom, item.r.bottom) - Math.max(curItem.r.top, item.r.top);
+        const aligned = (dir === 'ArrowLeft' || dir === 'ArrowRight') ? overlapY > 0 : overlapX > 0;
+        const score = primary + cross * (aligned ? 0.6 : 2.6);
+        if (score < bestScore) { bestScore = score; best = item; }
+      }
+      if (best) {
+        best.el.focus({ preventScroll: true });
+        best.el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        return true;
+      }
+      return false;
+    };
+
+    addEventListener('pointerdown', () => {
+      if (!TV_UA_RX.test(navigator.userAgent || '') && tvMode) {
+        tvMode = false;
+        document.body.classList.remove('tv-mode');
+      }
+    }, { passive: true });
+
     addEventListener('keydown', e => {
-      if (e.key === 'Escape') {
+      const ae = document.activeElement;
+      const tag = (ae?.tagName || '').toUpperCase();
+      const inInput = tag === 'INPUT' || tag === 'TEXTAREA';
+      const kc = e.keyCode || 0;
+
+      // Back / Return keys across Web, Android TV, LG webOS (461), Samsung Tizen (10009)
+      if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack' || kc === 461 || kc === 10009 || (e.key === 'Backspace' && !inInput && tag !== 'IFRAME')) {
         const st = document.getElementById('game-player-stage');
-        if (st?.classList.contains('is-fullpage')) { exitFullPage(false); return; }
-        if (!spotlight.hidden) closeSpotlight();
+        if (document.fullscreenElement) { e.preventDefault(); document.exitFullscreen().catch(() => {}); return; }
+        if (st?.classList.contains('is-fullpage')) { e.preventDefault(); exitFullPage(false); return; }
+        if (!spotlight.hidden) { e.preventDefault(); closeSpotlight(); return; }
+        const exitBtn = document.getElementById('exit-game-btn');
+        if (exitBtn && !exitBtn.hidden) { e.preventDefault(); exitBtn.click(); return; }
+        if (state.view === 'game') { e.preventDefault(); navigate({ view: 'games', page: 1 }); return; }
+        return;
+      }
+
+      // Let running game iframes own directional arrows once user clicks/focuses inside the game
+      if (tag === 'IFRAME') return;
+
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        if (inInput && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return;
+        if (moveTvFocus(e.key)) e.preventDefault();
       }
     });
   }
@@ -1217,7 +1302,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=26');
+      const res = await fetch('games-catalog.json?v=27');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
