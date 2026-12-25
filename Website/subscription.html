@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06070c">
-  <meta name="description" content="Donut Watch subscription plans — Anime, Cinema, Cartoons, and Sports. Pay securely via UPI.">
+  <meta name="description" content="Donut Watch subscription plans — Anime, Cinema, Cartoons, and Sports. Currently free for all current users.">
   <title>Pricing · Donut Watch</title>
   <link rel="icon" type="image/png" sizes="512x512" href="donut-watch-icon-512.png?v=3">
   <link rel="icon" type="image/png" sizes="192x192" href="donut-watch-icon-192.png?v=3">
@@ -24,90 +24,6 @@
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
   <link rel="stylesheet" href="subscription.css?v=11">
-  <style>
-/* Donut Watch checkout — matches subscription.css dark premium style:
-   bg #06070c, card rgba(20,22,30,.72), accent #ff8a3d → #ff5f40. */
-.dw-checkout-layer{
-  position:fixed;inset:0;z-index:10060;display:grid;place-items:center;
-  padding:18px;background:rgba(4,5,9,.68);
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-}
-.dw-checkout-layer[hidden]{display:none}
-.dw-checkout{
-  position:relative;width:min(440px,100%);max-height:calc(100vh - 36px);
-  overflow:auto;padding:28px;border-radius:24px;color:#f5f5f7;
-  background:linear-gradient(165deg,rgba(255,138,61,.14),rgba(255,95,64,.04) 42%,rgba(20,22,30,.94)),rgba(20,22,30,.92);
-  border:1px solid rgba(255,152,82,.35);
-  box-shadow:0 32px 80px rgba(0,0,0,.55);
-  font-family:Sora,Manrope,"DM Sans",system-ui,sans-serif;
-  outline:none;
-}
-.dw-checkout-close{
-  position:absolute;top:16px;right:16px;width:36px;height:36px;border-radius:50%;
-  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
-  color:#fff;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer;
-}
-.dw-checkout-close:hover{background:rgba(255,255,255,.18)}
-.dw-checkout-kicker{
-  margin:0 44px 6px 0;font-size:12px;font-weight:700;letter-spacing:.14em;
-  text-transform:uppercase;color:#ff8a3d;
-}
-.dw-checkout h2{
-  margin:0 44px 10px 0;font-size:28px;font-weight:800;letter-spacing:-.03em;
-}
-.dw-checkout-period{font-size:15px;font-weight:600;color:#a1a1a8}
-.dw-checkout-copy{margin:14px 0;color:#a1a1a8;font-size:14px;line-height:1.55}
-.dw-checkout-summary{
-  display:grid;gap:10px;padding:16px;border-radius:16px;margin:16px 0;
-  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
-}
-.dw-checkout-row{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  font-size:13.5px;
-}
-.dw-checkout-row span{color:#a1a1a8}
-.dw-checkout-row strong{text-align:right;word-break:break-all}
-.dw-checkout-label{
-  display:block;margin:16px 0 8px;font-size:12px;font-weight:700;
-  letter-spacing:.1em;text-transform:uppercase;color:#a1a1a8;
-}
-.dw-checkout-copyrow{display:flex;gap:10px}
-.dw-checkout-copyrow .dw-checkout-input{flex:1;min-width:0}
-.dw-checkout-input{
-  width:100%;box-sizing:border-box;padding:13px 16px;border-radius:14px;
-  border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);
-  color:#f5f5f7;font-size:15px;outline:none;
-}
-.dw-checkout-input:focus{border-color:rgba(255,152,82,.65)}
-.dw-checkout-mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
-.dw-checkout-ghost{
-  flex:0 0 auto;padding:0 18px;border-radius:14px;cursor:pointer;
-  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
-  color:#fff;font-weight:700;font-size:14px;
-}
-.dw-checkout-ghost:hover{background:rgba(255,255,255,.16)}
-.dw-checkout-cta{
-  display:block;width:100%;box-sizing:border-box;margin-top:16px;
-  padding:15px 20px;border:0;border-radius:16px;cursor:pointer;text-align:center;
-  text-decoration:none;font-size:15px;font-weight:800;color:#fff;
-  background:linear-gradient(135deg,#ff8a3d,#ff5f40);
-  box-shadow:0 14px 34px rgba(255,95,64,.32);
-}
-.dw-checkout-cta:hover{filter:brightness(1.06)}
-.dw-checkout-cta:disabled{opacity:.55;cursor:wait}
-.dw-checkout-error{margin:10px 0 0;color:#ff7a6b;font-size:13.5px;line-height:1.45}
-.dw-checkout-spinner{
-  width:34px;height:34px;margin:22px auto 6px;border-radius:50%;
-  border:3px solid rgba(255,255,255,.14);border-top-color:#ff8a3d;
-  animation:dw-checkout-spin .8s linear infinite;
-}
-@keyframes dw-checkout-spin{to{transform:rotate(360deg)}}
-@media (max-width:480px){
-  .dw-checkout{padding:22px;border-radius:20px}
-  .dw-checkout h2{font-size:24px}
-}
-
-  </style>
 </head>
 <body class="dark-mode" data-donut-ai-theme="dark" data-analytics-product="watch" data-subscription-page>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -147,9 +63,9 @@
     </a>
 
     <section class="sub-hero" aria-labelledby="sub-title">
-      <span class="sub-early-pill is-paid"><i></i> Paid plans live · Pay via UPI</span>
+      <span class="sub-early-pill"><i></i> Coming Soon · Free for current users</span>
       <h1 id="sub-title">Choose your plan.</h1>
-      <p class="sub-subtitle">Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. Pick a plan, pay via UPI, and your subscription activates automatically after verification.</p>
+      <p class="sub-subtitle">Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current Donut Watch users keep free access while paid plans prepare to launch.</p>
 
       <div class="sub-billing" role="group" aria-label="Billing cycle">
         <span class="sub-billing-pill" id="sub-billing-pill" aria-hidden="true"></span>
@@ -247,8 +163,8 @@
       <h2 id="faq-title">Questions &amp; Answers</h2>
       <div class="sub-faq-list">
         <details open>
-          <summary>How do I pay?</summary>
-          <p>Choose a plan and tap Buy Now. Sign in, pay the exact amount via UPI to the ID shown, then enter your 12-digit UTR. Your subscription activates automatically once the payment is verified.</p>
+          <summary>Is Donut Watch free right now?</summary>
+          <p>Yes. Every current Donut Studio user has full access for free. Paid subscription plans shown on this page are coming soon and won’t charge you today.</p>
         </details>
         <details>
           <summary>Which plan should I pick for everything?</summary>
@@ -256,7 +172,7 @@
         </details>
         <details>
           <summary>Can I change or upgrade my plan later?</summary>
-          <p>You can switch between Monthly and Yearly billing or upgrade plans anytime from your Donut Studio account.</p>
+          <p>When billing launches, you’ll be able to switch between Monthly and Yearly billing or upgrade plans anytime from your Donut Studio account.</p>
         </details>
         <details>
           <summary>Which devices are included?</summary>
@@ -299,7 +215,7 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-27" defer></script>
-  <script src="subscription.js?v=12" defer></script>
+  <script src="subscription.js?v=11" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>
