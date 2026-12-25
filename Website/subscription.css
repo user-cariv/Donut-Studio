@@ -484,7 +484,22 @@ body.tv-mode .sub-card{background:#111420!important}
 body.tv-mode .sub-card.is-featured{background:#1c1512!important;border-color:#ff9b57!important}
 body.tv-mode :focus,body.tv-mode :focus-visible{outline:0!important;box-shadow:0 0 0 3px #fff!important}
 body.tv-mode button:focus:not(:focus-visible),body.tv-mode a:focus:not(:focus-visible){outline:0!important;box-shadow:none!important}
-body.tv-mode>header.nav{background:#0c0e16!important;height:76px!important;min-height:76px!important;top:18px!important;left:48px!important;right:48px!important;transform:none!important;width:auto!important}
+body.tv-mode>header.nav,body.tv-mode>header.nav.is-scrolled{
+  position:fixed!important;top:18px!important;left:36px!important;right:36px!important;
+  transform:none!important;width:auto!important;max-width:none!important;margin:0!important;
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  height:72px!important;min-height:72px!important;padding:0 18px!important;gap:14px!important;
+  border-radius:999px!important;background:#0c0e16!important;border:1px solid rgba(255,255,255,.16)!important
+}
+body.tv-mode>header.nav .logo{font-size:22px!important;gap:9px!important;flex:0 0 auto!important;white-space:nowrap!important}
+body.tv-mode>header.nav .logo .mark,body.tv-mode>header.nav .logo .mark svg{width:36px!important;height:36px!important}
+body.tv-mode>header.nav .nav-center{display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 auto!important;min-width:0!important}
+body.tv-mode>header.nav .nav-links{display:inline-flex!important;align-items:center!important;flex-wrap:nowrap!important;gap:2px!important;padding:4px!important;border-radius:999px!important;max-width:100%!important}
+body.tv-mode>header.nav .nav-links a{height:42px!important;min-height:42px!important;padding:0 clamp(10px,1.05vw,16px)!important;font-size:clamp(13px,1.1vw,15px)!important;white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important}
+body.tv-mode>header.nav .nav-right{display:flex!important;align-items:center!important;gap:10px!important;flex:0 0 auto!important}
+body.tv-mode>header.nav .icon-btn{width:44px!important;height:44px!important}
+body.tv-mode>header.nav .account-trigger{height:44px!important;min-height:44px!important;font-size:15px!important;padding:0 16px 0 8px!important;max-width:170px!important}
+body.tv-mode>header.nav .account-trigger-avatar{width:28px!important;height:28px!important}
 body.tv-mode .sub-main{width:min(1440px,calc(100% - 96px));padding:118px 0 64px}
 body.tv-mode .sub-hero h1{font-size:58px}
 body.tv-mode .sub-subtitle{font-size:18px}
