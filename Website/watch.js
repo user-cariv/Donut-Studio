@@ -222,6 +222,12 @@
     CATALOG.forEach((x, i) => { x.id = i; });
   }
 
+  function rLeft(c) {
+    if (c.left) return c.left;
+    const leftMin = Math.max(1, Math.round(((c.dur || 1440) - (c.t || 0)) / 60));
+    return leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`;
+  }
+
   function serializeCW(list) {
     return list.map(c => {
       const x = byId(c.id);
@@ -233,9 +239,10 @@
         t: Math.max(0, Math.floor(c.t || 0)),
         dur: Math.max(60, Math.floor(c.dur || 1440)),
         pct: c.pct || 1,
-        left: c.left || ""
+        left: rLeft(c),
+        at: Number(c.at || Date.now())
       };
-    }).filter(Boolean).slice(0, 24);
+    }).filter(Boolean).slice(0, 20);
   }
 
   function hydrateCW(rawList) {
@@ -253,17 +260,37 @@
         t: Math.max(0, Math.floor(Number(r.t || 0))),
         dur: Math.max(60, Math.floor(Number(r.dur || 1440))),
         pct: Math.max(1, Math.min(99, Number(r.pct || 1))),
-        left: r.left || ""
+        left: r.left || "",
+        at: Number(r.at || 0)
       });
     }
     return out;
   }
 
+  function mergeCWLists(localList, remoteList) {
+    const byItem = new Map();
+    for (const c of [...(localList || []), ...(remoteList || [])]) {
+      const prev = byItem.get(c.id);
+      if (!prev || Number(c.at || 0) >= Number(prev.at || 0)) {
+        byItem.set(c.id, c);
+      }
+    }
+    return [...byItem.values()].sort((a, b) => Number(b.at || 0) - Number(a.at || 0)).slice(0, 20);
+  }
+
+  function serializeWatchlist(wlObj) {
+    return Object.keys(wlObj || {}).map(id => {
+      const x = byId(+id);
+      return x ? itemKey(x) : null;
+    }).filter(Boolean).slice(0, 60);
+  }
+
   let syncPrefTimer = 0;
-  function saveState() {
+  function saveState(immediate = false) {
     const uid = getSignedInUserId();
     if (!uid) return;
     const cwSerialized = serializeCW(state.continueWatching);
+    const wlSerialized = serializeWatchlist(state.watchlist);
     try {
       localStorage.setItem(`${STORE_PREFIX}_${uid}`, JSON.stringify({
         watchlist: state.watchlist,
@@ -271,10 +298,15 @@
         continueWatching: cwSerialized
       }));
     } catch {}
+    const pushCloud = () => {
+      window.DonutAccount?.savePreferences?.({
+        watchContinueWatching: cwSerialized,
+        watchWatchlist: wlSerialized
+      }).catch?.(() => {});
+    };
     clearTimeout(syncPrefTimer);
-    syncPrefTimer = setTimeout(() => {
-      window.DonutAccount?.savePreferences?.({ watchContinueWatching: cwSerialized }).catch?.(() => {});
-    }, 800);
+    if (immediate) pushCloud();
+    else syncPrefTimer = setTimeout(pushCloud, 700);
   }
 
   function loadState() {
@@ -292,9 +324,15 @@
         state.continueWatching = hydrateCW(d.continueWatching);
       }
     } catch {}
-    const remoteCW = window.DonutAccount?.getPreferences?.()?.watchContinueWatching;
-    if (Array.isArray(remoteCW) && remoteCW.length && !state.continueWatching.length) {
-      state.continueWatching = hydrateCW(remoteCW);
+    const prefs = window.DonutAccount?.getPreferences?.() || {};
+    if (Array.isArray(prefs.watchContinueWatching) && prefs.watchContinueWatching.length) {
+      state.continueWatching = mergeCWLists(state.continueWatching, hydrateCW(prefs.watchContinueWatching));
+    }
+    if (Array.isArray(prefs.watchWatchlist)) {
+      for (const k of prefs.watchWatchlist) {
+        const x = findCatalogByItemKey(k);
+        if (x) state.watchlist[x.id] = true;
+      }
     }
   }
 
@@ -1025,11 +1063,12 @@
       t: cur,
       dur,
       pct: clampedPct,
-      left: leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`
+      left: leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`,
+      at: Date.now()
     };
     state.continueWatching = state.continueWatching.filter(c => c.id !== id);
     state.continueWatching.unshift(entry);
-    saveState();
+    saveState(true);
     if (refreshMain) renderMain();
   }
 
@@ -1481,7 +1520,7 @@
       ev.stopPropagation();
       const id = Number(rmCw.dataset.removeCw);
       state.continueWatching = state.continueWatching.filter(c => c.id !== id);
-      saveState();
+      saveState(true);
       renderMain();
       renderHero();
       toast("Removed from Continue Watching");
@@ -1974,13 +2013,25 @@
 
   window.addEventListener("donut-preferences-change", () => {
     if (getSignedInUserId() && player.id === null) {
-      const remoteCW = window.DonutAccount?.getPreferences?.()?.watchContinueWatching;
-      if (Array.isArray(remoteCW) && remoteCW.length) {
-        state.continueWatching = hydrateCW(remoteCW);
-        renderHero();
-        renderMain();
+      const prefs = window.DonutAccount?.getPreferences?.() || {};
+      if (Array.isArray(prefs.watchContinueWatching)) {
+        state.continueWatching = mergeCWLists(state.continueWatching, hydrateCW(prefs.watchContinueWatching));
       }
+      if (Array.isArray(prefs.watchWatchlist)) {
+        for (const k of prefs.watchWatchlist) {
+          const x = findCatalogByItemKey(k);
+          if (x) state.watchlist[x.id] = true;
+        }
+      }
+      renderHero();
+      renderMain();
     }
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && getSignedInUserId() && player.id !== null) saveState(true);
+  });
+  window.addEventListener("pagehide", () => {
+    if (getSignedInUserId() && player.id !== null) saveState(true);
   });
 
   window.addEventListener("scroll", () => {

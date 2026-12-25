@@ -420,8 +420,13 @@
   const userProfileSignature = (user) => {
     if (!user) return "";
     const meta = user.user_metadata || {};
-    return JSON.stringify([user.id || "", user.email || "", user.new_email || "", meta.username || "", meta.full_name || "", meta.name || ""]);
+    return JSON.stringify([user.id || "", user.email || "", user.new_email || "", meta.username || "", meta.full_name || "", meta.name || "", meta.donut_sync || null]);
   };
+  const getSyncData = () => {
+    const raw = authUser?.user_metadata?.donut_sync;
+    return raw && typeof raw === "object" ? raw : {};
+  };
+  const SYNC_PREF_KEYS = ["watchContinueWatching", "watchWatchlist", "gamesRecent", "gamesSaved"];
   let lastRemoteSyncAt = 0;
   let remoteSyncPromise = null;
   let refreshingSession = false;
@@ -466,9 +471,14 @@
         if (error || !data?.user || authUser?.id !== owner || data.user.id !== owner) return readAccount();
         const remoteUser = data.user;
         if (!authUser || remoteUser.id !== authUser.id || userProfileSignature(remoteUser) !== userProfileSignature(authUser)) {
+          const prevSyncSig = JSON.stringify(authUser?.user_metadata?.donut_sync || null);
+          const nextSyncSig = JSON.stringify(remoteUser?.user_metadata?.donut_sync || null);
           authUser = remoteUser;
           updateTriggers();
           notifyAttendanceSession();
+          if (prevSyncSig !== nextSyncSig) {
+            window.dispatchEvent(new CustomEvent("donut-preferences-change", { detail: { ...accountPrefs, ...getSyncData() } }));
+          }
           if (!refreshingSession) {
             refreshingSession = true;
             try {
@@ -507,7 +517,7 @@
     const boost_currency = typeof row?.boost_currency === "string" && /^[A-Z]{3}$/.test(row.boost_currency) ? row.boost_currency : "INR";
     accountPrefs = { theme, boost_currency };
     window.DonutTheme?.applyAccountTheme?.(theme);
-    window.dispatchEvent(new CustomEvent("donut-preferences-change", { detail: { ...accountPrefs } }));
+    window.dispatchEvent(new CustomEvent("donut-preferences-change", { detail: { ...accountPrefs, ...getSyncData() } }));
   };
 
   const loadPreferences = async (userId) => {
@@ -559,7 +569,7 @@
       teardownPreferences();
       accountPrefs = { theme: "auto", boost_currency: "INR" };
       window.DonutTheme?.applyAccountTheme?.(null);
-      window.dispatchEvent(new CustomEvent("donut-preferences-change", { detail: { ...accountPrefs } }));
+      window.dispatchEvent(new CustomEvent("donut-preferences-change", { detail: { ...accountPrefs, ...getSyncData() } }));
       return;
     }
     if (prefsUserId !== nextId) {
@@ -568,23 +578,61 @@
     }
   };
 
+  let syncWriteChain = Promise.resolve();
   const savePreferences = async (patch) => {
     if (!patch || typeof patch !== "object") return false;
+    const hasCorePref = patch.theme !== undefined || patch.boost_currency !== undefined;
     const next = {
       theme: patch.theme === "dark" || patch.theme === "light" || patch.theme === "auto" ? patch.theme : accountPrefs.theme,
       boost_currency: typeof patch.boost_currency === "string" && /^[A-Z]{3}$/.test(patch.boost_currency)
         ? patch.boost_currency : accountPrefs.boost_currency,
     };
     accountPrefs = next;
-    if (!supabaseClient || !authUser?.id) return false;
-    try {
-      const { error } = await supabaseClient
-        .from("account_preferences")
-        .upsert({ user_id: authUser.id, ...next, updated_at: new Date().toISOString() });
-      return !error;
-    } catch {
-      return false;
+
+    let syncPatch = null;
+    for (const k of SYNC_PREF_KEYS) {
+      if (patch[k] !== undefined) {
+        if (!syncPatch) syncPatch = {};
+        syncPatch[k] = patch[k];
+      }
     }
+
+    if (!supabaseClient || !authUser?.id) return false;
+    let ok = true;
+
+    if (hasCorePref) {
+      try {
+        const { error } = await supabaseClient
+          .from("account_preferences")
+          .upsert({ user_id: authUser.id, ...next, updated_at: new Date().toISOString() });
+        if (error) ok = false;
+      } catch {
+        ok = false;
+      }
+    }
+
+    if (syncPatch) {
+      const mergedSync = { ...getSyncData(), ...syncPatch };
+      if (JSON.stringify(mergedSync) !== JSON.stringify(getSyncData())) {
+        authUser = {
+          ...authUser,
+          user_metadata: { ...(authUser.user_metadata || {}), donut_sync: mergedSync },
+        };
+        const runWrite = async () => {
+          try {
+            const { data, error } = await supabaseClient.auth.updateUser({ data: { donut_sync: mergedSync } });
+            if (!error && data?.user) authUser = data.user;
+            return !error;
+          } catch {
+            return false;
+          }
+        };
+        syncWriteChain = syncWriteChain.then(runWrite, runWrite);
+        const writeOk = await syncWriteChain;
+        if (!writeOk) ok = false;
+      }
+    }
+    return ok;
   };
 
   window.addEventListener("donut-theme-user-change", (event) => {
@@ -653,7 +701,7 @@
     getUser: readAccount,
     getUserId: () => authUser?.id || null,
     getClient: () => supabaseClient,
-    getPreferences: () => ({ ...accountPrefs }),
+    getPreferences: () => ({ ...accountPrefs, ...getSyncData() }),
     savePreferences,
     trackApp,
     isReady: () => authReady,

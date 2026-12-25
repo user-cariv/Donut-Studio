@@ -38,9 +38,70 @@
     spotTag: 'All',
     f: { phone: false, mp: false, own: false, pad: false, newOnly: false },
     recent: readJSON(K_RECENT, []),
+    recentMeta: readJSON(K_RECENT + '-meta', {}),
     saved: readJSON(K_SAVED, []),
     likes: readJSON(K_LIKES, {})
   };
+
+  function getSignedUid() {
+    return window.DonutAccount?.getUserId?.() || window.DonutAccount?.getUser?.()?.id || '';
+  }
+
+  function applySyncedGamesState() {
+    const uid = getSignedUid();
+    if (!uid) return false;
+    const prefs = window.DonutAccount?.getPreferences?.() || {};
+    let changed = false;
+
+    const mergedMeta = { ...(state.recentMeta || {}) };
+    state.recent.forEach((s, idx) => {
+      if (!mergedMeta[s]) mergedMeta[s] = Date.now() - (idx + 1) * 1000;
+    });
+
+    if (Array.isArray(prefs.gamesRecent)) {
+      for (let i = 0; i < prefs.gamesRecent.length; i++) {
+        const entry = prefs.gamesRecent[i];
+        const s = typeof entry === 'string' ? entry : entry?.s;
+        const t = typeof entry === 'object' && entry?.t ? Number(entry.t) : (Date.now() - (i + 1) * 1000);
+        if (s && (!mergedMeta[s] || t > mergedMeta[s])) {
+          mergedMeta[s] = t;
+        }
+      }
+    }
+    const nextRecent = Object.entries(mergedMeta)
+      .sort((a, b) => Number(b[1] || 0) - Number(a[1] || 0))
+      .slice(0, 24)
+      .map(([s]) => s);
+    if (JSON.stringify(nextRecent) !== JSON.stringify(state.recent)) {
+      state.recent = nextRecent;
+      state.recentMeta = mergedMeta;
+      writeJSON(K_RECENT, state.recent);
+      writeJSON(K_RECENT + '-meta', state.recentMeta);
+      changed = true;
+    }
+
+    if (Array.isArray(prefs.gamesSaved)) {
+      const mergedSaved = [...new Set([...(prefs.gamesSaved || []), ...(state.saved || [])])];
+      if (JSON.stringify(mergedSaved) !== JSON.stringify(state.saved)) {
+        state.saved = mergedSaved;
+        writeJSON(K_SAVED, state.saved);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  function pushGamesSyncToCloud() {
+    if (!getSignedUid()) return;
+    const gamesRecent = state.recent.slice(0, 24).map((s, idx) => ({
+      s,
+      t: Number(state.recentMeta?.[s] || (Date.now() - idx * 1000))
+    }));
+    window.DonutAccount?.savePreferences?.({
+      gamesRecent,
+      gamesSaved: state.saved.slice(0, 60)
+    }).catch?.(() => {});
+  }
 
   const HERO_SLUGS = ['gta-v', 'modern-warfare-2', 'cyberpunk-2077', 'minecraft', 'counter-strike'];
 
@@ -880,6 +941,7 @@
       const on = state.saved.includes(g.slug);
       state.saved = on ? state.saved.filter(x => x !== g.slug) : [g.slug, ...state.saved];
       writeJSON(K_SAVED, state.saved);
+      pushGamesSyncToCloud();
       showToast(on ? `Removed ${g.title} from Favorite` : `Added ${g.title} to Favorite`);
       renderGameView(slug);
     };
@@ -903,7 +965,10 @@
 
   function recordPlay(slug) {
     state.recent = [slug, ...state.recent.filter(x => x !== slug)].slice(0, 24);
+    state.recentMeta = { ...(state.recentMeta || {}), [slug]: Date.now() };
     writeJSON(K_RECENT, state.recent);
+    writeJSON(K_RECENT + '-meta', state.recentMeta);
+    pushGamesSyncToCloud();
   }
 
   /* ---- Spotlight Search (Apple TV / Gemini Liquid Glass) ---- */
@@ -1186,7 +1251,15 @@
     }
     addEventListener('resize', () => syncNavPill(true), { passive: true });
     addEventListener('popstate', () => { readUrlState(); render(); });
-    addEventListener('donut-account-change', render);
+    addEventListener('donut-account-change', () => {
+      applySyncedGamesState();
+      if (!document.getElementById('game-player-stage')?.querySelector('iframe')) render();
+    });
+    addEventListener('donut-preferences-change', () => {
+      if (applySyncedGamesState() && !document.getElementById('game-player-stage')?.querySelector('iframe')) {
+        render();
+      }
+    });
 
     /* ---- Smart TV / Remote D-Pad Navigation ---- */
     const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
@@ -1306,6 +1379,7 @@
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
+      applySyncedGamesState();
       render();
       requestAnimationFrame(() => syncNavPill(false));
     } catch {
