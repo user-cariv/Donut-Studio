@@ -481,9 +481,10 @@
         const atLbl = c.t > 5 ? ` · At ${fmtTime(c.t)}` : "";
         const thumbImg = tvImg(x.art || x.poster, true);
         const thumbBg = thumbImg
-          ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="lazy" decoding="async">`
+          ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="${tvMode ? "eager" : "lazy"}" decoding="async">`
           : `<div class="glyph" style="font-size:${glSize(x, 74)}px">${esc(x.gl)}</div>`;
-        return `<div class="cw-card"><div class="cw-thumb" tabindex="0" role="button" aria-label="Resume ${esc(x.t)}" style="background:${grad(x)}" data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
+        const thumbStyle = (tvMode && thumbImg) ? "" : ` style="background:${grad(x)}"`;
+        return `<div class="cw-card"><div class="cw-thumb" tabindex="0" role="button" aria-label="Resume ${esc(x.t)}"${thumbStyle} data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
           + `${thumbBg}<div class="shade"></div>`
           + `<span class="play-chip">${PLAY}</span>`
           + `<span class="left">${esc(c.left || `${c.pct}%`)}</span>`
@@ -568,7 +569,7 @@
     }
 
     const P = pool();
-    const rowLimit = tvMode ? 7 : 14;
+    const rowLimit = tvMode ? 6 : 14;
     const trending = P.filter(x => x.tag === "trending");
     const fresh = P.filter(x => x.tag === "new" || x.y >= 2024);
     const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
@@ -580,19 +581,21 @@
       rows = rowSection("Trending Anime", "Popular on Donut Watch right now", mixBySub(trending.length ? trending : top, rowLimit))
         + rowSection("Anime Series", "Complete episodes ready to stream", bySub("Anime Series"))
         + rowSection("Anime Movies", "Feature films in one sitting", bySub("Anime Movies"))
-        + rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, rowLimit))
         + rowSection("Top Rated Anime", "Highest scored anime", top)
-        + rowSection("Action Anime", "Fights worth rewinding", genreRow("Action"))
-        + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
-        + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance"));
+        + (tvMode ? "" :
+            rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, rowLimit))
+          + rowSection("Action Anime", "Fights worth rewinding", genreRow("Action"))
+          + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
+          + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance")));
     } else {
-      rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, tvMode ? 9 : 12))
+      rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
         + rowSection("Bollywood Hits", "Dil se, for every mood", bySub("Bollywood"))
         + rowSection("Binge-Worthy Web Series", "One more episode. Always.", bySub("Web Series"))
-        + rowSection("Top Rated", "Highest scored in Cinema", top)
-        + rowSection("Action", "Full throttle", genreRow("Action"))
-        + rowSection("Comedy", "Laughs on demand", genreRow("Comedy"));
+        + (tvMode ? "" :
+            rowSection("Top Rated", "Highest scored in Cinema", top)
+          + rowSection("Action", "Full throttle", genreRow("Action"))
+          + rowSection("Comedy", "Laughs on demand", genreRow("Comedy")));
     }
 
     const list = filteredCatalog();
@@ -1523,6 +1526,7 @@
   }
 
   function movePills() {
+    if (tvMode) return;
     syncSearchAlign();
     movePill($("#navPill"), document.querySelector("[data-nav].on"));
     movePill($("#bbPill"), document.querySelector("[data-mnav].on"));
