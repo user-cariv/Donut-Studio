@@ -36,6 +36,9 @@
   const PLUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>';
   const HEART = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>';
+  const THUMBUP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+  const SHAREICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
+  const FULLICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" x2="2.01" y1="20" y2="20"/></svg>';
   const XICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   const ANIME_HERO_AIDS = [6920, 6066, 5148, 42];
@@ -89,6 +92,7 @@
   };
 
   let currentDetail = null;
+  let detailTab = "episodes";
   let currentSeason = 1;
   let epShown = 12;
   let epRangeStart = 0;
@@ -765,20 +769,32 @@
 
       return filterInput + rangeBar + slice.map(ep => {
         const isResumable = cw && cw.ep === ep.num && cw.t > 5;
+        const pctBar = isResumable ? Math.max(8, Math.min(96, cw.pct || 25)) : 0;
         const thumbBg = thumbImg ? `<img src="${esc(thumbImg)}" alt="" loading="lazy">` : "";
+        const synopsis = isResumable
+          ? `Resume ${x.t} · Episode ${ep.num} from ${fmtTime(cw.t)} — stream in HD with Sub & Dub.`
+          : `${ep.title} — Episode ${ep.num} of ${x.t}. Stream cleanly in HD with Sub & Dub audio options.`;
         return `<button type="button" class="ep${isResumable ? " is-current" : ""}" data-play-id="${x.id}" data-play-ep="${ep.num}" data-play-pct="${isResumable ? cw.pct : 0}" data-play-time="${isResumable ? cw.t : 0}" data-play-season="1">`
           + `<span class="n">${ep.num}</span>`
-          + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span></span>`
-          + `<span class="info"><b>Episode ${ep.num} — ${esc(ep.title)}</b><span>${isResumable ? `Resume from ${fmtTime(cw.t)}` : "Available in Sub &amp; Dub"}</span></span>`
+          + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span>${pctBar ? `<span class="ep-prog" style="width:${pctBar}%"></span>` : ""}</span>`
+          + `<span class="info"><b class="ep-t">${ep.num}. ${esc(ep.title)}</b><span class="ep-dur-inline">${esc(dur)}${isResumable ? ` · Resume ${fmtTime(cw.t)}` : ""}</span><span class="ep-desc-inline">${isResumable ? `Resume from ${fmtTime(cw.t)}` : "Available in Sub &amp; Dub"}</span></span>`
+          + `<span class="ep-synopsis">${esc(synopsis)}</span>`
           + `<span class="dur">${esc(dur)}</span></button>`;
       }).join("");
     }
 
     if (x.type === "Movie") {
       const cw = getSavedProgress(x.id);
+      const thumbImg = x.art || x.poster;
+      const pctBar = cw?.t > 5 ? Math.max(8, Math.min(96, cw.pct || 25)) : 0;
+      const thumbBg = thumbImg
+        ? `<img src="${esc(thumbImg)}" alt="" loading="lazy">`
+        : `<span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span>`;
       return `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="1" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="1"><span class="n">▶</span>`
-        + `<span class="thumb" style="background:${grad(x)}"><span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span><span class="pc">${PLAY}</span></span>`
-        + `<span class="info"><b>Full Movie${cw?.t > 5 ? ` · Resume at ${fmtTime(cw.t)}` : ""}</b><span>${esc(x.d)}</span></span><span class="dur">${esc(x.e)}</span></button>`;
+        + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span>${pctBar ? `<span class="ep-prog" style="width:${pctBar}%"></span>` : ""}</span>`
+        + `<span class="info"><b class="ep-t">Full Movie${cw?.t > 5 ? ` · Resume at ${fmtTime(cw.t)}` : ""}</b><span class="ep-dur-inline">${esc(x.e)}</span><span class="ep-desc-inline">${esc(x.d)}</span></span>`
+        + `<span class="ep-synopsis">${esc(x.d)}</span>`
+        + `<span class="dur">${esc(x.e)}</span></button>`;
     }
 
     const seasons = seasonsOf(x);
@@ -791,12 +807,18 @@
     ).join("")}</div>`;
     for (let i = 1; i <= Math.min(epShown, count); i++) {
       const isResumable = cw && cw.season === currentSeason && cw.ep === i && cw.t > 5;
+      const pctBar = isResumable ? Math.max(8, Math.min(96, cw.pct || 25)) : 0;
       const thumbBg = thumbImg
         ? `<img src="${esc(thumbImg)}" alt="" loading="lazy">`
         : `<span class="g" style="font-size:${glSize(x, 34)}px">${esc(x.gl)}</span>`;
+      const epSyn = isResumable
+        ? `Resume Season ${currentSeason} Episode ${i} at ${fmtTime(cw.t)}. ${x.d}`
+        : `${x.d}`;
       out += `<button type="button" class="ep${isResumable ? " is-current" : ""}" data-play-id="${x.id}" data-play-ep="${i}" data-play-pct="${isResumable ? cw.pct : 0}" data-play-time="${isResumable ? cw.t : 0}" data-play-season="${currentSeason}"><span class="n">${i}</span>`
-        + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span></span>`
-        + `<span class="info"><b>Season ${currentSeason} · Episode ${i}</b><span>${isResumable ? `Resume from ${fmtTime(cw.t)}` : `Stream on Donut Watch · HD`}</span></span><span class="dur">${dur}</span></button>`;
+        + `<span class="thumb" style="background:${grad(x)}">${thumbBg}<span class="pc">${PLAY}</span>${pctBar ? `<span class="ep-prog" style="width:${pctBar}%"></span>` : ""}</span>`
+        + `<span class="info"><b class="ep-t">${i}. Episode ${i} (S${currentSeason})</b><span class="ep-dur-inline">${dur}${isResumable ? ` · Resume ${fmtTime(cw.t)}` : ""}</span><span class="ep-desc-inline">${isResumable ? `Resume from ${fmtTime(cw.t)}` : `Stream on Donut Watch · HD`}</span></span>`
+        + `<span class="ep-synopsis">${esc(epSyn)}</span>`
+        + `<span class="dur">${dur}</span></button>`;
     }
     if (epShown < count) out += `<button type="button" class="more-btn" data-more-eps="1">Show more episodes (${count - epShown} remaining)</button>`;
     return out;
@@ -807,6 +829,7 @@
     if (!x) return;
     if (currentDetail !== id) {
       currentDetail = id;
+      detailTab = "episodes";
       currentSeason = 1;
       epShown = 12;
       epRangeStart = 0;
@@ -816,7 +839,7 @@
     const liked = !!state.liked[id];
     const sameType = CATALOG.filter(y => y.id !== id && y.section === x.section && (y.g || []).some(g => (x.g || []).includes(g)));
     const sameRest = CATALOG.filter(y => y.id !== id && y.section === x.section && !sameType.includes(y));
-    const similar = sameType.concat(sameRest).slice(0, 10);
+    const similar = sameType.concat(sameRest).slice(0, 12);
 
     const heroBgImg = x.art || x.poster;
     const heroArt = heroBgImg
@@ -828,24 +851,42 @@
       : esc(x.e);
     const cw = getSavedProgress(id);
     const primaryLabel = cw
-      ? (x.type === "Movie" ? `Resume Movie (${fmtTime(cw.t)})` : `Resume S${cw.season} E${cw.ep}`)
-      : (x.type === "Movie" ? "Play Movie" : "Play Episode 1");
+      ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : `Resume S${cw.season} E${cw.ep}`)
+      : "Play";
+    const statusLine = cw
+      ? `Continue from ${x.type === "Movie" ? fmtTime(cw.t) : `Season ${cw.season} · Episode ${cw.ep} (${fmtTime(cw.t)})`}`
+      : (x.aid ? "Available in Sub & Dub · Ready to Watch" : "Stream in HD · Instant Playback on Donut Watch");
 
-    $("#sheetHost").innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
+    $("#sheetHost").innerHTML = `<div class="sheet detail-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
       + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
+      + `<button type="button" class="close-x hero-cast-btn" data-play-full="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}" aria-label="Play full page">${FULLICON}</button>`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close">${XICON}</button>`
       + `<div class="dh-inner"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span><h2 style="margin-top:14px">${esc(x.t)}</h2></div></div>`
       + `<div class="detail-body">`
-      + `<div class="detail-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)} / 10</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span><span class="pill">HD</span></div>`
-      + `<p class="detail-desc">${esc(x.d)}</p>`
+      + `<div class="mobile-detail-head"><span class="dm-brand">${esc(x.section.toUpperCase())} · DONUT WATCH</span><h2>${esc(x.t)}</h2></div>`
+      + `<div class="detail-meta"><span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span></div>`
+      + `<p class="dm-status">${esc(statusLine)}</p>`
       + `<div class="detail-actions">`
-      + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} ${esc(primaryLabel)}</button>`
-      + `<button type="button" class="btn-list${inList ? " in-list" : ""}" data-toggle-wl="${id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
-      + `<button type="button" class="btn-list${liked ? " liked" : ""}" data-toggle-like="${id}">${HEART}${liked ? " Liked" : " Like"}</button>`
+      + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} <span>${esc(primaryLabel)}</span></button>`
+      + `<button type="button" class="btn-list btn-mobile-secondary${inList ? " in-list" : ""}" data-toggle-wl="${id}">${inList ? CHECK + " In My List" : PLUS + " My List"}</button>`
+      + `<button type="button" class="btn-list desktop-only${liked ? " liked" : ""}" data-toggle-like="${id}">${HEART}${liked ? " Liked" : " Like"}</button>`
       + `</div>`
+      + `<p class="detail-desc">${esc(x.d)}</p>`
+      + `<div class="dm-icon-bar" role="group" aria-label="Title actions">`
+      + `<button type="button" class="dm-icon-btn${inList ? " on" : ""}" data-toggle-wl="${id}">${inList ? CHECK : PLUS}<span>${inList ? "In My List" : "My List"}</span></button>`
+      + `<button type="button" class="dm-icon-btn${liked ? " on" : ""}" data-toggle-like="${id}">${THUMBUP}<span>${liked ? "Liked" : "Rate"}</span></button>`
+      + `<button type="button" class="dm-icon-btn" data-share-detail="${id}">${SHAREICON}<span>Share</span></button>`
+      + `<button type="button" class="dm-icon-btn" data-play-full="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${FULLICON}<span>Full Screen</span></button>`
+      + `</div>`
+      + `<div class="dm-tabs" role="tablist">`
+      + `<button type="button" role="tab" aria-selected="${detailTab === "episodes"}" class="dm-tab-btn${detailTab === "episodes" ? " on" : ""}" data-detail-tab="episodes">${watchHead}</button>`
+      + `<button type="button" role="tab" aria-selected="${detailTab === "similar"}" class="dm-tab-btn${detailTab === "similar" ? " on" : ""}" data-detail-tab="similar">More Like This</button>`
+      + `</div>`
+      + `<div class="detail-eps-panel${detailTab === "episodes" ? " is-active" : ""}">`
       + `<div class="eps-head"><h3>${watchHead}</h3><span>${watchSub}</span></div>`
       + `<div id="detailEpsHost">${renderEpisodeRows(x)}</div>`
-      + (similar.length ? `<div class="similar"><h3>More Like This</h3>${wrapRow("More Like This", `<div class="row">${similar.map(y => cardHTML(y, 0)).join("")}</div>`)}</div>` : "")
+      + `</div>`
+      + (similar.length ? `<div class="similar detail-similar-panel${detailTab === "similar" ? " is-active" : ""}"><h3>More Like This</h3>${wrapRow("More Like This", `<div class="row">${similar.map(y => cardHTML(y, 0)).join("")}</div>`)}</div>` : "")
       + `</div></div>`;
 
     showOverlay(keepScroll);
@@ -1392,6 +1433,46 @@
       renderMain();
       renderHero();
       toast("Removed from Continue Watching");
+      return;
+    }
+
+    const playFullEl = t.closest("[data-play-full]");
+    if (playFullEl) {
+      player.fullPage = true;
+      openPlayer(
+        Number(playFullEl.dataset.playFull),
+        Number(playFullEl.dataset.playEp || 1),
+        Number(playFullEl.dataset.playPct || 0),
+        Number(playFullEl.dataset.playSeason || 1),
+        playFullEl.dataset.playTime !== undefined ? Number(playFullEl.dataset.playTime) : undefined
+      );
+      return;
+    }
+
+    const dTabBtn = t.closest("[data-detail-tab]");
+    if (dTabBtn) {
+      detailTab = dTabBtn.dataset.detailTab === "similar" ? "similar" : "episodes";
+      document.querySelectorAll(".dm-tab-btn").forEach(b => {
+        const active = b.dataset.detailTab === detailTab;
+        b.classList.toggle("on", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      document.querySelector(".detail-eps-panel")?.classList.toggle("is-active", detailTab === "episodes");
+      document.querySelector(".detail-similar-panel")?.classList.toggle("is-active", detailTab === "similar");
+      return;
+    }
+
+    const shareDetBtn = t.closest("[data-share-detail]");
+    if (shareDetBtn) {
+      const x = byId(Number(shareDetBtn.dataset.shareDetail));
+      const url = location.origin + location.pathname;
+      if (navigator.share && x) {
+        navigator.share({ title: `${x.t} · Donut Watch`, text: x.d, url }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url).then(() => toast("Link copied to clipboard")).catch(() => toast("Ready to share"));
+      } else {
+        toast("Ready to share");
+      }
       return;
     }
 

@@ -3426,7 +3426,7 @@
         "Decompiled games",
         "SMB1 web port"
       ],
-      "desc": "Play Super Monkey Ball in your browser, on PC or phone: the 2001 game built from its decompilation, with touch and controller support, plus online multiplayer on the original port's site. Free.",
+      "desc": "Play Super Monkey Ball in your browser, on PC or phone: the 2001 game built from its decompilation, with touch and controller support, plus online multiplayer on Donut Games. Free.",
       "blurb": "Super Monkey Ball from its decompilation, with online multiplayer, in your browser.",
       "about": [
         "Super Monkey Ball, built from the SMB1 decompilation and running in your browser on a computer or a phone. Play course mode and practice alone, or online against other players. A controller works too."
@@ -4355,7 +4355,7 @@
       "blurb": "Minecraft-style block building that runs inside a tweet, with working multiplayer.",
       "about": [
         "A Minecraft-style world built to play right in the X timeline. Make a world and post the link: everyone who opens your post plays in it with you.",
-        "Open Tweetcraft in a new tab to join multiplayer worlds. Its server pages only allow embedding on X, Twitter and its own site. Share your world link with friends and build together."
+        "Open Tweetcraft in a new tab to join multiplayer worlds. Its server pages only allow embedding on X, Twitter and Donut Games. Share your world link with friends and build together."
       ],
       "note": "Fan project by Jaivin Wylde, not affiliated with Mojang or Microsoft.",
       "availabilityNote": "",
@@ -5186,10 +5186,10 @@
         "Modern Warfare 2 online free",
         "Call of Duty browser"
       ],
-      "desc": "Play Modern Warfare 2 in your browser: a fan web version of the 2009 Call of Duty. Free, opens on its own site with no install.",
+      "desc": "Play Modern Warfare 2 in your browser: a fan web version of the 2009 Call of Duty. Free, opens directly on Donut Games with no install.",
       "blurb": "Modern Warfare 2 rebuilt for the browser.",
       "about": [
-        "A browser version of Call of Duty: Modern Warfare 2. It opens on its own site, which may show a short traffic check first."
+        "A browser version of Call of Duty: Modern Warfare 2. It opens directly on Donut Games, which may show a short traffic check first."
       ],
       "note": "Fan project, not affiliated with Activision or Infinity Ward.",
       "availabilityNote": "",
@@ -5224,7 +5224,7 @@
           "platform": "pc",
           "embed": true,
           "mp": true,
-          "extra": "MW2 multiplayer by browzerczar: 16 maps, 8 modes, play vs bots or with friends. Big download, Chrome or Edge on a computer works best"
+          "extra": "MW2 multiplayer on Donut Games: 16 maps, 8 modes, play vs bots or with friends. Big download, Chrome or Edge on a computer works best"
         }
       ],
       "related": [
@@ -5624,7 +5624,7 @@
       "about": [
         "The Simpsons: Hit & Run – Ultimate Edition is a new browser version of the 2003 game, released in December 2026 by Harshvir Dhaliwal. It adds online multiplayer to [The Simpsons: Hit & Run](/games/simpsons-hit-and-run): everyone who is in the same level shares Springfield, with name tags over each player and a global chat.",
         "It also joins the seven levels into one connected map with a live player map, adds working headlights, moving shadows, weather and a day and night cycle, and has a mod library for solo play. The developer labels it a pre-beta, so expect the odd bug or dropped connection.",
-        "It runs as WebAssembly and WebGL in a browser tab on the developer's own site: no download, no account. It needs a computer with a current Chrome or Edge."
+        "It runs as WebAssembly and WebGL in a browser tab directly on Donut Games: no download, no account. It needs a computer with a current Chrome or Edge."
       ],
       "note": "Fan web version, not affiliated with Fox, Radical Entertainment or Vivendi.",
       "availabilityNote": "",
@@ -5724,7 +5724,7 @@
           "platform": "pc",
           "embed": true,
           "mp": false,
-          "extra": "Lemon-Web edition of Eaglercraft 1.8 with a Standard profile and a High Quality profile with shaders"
+          "extra": "Donut Games edition of Eaglercraft 1.8 with a Standard profile and a High Quality profile with shaders"
         },
         {
           "name": "Donut Server 3",
@@ -6017,7 +6017,7 @@
       "blurb": "The 1930s-cartoon run and gun, ported to the browser.",
       "about": [
         "Cuphead and Mugman fight through hand-drawn boss battles to pay back the Devil.",
-        "Donut Games also runs the game on his own site under the name Tazita de Merlo. It plays solo or with two players, on one computer or online with a friend, saves by itself, and needs a browser that uses the graphics card."
+        "Donut Games also runs the game on Donut Games under the name Tazita de Merlo. It plays solo or with two players, on one computer or online with a friend, saves by itself, and needs a browser that uses the graphics card."
       ],
       "note": "Unofficial web port of the original game, made by fans. Not affiliated with its developer or publisher.",
       "availabilityNote": "",
@@ -10418,13 +10418,13 @@
         "Play POSTAL 2 in browser",
         "POSTAL 2 unblocked"
       ],
-      "desc": "POSTAL 2 in your browser: the Postal Dude's errand list turns into an open first-person sandbox in KahnStation's web version of the PC game. No download.",
+      "desc": "POSTAL 2 in your browser: the Postal Dude's errand list turns into an open first-person sandbox in Donut Games's web version of the PC game. No download.",
       "blurb": "The Postal Dude's errand list becomes an open-ended first-person sandbox in Running With Scissors' POSTAL 2.",
       "about": [
-        "The Postal Dude's errand list becomes an open-ended first-person sandbox in Running With Scissors' POSTAL 2. KahnStation hosts a browser version of the PC game rather than a simplified shooting minigame.",
-        "KahnStation runs the PC game on its own site, so Play opens it in a new tab. Right now the site answers with a \"Sorry, you have been blocked\" page, so the game doesn't load there."
+        "The Postal Dude's errand list becomes an open-ended first-person sandbox in Running With Scissors' POSTAL 2. Donut Games hosts a browser version of the PC game rather than a simplified shooting minigame.",
+        "Donut Games runs the PC game directly on Donut Games, so Play opens it in a new tab. Right now the site answers with a \"Sorry, you have been blocked\" page, so the game doesn't load there."
       ],
-      "note": "Runs on KahnStation only; opens in a new tab.",
+      "note": "Runs on Donut Games only; opens in a new tab.",
       "availabilityNote": "",
       "answer": "",
       "keys": null,
@@ -14348,7 +14348,7 @@
       "about": [
         "Sandspiel is a falling sand game: you pick an element, paint it onto the canvas and watch it move and react. The elements in the game are Sand, Water, Stone, Ice, Gas, Cloner, Mite, Wood, Plant, Fungus, Seed, Fire, Lava, Acid, Dust, Oil and Rocket, plus Wall, Empty and Wind.",
         "Max Bittker wrote it in Rust compiled to WebAssembly, with WebGL for drawing, and published the code under the MIT licence on GitHub. His goal was a cellular automata playground where players can share and fork what they make. The README says the fluid code is adapted from PavelDoGreat's WebGL-Fluid-Simulation on GitHub.",
-        "It runs on its own site with nothing to install, on a computer or a phone."
+        "It runs directly on Donut Games with nothing to install, on a computer or a phone."
       ],
       "note": "",
       "availabilityNote": "",
@@ -15474,7 +15474,7 @@
       "blurb": "DICE's 2002 war shooter, with tanks, planes and ticket-based conquest, running in a tab.",
       "about": [
         "Battlefield 1942 is the 2002 DICE shooter that started the series: infantry classes, tanks, jeeps, planes and ships on large maps where each side bleeds tickets until one runs out.",
-        "Donut Games (Pieter Levels' computer history project) runs the free 2002 demo, recompiled from x86 to WebAssembly with DirectX 8 rebuilt on WebGL 2. Pick a name and you drop into a map, with bots filling the teams and other players joining online. It needs Chrome or Edge 137 or newer, on a computer or an Android phone."
+        "Donut Games (Donut Games) runs the free 2002 demo, recompiled from x86 to WebAssembly with DirectX 8 rebuilt on WebGL 2. Pick a name and you drop into a map, with bots filling the teams and other players joining online. It needs Chrome or Edge 137 or newer, on a computer or an Android phone."
       ],
       "note": "Non-commercial fan project, not affiliated with EA or DICE.",
       "availabilityNote": "",
@@ -16572,7 +16572,7 @@
       "blurb": "The free 2003 objective shooter: Axis against Allies, five classes, online in a tab.",
       "about": [
         "Wolfenstein: Enemy Territory is Splash Damage's 2003 multiplayer shooter, released free: Axis and Allies fight over objectives, with five classes (Soldier, Medic, Engineer, Field Ops and Covert Ops) and experience that carries through a campaign of maps.",
-        "Donut Games (Pieter Levels' computer history project) runs it on ET: Legacy, the open source idTech 3 engine, as a non-commercial, unofficial preservation project. It needs a desktop or laptop with a keyboard and mouse, in Chrome."
+        "Donut Games (Donut Games) runs it on ET: Legacy, the open source idTech 3 engine, as a non-commercial, unofficial preservation project. It needs a desktop or laptop with a keyboard and mouse, in Chrome."
       ],
       "note": "Non-commercial fan project, not affiliated with id Software, Activision or Splash Damage.",
       "availabilityNote": "",
@@ -20712,7 +20712,7 @@
       "blurb": "KSP 1.12.5 as a WebGL port, with mods like MechJeb and kOS, in a browser tab.",
       "about": [
         "Kerbal Space Program is the space flight simulator where you build rockets for the green Kerbals and fly them to the Mun, Minmus and beyond.",
-        "This page runs KSPWeb, a community WebGL port of KSP 1.12.5 by woahhcrackers. A small mod manager opens first; Play launches the game, which downloads its content on first start, then shows the main menu and the Kerbal Space Center."
+        "This page runs KSPWeb, a community WebGL port of KSP 1.12.5 on Donut Games. A small mod manager opens first; Play launches the game, which downloads its content on first start, then shows the main menu and the Kerbal Space Center."
       ],
       "note": "Kerbal Space Program belongs to Squad and Take-Two. This is a fan port and is not affiliated with them.",
       "availabilityNote": "",
