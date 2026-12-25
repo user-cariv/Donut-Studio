@@ -1324,9 +1324,7 @@
       + `<button type="button" class="ctl-btn" data-local-skip="10" aria-label="Forward 10 seconds"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m13 5 6 7-6 7M5 5l6 7-6 7"/></svg></button>`
       + `<span class="ctl-time" id="ctlTime">0:00 / ${fmtTime(player.dur)}</span>`
       + `<div class="ctl-right"><button type="button" class="ctl-chip" data-toast-msg="Subtitles: English">CC</button>`
-      + `<button type="button" class="ctl-chip" data-toast-msg="Quality: 1080p">1080p</button>`
-      + `<button type="button" class="ctl-btn" data-toggle-fullpage="1" aria-label="Full Page"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8v6H8z"/></svg></button>`
-      + `<button type="button" class="ctl-btn" data-go-fullscreen="1" aria-label="Fullscreen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>`
+      + `<button type="button" class="ctl-chip" data-toast-msg="Quality: 1080p">1080p</button></div>`
       + `</div></div></div>`
       + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}</h3>`
       + `<div class="player-tools"><button type="button" class="player-tool-btn" data-toggle-wl="${x.id}">${state.watchlist[x.id] ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
