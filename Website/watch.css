@@ -550,7 +550,6 @@ body.tv-mode .dw-splash-bar{width:420px;height:6px}
 .watch-choices strong { font-size:clamp(28px,3vw,46px); letter-spacing:-.05em }
 .watch-choices span:not(.choice-art) { font-size:15px; line-height:1.55; color:#e0e3ef; margin:8px 0 24px; min-height:4.65em }
 .watch-choices b { background:white; color:#10131c; padding:13px 19px; border-radius:30px; font-size:14px }
-.watch-choices [data-nav="cartoons"] b, .watch-choices [data-nav="sports"] b { color:#fff; background:#ffffff1c }
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
   .watch-choices button:hover .choice-art { transform:scale(1.055) }
 }
