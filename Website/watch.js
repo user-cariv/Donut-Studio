@@ -2017,6 +2017,24 @@
     }
   });
 
+  window.addEventListener("donut-account-menu", ev => {
+    const action = ev?.detail?.action;
+    if (action === "watch:watchlist") {
+      openWatchlist();
+    } else if (action === "watch:history") {
+      if (!getSignedInUserId()) return;
+      if (!state.continueWatching.length) {
+        toast("No viewing history yet — start watching any title");
+        return;
+      }
+      if (!state.continueWatching.some(c => byId(c.id)?.section === state.section)) {
+        const first = byId(state.continueWatching[0].id);
+        if (first) setSection(first.section);
+      }
+      document.getElementById("cwSec")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+
   window.addEventListener("donut-preferences-change", () => {
     if (getSignedInUserId() && player.id === null) {
       const prefs = window.DonutAccount?.getPreferences?.() || {};

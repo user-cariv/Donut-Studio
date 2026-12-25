@@ -270,6 +270,31 @@
     </section>`;
   document.body.append(layer);
 
+  const dropdown = document.createElement("div");
+  dropdown.className = "account-dropdown";
+  dropdown.id = "account-dropdown";
+  dropdown.setAttribute("role", "menu");
+  dropdown.setAttribute("aria-label", "Account menu");
+  dropdown.hidden = true;
+  document.body.append(dropdown);
+  let activeTriggerEl = null;
+
+  const DD_ICONS = {
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>',
+    bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+    history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5s-7.5-4.6-9.5-9A5.4 5.4 0 0 1 12 6.6a5.4 5.4 0 0 1 9.5 4.9c-2 4.4-9.5 9-9.5 9Z"/></svg>',
+    gamepad: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6 12h4M8 10v4M15.5 11h.01M18 13h.01"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>',
+    download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2-2.3 3.4"/><path d="M12 17h.01"/></svg>',
+    signout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+    chevron: '<svg class="account-dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>'
+  };
+
   const eyeSvg = (visible) => visible
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-6.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.49"/><path d="M1 1l22 22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -338,39 +363,122 @@
     });
     panels.forEach((panel) => { panel.hidden = panel.id !== `account-panel-${name}`; });
   };
-  const open = (tab = "create", automatic = false) => {
+  const getSiteItems = () => {
+    const prod = document.body.dataset.analyticsProduct || "";
+    const p = location.pathname.toLowerCase();
+    const items = [
+      { action: "settings", icon: "user", label: "Account Settings" }
+    ];
+    if (prod === "watch" || /\/watch(?:\/|\.html)?$/i.test(p)) {
+      items.push(
+        { action: "watch:watchlist", icon: "bookmark", label: "My Watchlist" },
+        { action: "watch:history", icon: "history", label: "Viewing History" },
+        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" },
+        { href: "index.html#support", icon: "help", label: "Support" }
+      );
+    } else if (prod === "games" || /\/games(?:\/|\.html)?$/i.test(p)) {
+      items.push(
+        { action: "games:favorite", icon: "heart", label: "Favorite Games" },
+        { action: "games:recent", icon: "history", label: "Recent Games" },
+        { action: "games:browse", icon: "gamepad", label: "Browse All Games" },
+        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
+      );
+    } else if (prod === "attendance" || /\/attendance(?:\/|\.html)?$/i.test(p)) {
+      items.push(
+        { action: "attendance:sync", icon: "refresh", label: "Sync Account Data" },
+        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" },
+        { href: "index.html#support", icon: "help", label: "Support" }
+      );
+    } else if (p === "/" || p === "/Donut-Studio/" || /\/index\.html$/i.test(p)) {
+      items.push(
+        { href: "#apps", icon: "grid", label: "All Donut Apps" },
+        { href: "watch.html", icon: "play", label: "Donut Watch" },
+        { href: "games.html", icon: "gamepad", label: "Donut Games" },
+        { href: "#support", icon: "help", label: "Support" }
+      );
+    } else {
+      const hasDl = Boolean(document.getElementById("downloads"));
+      if (hasDl) items.push({ href: "#downloads", icon: "download", label: "Downloads & Setup" });
+      items.push(
+        { href: "index.html", icon: "home", label: "Donut Studio Home" },
+        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" },
+        { href: "index.html#support", icon: "help", label: "Support" }
+      );
+    }
+    return items;
+  };
+
+  const positionDropdown = (triggerEl) => {
+    const target = triggerEl || activeTriggerEl || buttons[0] || accountLinks[0];
+    if (!target || dropdown.hidden) return;
+    const rect = target.getBoundingClientRect();
+    const dw = dropdown.offsetWidth || 286;
+    const right = Math.max(12, Math.min(window.innerWidth - dw - 12, window.innerWidth - rect.right));
+    const maxTop = Math.max(12, window.innerHeight - dropdown.offsetHeight - 12);
+    const top = Math.min(maxTop, rect.bottom + 10);
+    dropdown.style.top = `${Math.round(top)}px`;
+    dropdown.style.right = `${Math.round(right)}px`;
+  };
+
+  const closeDropdown = () => {
+    if (dropdown.hidden) return;
+    dropdown.hidden = true;
+    activeTriggerEl?.setAttribute("aria-expanded", "false");
+    activeTriggerEl = null;
+  };
+
+  const openDropdown = (triggerEl) => {
+    const signedUser = readAccount();
+    if (!signedUser) return;
+    if (!dropdown.hidden && activeTriggerEl === triggerEl) {
+      closeDropdown();
+      return;
+    }
+    close();
+    activeTriggerEl?.setAttribute("aria-expanded", "false");
+    activeTriggerEl = triggerEl || buttons[0] || accountLinks[0] || null;
+    activeTriggerEl?.setAttribute("aria-expanded", "true");
+
+    const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const displayTitle = signedUser.username || signedUser.name || "Account";
+    const initial = (signedUser.name || signedUser.username || signedUser.email || "D").trim().charAt(0).toUpperCase() || "D";
+    const menuItems = getSiteItems();
+
+    dropdown.innerHTML = `
+      <div class="account-dd-head">
+        <div class="account-dd-avatar">${escHtml(initial)}</div>
+        <div class="account-dd-meta">
+          <strong>${escHtml(displayTitle)}</strong>
+          <span>${escHtml(signedUser.email || "")}</span>
+          <em class="account-dd-badge">Donut Studio Account</em>
+        </div>
+      </div>
+      <div class="account-dd-sep" role="separator"></div>
+      <div class="account-dd-list">
+        ${menuItems.map((it) => it.href
+          ? `<a class="account-dd-item" role="menuitem" href="${escHtml(it.href)}"><span class="account-dd-ico" aria-hidden="true">${DD_ICONS[it.icon] || ""}</span><span class="account-dd-lbl">${escHtml(it.label)}</span>${DD_ICONS.chevron}</a>`
+          : `<button class="account-dd-item" type="button" role="menuitem" data-dd-action="${escHtml(it.action)}"><span class="account-dd-ico" aria-hidden="true">${DD_ICONS[it.icon] || ""}</span><span class="account-dd-lbl">${escHtml(it.label)}</span>${DD_ICONS.chevron}</button>`
+        ).join("")}
+      </div>
+      <div class="account-dd-sep" role="separator"></div>
+      <button class="account-dd-item account-dd-signout" type="button" role="menuitem" data-dd-action="signout">
+        <span class="account-dd-ico" aria-hidden="true">${DD_ICONS.signout}</span>
+        <span class="account-dd-lbl">Sign Out</span>
+      </button>
+    `;
+
+    dropdown.hidden = false;
+    positionDropdown(activeTriggerEl);
+  };
+
+  const open = (tab = "create", automatic = false, triggerEl = null) => {
     const signedUser = readAccount();
     if (signedUser) {
       if (settingsPage) return;
-      if (tabsWrap) tabsWrap.hidden = true;
-      panels.forEach((p) => { p.hidden = true; });
-      const resetPanel = layer.querySelector("#account-panel-reset");
-      if (resetPanel) resetPanel.hidden = true;
-      if (guestButton) guestButton.hidden = true;
-      if (titleEl) titleEl.textContent = signedUser.name || signedUser.username || "Your Account";
-      if (copyEl) copyEl.textContent = "Manage your Donut Studio profile, session, or open full settings.";
-      const avatarEl = layer.querySelector("#account-menu-avatar");
-      const nameEl = layer.querySelector("#account-menu-name");
-      const handleEl = layer.querySelector("#account-menu-handle");
-      const emailEl = layer.querySelector("#account-menu-email");
-      const initial = (signedUser.name || signedUser.username || signedUser.email || "D").trim().charAt(0).toUpperCase();
-      if (avatarEl) avatarEl.textContent = initial || "D";
-      if (nameEl) nameEl.textContent = signedUser.name || "Donut Studio member";
-      if (handleEl) {
-        if (signedUser.username) {
-          handleEl.textContent = `@${signedUser.username}`;
-          handleEl.hidden = false;
-        } else {
-          handleEl.hidden = true;
-        }
-      }
-      if (emailEl) emailEl.textContent = signedUser.email || "";
-      if (menuPanel) menuPanel.hidden = false;
-      layer.hidden = false;
-      document.body.style.overflow = "hidden";
-      layer.querySelector("#account-menu-full")?.focus({ preventScroll: true });
+      openDropdown(triggerEl);
       return;
     }
+    closeDropdown();
     if (menuPanel) menuPanel.hidden = true;
     if (tabsWrap) tabsWrap.hidden = false;
     if (titleEl) titleEl.textContent = "One account, every Donut Studio app.";
@@ -778,33 +886,52 @@
     return !error && typeof data?.text === "string" ? data : null;
   };
 
-  buttons.forEach((button) => button.addEventListener("click", (e) => {
-    e.preventDefault();
-    open();
-  }));
+  buttons.forEach((button) => {
+    button.setAttribute("aria-haspopup", "menu");
+    button.setAttribute("aria-expanded", "false");
+    button.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      open("create", false, button);
+    });
+  });
   accountLinks.forEach((link) => {
     if (link.hasAttribute("data-account-local") || settingsPage) return;
     link.addEventListener("click", (e) => {
       if (readAccount()) {
         e.preventDefault();
-        open();
+        e.stopPropagation();
+        open("create", false, link);
       }
     });
   });
-  layer.querySelector("#account-menu-full")?.addEventListener("click", () => {
-    close();
-    window.location.assign(getSettingsUrl());
-  });
-  layer.querySelector("#account-menu-signout")?.addEventListener("click", async () => {
-    const btn = layer.querySelector("#account-menu-signout");
-    if (btn) { btn.disabled = true; btn.textContent = "Signing out…"; }
-    try {
+  dropdown.addEventListener("click", async (e) => {
+    const link = e.target.closest("a.account-dd-item");
+    if (link) {
+      closeDropdown();
+      return;
+    }
+    const item = e.target.closest("[data-dd-action]");
+    if (!item) return;
+    const action = item.dataset.ddAction;
+    closeDropdown();
+    if (action === "settings") {
+      window.location.assign(getSettingsUrl());
+    } else if (action === "signout") {
       await signOut({ redirect: false });
-      close();
-    } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "Sign out"; }
+    } else if (action === "attendance:sync") {
+      await syncRemoteUser(true);
+    } else {
+      window.dispatchEvent(new CustomEvent("donut-account-menu", { detail: { action } }));
     }
   });
+  document.addEventListener("pointerdown", (e) => {
+    if (dropdown.hidden) return;
+    if (dropdown.contains(e.target) || activeTriggerEl?.contains(e.target)) return;
+    closeDropdown();
+  });
+  window.addEventListener("resize", () => positionDropdown());
+  window.addEventListener("scroll", () => positionDropdown(), { passive: true });
   if (manualTrigger || settingsPage) {
     document.addEventListener("click", (event) => {
       const trigger = event.target.closest("[data-donut-account]");
@@ -817,7 +944,12 @@
   closeButton.addEventListener("click", close);
   guestButton?.addEventListener("click", close);
   layer.addEventListener("click", (event) => { if (event.target === layer) close(); });
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !layer.hidden) close(); });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      if (!dropdown.hidden) closeDropdown();
+      else if (!layer.hidden) close();
+    }
+  });
   tabs.forEach((tab) => tab.addEventListener("click", () => setTab(tab.id.replace("account-tab-", ""))));
   layer.querySelectorAll("form[data-account-form]").forEach((form) => {
     form.addEventListener("submit", async (event) => {

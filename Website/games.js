@@ -1327,6 +1327,15 @@
       applySyncedGamesState();
       if (!document.getElementById('game-player-stage')?.querySelector('iframe')) render();
     });
+    addEventListener('donut-account-menu', e => {
+      const action = e?.detail?.action;
+      if (action === 'games:favorite') navigate({ view: 'favorite', cat: '', plat: '', q: '', page: 1 });
+      else if (action === 'games:recent') navigate({ view: 'recent', cat: '', plat: '', q: '', page: 1 });
+      else if (action === 'games:browse') {
+        state.f = { phone: false, mp: false, own: false, pad: false, newOnly: false };
+        navigate({ view: 'games', cat: '', plat: '', q: '', page: 1 });
+      }
+    });
     addEventListener('donut-preferences-change', () => {
       if (applySyncedGamesState() && !document.getElementById('game-player-stage')?.querySelector('iframe')) {
         render();

@@ -98,6 +98,36 @@ body.dark-mode .account-message,:root[data-theme="dark"] .account-message,body[d
 body.dark-mode .account-message[data-kind="error"],:root[data-theme="dark"] .account-message[data-kind="error"],body[data-donut-ai-theme="dark"] .account-message[data-kind="error"]{color:#ffab9c}
 body.dark-mode .account-user-card,:root[data-theme="dark"] .account-user-card,body[data-donut-ai-theme="dark"] .account-user-card{border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#f7f0ea}
 body.dark-mode .account-user-card small,:root[data-theme="dark"] .account-user-card small,body[data-donut-ai-theme="dark"] .account-user-card small{color:#b8b0a8}
+
+/* Floating Account Liquid Glass Dropdown Popover */
+.account-dropdown{position:fixed;z-index:10020;width:min(292px,calc(100vw - 24px));padding:10px;border-radius:20px;background:rgba(255,250,244,.94);-webkit-backdrop-filter:blur(28px) saturate(175%);backdrop-filter:blur(28px) saturate(175%);border:1px solid rgba(33,25,21,.12);box-shadow:0 24px 60px rgba(20,14,12,.22),inset 0 1px 0 rgba(255,255,255,.85);color:#211915;font-family:"DM Sans",system-ui,sans-serif;animation:account-dd-in .18s cubic-bezier(.2,.85,.25,1);transform-origin:top right;box-sizing:border-box}
+.account-dropdown[hidden]{display:none}
+.account-dropdown *{box-sizing:border-box}
+@keyframes account-dd-in{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
+.account-dd-head{display:flex;align-items:center;gap:12px;padding:6px 8px 10px}
+.account-dd-avatar{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:linear-gradient(135deg,#ffa63d,#ff7552);color:#28190f;font:800 18px/1 Manrope,"DM Sans",sans-serif;box-shadow:0 4px 14px rgba(235,130,75,.28)}
+.account-dd-meta{min-width:0;flex:1}
+.account-dd-meta strong{display:block;font-size:15px;font-weight:700;line-height:1.2;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-dd-meta span{display:block;margin-top:2px;font-size:12px;color:#74675f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-dd-badge{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:999px;background:rgba(33,25,21,.08);color:#5a4d45;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.01em}
+.account-dd-sep{height:1px;margin:6px 8px;background:rgba(33,25,21,.09)}
+.account-dd-list{display:grid;gap:2px}
+.account-dd-item{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:inherit;font:600 13.5px/1.25 "DM Sans",system-ui,sans-serif;text-align:left;text-decoration:none;cursor:pointer;transition:background-color .16s ease,color .16s ease}
+.account-dd-item:hover,.account-dd-item:focus-visible{background:rgba(33,25,21,.07);outline:none}
+.account-dd-ico{display:grid;place-items:center;width:18px;height:18px;flex:none;opacity:.88}
+.account-dd-ico svg{width:17px;height:17px;display:block}
+.account-dd-lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-dd-chev{width:14px;height:14px;opacity:.45;flex:none}
+.account-dd-signout{color:#c93b2b}
+.account-dd-signout .account-dd-ico{opacity:1}
+.account-dd-signout:hover,.account-dd-signout:focus-visible{background:rgba(255,69,58,.11)}
+body.dark-mode .account-dropdown,:root[data-theme="dark"] .account-dropdown,body[data-donut-ai-theme="dark"] .account-dropdown{background:rgba(24,26,32,.84);border-color:rgba(255,255,255,.16);box-shadow:0 24px 64px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.18);color:#f5f7ff}
+body.dark-mode .account-dd-meta span,:root[data-theme="dark"] .account-dd-meta span,body[data-donut-ai-theme="dark"] .account-dd-meta span{color:rgba(235,238,248,.66)}
+body.dark-mode .account-dd-badge,:root[data-theme="dark"] .account-dd-badge,body[data-donut-ai-theme="dark"] .account-dd-badge{background:rgba(255,255,255,.14);color:#e4e8f4}
+body.dark-mode .account-dd-sep,:root[data-theme="dark"] .account-dd-sep,body[data-donut-ai-theme="dark"] .account-dd-sep{background:rgba(255,255,255,.1)}
+body.dark-mode .account-dd-item:hover,body.dark-mode .account-dd-item:focus-visible,:root[data-theme="dark"] .account-dd-item:hover,:root[data-theme="dark"] .account-dd-item:focus-visible,body[data-donut-ai-theme="dark"] .account-dd-item:hover,body[data-donut-ai-theme="dark"] .account-dd-item:focus-visible{background:rgba(255,255,255,.11)}
+body.dark-mode .account-dd-signout,:root[data-theme="dark"] .account-dd-signout,body[data-donut-ai-theme="dark"] .account-dd-signout{color:#ff7b72}
+body.dark-mode .account-dd-signout:hover,body.dark-mode .account-dd-signout:focus-visible,:root[data-theme="dark"] .account-dd-signout:hover,:root[data-theme="dark"] .account-dd-signout:focus-visible,body[data-donut-ai-theme="dark"] .account-dd-signout:hover,body[data-donut-ai-theme="dark"] .account-dd-signout:focus-visible{background:rgba(255,69,58,.16)}
 @media(max-width:760px){.account-trigger{min-height:36px;padding:0 12px;font-size:12px}.account-dialog{padding:26px 21px;border-radius:24px}.account-layer{padding:12px}.hub-nav{display:grid;height:auto;min-height:0;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "links links";align-items:center;gap:8px 10px}.hub-nav>.hub-brand{grid-area:brand;min-width:0}.hub-nav nav{grid-area:links;display:flex;width:100%;justify-content:space-between;gap:8px;padding:5px 0 2px;font-size:12px}.hub-nav>.account-actions{grid-area:actions}}
 @media(max-width:760px){.hub-support{width:min(100% - 32px,560px);margin-bottom:80px;padding:25px;grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.account-dialog{animation:none}.account-trigger{transition:none}}
