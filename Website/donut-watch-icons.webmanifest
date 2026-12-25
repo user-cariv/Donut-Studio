@@ -3,7 +3,7 @@
   "short_name": "Donut Watch",
   "description": "Stream anime and cinema on TV, desktop, and mobile — a Donut Studio app.",
   "start_url": "/Donut-Studio/watch/",
-  "scope": "/Donut-Studio/watch/",
+  "scope": "/Donut-Studio/",
   "display": "standalone",
   "orientation": "any",
   "categories": ["entertainment", "video"],
