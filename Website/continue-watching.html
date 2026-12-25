@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
-  <link rel="stylesheet" href="continue-watching.css?v=1">
+  <link rel="stylesheet" href="continue-watching.css?v=2">
 </head>
 <body class="dark-mode" data-donut-ai-theme="dark" data-analytics-product="watch" data-continue-watching-page>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -65,11 +65,11 @@
       <p class="cw-subtitle">Pick up right where you left off — organized separately for Anime, Cinema, Cartoons, and Sports.</p>
     </section>
 
-    <div class="cw-tabs" id="cw-tabs" role="tablist" aria-label="Categories">
-      <button type="button" role="tab" class="cw-tab is-active" data-tab="Anime" aria-selected="true">Anime <span class="cw-count" data-count="Anime">0</span></button>
-      <button type="button" role="tab" class="cw-tab" data-tab="Cinema" aria-selected="false">Cinema <span class="cw-count" data-count="Cinema">0</span></button>
-      <button type="button" role="tab" class="cw-tab" data-tab="Cartoons" aria-selected="false">Cartoons <span class="cw-count" data-count="Cartoons">0</span></button>
-      <button type="button" role="tab" class="cw-tab" data-tab="Sports" aria-selected="false">Sports <span class="cw-count" data-count="Sports">0</span></button>
+    <div class="cw-tabs" id="cw-tabs" role="navigation" aria-label="Jump to section">
+      <a class="cw-tab" href="#sec-anime" data-jump="sec-anime">Anime <span class="cw-count" data-count="Anime">0</span></a>
+      <a class="cw-tab" href="#sec-cinema" data-jump="sec-cinema">Cinema <span class="cw-count" data-count="Cinema">0</span></a>
+      <a class="cw-tab" href="#sec-cartoons" data-jump="sec-cartoons">Cartoons <span class="cw-count" data-count="Cartoons">0</span></a>
+      <a class="cw-tab" href="#sec-sports" data-jump="sec-sports">Sports <span class="cw-count" data-count="Sports">0</span></a>
     </div>
 
     <section id="cw-content" aria-live="polite"></section>
@@ -97,7 +97,7 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-28" defer></script>
-  <script src="continue-watching.js?v=1" defer></script>
+  <script src="continue-watching.js?v=2" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>

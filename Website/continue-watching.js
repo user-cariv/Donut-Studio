@@ -2,21 +2,15 @@
   "use strict";
 
   const STORE_PREFIX = "donut_watch_u_v3";
-  const TABS = ["Anime", "Cinema", "Cartoons", "Sports"];
+  const SECTIONS = ["Anime", "Cinema", "Cartoons", "Sports"];
   const PLAY_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  const LEFT_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>';
+  const RIGHT_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>';
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  let activeTab = "Anime";
   let catalogIndex = new Map();
   let rawEntries = [];
   let loadedCatalogs = false;
-
-  const qs = new URLSearchParams(location.search);
-  const qTab = qs.get("tab") || (location.hash || "").slice(1);
-  if (qTab) {
-    const found = TABS.find(t => t.toLowerCase() === qTab.toLowerCase());
-    if (found) activeTab = found;
-  }
 
   function getUid() {
     const uid = window.DonutAccount?.getUserId?.();
@@ -66,9 +60,8 @@
     const uid = getUid();
     if (!uid || !key) return;
     const local = readLocalStore(uid) || {};
-    const nextLocal = (Array.isArray(local.continueWatching) ? local.continueWatching : [])
+    local.continueWatching = (Array.isArray(local.continueWatching) ? local.continueWatching : [])
       .filter(it => (it.k || `id:${it.id}`) !== key);
-    local.continueWatching = nextLocal;
     try { localStorage.setItem(`${STORE_PREFIX}_${uid}`, JSON.stringify(local)); } catch {}
     const remotePrefs = window.DonutAccount?.getPreferences?.() || {};
     const nextRemote = (Array.isArray(remotePrefs.watchContinueWatching) ? remotePrefs.watchContinueWatching : [])
@@ -84,7 +77,8 @@
       if (x?.aid) map.set(`aid:${x.aid}`, {
         section: "Anime",
         t: x.t || x.n || "Anime",
-        p: x.art || x.poster || x.p || "",
+        p: x.poster || x.p || x.art || "",
+        badge: x.k === "Movie" ? "ANIME MOVIE" : "ANIME",
         isMovie: x.k === "Movie"
       });
     }
@@ -92,7 +86,8 @@
       if (x?.tmdb) map.set(`tmdb:${x.tmdbType === "tv" ? "tv" : "movie"}:${x.tmdb}`, {
         section: "Cinema",
         t: x.n || x.t || "Cinema",
-        p: x.backdrop || x.art || x.p || "",
+        p: x.p || x.poster || x.backdrop || "",
+        badge: (x.sub || (x.tmdbType === "tv" ? "WEB SERIES" : "MOVIE")).toUpperCase(),
         isMovie: x.tmdbType !== "tv"
       });
     }
@@ -100,7 +95,8 @@
       if (x?.tmdb) map.set(`tmdb:${x.tmdbType === "tv" ? "tv" : "movie"}:${x.tmdb}`, {
         section: "Cartoons",
         t: x.n || x.t || "Cartoon",
-        p: x.backdrop || x.art || x.p || "",
+        p: x.p || x.poster || x.backdrop || "",
+        badge: x.tmdbType === "tv" ? "CARTOON" : "CARTOON MOVIE",
         isMovie: x.tmdbType !== "tv"
       });
     }
@@ -109,6 +105,7 @@
         section: "Sports",
         t: x.t || "Match Highlights",
         p: x.p || `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`,
+        badge: "HIGHLIGHTS",
         isMovie: true,
         isSport: true
       });
@@ -125,6 +122,7 @@
         section: found.section,
         t: found.t,
         p: found.p,
+        badge: found.badge,
         isMovie: found.isMovie,
         ep: Number(raw.ep || 1),
         season: Number(raw.season || 1),
@@ -133,12 +131,13 @@
         left: raw.left || `${Math.max(1, Number(raw.pct || 1))}%`
       };
     }
-    if (raw.sec && TABS.includes(raw.sec)) {
+    if (raw.sec && SECTIONS.includes(raw.sec)) {
       return {
         k,
         section: raw.sec,
         t: raw.title || "Resume Title",
         p: raw.img || "",
+        badge: raw.sec.toUpperCase(),
         isMovie: Boolean(raw.isMovie),
         ep: Number(raw.ep || 1),
         season: Number(raw.season || 1),
@@ -160,14 +159,28 @@
     return base.href;
   }
 
-  function renderTabs(counts) {
-    document.querySelectorAll("#cw-tabs .cw-tab").forEach(btn => {
-      const tab = btn.dataset.tab;
-      const on = tab === activeTab;
-      btn.classList.toggle("is-active", on);
-      btn.setAttribute("aria-selected", on ? "true" : "false");
-      const badge = btn.querySelector(".cw-count");
-      if (badge) badge.textContent = String(counts[tab] || 0);
+  function updateCounts(counts) {
+    SECTIONS.forEach(sec => {
+      const el = document.querySelector(`[data-count="${sec}"]`);
+      if (el) el.textContent = String(counts[sec] || 0);
+    });
+  }
+
+  function initRowArrows(root) {
+    root.querySelectorAll(".cw-row-wrap").forEach(wrap => {
+      const row = wrap.querySelector(".cw-row");
+      if (!row) return;
+      const sync = () => {
+        wrap.classList.toggle("no-overflow", row.scrollWidth <= row.clientWidth + 6);
+      };
+      wrap.querySelectorAll(".cw-arrow").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const dir = Number(btn.dataset.dir || 1);
+          row.scrollBy({ left: dir * Math.max(300, row.clientWidth * 0.8), behavior: "smooth" });
+        });
+      });
+      requestAnimationFrame(sync);
+      setTimeout(sync, 250);
     });
   }
 
@@ -178,40 +191,52 @@
     const counts = { Anime: 0, Cinema: 0, Cartoons: 0, Sports: 0 };
 
     if (!uid) {
-      renderTabs(counts);
+      updateCounts(counts);
       host.innerHTML = `<div class="cw-empty"><h2>Sign in to see Continue Watching</h2><p>Your Anime, Cinema, Cartoons, and Sports progress syncs automatically across Phone, Desktop, and Smart TV.</p><button type="button" class="cw-btn" id="cw-signin-btn">Sign In →</button></div>`;
       document.getElementById("cw-signin-btn")?.addEventListener("click", () => window.DonutAccount?.open?.("signin"));
       return;
     }
 
     const hydrated = rawEntries.map(resolveEntry).filter(Boolean);
-    for (const it of hydrated) counts[it.section] = (counts[it.section] || 0) + 1;
-    renderTabs(counts);
-
-    const list = hydrated.filter(it => it.section === activeTab);
-    if (!list.length) {
-      const exploreUrl = new URL("watch/", document.baseURI);
-      exploreUrl.hash = activeTab.toLowerCase();
-      host.innerHTML = `<div class="cw-empty"><h2>Nothing in ${esc(activeTab)} yet</h2><p>${loadedCatalogs ? `Start watching any title in ${esc(activeTab)} and it will appear here so you can resume anytime.` : "Loading your synced history…"}</p><a class="cw-btn" href="${esc(exploreUrl.href)}">Explore ${esc(activeTab)} →</a></div>`;
-      return;
+    const bySection = { Anime: [], Cinema: [], Cartoons: [], Sports: [] };
+    for (const it of hydrated) {
+      if (bySection[it.section]) bySection[it.section].push(it);
     }
+    SECTIONS.forEach(s => { counts[s] = bySection[s].length; });
+    updateCounts(counts);
 
-    host.innerHTML = `<div class="cw-grid">${list.map(it => {
-      const sub = it.section === "Sports"
-        ? `Sports · ${it.left}`
-        : (it.isMovie ? `Movie${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}` : `S${it.season} · E${it.ep}${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}`);
-      const img = it.p ? `<img src="${esc(it.p)}" alt="${esc(it.t)}" loading="lazy" decoding="async">` : "";
-      return `<article class="cw-item">`
-        + `<button type="button" class="cw-remove" data-remove="${esc(it.k)}" aria-label="Remove ${esc(it.t)}">×</button>`
-        + `<a class="cw-thumb" href="${esc(watchResumeUrl(it))}" aria-label="Resume ${esc(it.t)}">`
-        + `${img}<div class="cw-shade"></div>`
-        + `<div class="cw-play"><span>${PLAY_SVG}</span></div>`
-        + `<span class="cw-left">${esc(it.left)}</span>`
-        + `<div class="cw-bar"><i style="width:${it.pct}%"></i></div>`
-        + `</a>`
-        + `<div class="cw-meta"><strong>${esc(it.t)}</strong><span>${esc(sub)}</span></div>`
-        + `</article>`;
-    }).join("")}</div>`;
+    host.innerHTML = SECTIONS.map(sec => {
+      const list = bySection[sec];
+      const isSport = sec === "Sports";
+      const exploreUrl = new URL("watch/", document.baseURI);
+      exploreUrl.hash = sec.toLowerCase();
+      const head = `<div class="cw-sec-head"><div class="cw-sec-title"><h2>${sec}</h2><span class="cw-sec-sub">${list.length ? `${list.length} title${list.length > 1 ? "s" : ""} · Pick up where you left off` : "Nothing started yet"}</span></div><a class="cw-sec-link" href="${esc(exploreUrl.href)}">Explore ${sec} →</a></div>`;
+
+      if (!list.length) {
+        return `<section class="cw-section" id="sec-${sec.toLowerCase()}">${head}<div class="cw-empty-row"><div><strong>No ${sec} in Continue Watching yet</strong>${loadedCatalogs ? "" : " — loading synced history…"}</div><a class="cw-btn" href="${esc(exploreUrl.href)}">Browse ${sec}</a></div></section>`;
+      }
+
+      const cards = list.map(it => {
+        const sub = isSport
+          ? `Sports · ${it.left}`
+          : (it.isMovie ? `Movie${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}` : `S${it.season} · E${it.ep}${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}`);
+        const img = it.p ? `<img src="${esc(it.p)}" alt="${esc(it.t)}" loading="lazy" decoding="async">` : "";
+        const bCls = `is-${sec.toLowerCase()}`;
+        return `<article class="cw-item${isSport ? " is-sport" : ""}">`
+          + `<button type="button" class="cw-remove" data-remove="${esc(it.k)}" aria-label="Remove ${esc(it.t)}">×</button>`
+          + `<a class="cw-thumb" href="${esc(watchResumeUrl(it))}" aria-label="Resume ${esc(it.t)}">`
+          + `${img}<div class="cw-shade"></div>`
+          + `<span class="cw-badge ${bCls}">${esc(it.badge || sec.toUpperCase())}</span>`
+          + `<div class="cw-play"><span>${PLAY_SVG}</span></div>`
+          + `<span class="cw-left">${esc(it.left)}</span>`
+          + `<div class="cw-bar"><i style="width:${it.pct}%"></i></div>`
+          + `</a>`
+          + `<div class="cw-meta"><strong>${esc(it.t)}</strong><span>${esc(sub)}</span></div>`
+          + `</article>`;
+      }).join("");
+
+      return `<section class="cw-section" id="sec-${sec.toLowerCase()}">${head}<div class="cw-row-wrap${isSport ? " is-sport" : ""}"><button type="button" class="cw-arrow left" data-dir="-1" aria-label="Scroll ${sec} left">${LEFT_SVG}</button><div class="cw-row">${cards}</div><button type="button" class="cw-arrow right" data-dir="1" aria-label="Scroll ${sec} right">${RIGHT_SVG}</button></div></section>`;
+    }).join("");
 
     host.querySelectorAll("[data-remove]").forEach(btn => {
       btn.addEventListener("click", ev => {
@@ -220,15 +245,8 @@
         removeEntry(btn.dataset.remove);
       });
     });
+    initRowArrows(host);
   }
-
-  document.getElementById("cw-tabs")?.addEventListener("click", e => {
-    const btn = e.target.closest(".cw-tab");
-    if (!btn || !btn.dataset.tab) return;
-    activeTab = btn.dataset.tab;
-    try { history.replaceState(null, "", `#${activeTab.toLowerCase()}`); } catch {}
-    render();
-  });
 
   function refreshEntries() {
     rawEntries = loadAllEntries();
