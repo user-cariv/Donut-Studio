@@ -232,6 +232,23 @@
       : CINEMA_MOVIES.concat(CINEMA_SERIES);
     CATALOG = anime.concat(cinema);
     CATALOG.forEach((x, i) => { x.id = i; });
+    window.DonutWatchAPI = {
+      getCatalog: () => CATALOG,
+      openDetail: (id) => {
+        const x = byId(Number(id));
+        if (!x) return false;
+        if (x.section && x.section !== state.section) setSection(x.section);
+        openDetail(x.id, false);
+        return true;
+      },
+      openPlayer: (id) => {
+        const x = byId(Number(id));
+        if (!x) return false;
+        if (x.section && x.section !== state.section) setSection(x.section);
+        openPlayer(x.id, 1, 0, 1, 0);
+        return true;
+      }
+    };
   }
 
   function rLeft(c) {

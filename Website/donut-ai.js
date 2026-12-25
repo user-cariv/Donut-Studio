@@ -15,7 +15,7 @@
     island: { id: "island", label: "Donut Island", suggestions: ["Supported MacBooks", "Windows setup", "Download Island", "Phone Link & Calendar"] },
     launcher: { id: "launcher", label: "Donut Launcher", suggestions: ["Windows games on Mac", "Game stores", "Xbox Cloud Gaming", "Download Launcher"] },
     games: { id: "games", label: "Donut Games", suggestions: ["Popular browser games", "Full Page mode", "Donut Launcher", "All apps overview"] },
-    watch: { id: "watch", label: "Donut Watch", suggestions: ["Anime catalog", "Cartoons status", "Full Page player", "All apps overview"] },
+    watch: { id: "watch", label: "Donut Watch", suggestions: ["Top 10 movies", "Top 10 anime", "Trending web series", "Cartoons status"] },
     boost: { id: "boost", label: "Donut Boosts", suggestions: ["How Boosts works", "Download Boosts", "iPhone hotspot setup", "Android tethering"] },
     "ad-blocker": { id: "ad-blocker", label: "Donut AdBlocker", suggestions: ["What it blocks", "Install extension", "Windows & Mac download", "Support email"] },
     attendance: { id: "attendance", label: "Donut Attendance", suggestions: ["Timetable AI", "Install on phone / iPad", "How sync works", "Where files are stored"] },
@@ -845,7 +845,145 @@
     }
   }
 
+  function buildWatchCatalogReply(rawQuery) {
+    const api = window.DonutWatchAPI;
+    const catalog = api?.getCatalog?.();
+    if (!Array.isArray(catalog) || !catalog.length) return null;
+
+    const q = String(rawQuery || "").trim();
+    const low = q.toLowerCase();
+    // Skip pure Donut Studio/account/feature questions so normal product help still answers them
+    if (/\b(cartoon|cartoons|sport|sports|coming soon|account|login|sign\s*in|sign\s*out|password|email|username|support|youtube|github|download|full\s*page|fullscreen|ad\s*block|ads|price|cost|free|plan|rating)\b/i.test(low)
+      && !/\b(top\s*\d+|best|movie|film|series|show|anime|is there|do you have|find|search|recommend|suggest)\b/i.test(low)) {
+      return null;
+    }
+
+    const INDIAN_LANGS = new Set(["hi", "ta", "te", "ml", "kn", "pa", "mr", "bn", "gu", "or"]);
+    const langName = (code) => ({ hi: "Hindi", ta: "Tamil", te: "Telugu", ml: "Malayalam", kn: "Kannada", pa: "Punjabi", mr: "Marathi", bn: "Bengali", en: "English", ko: "Korean", ja: "Japanese", fr: "French", es: "Spanish" }[String(code || "").toLowerCase()] || "");
+    const itemTag = (x) => {
+      if (x.section === "Anime") return x.type === "Movie" ? "Anime Movie" : "Anime";
+      const ln = langName(x.lang);
+      const kind = x.type === "Web Series" ? "Series" : "Movie";
+      return ln ? `${ln} ${kind}` : kind;
+    };
+    const isTopQuery = /\b(top\s*\d*|best|popular|trending|recommend|suggest|highest\s*rated|must\s*watch)\b/i.test(low);
+    const wantsIndianHint = /\b(bollywood|hindi|indian|srk|shah\s*rukh|shahrukh|sharukh|sharukhan|salman|aamir|akshay|hrithik|ranbir|ranveer|prabhas|yash|allu|vijay|south\s*indian|punjabi|tamil|telugu)\b/i.test(low);
+
+    if (isTopQuery) {
+      const mCount = low.match(/\btop\s*(\d{1,2})\b/i);
+      const limit = Math.max(1, Math.min(15, mCount ? Number(mCount[1]) : 10));
+      let pool = catalog.slice();
+      let heading = `Top ${limit} on Donut Watch`;
+      if (/\banime\s*movies?\b/i.test(low)) {
+        pool = pool.filter(x => x.section === "Anime" && x.type === "Movie");
+        heading = `Top ${limit} Anime Movies on Donut Watch`;
+      } else if (/\banime\b/i.test(low)) {
+        pool = pool.filter(x => x.section === "Anime");
+        heading = `Top ${limit} Anime on Donut Watch`;
+      } else if (/\b(web\s*series|series|shows?|tv)\b/i.test(low)) {
+        pool = pool.filter(x => x.section === "Cinema" && x.type === "Web Series");
+        heading = `Top ${limit} Web Series on Donut Watch`;
+      } else if (wantsIndianHint) {
+        pool = pool.filter(x => x.section === "Cinema" && (x.sub === "Bollywood" || INDIAN_LANGS.has(String(x.lang || "").toLowerCase())));
+        heading = `Top ${limit} Bollywood & Indian Titles on Donut Watch`;
+      } else if (/\bhollywood\b/i.test(low)) {
+        pool = pool.filter(x => x.section === "Cinema" && x.sub === "Hollywood" && !INDIAN_LANGS.has(String(x.lang || "").toLowerCase()));
+        heading = `Top ${limit} Hollywood Titles on Donut Watch`;
+      } else if (/\b(movies?|films?|cinema)\b/i.test(low)) {
+        pool = pool.filter(x => x.section === "Cinema" && x.type === "Movie");
+        heading = `Top ${limit} Movies on Donut Watch`;
+      }
+      pool.sort((a, b) => (Number(b.s || 0) - Number(a.s || 0)) || (Number(b.y || 0) - Number(a.y || 0)));
+      const top = pool.slice(0, limit);
+      if (!top.length) return null;
+      const lines = top.map((x, idx) => `${idx + 1}. ${x.t} (${x.y}) · ${itemTag(x)} · ★ ${Number(x.s || 0).toFixed(1)}`);
+      return {
+        topic: "watch",
+        localCatalogMatch: true,
+        text: `${heading}:\n${lines.join("\n")}\nTap any title below to open it right away.`,
+        actions: top.slice(0, 4).map(x => ({ label: `Open ${x.t.slice(0, 26)}`, watchId: x.id }))
+      };
+    }
+
+    const STOP = new Set([
+      "is", "there", "are", "any", "the", "a", "an", "of", "by", "from", "in", "on", "at", "to", "for", "and", "or",
+      "movie", "movies", "film", "films", "cinema", "web", "series", "show", "shows", "anime", "episode", "episodes",
+      "do", "you", "have", "has", "got", "can", "could", "give", "me", "find", "search", "look", "check", "where",
+      "available", "donut", "watch", "please", "pls", "bro", "hey", "hi", "play", "want", "starring", "with", "about",
+      "new", "latest", "full", "hd", "hindi", "english", "dub", "dubbed", "sub", "subbed", "bollywood", "hollywood",
+      "shah", "rukh", "khan", "shahrukh", "sharukh", "sharukhan", "srk", "salman", "aamir", "akshay", "hrithik",
+      "ranbir", "ranveer", "prabhas", "allu", "arjun", "yash", "vijay", "actor", "hero", "heroine", "ki", "ka", "ke", "hai"
+    ]);
+    const cleanText = low.replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+    const tokens = cleanText.split(" ").filter(t => t.length >= 2 && !STOP.has(t));
+    if (!tokens.length) return null;
+
+    const looksLikeTitleQuery = /\b(is there|do you have|available|find|search|where|movie|film|series|show|anime|play|watch|of)\b/i.test(low) || tokens.length <= 4;
+    if (!looksLikeTitleQuery) return null;
+
+    const phrase = tokens.join(" ");
+    const scored = [];
+    for (const x of catalog) {
+      const titleLow = String(x.t || "").toLowerCase().replace(/[^a-z0-9\s]/g, " ").replace(/\s+/g, " ").trim();
+      const descLow = String(x.d || "").toLowerCase();
+      let score = 0;
+      if (titleLow === phrase) score = 100;
+      else if (new RegExp(`\\b${phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(titleLow)) score = 80;
+      else if (titleLow.includes(phrase)) score = 68;
+      else {
+        const matched = tokens.filter(t => titleLow.includes(t)).length;
+        if (matched === tokens.length) score = 60;
+        else if (matched > 0) score = Math.round((matched / tokens.length) * 35);
+      }
+      if (score === 0 && tokens.length >= 1) {
+        const descMatched = tokens.filter(t => new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(descLow)).length;
+        if (descMatched === tokens.length) score = 20;
+      }
+      if (score > 0) {
+        if (wantsIndianHint && (x.sub === "Bollywood" || INDIAN_LANGS.has(String(x.lang || "").toLowerCase()))) score += 18;
+        score += Math.min(8, Number(x.s || 0) * 0.5);
+        if (Number(x.y || 0) >= 2024) score += 4;
+        scored.push({ x, score });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    const strong = scored.filter(s => s.score >= 60);
+    const matches = (strong.length ? strong : scored).slice(0, 6).map(s => s.x);
+    if (matches.length) {
+      const lines = matches.map(x => `- ${x.t} (${x.y}) · ${itemTag(x)} · ★ ${Number(x.s || 0).toFixed(1)}`);
+      return {
+        topic: "watch",
+        localCatalogMatch: true,
+        text: `Yes! Found ${matches.length === 1 ? "this title" : `${matches.length} matching titles`} on Donut Watch:\n${lines.join("\n")}\nTap below to open and stream right away.`,
+        actions: matches.slice(0, 4).map(x => ({ label: `Open ${x.t.slice(0, 26)}`, watchId: x.id }))
+      };
+    }
+
+    if (/\b(is there|do you have|available|movie|film|series|show|anime)\b/i.test(low)) {
+      return {
+        topic: "watch",
+        localCatalogMatch: true,
+        text: `I couldn’t find “${phrase}” in Donut Watch’s catalog right now.\nTry checking the Search bar above for alternate spellings, or ask me for Top 10 movies or Top 10 anime.`,
+        actions: []
+      };
+    }
+    return null;
+  }
+
   function createActionEl(act) {
+    if (typeof act.watchId === "number") {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "donut-ai-action";
+      btn.textContent = `${act.label} →`;
+      btn.addEventListener("click", () => {
+        if (window.DonutWatchAPI?.openDetail?.(act.watchId)) {
+          setOpen(false, false);
+        }
+      });
+      return btn;
+    }
     if (act.copy) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1087,10 +1225,11 @@
     renderAll();
 
     const generation = ++replyGeneration;
-    const reply = buildReply(text, page, state.lastTopic);
+    const watchReply = page.id === "watch" ? buildWatchCatalogReply(text) : null;
+    const reply = watchReply || buildReply(text, page, state.lastTopic);
     const account = window.DonutAccount;
     const user = account?.getUser();
-    if (user && text.length <= 600) {
+    if (!reply.localCatalogMatch && user && text.length <= 600) {
       try {
         const answer = await account.askProductHelp?.(text, reply.text.slice(0, 750));
         if (account.getUser()?.email !== user.email) {
