@@ -685,9 +685,10 @@
     const x = byId(list[state.heroIdx]);
     if (!x) return;
 
-    $("#heroBg").innerHTML = list.map((id, i) => {
+    const slides = tvMode ? [list[state.heroIdx]] : list;
+    $("#heroBg").innerHTML = slides.map((id, i) => {
       const f = byId(id);
-      const on = i === state.heroIdx ? " on" : "";
+      const on = tvMode || i === state.heroIdx ? " on" : "";
       if (f.art) return `<img src="${esc(tvImg(f.art, true))}" alt="Artwork for ${esc(f.t)}" class="${on.trim()}" decoding="async">`;
       return `<div class="hero-art${on}" style="background:${grad(f)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div><div class="big-gl">${esc(f.gl)}</div></div>`;
     }).join("");
@@ -1320,6 +1321,8 @@
     player.embedUrl = "";
     clearInterval(player.timer);
     clearInterval(player.streamTimer);
+    document.body.classList.add("dw-playing");
+    clearInterval(state.heroTimer);
 
     showOverlay(false);
 
@@ -1480,6 +1483,7 @@
     pendingPlay = null;
     const o = $("#overlay");
     if (o) o.classList.remove("open");
+    document.body.classList.remove("dw-playing");
     document.body.style.overflow = "";
     const host = $("#sheetHost");
     if (host) host.innerHTML = "";
@@ -1492,6 +1496,7 @@
       renderMain();
       renderHero();
     }
+    restartHeroTimer();
     currentDetail = null;
     const prevEl = lastFocusBeforeOverlay;
     lastFocusBeforeOverlay = null;
@@ -2235,14 +2240,14 @@
         setTimeout(() => splash.remove(), 480);
       };
       if (tvMode || window.matchMedia("(display-mode: standalone)").matches) {
-        setTimeout(hideSplash, 1300);
+        setTimeout(hideSplash, 1050);
       } else {
         splash.remove();
       }
     }
     if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
       try {
-        const swUrl = new URL("watch-sw.js?v=1", document.baseURI).href;
+        const swUrl = new URL("watch-sw.js?v=2", document.baseURI).href;
         const swScope = new URL("watch/", document.baseURI).pathname;
         if (location.pathname.includes("/watch")) navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(() => {});
       } catch {}
