@@ -2631,8 +2631,8 @@
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cinema-catalog.json?v=202612250440").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cartoon-catalog.json?v=202612252020").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cinema-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202612251613").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("f1-data.json?v=202612251715").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
