@@ -406,7 +406,7 @@
         const thumbBg = thumbImg
           ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="lazy">`
           : `<div class="glyph" style="font-size:${glSize(x, 74)}px">${esc(x.gl)}</div>`;
-        return `<div class="cw-card"><div class="cw-thumb" style="background:${grad(x)}" data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
+        return `<div class="cw-card"><div class="cw-thumb" tabindex="0" role="button" aria-label="Resume ${esc(x.t)}" style="background:${grad(x)}" data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
           + `${thumbBg}<div class="shade"></div>`
           + `<span class="play-chip">${PLAY}</span>`
           + `<span class="left">${esc(c.left || `${c.pct}%`)}</span>`
@@ -929,6 +929,7 @@
     showOverlay(keepScroll);
     initRowArrows($("#sheetHost"));
     bindEpJumpInput(x);
+    if (!keepScroll && tvMode) requestAnimationFrame(() => $("#sheetHost .btn-play")?.focus({ preventScroll: true }));
 
     if (x.aid && !epCache.has(x.aid)) {
       fetchEpisodes(x.aid).then(() => {
@@ -1299,9 +1300,13 @@
   }
 
   /* ================= OVERLAY & NAV ================= */
-  function showOverlay(keepScroll) {
+    let lastFocusBeforeOverlay = null;
+    function showOverlay(keepScroll) {
     const o = $("#overlay");
     if (!o) return;
+    if (!o.classList.contains("open") && document.activeElement && !o.contains(document.activeElement)) {
+      lastFocusBeforeOverlay = document.activeElement;
+    }
     o.classList.add("open");
     document.body.style.overflow = "hidden";
     if (!keepScroll) o.scrollTop = 0;
@@ -1325,6 +1330,11 @@
       renderHero();
     }
     currentDetail = null;
+    const prevEl = lastFocusBeforeOverlay;
+    lastFocusBeforeOverlay = null;
+    if (tvMode && prevEl && prevEl.isConnected) {
+      requestAnimationFrame(() => prevEl.focus({ preventScroll: true }));
+    }
   }
 
   function syncSearchAlign() {
@@ -1767,15 +1777,159 @@
     });
   }
 
+  /* ================= SMART TV REMOTE / D-PAD NAVIGATION ================= */
+  const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
+  let tvMode = TV_UA_RX.test(navigator.userAgent || "");
+  if (tvMode) document.body.classList.add("tv-mode");
+
+  try {
+    window.tizen?.tvinputdevice?.registerKeyBatch?.(["MediaPlayPause", "MediaPlay", "MediaPause", "MediaFastForward", "MediaRewind", "MediaStop"]);
+  } catch {}
+
+  function enableTvMode() {
+    if (tvMode) return;
+    tvMode = true;
+    document.body.classList.add("tv-mode");
+  }
+
+  function tvCandidates() {
+    const overlayOpen = $("#overlay")?.classList.contains("open");
+    const roots = overlayOpen ? [$("#overlay")] : [$("#nav"), $("#hero"), $("#main"), $("footer")];
+    const sel = 'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), [tabindex="0"]';
+    const out = [];
+    for (const root of roots) {
+      if (!root || root.hidden) continue;
+      for (const el of root.querySelectorAll(sel)) {
+        if (el.closest("[hidden]") || el.classList.contains("row-arrow")) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 4 || r.height < 4) continue;
+        const cs = getComputedStyle(el);
+        if (cs.visibility === "hidden" || cs.display === "none") continue;
+        out.push({ el, r, cx: r.left + r.width / 2, cy: r.top + r.height / 2 });
+      }
+    }
+    return out;
+  }
+
+  function moveTvFocus(dir) {
+    enableTvMode();
+    const items = tvCandidates();
+    if (!items.length) return false;
+    const cur = document.activeElement;
+    const curItem = items.find(i => i.el === cur);
+    if (!curItem) {
+      const first = items.find(i => i.el.matches(".btn-play, .watch-choices button, .card, .cw-thumb")) || items[0];
+      first.el.focus({ preventScroll: true });
+      first.el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      return true;
+    }
+
+    let best = null;
+    let bestScore = Infinity;
+    for (const item of items) {
+      if (item.el === cur) continue;
+      const dx = item.cx - curItem.cx;
+      const dy = item.cy - curItem.cy;
+      let primary = 0, cross = 0;
+      if (dir === "ArrowRight") {
+        if (dx <= 6) continue;
+        primary = dx;
+        cross = Math.abs(dy);
+      } else if (dir === "ArrowLeft") {
+        if (dx >= -6) continue;
+        primary = -dx;
+        cross = Math.abs(dy);
+      } else if (dir === "ArrowDown") {
+        if (dy <= 6) continue;
+        primary = dy;
+        cross = Math.abs(dx);
+      } else if (dir === "ArrowUp") {
+        if (dy >= -6) continue;
+        primary = -dy;
+        cross = Math.abs(dx);
+      }
+      // Prefer same-row/same-column targets over far diagonal jumps
+      const overlapX = Math.min(curItem.r.right, item.r.right) - Math.max(curItem.r.left, item.r.left);
+      const overlapY = Math.min(curItem.r.bottom, item.r.bottom) - Math.max(curItem.r.top, item.r.top);
+      const aligned = (dir === "ArrowLeft" || dir === "ArrowRight") ? overlapY > 0 : overlapX > 0;
+      const score = primary + cross * (aligned ? 0.6 : 2.6);
+      if (score < bestScore) {
+        bestScore = score;
+        best = item;
+      }
+    }
+
+    if (best) {
+      best.el.focus({ preventScroll: true });
+      best.el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      return true;
+    }
+    return false;
+  }
+
+  document.addEventListener("pointerdown", () => {
+    if (!TV_UA_RX.test(navigator.userAgent || "") && tvMode) {
+      tvMode = false;
+      document.body.classList.remove("tv-mode");
+    }
+  }, { passive: true });
+
   document.addEventListener("keydown", ev => {
-    if (ev.key === "Escape") {
-      if (player.fullPage) {
+    const tag = (document.activeElement?.tagName || "").toUpperCase();
+    const inInput = tag === "INPUT" || tag === "TEXTAREA";
+    const kc = ev.keyCode || 0;
+
+    // Back / Return keys across Web, Android TV, LG webOS (461), and Samsung Tizen (10009)
+    if (ev.key === "Escape" || ev.key === "GoBack" || ev.key === "BrowserBack" || kc === 461 || kc === 10009 || (ev.key === "Backspace" && !inInput)) {
+      ev.preventDefault();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (player.fullPage) {
         player.fullPage = false;
         $("#playerSheet")?.classList.remove("is-fullpage");
-      } else {
+      } else if ($("#overlay")?.classList.contains("open")) {
         closeOverlay();
+      } else {
+        closeSuggest();
       }
-      closeSuggest();
+      return;
+    }
+
+    // TV remote media playback keys
+    if (player.id !== null) {
+      if (ev.key === "MediaPlayPause" || ev.key === "MediaPlay" || ev.key === "MediaPause" || kc === 179 || kc === 415 || kc === 19) {
+        if ($("#bigToggle")) { ev.preventDefault(); toggleLocalPlay(); }
+        return;
+      }
+      if (ev.key === "MediaFastForward" || kc === 417) {
+        if ($("#seekBar")) { ev.preventDefault(); $("[data-local-skip=\"10\"]")?.click(); }
+        return;
+      }
+      if (ev.key === "MediaRewind" || kc === 412) {
+        if ($("#seekBar")) { ev.preventDefault(); $("[data-local-skip=\"-10\"]")?.click(); }
+        return;
+      }
+      if (ev.key === "MediaStop" || kc === 413) {
+        ev.preventDefault();
+        closeOverlay();
+        return;
+      }
+    }
+
+    // Directional D-pad navigation
+    if (ev.key === "ArrowUp" || ev.key === "ArrowDown" || ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+      if (inInput && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) return;
+      if (moveTvFocus(ev.key)) ev.preventDefault();
+      return;
+    }
+
+    // Enter / DPadCenter activation for custom role="button" elements like .cw-thumb
+    if ((ev.key === "Enter" || ev.key === "DPadCenter" || ev.key === "Select" || kc === 13) && !inInput) {
+      const ae = document.activeElement;
+      if (ae && ae.tagName === "DIV" && ae.getAttribute("role") === "button") {
+        ev.preventDefault();
+        ae.click();
+      }
     }
   });
 
