@@ -1345,7 +1345,10 @@
     /* ---- Smart TV / Remote D-Pad Navigation ---- */
     const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
     let tvMode = TV_UA_RX.test(navigator.userAgent || '');
-    if (tvMode) document.body.classList.add('tv-mode');
+    if (tvMode) {
+      document.documentElement.classList.add('tv-mode');
+      document.body.classList.add('tv-mode');
+    }
     try { window.tizen?.tvinputdevice?.registerKeyBatch?.(['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop']); } catch {}
 
     const tvCandidates = () => {
@@ -1365,16 +1368,31 @@
       return out;
     };
 
+    const focusTvEl = el => {
+      el.focus({ preventScroll: true });
+      const rail = el.closest('.tv-rail');
+      if (rail) {
+        const rr = rail.getBoundingClientRect();
+        const er = el.getBoundingClientRect();
+        rail.scrollLeft += (er.left + er.width / 2) - (rr.left + rr.width / 2);
+      }
+      el.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' });
+      if (window.scrollX) window.scrollTo(0, window.scrollY);
+    };
+
     const moveTvFocus = dir => {
-      if (!tvMode) { tvMode = true; document.body.classList.add('tv-mode'); }
+      if (!tvMode) {
+        tvMode = true;
+        document.documentElement.classList.add('tv-mode');
+        document.body.classList.add('tv-mode');
+      }
       const items = tvCandidates();
       if (!items.length) return false;
       const cur = document.activeElement;
       const curItem = items.find(i => i.el === cur);
       if (!curItem) {
         const first = items.find(i => i.el.matches('#player-launch-btn, .tv-btn-play, .tv-card, .tv-tab')) || items[0];
-        first.el.focus({ preventScroll: true });
-        first.el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        focusTvEl(first.el);
         return true;
       }
       let best = null, bestScore = Infinity;
@@ -1393,8 +1411,7 @@
         if (score < bestScore) { bestScore = score; best = item; }
       }
       if (best) {
-        best.el.focus({ preventScroll: true });
-        best.el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        focusTvEl(best.el);
         return true;
       }
       return false;

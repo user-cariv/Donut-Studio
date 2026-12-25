@@ -20,7 +20,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--bg); color: var(--text); color-scheme: dark; scroll-behavior: smooth; }
+html { background: var(--bg); color: var(--text); color-scheme: dark; scroll-behavior: smooth; max-width: 100%; overflow-x: hidden; }
+html.tv-mode { scroll-behavior: auto !important; overflow-x: hidden !important; }
 body {
   margin: 0;
   min-height: 100dvh;
@@ -1271,12 +1272,28 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
 }
 
 /* ---------- SMART TV / D-PAD 10-FOOT MODE ---------- */
-body.tv-mode { cursor: none; }
+body.tv-mode { cursor: none; --pad: 44px; overflow-x: hidden !important; max-width: 100vw; }
+body.tv-mode *, body.tv-mode *::before, body.tv-mode *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+body.tv-mode .card, body.tv-mode .cov img, body.tv-mode .tv-hero-track, body.tv-mode .tv-hero-slide, body.tv-mode .tv-header {
+  transition: none !important;
+}
 body.tv-mode .tv-rail-btn { display: none !important; }
+body.tv-mode > header.tv-header {
+  position: sticky; top: 0 !important;
+  width: 100% !important; max-width: none !important; margin: 0 !important;
+  border-radius: 0 !important; border-width: 0 0 1px 0 !important;
+  padding: 10px 44px !important;
+  background: rgba(13, 14, 18, 0.96) !important;
+}
+body.tv-mode .tv-nav-ext, body.tv-mode .tv-nav-sep { display: none !important; }
 body.tv-mode .cov { height: 148px; aspect-ratio: auto; }
 body.tv-mode .tv-cat-card { height: 148px; aspect-ratio: auto; }
-body.tv-mode .tv-hero-slide { min-height: 440px; min-height: 62vh; }
-body.tv-mode .player { width: min(100%, 1180px); height: 580px; aspect-ratio: auto; }
+body.tv-mode .tv-hero-slide { min-height: 420px; min-height: 60vh; }
+body.tv-mode .player { width: min(100%, 1040px); height: 560px; aspect-ratio: auto; }
 body.tv-mode :focus {
   outline: 3px solid #fff !important;
   outline-offset: 4px;

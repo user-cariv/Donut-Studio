@@ -4,10 +4,13 @@
 
   const ANIWATCH_API = "https://aniwatch.co.at/wp-json/hianime/v1";
   const STORE_PREFIX = "donut_watch_u_v3";
-  const BROWSE_STEP = 48;
   const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
   let tvMode = TV_UA_RX.test(navigator.userAgent || "");
-  if (tvMode) document.body.classList.add("tv-mode");
+  if (tvMode) {
+    document.documentElement.classList.add("tv-mode");
+    document.body.classList.add("tv-mode");
+  }
+  const BROWSE_STEP = tvMode ? 18 : 48;
 
   const CINEMA_MOVIES = [
     { tmdb: 872585, tmdbType: "movie", t: "Oppenheimer", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 0m", n: 1, mins: 180, s: 8.3, a: "16+", g: ["Drama", "Thriller"], d: "A brilliant physicist builds a weapon that changes the world — and haunts him for the rest of his life.", c: ["#431407", "#ea580c"], gl: "O", tag: "trending" },
@@ -349,13 +352,17 @@
   function posterHTML(x, rank) {
     const tag = `<span class="tag ${typeClass(x)}">${badgeLabel(x)}</span>${x.tag === "new" ? '<span class="tag new right">NEW</span>' : ""}`;
     const posterImg = x.poster ? `<img class="poster-img" src="${esc(x.poster)}" alt="${esc(x.t)} cover" loading="${tvMode ? "eager" : "lazy"}" decoding="async">` : "";
-    const inner = `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div>`
-      + `<div class="glyph" style="font-size:${glSize(x, 104)}px">${esc(x.gl)}</div></div>`
+    const artBlock = (tvMode && x.poster)
+      ? ""
+      : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div>`
+        + `<div class="glyph" style="font-size:${glSize(x, 104)}px">${esc(x.gl)}</div></div>`;
+    const hoverPlay = tvMode ? "" : `<div class="hover-play"><span>${PLAY}</span></div>`;
+    const inner = artBlock
       + posterImg
       + `<div class="shade"></div>${tag}`
       + `<div class="p-title">${esc(x.t)}</div>`
       + `<div class="p-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span>${esc(x.e)}</span></div>`
-      + `<div class="hover-play"><span>${PLAY}</span></div>`;
+      + hoverPlay;
     if (rank) return `<div class="poster"><div class="clip">${inner}</div><div class="rank-num">${rank}</div></div>`;
     return `<div class="poster">${inner}</div>`;
   }
@@ -538,24 +545,25 @@
     }
 
     const P = pool();
+    const rowLimit = tvMode ? 9 : 14;
     const trending = P.filter(x => x.tag === "trending");
     const fresh = P.filter(x => x.tag === "new" || x.y >= 2024);
-    const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 14);
-    const bySub = sub => P.filter(x => x.sub === sub).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 14);
-    const genreRow = g => mixBySub(P.filter(x => (x.g || []).includes(g)), 14);
+    const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
+    const bySub = sub => P.filter(x => x.sub === sub).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
+    const genreRow = g => mixBySub(P.filter(x => (x.g || []).includes(g)), rowLimit);
 
     let rows = "";
     if (state.section === "Anime") {
-      rows = rowSection("Trending Anime", "Popular on Donut Watch right now", mixBySub(trending.length ? trending : top, 14))
+      rows = rowSection("Trending Anime", "Popular on Donut Watch right now", mixBySub(trending.length ? trending : top, rowLimit))
         + rowSection("Anime Series", "Complete episodes ready to stream", bySub("Anime Series"))
         + rowSection("Anime Movies", "Feature films in one sitting", bySub("Anime Movies"))
-        + rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, 14))
+        + rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, rowLimit))
         + rowSection("Top Rated Anime", "Highest scored anime", top)
         + rowSection("Action Anime", "Fights worth rewinding", genreRow("Action"))
         + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
         + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance"));
     } else {
-      rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, 12))
+      rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, tvMode ? 9 : 12))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
         + rowSection("Bollywood Hits", "Dil se, for every mood", bySub("Bollywood"))
         + rowSection("Binge-Worthy Web Series", "One more episode. Always.", bySub("Web Series"))
@@ -1838,7 +1846,21 @@
   function enableTvMode() {
     if (tvMode) return;
     tvMode = true;
+    document.documentElement.classList.add("tv-mode");
     document.body.classList.add("tv-mode");
+  }
+
+  function focusAndScrollTv(el) {
+    el.focus({ preventScroll: true });
+    const row = el.closest(".row");
+    if (row) {
+      const rr = row.getBoundingClientRect();
+      const er = el.getBoundingClientRect();
+      const delta = (er.left + er.width / 2) - (rr.left + rr.width / 2);
+      row.scrollLeft += delta;
+    }
+    el.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
+    if (window.scrollX) window.scrollTo(0, window.scrollY);
   }
 
   function tvCandidates() {
@@ -1868,8 +1890,7 @@
     const curItem = items.find(i => i.el === cur);
     if (!curItem) {
       const first = items.find(i => i.el.matches(".btn-play, .watch-choices button, .card, .cw-thumb")) || items[0];
-      first.el.focus({ preventScroll: true });
-      first.el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      focusAndScrollTv(first.el);
       return true;
     }
 
@@ -1909,8 +1930,7 @@
     }
 
     if (best) {
-      best.el.focus({ preventScroll: true });
-      best.el.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      focusAndScrollTv(best.el);
       return true;
     }
     return false;
