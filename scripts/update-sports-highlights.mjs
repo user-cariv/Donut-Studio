@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 /**
  * Refreshes Website/sports-highlights.json every 24 hours from official
  * YouTube RSS feeds (NBA, NFL, Cricket, Football, UFC, WWE, F1, NHL, MLB, ESPN).
