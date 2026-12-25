@@ -219,7 +219,7 @@ footer{margin-top:auto;padding:24px clamp(18px,4.5vw,64px) 22px;border-top:1px s
   gap:20px;
   align-items:stretch;
 }
-.sub-picks{display:flex;flex-wrap:wrap;gap:7px;margin:-4px 0 18px}
+.sub-picks{display:flex;flex-wrap:wrap;align-content:flex-start;gap:7px;margin:-4px 0 18px;flex:1 0 auto}
 .sub-pick-chip{
   padding:6px 11px;
   border-radius:999px;

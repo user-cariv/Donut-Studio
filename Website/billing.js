@@ -111,7 +111,7 @@
     if (!Array.isArray(items) || !items.length) return;
     host.innerHTML = items.map(it => {
       const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      return `<div class="bill-history-row"><div><strong>${safe(it.note)} · ₹${safe(it.amount)}</strong><small>UTR: ${safe(it.utr)} · ${safe(it.at)}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`;
+      return `<div class="bill-history-row"><div><strong>${safe(it.note)} · ₹${safe(it.amount)}</strong><small>Method: ${safe(it.method || "UPI")} · UTR: ${safe(it.utr)} · ${safe(it.at)}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`;
     }).join("");
   }
 
@@ -124,6 +124,14 @@
     if (sub) sub.textContent = saved ? `Saved: ${saved}` : "Pay via QR code (instant launch)";
     if (removeBtn) removeBtn.hidden = !saved;
     if (upiInput && !upiInput.value && saved) upiInput.value = saved;
+    const methodUsedEl = document.getElementById("bill-method-used");
+    if (methodUsedEl) {
+      let latest = null;
+      try { const list = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); latest = Array.isArray(list) ? list[0] : null; } catch {}
+      if (latest) methodUsedEl.textContent = latest.method || (saved ? `UPI (${saved})` : "UPI");
+      else if (saved) methodUsedEl.textContent = `UPI (${saved})`;
+      else methodUsedEl.textContent = "None yet";
+    }
     renderHistory();
   }
 
@@ -276,7 +284,10 @@
     let items = [];
     try { items = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); } catch {}
     if (!Array.isArray(items)) items = [];
-    items.unshift({ note: currentNote, amount: currentAmount, utr, at: new Date().toLocaleString("en-IN") });
+    let savedUpi = "";
+    try { savedUpi = localStorage.getItem(upiStorageKey()) || ""; } catch {}
+    const methodLabel = savedUpi ? `UPI (${savedUpi})` : "UPI";
+    items.unshift({ note: currentNote, amount: currentAmount, method: methodLabel, utr, at: new Date().toLocaleString("en-IN") });
     try { localStorage.setItem(pendingStorageKey(), JSON.stringify(items.slice(0, 20))); } catch {}
     if (utrInput) utrInput.value = "";
     if (utrMsg) {
