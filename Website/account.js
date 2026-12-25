@@ -412,12 +412,13 @@
     const target = triggerEl || activeTriggerEl || buttons[0] || accountLinks[0];
     if (!target || dropdown.hidden) return;
     const rect = target.getBoundingClientRect();
-    const dw = dropdown.offsetWidth || 286;
-    const right = Math.max(12, Math.min(window.innerWidth - dw - 12, window.innerWidth - rect.right));
+    const dw = dropdown.offsetWidth || 292;
+    const left = Math.max(12, Math.min(window.innerWidth - dw - 12, rect.left));
     const maxTop = Math.max(12, window.innerHeight - dropdown.offsetHeight - 12);
     const top = Math.min(maxTop, rect.bottom + 10);
     dropdown.style.top = `${Math.round(top)}px`;
-    dropdown.style.right = `${Math.round(right)}px`;
+    dropdown.style.left = `${Math.round(left)}px`;
+    dropdown.style.right = "auto";
   };
 
   const closeDropdown = () => {
