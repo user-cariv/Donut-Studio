@@ -56,11 +56,12 @@
   const SUBS = {
     Anime: ["All", "Anime Series", "Anime Movies"],
     Cinema: ["All", "Hollywood", "Bollywood", "Web Series"],
-    Cartoons: ["All"],
+    Cartoons: ["All", "Cartoon Series", "Cartoon Movies"],
     Sports: ["All"]
   };
   const ANIME_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Mystery", "Romance", "School", "Sci-Fi", "Shounen", "Slice of Life", "Sports", "Supernatural", "Psychological"];
   const CINEMA_GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Series", "Thriller"];
+  const CARTOON_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Family", "Fantasy", "Kids", "Mystery", "Sci-Fi", "Superhero", "Supernatural"];
   const CINEMA_PALETTES = [
     ["#0c1a2e", "#38bdf8"], ["#431407", "#ea580c"], ["#1e1b4b", "#7c3aed"],
     ["#052e16", "#16a34a"], ["#450a0a", "#ef4444"], ["#713f12", "#f59e0b"],
@@ -119,8 +120,8 @@
   const findIdByTitle = t => CATALOG.findIndex(x => x.t === t);
   const grad = x => `linear-gradient(160deg,${x.c[0]} 0%,${x.c[1]} 130%)`;
   const glSize = (x, base) => x.gl.length > 1 ? Math.round(base * 0.62) : base;
-  const badgeLabel = x => ({ "Anime Series": "ANIME", "Anime Movies": "ANIME MOVIE", Hollywood: "HOLLYWOOD", Bollywood: "BOLLYWOOD", "Web Series": "WEB SERIES" }[x.sub] || x.section.toUpperCase());
-  const typeClass = x => x.section === "Cinema" ? (x.sub === "Web Series" ? "t-series" : "t-movie") : "t-anime";
+  const badgeLabel = x => ({ "Anime Series": "ANIME", "Anime Movies": "ANIME MOVIE", Hollywood: "HOLLYWOOD", Bollywood: "BOLLYWOOD", "Web Series": "WEB SERIES", "Cartoon Series": "CARTOON", "Cartoon Movies": "CARTOON MOVIE" }[x.sub] || x.section.toUpperCase());
+  const typeClass = x => x.section === "Cartoons" ? "t-cartoon" : x.section === "Cinema" ? (x.sub === "Web Series" ? "t-series" : "t-movie") : "t-anime";
   const seasonsOf = x => x.type === "Movie" ? 0 : (Array.isArray(x.seasonsList) && x.seasonsList.length ? x.seasonsList.length : (x.seasons || Math.max(1, Math.min(8, Math.ceil((x.n || 1) / 24)))));
   const seasonEpisodeCount = (x, se) => {
     if (Array.isArray(x.seasonsList) && x.seasonsList.length) {
@@ -189,8 +190,9 @@
     toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
-  function normalizeCinemaItem(raw, idx) {
+  function normalizeCinemaItem(raw, idx, section = "Cinema") {
     if (!raw) return null;
+    const isCartoon = section === "Cartoons";
     const title = raw.n || raw.t || "Untitled";
     const tmdbType = raw.tmdbType === "tv" ? "tv" : "movie";
     const seasonsArr = Array.isArray(raw.seasons)
@@ -206,17 +208,17 @@
       t: title,
       y: Number(raw.y || 2024),
       k: tmdbType === "tv" ? "Series" : "Movie",
-      type: tmdbType === "tv" ? "Web Series" : "Movie",
-      section: "Cinema",
-      sub: raw.sub || (tmdbType === "tv" ? "Web Series" : "Hollywood"),
+      type: tmdbType === "tv" ? (isCartoon ? "Cartoon Series" : "Web Series") : "Movie",
+      section,
+      sub: raw.sub || (isCartoon ? (tmdbType === "tv" ? "Cartoon Series" : "Cartoon Movies") : (tmdbType === "tv" ? "Web Series" : "Hollywood")),
       e: tmdbType === "tv" ? `${sCount} Season${sCount > 1 ? "s" : ""} · ${epTotal} Episodes` : "Movie",
       n: epTotal,
       seasons: sCount,
       seasonsList: seasonsArr,
       lang: raw.lang || "en",
       s: Number(raw.s || 7.5),
-      a: raw.a || (tmdbType === "tv" ? "16+" : "13+"),
-      g: Array.isArray(raw.g) && raw.g.length ? raw.g : ["Drama"],
+      a: raw.a || (isCartoon ? "7+" : (tmdbType === "tv" ? "16+" : "13+")),
+      g: Array.isArray(raw.g) && raw.g.length ? raw.g : (isCartoon ? ["Family"] : ["Drama"]),
       poster: raw.p || raw.poster || "",
       art: raw.backdrop || raw.art || raw.p || "",
       d: raw.d || `${title} (${raw.y || ""}) on Donut Watch.`,
@@ -226,16 +228,19 @@
     };
   }
 
-  function buildCatalog(animeItems, cinemaItems) {
+  function buildCatalog(animeItems, cinemaItems, cartoonItems) {
     const anime = (animeItems && animeItems.length ? animeItems : FALLBACK_ANIME).map(x => ({
       ...x,
       type: x.k === "Movie" ? "Movie" : "Anime",
       section: "Anime"
     }));
     const cinema = (cinemaItems && cinemaItems.length)
-      ? cinemaItems.map(normalizeCinemaItem).filter(Boolean)
+      ? cinemaItems.map((x, i) => normalizeCinemaItem(x, i, "Cinema")).filter(Boolean)
       : CINEMA_MOVIES.concat(CINEMA_SERIES);
-    CATALOG = anime.concat(cinema);
+    const cartoons = (cartoonItems && cartoonItems.length)
+      ? cartoonItems.map((x, i) => normalizeCinemaItem(x, i, "Cartoons")).filter(Boolean)
+      : [];
+    CATALOG = anime.concat(cinema, cartoons);
     CATALOG.forEach((x, i) => { x.id = i; });
     window.DonutWatchAPI = {
       getCatalog: () => CATALOG,
@@ -522,26 +527,17 @@
       const shown = hits.slice(0, state.browseLimit);
       const rem = Math.max(0, hits.length - shown.length);
       main.innerHTML = `<section id="browseSec" style="padding-top:calc(var(--nav-top) + var(--nav-h) + 30px)"><div class="sec-head"><h2>Results for “${esc(state.query)}”</h2>`
-        + `<span class="sub">Anime &amp; Cinema</span>`
+        + `<span class="sub">Anime, Cinema &amp; Cartoons</span>`
         + `<div class="arrows"><button type="button" class="chip" data-clear-search="1">Clear search</button></div></div>`
         + (shown.length
           ? `<div class="grid">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
             + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more</button></div>` : "")
-          : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>No matches found</h3><p>No title in Anime or Cinema matches that search.</p></div>`)
+          : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>No matches found</h3><p>No title in Anime, Cinema, or Cartoons matches that search.</p></div>`)
         + `</section>`;
       return;
     }
 
     const SOON_INFO = {
-      Cartoons: {
-        badge: "Cartoons · Coming Soon",
-        heroBadge: "CARTOONS · COMING SOON",
-        heroH: "Cartoons,<br>Coming Soon.",
-        meta: ["Animated Films", "TV Serials", "Family Classics"],
-        heroP: "We’re building a clean, ad-free home for classic cartoons and animated movies inside Donut Watch.",
-        cardH: "Animated classics &amp; TV serials are on the way.",
-        cardP: "We are curating clean, ad-free cartoons and animated feature films for Donut Watch. Check back soon — or dive into our anime library and Cinema collection right now."
-      },
       Sports: {
         badge: "Sports · Coming Soon",
         heroBadge: "SPORTS · COMING SOON",
@@ -549,7 +545,7 @@
         meta: ["Live Matches", "Highlights", "Tournaments"],
         heroP: "Live matches, sports highlights, and major tournaments are coming soon inside Donut Watch.",
         cardH: "Live sports &amp; match highlights are on the way.",
-        cardP: "We are preparing clean, distraction-free coverage for live sports, replays, and highlights on Donut Watch. Check back soon — or dive into Anime and Cinema right now."
+        cardP: "We are preparing clean, distraction-free coverage for live sports, replays, and highlights on Donut Watch. Check back soon — or dive into Anime, Cinema, and Cartoons right now."
       }
     };
     const soon = SOON_INFO[state.section];
@@ -587,6 +583,15 @@
             rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, rowLimit))
           + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
           + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance")));
+    } else if (state.section === "Cartoons") {
+      rows = rowSection("Trending Cartoons", "Popular cartoons on Donut Watch", mixBySub(trending.length ? trending : top, rowLimit))
+        + rowSection("Cartoon Series", "Full seasons ready to stream", bySub("Cartoon Series"))
+        + rowSection("Cartoon Movies", "Animated feature films in one sitting", bySub("Cartoon Movies"))
+        + rowSection("Top Rated Cartoons", "Highest scored animated classics", top)
+        + rowSection("Action & Adventure", "Heroes, aliens & epic quests", genreRow("Action"))
+        + (tvMode ? "" :
+            rowSection("Comedy Cartoons", "Laugh-out-loud animated favorites", genreRow("Comedy"))
+          + rowSection("Sci-Fi & Fantasy", "Worlds beyond imagination", genreRow("Sci-Fi")));
     } else {
       rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
@@ -601,7 +606,7 @@
     const list = filteredCatalog();
     const shown = list.slice(0, state.browseLimit);
     const rem = Math.max(0, list.length - shown.length);
-    const genres = state.section === "Anime" ? ANIME_GENRES : CINEMA_GENRES;
+    const genres = state.section === "Anime" ? ANIME_GENRES : state.section === "Cartoons" ? CARTOON_GENRES : CINEMA_GENRES;
     const browseTitle = state.genre === "All"
       ? `Browse ${state.sub === "All" ? state.section : state.sub}`
       : `${state.genre} · ${state.sub === "All" ? state.section : state.sub}`;
@@ -611,13 +616,15 @@
       : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>Nothing here yet</h3><p>No titles match that filter in ${esc(state.section)}.</p></div>`;
 
     const spot = state.section === "Anime"
-      ? { h: "Every Anime.<br>One Clean Screen.", p: `Anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.` }
-      : { h: "Hollywood. Bollywood.<br>Web Series.", p: `Movies and web series across Hollywood, Bollywood, and global hits — streaming natively inside Donut Watch.` };
+      ? { h: "Every Anime.<br>One Clean Screen.", p: `Anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.`, img: "watch-hero-frieren.jpg", alt: "Frieren: Beyond Journey's End artwork" }
+      : state.section === "Cartoons"
+        ? { h: "Every Cartoon.<br>One Clean Screen.", p: `Classic animated series and cartoon movies — ready to stream in HD across Desktop, Mobile, and Smart TV.`, img: "watch-hero-cartoons.jpg", alt: "Cartoons spotlight artwork" }
+        : { h: "Hollywood. Bollywood.<br>Web Series.", p: `Movies and web series across Hollywood, Bollywood, and global hits — streaming natively inside Donut Watch.`, img: "watch-hero-cinema.jpg", alt: "Cinema spotlight artwork" };
 
     main.innerHTML = continueHTML()
       + watchlistHTML()
       + rows
-      + `<div class="spot"><img class="bg" src="${state.section === "Anime" ? "watch-hero-frieren.jpg" : "watch-hero-cinema.jpg"}" alt="${state.section === "Anime" ? "Frieren: Beyond Journey's End artwork" : "Cinema spotlight artwork"}"><div class="shade"></div>`
+      + `<div class="spot"><img class="bg" src="${spot.img}" alt="${spot.alt}"><div class="shade"></div>`
       + `<div class="spot-inner"><h2>${spot.h}</h2><p>${spot.p}</p>`
       + `<div class="hero-cta" style="margin-top:0">`
       + SUBS[state.section].slice(1).map(sub => `<button type="button" class="btn-glass" data-filter-sub="${esc(sub)}" data-scroll-browse="1">${esc(sub)}</button>`).join("")
@@ -642,6 +649,12 @@
       if (picks.length >= 3) return picks;
       return CATALOG.filter(x => x.section === "Cinema" && x.art).slice(0, 5).map(x => x.id);
     }
+    if (state.section === "Cartoons") {
+      const picks = ["Avatar: The Last Airbender", "Arcane", "Gravity Falls", "Ben 10: Classic", "The SpongeBob SquarePants Movie"]
+        .map(t => findIdByTitle(t)).filter(i => i >= 0).slice(0, 5);
+      if (picks.length >= 3) return picks;
+      return CATALOG.filter(x => x.section === "Cartoons" && x.art).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 5).map(x => x.id);
+    }
     return [];
   }
 
@@ -652,12 +665,6 @@
     if (heroEl.hidden) return;
 
     const HERO_SOON = {
-      Cartoons: {
-        badge: "CARTOONS · COMING SOON",
-        h: "Cartoons,<br>Coming Soon.",
-        meta: ["Animated Films", "TV Serials", "Family Classics"],
-        p: "We’re building a clean, ad-free home for classic cartoons and animated movies inside Donut Watch."
-      },
       Sports: {
         badge: "SPORTS · COMING SOON",
         h: "Sports,<br>Coming Soon.",
@@ -2353,11 +2360,12 @@
     }
     renderMain();
     requestAnimationFrame(movePills);
-    const [animeItems, cinemaItems] = await Promise.all([
+    const [animeItems, cinemaItems, cartoonItems] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cinema-catalog.json?v=202612250440").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("cinema-catalog.json?v=202612250440").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cartoon-catalog.json?v=202612252020").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
-    buildCatalog(animeItems, cinemaItems);
+    buildCatalog(animeItems, cinemaItems, cartoonItems);
     trackWatchActive();
     loadState();
     renderHero();

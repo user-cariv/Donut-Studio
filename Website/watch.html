@@ -26,6 +26,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@600;900&display=swap" rel="stylesheet">
   <link rel="preload" as="fetch" href="aniwatch-catalog.json?v=202612250900" crossorigin>
   <link rel="preload" as="fetch" href="cinema-catalog.json?v=202612250440" crossorigin>
+  <link rel="preload" as="fetch" href="cartoon-catalog.json?v=202612252020" crossorigin>
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
   <link rel="stylesheet" href="watch.css?v=27">
@@ -63,7 +64,7 @@
         </button>
         <div class="search-box">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-          <input id="searchInput" type="search" placeholder="Search anime &amp; cinema…" autocomplete="off" aria-label="Search anime and cinema">
+          <input id="searchInput" type="search" placeholder="Search anime, cinema &amp; cartoons…" autocomplete="off" aria-label="Search anime, cinema and cartoons">
         </div>
         <div class="suggest" id="suggest" role="listbox"></div>
       </div>
@@ -98,8 +99,8 @@
         <button type="button" data-nav="cartoons">
           <span class="choice-art"></span>
           <strong>Cartoons</strong>
-          <span>Classic cartoons and animated movies are coming to Donut Watch.</span>
-          <b>Coming soon</b>
+          <span>Classic cartoon series and animated movies ready to stream.</span>
+          <b>Explore Cartoons →</b>
         </button>
         <button type="button" data-nav="sports">
           <span class="choice-art"></span>
@@ -141,7 +142,7 @@
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-27" defer></script>
   <script src="rating.js?v=8" defer></script>
-  <script src="watch.js?v=35" defer></script>
+  <script src="watch.js?v=36" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>
