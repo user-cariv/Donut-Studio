@@ -87,10 +87,6 @@
     const uri = buildUpiUri(amt, currentNote);
     if (upiLink) upiLink.href = uri;
     if (qrCaption) qrCaption.textContent = `${currentNote} · ₹${amt}`;
-    if (isPaidAccount(window.DonutAccount?.getUser?.())) {
-      const planPrice = document.querySelector(".bill-price");
-      if (planPrice) planPrice.innerHTML = `<strong>₹${amt}</strong><small>${currentNote.includes("Yearly") ? "/year" : "/month"}</small>`;
-    }
     if (!qrBox) return;
     if (typeof window.qrcode === "function") {
       try {
@@ -152,12 +148,12 @@
       }
     }
     if (paid) {
-      if (earlyPill) { earlyPill.classList.add("is-paid"); earlyPill.innerHTML = "<i></i> Paid billing active for your account"; }
+      if (earlyPill) { earlyPill.classList.add("is-paid"); earlyPill.innerHTML = "<i></i> No active plan · Payment required"; }
       if (subtitle) subtitle.textContent = "Complete your Donut Watch payment securely using UPI.";
-      if (planTitle) planTitle.textContent = "Paid Plan · Payment Required";
-      if (planPrice) planPrice.innerHTML = `<strong>₹${currentAmount}</strong><small>${currentNote.includes("Yearly") ? "/year" : "/month"}</small>`;
-      if (planCopy) planCopy.textContent = "Select a plan amount below and pay using UPI.";
-      if (statusRow) { statusRow.textContent = "Paid Plan"; statusRow.className = "is-paid"; }
+      if (planTitle) planTitle.textContent = "No Active Plan";
+      if (planPrice) planPrice.innerHTML = `<strong>—</strong>`;
+      if (planCopy) planCopy.textContent = "You don’t have an active subscription plan yet. Select a plan below and pay using UPI to activate playback.";
+      if (statusRow) { statusRow.textContent = "No Active Plan"; statusRow.className = "is-paid"; }
     } else {
       if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = "<i></i> Free for current users · Billing coming soon"; }
       if (subtitle) subtitle.textContent = "Manage your Donut Watch plan, payment methods, and invoices in one place.";
