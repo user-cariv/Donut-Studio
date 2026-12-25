@@ -1173,7 +1173,8 @@
       navigate({ view: 'games', q, page: 1 });
     });
 
-    document.getElementById('footer-suggest-link').addEventListener('click', e => { e.preventDefault(); openSuggestModal(); });
+    document.getElementById('footer-suggest-link')?.addEventListener('click', e => { e.preventDefault(); openSuggestModal(); });
+    document.getElementById('footLogoBtn')?.addEventListener('click', e => { e.preventDefault(); navigate({ view: 'home', page: 1 }); });
 
     if (toTopBtn) {
       toTopBtn.hidden = false;
