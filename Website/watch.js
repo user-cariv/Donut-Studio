@@ -2331,16 +2331,57 @@
     }
   }, { passive: true });
 
-  // LG webOS Magic Remote scroll wheel support (passive so compositor never stalls)
+  // LG webOS Magic Remote scroll wheel support across ALL tabs, overlays & search (passive, zero compositor stall)
+  function tvWheelDelta(val, mode) {
+    if (!val) return 0;
+    const px = mode === 1 ? val * 36 : mode === 2 ? val * window.innerHeight * 0.8 : val;
+    return Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.4;
+  }
   window.addEventListener("wheel", ev => {
-    if (!tvMode || $("#overlay")?.classList.contains("open")) return;
-    const row = ev.target?.closest?.(".row");
-    if (row && row.scrollWidth > row.clientWidth + 4 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) {
-      row.scrollLeft += ev.deltaX;
-    } else if (Math.abs(ev.deltaY) > 0) {
-      window.scrollBy(0, ev.deltaY);
+    if (!tvMode) return;
+    const rawY = ev.deltaY || 0;
+    const rawX = ev.deltaX || 0;
+    const dy = tvWheelDelta(rawY, ev.deltaMode);
+    const dx = tvWheelDelta(rawX, ev.deltaMode);
+    const tgt = ev.target && ev.target.closest ? ev.target : null;
+
+    // 1. Search suggestion list
+    const sug = tgt?.closest?.("#suggest");
+    if (sug && sug.scrollHeight > sug.clientHeight + 4 && dy) {
+      sug.scrollTop += dy;
+      return;
     }
-  }, { passive: true });
+
+    // 2. Detail / Watchlist / Auth overlay (don't steal events over the video player screen)
+    const overlay = $("#overlay");
+    if (overlay && overlay.classList.contains("open")) {
+      if (tgt?.closest?.(".screen")) return;
+      const oRow = tgt?.closest?.(".row");
+      if (oRow && oRow.scrollWidth > oRow.clientWidth + 4 && (Math.abs(rawX) > Math.abs(rawY) || (ev.shiftKey && rawY))) {
+        oRow.scrollLeft += Math.abs(rawX) > Math.abs(rawY) ? dx : dy;
+        return;
+      }
+      if (dy && overlay.scrollHeight > overlay.clientHeight + 4) {
+        overlay.scrollTop += dy;
+      }
+      return;
+    }
+
+    // 3. Main tabs: Home, Anime, Cinema, Cartoons & Sports
+    const row = tgt?.closest?.(".row");
+    if (row && row.scrollWidth > row.clientWidth + 4 && (Math.abs(rawX) > Math.abs(rawY) || (ev.shiftKey && rawY))) {
+      row.scrollLeft += Math.abs(rawX) > Math.abs(rawY) ? dx : dy;
+      return;
+    }
+    if (dy) {
+      const prev = window.pageYOffset || document.documentElement.scrollTop || 0;
+      window.scrollBy(0, dy);
+      if ((window.pageYOffset || document.documentElement.scrollTop || 0) === prev && document.documentElement.scrollHeight > window.innerHeight + 4) {
+        document.documentElement.scrollTop += dy;
+        document.body.scrollTop += dy;
+      }
+    }
+  }, { passive: true, capture: true });
 
   document.addEventListener("keydown", ev => {
     const tag = (document.activeElement?.tagName || "").toUpperCase();

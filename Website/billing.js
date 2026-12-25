@@ -397,7 +397,13 @@
   if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
     document.documentElement.classList.add("tv-mode");
     document.body.classList.add("tv-mode");
-    window.addEventListener("wheel", ev => { if (Math.abs(ev.deltaY) > 0) { window.scrollBy(0, ev.deltaY * 1.15); ev.preventDefault(); } }, { passive: false });
+    window.addEventListener("wheel", ev => {
+      const raw = ev.deltaY || 0;
+      if (!raw) return;
+      const px = ev.deltaMode === 1 ? raw * 36 : ev.deltaMode === 2 ? raw * window.innerHeight * 0.8 : raw;
+      const dy = Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.4;
+      window.scrollBy(0, dy);
+    }, { passive: true, capture: true });
   }
   document.addEventListener("keydown", ev => {
     const kc = ev.keyCode || 0;
