@@ -315,6 +315,17 @@ footer .logo .mark svg{width:34px;height:34px}
 @keyframes dw-spin{to{transform:rotate(360deg)}}
 .server-hint{margin-left:auto;font-size:12px;color:var(--faint);font-weight:600}
 .dw-shield-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:99px;background:rgba(52,245,197,.12);border:1px solid rgba(52,245,197,.32);color:#6ee7b7;font-size:11.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+/* Netflix-style opening splash (TV & standalone app launch) */
+.dw-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#06070c;color:#fff;transition:opacity .45s ease,transform .45s ease}
+.dw-splash.is-out{opacity:0;transform:scale(1.04);pointer-events:none}
+.dw-splash-mark{width:118px;height:118px;display:grid;place-items:center;border-radius:30px;background:radial-gradient(circle,rgba(249,115,22,.32),transparent 72%);animation:dwSplashPop .7s cubic-bezier(.2,.85,.25,1) both}
+.dw-splash-mark svg{width:96px;height:96px;display:block}
+.dw-splash-word{font-size:clamp(34px,5vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1;animation:dwSplashPop .75s .08s cubic-bezier(.2,.85,.25,1) both}
+.dw-splash-word em{font-style:normal;color:#ff8a3d}
+.dw-splash-bar{width:200px;height:4px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.dw-splash-bar i{display:block;width:45%;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb25e,#f97316);animation:dwSplashBar 1s ease-in-out infinite}
+@keyframes dwSplashPop{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes dwSplashBar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
 .screen img{width:100%;height:100%;object-fit:cover;opacity:.92}
 .screen .art{position:absolute;inset:0}
 .screen .glyph{position:absolute;inset:0;display:grid;place-items:center;font-family:"Noto Serif JP",serif;font-weight:900;font-size:190px;color:rgba(255,255,255,.8);text-shadow:0 18px 60px rgba(0,0,0,.6)}
@@ -673,8 +684,10 @@ footer .logo .mark svg{width:34px;height:34px}
 html.tv-mode{scroll-behavior:auto!important;overflow-x:hidden!important}
 body.tv-mode{cursor:none;--pad:48px;--nav-side:48px;overflow-x:hidden!important;max-width:100vw}
 body.tv-mode *,body.tv-mode *::before,body.tv-mode *::after{
-  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important
 }
+body.tv-mode .row,body.tv-mode .card,body.tv-mode .cw-card{contain:layout style}
+body.tv-mode #donut-ai-root *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}
 body.tv-mode .card,body.tv-mode .card .art,body.tv-mode .card .poster-img,body.tv-mode .nav,body.tv-mode .overlay,body.tv-mode .overlay .sheet,body.tv-mode .btn-play,body.tv-mode .btn-glass,body.tv-mode .hero-bg img{
   transition:none!important
 }
@@ -725,7 +738,6 @@ body.tv-mode :focus{
 body.tv-mode .card:focus,
 body.tv-mode .cw-thumb:focus,
 body.tv-mode .watch-choices button:focus{
-  transform:scale(1.045);
   z-index:6
 }
 body.tv-mode .card:focus .hover-play{opacity:1}

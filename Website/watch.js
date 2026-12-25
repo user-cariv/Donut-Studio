@@ -10,7 +10,12 @@
     document.documentElement.classList.add("tv-mode");
     document.body.classList.add("tv-mode");
   }
-  const BROWSE_STEP = tvMode ? 18 : 48;
+  const BROWSE_STEP = tvMode ? 12 : 48;
+  function tvImg(url, isBackdrop = false) {
+    if (!tvMode || !url) return url;
+    if (isBackdrop) return url.replace("https://image.tmdb.org/t/p/w1280/", "https://image.tmdb.org/t/p/w780/");
+    return url.replace("https://image.tmdb.org/t/p/w500/", "https://image.tmdb.org/t/p/w342/");
+  }
 
   const CINEMA_MOVIES = [
     { tmdb: 872585, tmdbType: "movie", t: "Oppenheimer", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 0m", n: 1, mins: 180, s: 8.3, a: "16+", g: ["Drama", "Thriller"], d: "A brilliant physicist builds a weapon that changes the world — and haunts him for the rest of his life.", c: ["#431407", "#ea580c"], gl: "O", tag: "trending" },
@@ -368,7 +373,8 @@
   /* ================= CARDS ================= */
   function posterHTML(x, rank) {
     const tag = `<span class="tag ${typeClass(x)}">${badgeLabel(x)}</span>${x.tag === "new" ? '<span class="tag new right">NEW</span>' : ""}`;
-    const posterImg = x.poster ? `<img class="poster-img" src="${esc(x.poster)}" alt="${esc(x.t)} cover" loading="${tvMode ? "eager" : "lazy"}" decoding="async">` : "";
+    const posterUrl = tvImg(x.poster, false);
+    const posterImg = posterUrl ? `<img class="poster-img" src="${esc(posterUrl)}" alt="${esc(x.t)} cover" loading="lazy" decoding="async">` : "";
     const artBlock = (tvMode && x.poster)
       ? ""
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div>`
@@ -473,9 +479,9 @@
         const x = byId(c.id);
         const epLbl = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${c.season || 1} · E${c.ep}` : `Episode ${c.ep}`);
         const atLbl = c.t > 5 ? ` · At ${fmtTime(c.t)}` : "";
-        const thumbImg = x.art || x.poster;
+        const thumbImg = tvImg(x.art || x.poster, true);
         const thumbBg = thumbImg
-          ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="lazy">`
+          ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="lazy" decoding="async">`
           : `<div class="glyph" style="font-size:${glSize(x, 74)}px">${esc(x.gl)}</div>`;
         return `<div class="cw-card"><div class="cw-thumb" tabindex="0" role="button" aria-label="Resume ${esc(x.t)}" style="background:${grad(x)}" data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
           + `${thumbBg}<div class="shade"></div>`
@@ -562,7 +568,7 @@
     }
 
     const P = pool();
-    const rowLimit = tvMode ? 9 : 14;
+    const rowLimit = tvMode ? 7 : 14;
     const trending = P.filter(x => x.tag === "trending");
     const fresh = P.filter(x => x.tag === "new" || x.y >= 2024);
     const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
@@ -682,7 +688,7 @@
     $("#heroBg").innerHTML = list.map((id, i) => {
       const f = byId(id);
       const on = i === state.heroIdx ? " on" : "";
-      if (f.art) return `<img src="${esc(f.art)}" alt="Artwork for ${esc(f.t)}" class="${on.trim()}">`;
+      if (f.art) return `<img src="${esc(tvImg(f.art, true))}" alt="Artwork for ${esc(f.t)}" class="${on.trim()}" decoding="async">`;
       return `<div class="hero-art${on}" style="background:${grad(f)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div><div class="big-gl">${esc(f.gl)}</div></div>`;
     }).join("");
 
@@ -1208,7 +1214,7 @@
     const srvBar = player.servers.length
       ? `<div class="server-bar"><span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
           `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-        ).join("")}${shieldBadgeHtml}<span class="server-hint">Slow or blank? Switch server.</span></div>`
+        ).join("")}${shieldBadgeHtml}<span class="server-hint">Low quality or blank? Pick 1080p in player gear or Switch server.</span></div>`
       : "";
 
     let prevTarget = null;
@@ -1524,7 +1530,7 @@
   }
 
   function animateSectionIn(dir) {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !document.body.animate) return;
+    if (tvMode || window.matchMedia("(prefers-reduced-motion: reduce)").matches || !document.body.animate) return;
     const ease = "cubic-bezier(.2,.85,.25,1)";
     const bg = $("#heroBg"), inner = $("#heroInner"), dots = $("#heroDots");
     if (bg) bg.animate([{ opacity: 0.25, transform: "scale(1.045)" }, { opacity: 1, transform: "scale(1)" }], { duration: 640, easing: ease });
@@ -1996,14 +2002,14 @@
     const roots = overlayOpen ? [$("#overlay")] : [$("#nav"), $("#hero"), $("#main"), $("footer")];
     const sel = 'a[href], button:not(:disabled), input:not([type="hidden"]):not(:disabled), [tabindex="0"]';
     const out = [];
+    const vh = window.innerHeight || 1080;
     for (const root of roots) {
       if (!root || root.hidden) continue;
       for (const el of root.querySelectorAll(sel)) {
-        if (el.closest("[hidden]") || el.classList.contains("row-arrow")) continue;
+        if (el.classList.contains("row-arrow") || el.offsetParent === null) continue;
         const r = el.getBoundingClientRect();
         if (r.width < 4 || r.height < 4) continue;
-        const cs = getComputedStyle(el);
-        if (cs.visibility === "hidden" || cs.display === "none") continue;
+        if (!overlayOpen && (r.bottom < -220 || r.top > vh + 220)) continue;
         out.push({ el, r, cx: r.left + r.width / 2, cy: r.top + r.height / 2 });
       }
     }
@@ -2220,6 +2226,20 @@
 
   /* ================= INIT ================= */
   async function init() {
+    const splash = document.getElementById("dwSplash");
+    if (splash) {
+      const hideSplash = () => {
+        if (splash.dataset.done) return;
+        splash.dataset.done = "1";
+        splash.classList.add("is-out");
+        setTimeout(() => splash.remove(), 480);
+      };
+      if (tvMode || window.matchMedia("(display-mode: standalone)").matches) {
+        setTimeout(hideSplash, 1300);
+      } else {
+        splash.remove();
+      }
+    }
     if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
       try {
         const swUrl = new URL("watch-sw.js?v=1", document.baseURI).href;
