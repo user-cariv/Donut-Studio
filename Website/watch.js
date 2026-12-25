@@ -5,6 +5,9 @@
   const ANIWATCH_API = "https://aniwatch.co.at/wp-json/hianime/v1";
   const STORE_PREFIX = "donut_watch_u_v3";
   const BROWSE_STEP = 48;
+  const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
+  let tvMode = TV_UA_RX.test(navigator.userAgent || "");
+  if (tvMode) document.body.classList.add("tv-mode");
 
   const CINEMA_MOVIES = [
     { tmdb: 872585, tmdbType: "movie", t: "Oppenheimer", y: 2023, k: "Movie", type: "Movie", section: "Cinema", sub: "Hollywood", e: "3h 0m", n: 1, mins: 180, s: 8.3, a: "16+", g: ["Drama", "Thriller"], d: "A brilliant physicist builds a weapon that changes the world — and haunts him for the rest of his life.", c: ["#431407", "#ea580c"], gl: "O", tag: "trending" },
@@ -345,7 +348,7 @@
   /* ================= CARDS ================= */
   function posterHTML(x, rank) {
     const tag = `<span class="tag ${typeClass(x)}">${badgeLabel(x)}</span>${x.tag === "new" ? '<span class="tag new right">NEW</span>' : ""}`;
-    const posterImg = x.poster ? `<img class="poster-img" src="${esc(x.poster)}" alt="${esc(x.t)} cover" loading="lazy" decoding="async">` : "";
+    const posterImg = x.poster ? `<img class="poster-img" src="${esc(x.poster)}" alt="${esc(x.t)} cover" loading="${tvMode ? "eager" : "lazy"}" decoding="async">` : "";
     const inner = `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div>`
       + `<div class="glyph" style="font-size:${glSize(x, 104)}px">${esc(x.gl)}</div></div>`
       + posterImg
@@ -1828,10 +1831,6 @@
   }
 
   /* ================= SMART TV REMOTE / D-PAD NAVIGATION ================= */
-  const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
-  let tvMode = TV_UA_RX.test(navigator.userAgent || "");
-  if (tvMode) document.body.classList.add("tv-mode");
-
   try {
     window.tizen?.tvinputdevice?.registerKeyBatch?.(["MediaPlayPause", "MediaPlay", "MediaPause", "MediaFastForward", "MediaRewind", "MediaStop"]);
   } catch {}
@@ -2053,6 +2052,13 @@
 
   /* ================= INIT ================= */
   async function init() {
+    if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
+      try {
+        const swUrl = new URL("watch-sw.js?v=1", document.baseURI).href;
+        const swScope = new URL("watch/", document.baseURI).pathname;
+        if (location.pathname.includes("/watch")) navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(() => {});
+      } catch {}
+    }
     renderMain();
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems] = await Promise.all([

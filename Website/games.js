@@ -1427,7 +1427,7 @@
   }
 
   async function init() {
-    if ('serviceWorker' in navigator) {
+    if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
       navigator.serviceWorker.getRegistrations().then(regs => {
         for (const r of regs) {
           if (/games-coi-sw\.js/i.test(r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || '')) {
@@ -1435,6 +1435,11 @@
           }
         }
       }).catch(() => {});
+      try {
+        const swUrl = new URL('games-sw.js?v=1', document.baseURI).href;
+        const swScope = new URL('games/', document.baseURI).pathname;
+        if (location.pathname.includes('/games')) navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(() => {});
+      } catch {}
     }
     readUrlState();
     wireShell();

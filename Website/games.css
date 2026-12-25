@@ -774,10 +774,13 @@ main#app {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.45);
   transition: box-shadow 0.28s var(--ease);
 }
+@supports not (aspect-ratio: 16 / 9) {
+  .cov::before, .tv-cat-card::before, .player::before { content: ""; display: block; padding-top: 56.25%; }
+}
 .card:hover .cov {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34), 0 20px 44px rgba(0, 0, 0, 0.8);
 }
-.cov img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s var(--ease), filter 0.3s var(--ease); }
+.cov img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.45s var(--ease), filter 0.3s var(--ease); }
 .card:hover .cov img { transform: scale(1.05); filter: brightness(0.75); }
 .card-badge {
   position: absolute;
@@ -1270,6 +1273,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(6px); }
 /* ---------- SMART TV / D-PAD 10-FOOT MODE ---------- */
 body.tv-mode { cursor: none; }
 body.tv-mode .tv-rail-btn { display: none !important; }
+body.tv-mode .cov { height: 148px; aspect-ratio: auto; }
+body.tv-mode .tv-cat-card { height: 148px; aspect-ratio: auto; }
+body.tv-mode .tv-hero-slide { min-height: 440px; min-height: 62vh; }
+body.tv-mode .player { width: min(100%, 1180px); height: 580px; aspect-ratio: auto; }
 body.tv-mode :focus {
   outline: 3px solid #fff !important;
   outline-offset: 4px;

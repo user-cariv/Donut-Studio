@@ -653,10 +653,10 @@ jobs:
           cp Website/attendance/index.html _site/attendance/
           cp Website/account-settings.{html,css,js} Website/account.css Website/account.js _site/
           cp Website/account-settings/index.html _site/account-settings/
-          cp Website/games.{html,css,js} Website/games-coi-sw.js Website/games-catalog.json Website/donut-games-* Website/hub.css _site/
+          cp Website/games.{html,css,js} Website/games-coi-sw.js Website/games-sw.js Website/games-catalog.json Website/donut-games-* Website/hub.css _site/
           cp Website/games/index.html _site/games/
           cp -r Website/games-assets/. _site/games-assets/
-          cp Website/watch.{html,css,js} Website/rating.js Website/rating.css Website/aniwatch-catalog.json Website/cinema-catalog.json Website/watch-hero-* Website/donut-watch-* _site/
+          cp Website/watch.{html,css,js} Website/watch-sw.js Website/rating.js Website/rating.css Website/aniwatch-catalog.json Website/cinema-catalog.json Website/watch-hero-* Website/donut-watch-* _site/
           cp Website/watch/index.html _site/watch/
           node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
