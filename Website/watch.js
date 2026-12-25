@@ -808,12 +808,13 @@
       list.push({ type: "SUB · HD", name: `Server ${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
     }
 
-    // Secondary TMDB-backed clean servers — prefer Hindi → English where available
+    // Secondary TMDB-backed clean servers — clean 1080p/HD first, zero V watermark
     if (tmdb) {
-      list.push({ type: "HINDI · ENG", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi`, sandboxSafe: true });
+      list.push({ type: "HD · 1080p", name: `Server ${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true });
       if (!al) {
-        list.push({ type: "ENG · MULTI", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}`, sandboxSafe: true });
+        list.push({ type: "FAST · HD", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
       }
+      list.push({ type: "HINDI · 4K", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: true });
       list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: true });
     }
 
@@ -826,13 +827,13 @@
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
-    // Default language order: Hindi first, then English, then other languages.
-    // Removed moonflix (in-iframe 20s QR interstitial), vidora.ac (popups), and embed.filmu.in (duplicate of vidly.pro).
-    const vidly = { type: "HINDI · ENG", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi`, sandboxSafe: true };
-    const vidnest = { type: "ENG · MULTI", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
-    const vidlink = { type: "DONUT HD", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&lang=hi`, sandboxSafe: true };
+    // Clean 1080p server first (avoids vidly's "V" watermark overlapping CC & "Rated NR" / 480p Edge default).
+    // Keep vidly.pro (with Zephyr 4K + Hindi audio picker hint) as Server 3 backup.
+    const vidlink = { type: "DONUT HD · 1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
+    const vidnest = { type: "FAST · HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
+    const vidly = { type: "HINDI · 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: true };
     const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: true };
-    const ordered = [vidly, vidnest, vidlink, gold];
+    const ordered = [vidlink, vidnest, vidly, gold];
     return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
   }
 
@@ -1215,7 +1216,7 @@
     const srvBar = player.servers.length
       ? `<div class="server-bar"><span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
           `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-        ).join("")}${shieldBadgeHtml}<span class="server-hint">Audio prefers Hindi → English where available · Switch inside gear icon.</span></div>`
+        ).join("")}${shieldBadgeHtml}<span class="server-hint">480p or blurry? Try Server 2 / 3 (Hindi · 4K) or pick 1080p in player gear.</span></div>`
       : "";
 
     let prevTarget = null;
