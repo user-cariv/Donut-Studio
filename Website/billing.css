@@ -214,6 +214,25 @@ footer{margin-top:auto;padding:24px clamp(18px,4.5vw,64px) 22px;border-top:1px s
   .bill-btn{width:100%}
   .bill-price strong{font-size:32px}
 }
+/* Mobile bottom bar & TV-only Pricing/Billing tabs (hidden on Desktop) */
+body>header.nav .nav-links a.tv-only-tab{display:none!important}
+.dw-mobile-bar{display:none}
+@media (max-width:860px){
+  .dw-mobile-bar{
+    position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:70;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px;border-radius:999px;
+    background:rgba(18,20,28,.92);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+    border:1px solid rgba(255,255,255,.16);box-shadow:0 16px 42px rgba(0,0,0,.6)
+  }
+  .dw-mobile-bar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;border-radius:999px;font-size:10.5px;font-weight:600;color:#b4b8c5}
+  .dw-mobile-bar a.on{background:#fff;color:#0a0c14;font-weight:700}
+  #donut-ai-root{--ai-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+}
+body.tv-mode>header.nav .nav-links a.tv-only-tab{display:inline-flex!important}
+body.tv-mode>header.nav .nav-links a.on{background:#fff!important;color:#0a0c14!important;font-weight:700!important}
+body.tv-mode>header.nav .studio-links,body.tv-mode>header.nav .nav-divider{display:none!important}
+body.tv-mode .dw-mobile-bar{display:none!important}
+
 /* Smart TV 10-foot mode: QR scan ONLY, clean & fast */
 body.tv-mode .bill-ambient,body.tv-mode #donut-ai-root,body.tv-mode .bill-mobile-pay{display:none!important}
 body.tv-mode *,body.tv-mode *::before,body.tv-mode *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;transition:none!important}

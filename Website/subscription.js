@@ -81,6 +81,8 @@
     "watch.html": "Donut Watch",
     "games/": "Donut Games",
     "games.html": "Donut Games",
+    "billing/": "Billing & Subscription",
+    "billing.html": "Billing & Subscription",
     "attendance/": "Donut Attendance",
     "attendance.html": "Donut Attendance",
     "account-settings/": "Account Settings",
