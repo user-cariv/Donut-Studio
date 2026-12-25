@@ -793,6 +793,10 @@ body.tv-mode .nav-links button.on:focus-visible{
 body.tv-mode .card{width:196px}
 body.tv-mode .card.ranked{width:230px}
 body.tv-mode .poster{height:294px;aspect-ratio:auto}
+body.tv-mode .card.sport-card{width:calc((100% - 48px) / 4)!important;flex:none!important}
+body.tv-mode .card.sport-card .poster{height:176px!important;aspect-ratio:auto!important}
+body.tv-mode .grid .card.sport-card{width:auto!important}
+body.tv-mode .grid .card.sport-card .poster{height:168px!important;aspect-ratio:auto!important}
 body.tv-mode .cw-thumb{height:176px;aspect-ratio:auto}
 body.tv-mode .detail-hero{height:360px;aspect-ratio:auto}
 body.tv-mode .grid .poster{height:264px;aspect-ratio:auto}

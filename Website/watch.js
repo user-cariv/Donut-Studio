@@ -279,6 +279,7 @@
     const title = String(raw.title).trim();
     const venue = raw.venue?.name ? `${raw.venue.name}${raw.venue.city ? `, ${raw.venue.city}` : ""}` : "";
     const sportServers = sources.map((s, i) => ({
+      type: s.name && /\bsd\b/i.test(s.name) ? "SD" : (isLive ? "LIVE" : "HD"),
       name: s.name || `Stream ${i + 1}`,
       url: s.embedUrl,
       lang: "Live"
@@ -491,7 +492,7 @@
       + posterImg
       + `<div class="shade"></div>${tag}`
       + `<div class="p-title">${esc(x.t)}</div>`
-      + `<div class="p-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span>${esc(x.e)}</span></div>`
+      + `<div class="p-meta">${x.isSport ? `<span>${esc(x.league)}</span><span>${x.n} stream${x.n > 1 ? "s" : ""}</span>` : `<span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span>${esc(x.e)}</span>`}</div>`
       + hoverPlay;
     if (rank) return `<div class="poster"><div class="clip">${inner}</div><div class="rank-num">${rank}</div></div>`;
     return `<div class="poster">${inner}</div>`;
@@ -1119,7 +1120,7 @@
       + `<div class="dh-inner"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span><h2 style="margin-top:14px">${esc(x.t)}</h2></div></div>`
       + `<div class="detail-body">`
       + `<div class="mobile-detail-head"><span class="dm-brand">${esc(x.section.toUpperCase())} · DONUT WATCH</span><h2>${esc(x.t)}</h2></div>`
-      + `<div class="detail-meta"><span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span></div>`
+      + `<div class="detail-meta">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span>${x.venue ? `<span>${esc(x.venue)}</span>` : ""}<span class="pill">HD</span><span>${x.n} stream${x.n > 1 ? "s" : ""}</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span>`}</div>`
       + `<p class="dm-status">${esc(statusLine)}</p>`
       + `<div class="detail-actions">`
       + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} <span>${esc(primaryLabel)}</span></button>`
