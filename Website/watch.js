@@ -5,7 +5,7 @@
   const ANIWATCH_API = "https://aniwatch.co.at/wp-json/hianime/v1";
   const STORE_PREFIX = "donut_watch_u_v3";
   const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
-  let tvMode = TV_UA_RX.test(navigator.userAgent || "");
+  let tvMode = TV_UA_RX.test(navigator.userAgent || "") || /[?&]app=tv(?:&|$)/i.test(location.search);
   if (tvMode) {
     document.documentElement.classList.add("tv-mode");
     document.body.classList.add("tv-mode");
@@ -115,7 +115,6 @@
     servers: [],
     activeServerIdx: 0,
     embedUrl: "",
-    fullPage: false,
     t: 0,
     dur: 1440,
     playing: false,
@@ -314,7 +313,7 @@
       g: genres,
       poster,
       art: poster || "watch-hero-sports.jpg",
-      d: `${league} · ${statusLabel}${venue ? ` · ${venue}` : ""} — ${sportServers.length} HD stream${sportServers.length > 1 ? "s" : ""} ready on Donut Watch.`,
+      d: "",
       c: isLive ? ["#450a0a", "#dc2626"] : CINEMA_PALETTES[idx % CINEMA_PALETTES.length],
       gl,
       tag: isLive ? "live" : (raw.popular ? "trending" : "")
@@ -358,7 +357,7 @@
       g: [...new Set(["Highlights", cat, ch].filter(Boolean))],
       poster: thumb,
       art: thumb,
-      d: `${ch} match highlights (${age}) — ad-free official YouTube player inside Donut Watch.`,
+      d: "",
       c: CINEMA_PALETTES[idx % CINEMA_PALETTES.length],
       gl: "HL",
       tag: idx < 6 ? "new" : ""
@@ -544,8 +543,7 @@
     const inner = artBlock
       + posterImg
       + `<div class="shade"></div>${tag}`
-      + `<div class="p-title">${esc(x.t)}</div>`
-      + `<div class="p-meta">${x.isSport ? `<span>${esc(x.league)}</span><span>${x.n} stream${x.n > 1 ? "s" : ""}</span>` : `<span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span>${esc(x.e)}</span>`}</div>`
+      + (x.isSport ? "" : `<div class="p-title">${esc(x.t)}</div><div class="p-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span>${esc(x.e)}</span></div>`)
       + hoverPlay;
     if (rank) return `<div class="poster"><div class="clip">${inner}</div><div class="rank-num">${rank}</div></div>`;
     return `<div class="poster">${inner}</div>`;
@@ -555,7 +553,7 @@
     return `<button type="button" class="card${rank ? " ranked" : ""}${x.isSport ? " sport-card" : ""}" data-open-detail="${x.id}" aria-label="${esc(x.t)} (${esc(x.section)} · ${esc(x.sub)})">`
       + posterHTML(x, rank)
       + `<div class="c-title">${esc(x.t)}</div>`
-      + `<div class="c-sub">${x.isSport ? esc(`${x.league} · ${x.e}`) : esc((x.g || []).slice(0, 2).join(" · ") + " · " + x.a)}</div></button>`;
+      + `<div class="c-sub">${x.isSport ? esc(x.isHighlight ? x.e : (x.isLive ? "LIVE NOW" : x.league)) : esc((x.g || []).slice(0, 2).join(" · ") + " · " + x.a)}</div></button>`;
   }
 
   function sideArrows(title) {
@@ -728,15 +726,15 @@
       const liveNow = P.filter(x => x.isLive);
       const highlights = P.filter(x => x.isHighlight);
       const liveOrPop = P.filter(x => !x.isHighlight && (x.tag === "trending" || x.isLive));
-      rows = (liveNow.length ? rowSection("Live Now", "Streaming right now on Donut Watch", liveNow.slice(0, rowLimit)) : "")
-        + (highlights.length ? rowSection("Recent Match Highlights", "Updated daily from official YouTube channels", highlights.slice(0, rowLimit)) : "")
-        + rowSection("Featured Matches", "Popular games & main events", (liveOrPop.length ? liveOrPop : P.filter(x => !x.isHighlight)).slice(0, rowLimit))
-        + rowSection("Basketball", "NBA & college hoops", bySub("Basketball"))
-        + rowSection("American Football", "NFL & NCAA matchups", bySub("American Football"))
-        + rowSection("Football & Soccer", "Premier League, La Liga & global fixtures", bySub("Football"))
-        + rowSection("Combat Sports", "UFC, MMA, Boxing & WWE", bySub("Fight"))
+      rows = (liveNow.length ? rowSection("Live Now", "", liveNow.slice(0, rowLimit)) : "")
+        + (highlights.length ? rowSection("Match Highlights", "Official highlights", highlights.slice(0, rowLimit)) : "")
+        + rowSection("Featured Matches", "", (liveOrPop.length ? liveOrPop : P.filter(x => !x.isHighlight)).slice(0, rowLimit))
+        + rowSection("Basketball", "", bySub("Basketball"))
+        + rowSection("American Football", "", bySub("American Football"))
+        + rowSection("Football", "", bySub("Football"))
+        + rowSection("Combat Sports", "", bySub("Fight"))
         + (tvMode ? "" :
-            rowSection("Cricket & More", "Live cricket, darts & other events", P.filter(x => !x.isHighlight && !["Basketball", "American Football", "Football", "Fight"].includes(x.sub)).slice(0, rowLimit)));
+            rowSection("Cricket & More", "", P.filter(x => !x.isHighlight && !["Basketball", "American Football", "Football", "Fight"].includes(x.sub)).slice(0, rowLimit)));
     } else {
       rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
@@ -851,10 +849,10 @@
       : "Play";
 
     $("#heroInner").innerHTML = `<div class="hero-fade">`
-      + `<div class="hero-kicker"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${badgeLabel(x)}</span><span class="rank"><b>#${state.heroIdx + 1}</b> in ${esc(state.section)} Today</span></div>`
+      + `<div class="hero-kicker"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${badgeLabel(x)}</span>${x.isSport ? "" : `<span class="rank"><b>#${state.heroIdx + 1}</b> in ${esc(state.section)} Today</span>`}</div>`
       + `<h1>${esc(x.t)}</h1>`
-      + `<div class="hero-meta"><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span></div>`
-      + `<p>${esc(x.d)}</p>`
+      + `<div class="hero-meta">${x.isSport ? `<span class="${x.isLive ? "score" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>·</span><span>${esc(x.league)}</span>` : `<span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span>`}</div>`
+      + (x.d ? `<p>${esc(x.d)}</p>` : "")
       + `<div class="hero-cta"><button type="button" class="btn-play" data-play-id="${x.id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} ${esc(playLabel)}</button>`
       + `<button type="button" class="btn-glass${inList ? " in-list" : ""}" data-toggle-wl="${x.id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
       + `<button type="button" class="btn-glass" data-open-detail="${x.id}">More Info</button></div></div>`;
@@ -888,7 +886,7 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|gussiessmutchy\.com|wpnxiswpuyrfn\.icu)$/i;
   let shieldBlockedCount = 0;
 
   function isBlockedEmbed(rawUrl) {
@@ -917,10 +915,16 @@
   installPopupShield();
 
   function normalizeEmbedUrl(rawUrl) {
+    const s = String(rawUrl || "");
     // Strip 1anime popup-ad wrapper to load the clean megaplay player directly
-    const mp = String(rawUrl || "").match(/^https:\/\/1anime\.site\/megaplay\/stream\/(.+)$/i);
+    const mp = s.match(/^https:\/\/1anime\.site\/megaplay\/stream\/(.+)$/i);
     if (mp) return `https://megaplay.buzz/stream/${mp[1]}`;
-    return rawUrl;
+    // Strip autoembed.co popunder wrapper (gussiessmutchy.com) to load player.autoembed.me directly
+    const aeM = s.match(/^https?:\/\/(?:www\.)?autoembed\.co\/movie\/tmdb\/(\d+)/i);
+    if (aeM) return `https://player.autoembed.me/embed/movie/${aeM[1]}`;
+    const aeT = s.match(/^https?:\/\/(?:www\.)?autoembed\.co\/tv\/tmdb\/(\d+)-(\d+)-(\d+)/i);
+    if (aeT) return `https://player.autoembed.me/embed/tv/${aeT[1]}/${aeT[2]}/${aeT[3]}`;
+    return s;
   }
 
   function withResumeTime(url, resumeSec) {
@@ -975,18 +979,16 @@
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
-    const autoSeg = x.tmdbType === "tv" ? `tv/tmdb/${tmdb}-${se}-${epNum}` : `movie/tmdb/${tmdb}`;
-    // On TV, put ultra-light AutoEmbed (4KB HTML) & vidnest FIRST so webOS TVs play reliably without OOM crashes.
-    // On Desktop/Mobile, keep clean 1080p vidlink first (avoids vidly's V watermark & 480p Edge default).
-    const autoembed = { type: "TV FAST · HD", name: "Server", url: `https://autoembed.co/${autoSeg}`, sandboxSafe: false };
-    const vidlink = { type: "DONUT HD · 1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
-    const vidnest = { type: "FAST · HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
-    const vidly = { type: "HINDI · 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false };
+    // Bypass autoembed.co popunder wrapper by calling player.autoembed.me directly (zero ad scripts, fast on webOS TV).
+    const autoembed = { type: "TV HD", name: "Server", url: `https://player.autoembed.me/embed/${seg}`, sandboxSafe: false };
+    const vidlink = { type: "1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
+    const vidnest = { type: "FAST HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
+    const vidly = { type: "HINDI 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false };
     const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false };
     const ordered = tvMode
       ? [autoembed, vidnest, vidlink, vidly, gold]
       : [vidlink, vidnest, autoembed, vidly, gold];
-    return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
+    return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
   async function fetchEpisodes(aid) {
@@ -1038,9 +1040,8 @@
     if (x.isSport && Array.isArray(x.sportServers)) {
       const thumbImg = x.art || x.poster || "watch-hero-sports.jpg";
       return x.sportServers.map((s, i) => `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="${i + 1}" data-play-pct="0" data-play-time="0" data-play-season="1">`
-        + `<span class="thumb" style="background:${grad(x)}"><img src="${esc(thumbImg)}" alt="" loading="lazy"><span class="pc">${PLAY}</span></span>`
-        + `<span class="info"><b class="ep-t">${esc(s.name)}</b><span class="ep-dur-inline">${esc(x.statusLabel)}</span><span class="ep-desc-inline">${esc(x.league)} · Live HD Stream</span></span>`
-        + `<span class="ep-synopsis">${esc(x.venue || x.league)}</span>`
+        + `<span class="thumb" style="background:${grad(x)}"><img src="${esc(thumbImg)}" alt="" loading="lazy" decoding="async"><span class="pc">${PLAY}</span></span>`
+        + `<span class="info"><b class="ep-t">${esc(x.isHighlight ? "Official Highlights" : `Stream ${i + 1}`)}</b><span class="ep-dur-inline">${esc(x.isLive ? "LIVE" : "HD")}</span></span>`
         + `<span class="dur">${x.isLive ? "LIVE" : "HD"}</span></button>`).join("");
     }
     if (x.aid) {
@@ -1154,11 +1155,11 @@
 
     const heroBgImg = x.art || x.poster;
     const heroArt = heroBgImg
-      ? `<img src="${esc(heroBgImg)}" alt="Artwork for ${esc(x.t)}">`
+      ? `<img src="${esc(heroBgImg)}" alt="Artwork for ${esc(x.t)}" decoding="async">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 170)}px">${esc(x.gl)}</div></div>`;
-    const watchHead = x.isSport ? "Live Streams" : (x.type === "Movie" ? "Watch" : "Episodes");
+    const watchHead = x.isSport ? (x.isHighlight ? "Watch" : "Streams") : (x.type === "Movie" ? "Watch" : "Episodes");
     const watchSub = x.isSport
-      ? `${esc(x.statusLabel)} · ${x.n} stream${x.n > 1 ? "s" : ""}`
+      ? (x.isHighlight ? esc(x.e) : esc(x.isLive ? "LIVE NOW" : x.statusLabel))
       : (x.aid
         ? `${esc(x.e)}${x.subEp ? ` · ${x.subEp} Sub` : ""}${x.dubEp ? ` · ${x.dubEp} Dub` : ""}`
         : esc(x.e));
@@ -1166,9 +1167,11 @@
     const primaryLabel = cw
       ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : `Resume S${cw.season} E${cw.ep}`)
       : "Play";
-    const statusLine = cw
-      ? `Continue from ${x.type === "Movie" ? fmtTime(cw.t) : `Season ${cw.season} · Episode ${cw.ep} (${fmtTime(cw.t)})`}`
-      : (x.aid ? "Available in Sub & Dub · Ready to Watch" : "Stream in HD · Instant Playback on Donut Watch");
+    const statusLine = x.isSport
+      ? ""
+      : (cw
+        ? `Continue from ${x.type === "Movie" ? fmtTime(cw.t) : `Season ${cw.season} · Episode ${cw.ep} (${fmtTime(cw.t)})`}`
+        : (x.aid ? "Available in Sub & Dub · Ready to Watch" : "Stream in HD · Instant Playback on Donut Watch"));
 
     $("#sheetHost").innerHTML = `<div class="sheet detail-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
       + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
@@ -1176,14 +1179,14 @@
       + `<div class="dh-inner"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span><h2 style="margin-top:14px">${esc(x.t)}</h2></div></div>`
       + `<div class="detail-body">`
       + `<div class="mobile-detail-head"><span class="dm-brand">${esc(x.section.toUpperCase())} · DONUT WATCH</span><h2>${esc(x.t)}</h2></div>`
-      + `<div class="detail-meta">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span>${x.venue ? `<span>${esc(x.venue)}</span>` : ""}<span class="pill">HD</span><span>${x.n} stream${x.n > 1 ? "s" : ""}</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span>`}</div>`
-      + `<p class="dm-status">${esc(statusLine)}</p>`
+      + `<div class="detail-meta">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span><span class="pill">HD</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span>`}</div>`
+      + (statusLine ? `<p class="dm-status">${esc(statusLine)}</p>` : "")
       + `<div class="detail-actions">`
       + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} <span>${esc(primaryLabel)}</span></button>`
       + `<button type="button" class="btn-list btn-mobile-secondary${inList ? " in-list" : ""}" data-toggle-wl="${id}">${inList ? CHECK + " In My List" : PLUS + " My List"}</button>`
       + `<button type="button" class="btn-list desktop-only${liked ? " liked" : ""}" data-toggle-like="${id}">${HEART}${liked ? " Liked" : " Like"}</button>`
       + `</div>`
-      + `<p class="detail-desc">${esc(x.d)}</p>`
+      + (x.d ? `<p class="detail-desc">${esc(x.d)}</p>` : "")
       + `<div class="dm-icon-bar" role="group" aria-label="Title actions">`
       + `<button type="button" class="dm-icon-btn${inList ? " on" : ""}" data-toggle-wl="${id}">${inList ? CHECK : PLUS}<span>${inList ? "In My List" : "My List"}</span></button>`
       + `<button type="button" class="dm-icon-btn${liked ? " on" : ""}" data-toggle-like="${id}">${THUMBUP}<span>${liked ? "Liked" : "Rate"}</span></button>`
@@ -1313,9 +1316,9 @@
       ? `<img src="${esc(bgImg)}" alt="">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
     const epLabel = x.type === "Movie" ? "Movie" : `S${player.season} E${player.ep}`;
-    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${player.fullPage ? " is-fullpage" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Player">`
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet" id="playerSheet" role="dialog" aria-modal="true" aria-label="Player">`
       + `<div class="screen" id="playerScreen">${art}<div class="vig"></div>`
-      + `<div class="now"><small>Now Playing · ${esc(x.section)} · ${badgeLabel(x)} · ${esc(epLabel)}</small><h3>${esc(x.t)}</h3></div>`
+      + `<div class="now"><small>${esc(x.section)} · ${esc(epLabel)}</small><h3>${esc(x.t)}</h3></div>`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
       + `<button type="button" class="big-toggle" id="bigToggle" data-local-toggle="1" aria-label="Play">${PLAY.replace('width="20" height="20"', 'width="34" height="34"')}</button>`
       + `<div class="controls"><div class="seek" id="seekBar"><div class="track"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>`
@@ -1326,10 +1329,10 @@
       + `<div class="ctl-right"><button type="button" class="ctl-chip" data-toast-msg="Subtitles: English">CC</button>`
       + `<button type="button" class="ctl-chip" data-toast-msg="Quality: 1080p">1080p</button></div>`
       + `</div></div></div>`
-      + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}</h3>`
-      + `<div class="player-tools"><button type="button" class="player-tool-btn" data-toggle-wl="${x.id}">${state.watchlist[x.id] ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
-      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Movie Details" : "All Episodes"}</button></div></div>`
-      + `<p>${esc(x.d)}</p></div></div>`;
+      + `<div class="player-bar"><div class="player-bar-title"><h3>${esc(x.t)}</h3>${x.type === "Movie" ? "" : `<span class="player-ep-tag">${esc(epLabel)}</span>`}</div>`
+      + `<div class="player-bar-actions"><button type="button" class="player-tool-btn" data-toggle-wl="${x.id}">${state.watchlist[x.id] ? CHECK + " Listed" : PLUS + " Watchlist"}</button>`
+      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "Episodes"}</button>`
+      + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button></div></div></div>`;
     updateLocalPlayerUI();
     const seek = $("#seekBar");
     seek?.addEventListener("click", ev => {
@@ -1360,21 +1363,22 @@
       ? `<img src="${esc(bgImg)}" alt="">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
+    const epTag = x.isSport ? (x.isHighlight ? "HIGHLIGHTS" : (x.isLive ? "LIVE" : "HD")) : epLabel;
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
-    const shieldBadgeHtml = `<span class="dw-shield-pill" id="dwShieldBadge" title="Known QR/popup hosts are blocked. For zero in-player ads on TV/mobile, set Private DNS to dns.adguard-dns.com.">🛡 Clean Servers${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span>`;
     const screenContent = hasEmbed
-      ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Connecting to Donut Watch…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
+      ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
-    const srvBar = player.servers.length
-      ? `<div class="server-bar"><span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
-          `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-        ).join("")}${shieldBadgeHtml}<span class="server-hint">480p or blurry? Try Server 2 / 3 (Hindi · 4K) or pick 1080p in player gear.</span></div>`
+    const srvChips = player.servers.length > 1
+      ? `<div class="player-servers" role="group" aria-label="Servers">${player.servers.map((srv, idx) => {
+          const shortLbl = x.isSport ? `S${idx + 1}` : `${srv.name} · ${srv.type}`;
+          return `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(shortLbl)}</button>`;
+        }).join("")}</div>`
       : "";
 
     let prevTarget = null;
@@ -1405,21 +1409,19 @@
       }
     }
 
-    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${player.fullPage ? " is-fullpage" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
       + `<div class="screen${hasEmbed ? " is-live" : ""}" id="playerScreen">${screenContent}`
-      + `<div class="now"><small>Donut Watch · ${esc(x.section)} · ${badgeLabel(x)} · ${esc(epLabel)}</small><h3>${esc(x.t)}${player.epTitle ? ` — ${esc(player.epTitle)}` : ""}</h3></div>`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
       + `</div>`
-      + `<div class="player-body"><div class="player-body-top"><h3>${esc(x.t)}${x.type === "Movie" ? "" : ` — ${esc(epLabel)}`}<span class="dw-playing-pill">${LOGO_SVG}Donut Watch</span></h3>`
-      + `<div class="player-tools">`
+      + `<div class="player-bar">`
+      + `<div class="player-bar-title"><h3>${esc(x.t)}</h3><span class="player-ep-tag${x.isSport && x.isLive ? " is-live" : ""}">${esc(epTag)}</span></div>`
+      + `${srvChips}`
+      + `<div class="player-bar-actions">`
       + (prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : "")
       + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
-      + (player.servers.length > 1 ? `<button type="button" class="player-tool-btn" data-next-server="1">Next Server</button>` : "")
-      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.type === "Movie" ? "Details" : "All Episodes"}</button>`
-      + `</div></div>`
-      + srvBar
-      + `<p>${esc(x.d)}</p>`
-      + `</div></div>`;
+      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.isSport || x.type === "Movie" ? "Details" : "Episodes"}</button>`
+      + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button>`
+      + `</div></div></div>`;
 
     if (hasEmbed) {
       const frame = $("#watchFrame");
@@ -1580,19 +1582,19 @@
             const added = liveSrvs
               .filter(s => s.url && !seen.has(s.url))
               .map(s => ({
-                type: `${s.type || "SUB"} · LIVE`,
-                name: `Server ${player.servers.length + 1}`,
+                type: s.type || "SUB",
+                name: `S${player.servers.length + 1}`,
                 url: s.url,
                 sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(s.url)
               }));
             if (added.length) {
               const baseLen = player.servers.length;
-              player.servers.push(...added.map((s, idx) => ({ ...s, name: `Server ${baseLen + idx + 1}` })));
-              const bar = document.querySelector("#playerSheet .server-bar");
+              player.servers.push(...added.map((s, idx) => ({ ...s, name: `S${baseLen + idx + 1}` })));
+              const bar = document.querySelector("#playerSheet .player-servers");
               if (bar) {
-                bar.innerHTML = `<span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
-                  `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
-                ).join("")}<span class="dw-shield-pill" id="dwShieldBadge" title="Known QR/popup hosts are blocked automatically. For zero in-player ads on TV/mobile, set DNS to dns.adguard-dns.com.">🛡 Clean Servers${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span><span class="server-hint">Slow or blank? Switch server.</span>`;
+                bar.innerHTML = player.servers.map((srv, idx) =>
+                  `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(`${srv.name} · ${srv.type}`)}</button>`
+                ).join("");
               }
             }
           } catch {}
@@ -1687,8 +1689,7 @@
     pendingPlay = null;
     const o = $("#overlay");
     if (o) o.classList.remove("open");
-    if (getFullscreenEl()) exitAnyFullscreen();
-    document.body.classList.remove("dw-playing", "dw-fullpage");
+    document.body.classList.remove("dw-playing");
     document.body.style.overflow = "";
     const host = $("#sheetHost");
     if (host) host.innerHTML = "";
@@ -1697,7 +1698,6 @@
     if (wasPlaying) {
       player.id = null;
       player.embedUrl = "";
-      player.fullPage = false;
       renderMain();
       renderHero();
     }
@@ -1814,35 +1814,6 @@
     $("#searchBtn")?.setAttribute("aria-expanded", "false");
   }
 
-  function getFullscreenEl() {
-    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
-  }
-
-  function exitAnyFullscreen() {
-    const fn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
-    if (!fn) return Promise.resolve();
-    try {
-      const p = fn.call(document);
-      return p && typeof p.catch === "function" ? p.catch(() => {}) : Promise.resolve();
-    } catch {
-      return Promise.resolve();
-    }
-  }
-
-  function syncFullscreenUi() {
-    const inFs = Boolean(getFullscreenEl());
-    const sheet = $("#playerSheet");
-    if (sheet) sheet.classList.toggle("is-fullpage", Boolean(player.fullPage));
-    document.body.classList.toggle("dw-fullpage", Boolean(player.fullPage));
-    const fpBtn = document.querySelector("[data-toggle-fullpage]");
-    if (fpBtn && !fpBtn.querySelector("svg")) fpBtn.textContent = player.fullPage ? "Exit Full Page" : "Full Page";
-    const fsBtn = document.querySelector("[data-go-fullscreen]");
-    if (fsBtn && !fsBtn.querySelector("svg")) fsBtn.textContent = inFs ? "Exit Fullscreen" : "Fullscreen";
-  }
-
-  document.addEventListener("fullscreenchange", syncFullscreenUi);
-  document.addEventListener("webkitfullscreenchange", syncFullscreenUi);
-
   /* ================= EVENTS ================= */
   document.addEventListener("error", ev => {
     if (ev.target && ev.target.tagName === "IMG") {
@@ -1883,20 +1854,6 @@
       renderMain();
       renderHero();
       toast("Removed from Continue Watching");
-      return;
-    }
-
-    const playFullEl = t.closest("[data-play-full]");
-    if (playFullEl) {
-      player.fullPage = true;
-      document.body.classList.add("dw-fullpage");
-      openPlayer(
-        Number(playFullEl.dataset.playFull),
-        Number(playFullEl.dataset.playEp || 1),
-        Number(playFullEl.dataset.playPct || 0),
-        Number(playFullEl.dataset.playSeason || 1),
-        playFullEl.dataset.playTime !== undefined ? Number(playFullEl.dataset.playTime) : undefined
-      );
       return;
     }
 
@@ -2089,50 +2046,6 @@
     const toastBtn = t.closest("[data-toast-msg]");
     if (toastBtn) {
       toast(toastBtn.dataset.toastMsg || "");
-      return;
-    }
-
-    if (t.closest("[data-toggle-fullpage]") && player.id !== null) {
-      player.fullPage = !player.fullPage;
-      syncFullscreenUi();
-      return;
-    }
-
-    if (t.closest("[data-go-fullscreen]")) {
-      if (getFullscreenEl()) {
-        exitAnyFullscreen().then(() => {
-          player.fullPage = false;
-          syncFullscreenUi();
-        });
-        return;
-      }
-      if (player.fullPage && !document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
-        player.fullPage = false;
-        syncFullscreenUi();
-        return;
-      }
-      const el = $("#playerSheet") || $("#playerScreen");
-      const req = el && (el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen);
-      if (req) {
-        try {
-          const p = req.call(el);
-          if (p && typeof p.catch === "function") {
-            p.catch(() => {
-              player.fullPage = !player.fullPage;
-              syncFullscreenUi();
-              toast(player.fullPage ? "Switched to Full Page mode" : "Exited Full Page mode");
-            });
-          }
-        } catch {
-          player.fullPage = !player.fullPage;
-          syncFullscreenUi();
-          toast(player.fullPage ? "Switched to Full Page mode" : "Exited Full Page mode");
-        }
-      } else if (player.id !== null) {
-        player.fullPage = !player.fullPage;
-        syncFullscreenUi();
-        toast(player.fullPage ? "Switched to Full Page mode" : "Exited Full Page mode");
-      }
       return;
     }
 
@@ -2397,12 +2310,7 @@
     // Back / Return keys across Web, Android TV, LG webOS (461), and Samsung Tizen (10009)
     if (ev.key === "Escape" || ev.key === "GoBack" || ev.key === "BrowserBack" || kc === 461 || kc === 10009 || (ev.key === "Backspace" && !inInput)) {
       ev.preventDefault();
-      if (getFullscreenEl()) {
-        exitAnyFullscreen().then(() => syncFullscreenUi());
-      } else if (player.fullPage) {
-        player.fullPage = false;
-        syncFullscreenUi();
-      } else if ($("#overlay")?.classList.contains("open")) {
+      if ($("#overlay")?.classList.contains("open")) {
         closeOverlay();
       } else {
         closeSuggest();
@@ -2588,6 +2496,7 @@
     const resumedNow = tryAutoResume();
     const refreshLiveSports = () => fetchLiveSports().then(sportItems => {
       if (!sportItems.length || currentDetail !== null || player.id !== null) return;
+      if (tvMode && state.section === "Sports" && document.activeElement?.closest("#main")) return;
       buildCatalog(animeItems, cinemaItems, cartoonItems, sportItems.concat(highlightItems));
       if (!resumedNow && resumeKey && resumeKey.startsWith("sp:")) tryAutoResume();
       if (state.section === "Sports" || state.query.trim()) {
