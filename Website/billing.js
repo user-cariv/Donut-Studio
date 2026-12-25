@@ -4,6 +4,8 @@
   const MERCHANT_UPI = "8928426270@fam";
   const MERCHANT_NAME = "Donut Watch";
   const SAVED_UPI_PREFIX = "donut_saved_upi_v1_";
+  const PAID_EMAILS = new Set(["arivchoudhary16112007@gmail.com"]);
+  const isPaidAccount = (user) => Boolean(user?.email && PAID_EMAILS.has(String(user.email).trim().toLowerCase()));
 
   const DESTINATIONS = {
     "": "Donut Studio",
@@ -61,8 +63,16 @@
 
   function renderAccountDetails() {
     const user = window.DonutAccount?.getUser?.();
+    const paid = isPaidAccount(user);
     const nameEl = document.getElementById("bill-user-name");
     const emailEl = document.getElementById("bill-user-email");
+    const statusRow = document.querySelector("#bill-account-rows .bill-row:last-child strong");
+    const earlyPill = document.querySelector(".bill-early-pill");
+    const subtitle = document.querySelector(".bill-subtitle");
+    const planTitle = document.getElementById("plan-title");
+    const planPrice = document.querySelector(".bill-price");
+    const planCopy = document.querySelector(".bill-card-featured .bill-copy");
+    const qrNote = document.querySelector(".bill-note");
     if (nameEl && emailEl) {
       if (user) {
         nameEl.textContent = user.name || user.username || "Donut Member";
@@ -71,6 +81,23 @@
         nameEl.textContent = "Not signed in";
         emailEl.textContent = "Sign in to link billing";
       }
+    }
+    if (paid) {
+      if (earlyPill) { earlyPill.classList.add("is-paid"); earlyPill.innerHTML = "<i></i> Paid billing active for your account"; }
+      if (subtitle) subtitle.textContent = "Paid billing is enabled for your Donut Watch account. Pay via UPI QR code (8928426270@fam) or save your UPI ID below.";
+      if (planTitle) planTitle.textContent = "Paid Plan · Payment Required";
+      if (planPrice) planPrice.innerHTML = `<strong>₹${currentAmount}</strong><small>${currentNote.includes("Yearly") ? "/year" : "/month"}</small>`;
+      if (planCopy) planCopy.textContent = "Your account is set to paid billing. Choose your plan below and complete payment using the live UPI QR code for 8928426270@fam.";
+      if (statusRow) { statusRow.textContent = "Paid Plan"; statusRow.className = "is-paid"; }
+      if (qrNote) qrNote.textContent = "Scan the QR code with GPay, PhonePe, Paytm, FamPay, or BHIM to complete payment for your selected plan.";
+    } else {
+      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = "<i></i> Free for current users · Billing coming soon"; }
+      if (subtitle) subtitle.textContent = "Manage your Donut Watch plan, payment methods, and invoices in one place. No payment is required today.";
+      if (planTitle) planTitle.textContent = "Early Member · Free";
+      if (planPrice) planPrice.innerHTML = `<strong>₹0</strong><small>/month</small>`;
+      if (planCopy) planCopy.textContent = "You currently have full access across Desktop, Mobile, and Smart TV at zero cost. When paid plans launch, all current users remain free while new subscriptions unlock Single, Combo, and All Inclusive tiers.";
+      if (statusRow) { statusRow.textContent = "Active · Free"; statusRow.className = "is-mint"; }
+      if (qrNote) qrNote.textContent = "Current Donut Watch users keep free access — payment is only needed if you choose to support or pre-pay your plan.";
     }
     renderSavedUpi();
   }
@@ -102,6 +129,10 @@
     const uri = buildUpiUri(amt, currentNote);
     if (upiLink) upiLink.href = uri;
     if (qrCaption) qrCaption.textContent = `${currentNote} · ₹${amt}`;
+    if (isPaidAccount(window.DonutAccount?.getUser?.())) {
+      const planPrice = document.querySelector(".bill-price");
+      if (planPrice) planPrice.innerHTML = `<strong>₹${amt}</strong><small>${currentNote.includes("Yearly") ? "/year" : "/month"}</small>`;
+    }
     if (!qrBox) return;
     if (typeof window.qrcode === "function") {
       try {

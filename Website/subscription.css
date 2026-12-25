@@ -140,6 +140,8 @@ footer{margin-top:auto;padding:24px clamp(18px,4.5vw,64px) 22px;border-top:1px s
   letter-spacing:.03em;
 }
 .sub-early-pill i{width:7px;height:7px;border-radius:50%;background:#34d399;box-shadow:0 0 10px rgba(52,211,153,.8)}
+.sub-early-pill.is-paid{background:rgba(255,138,61,.16);border-color:rgba(255,152,82,.45);color:#ffb074}
+.sub-early-pill.is-paid i{background:#ff8a3d;box-shadow:0 0 10px rgba(255,138,61,.85)}
 .sub-hero h1{
   margin:18px 0 14px;
   font-family:Manrope,"DM Sans",sans-serif;

@@ -130,6 +130,9 @@ body>header.nav .account-trigger[data-signed-in="true"]{min-width:90px!important
 .bill-row span{color:var(--bill-muted)}
 .bill-row strong{color:#fff;font-weight:600;text-align:right;overflow-wrap:anywhere}
 .bill-row strong.is-mint{color:#6ee7b7}
+.bill-row strong.is-paid{color:#ffb074}
+.bill-early-pill.is-paid{background:rgba(255,138,61,.16);border-color:rgba(255,152,82,.45);color:#ffb074}
+.bill-early-pill.is-paid i{background:#ff8a3d;box-shadow:0 0 10px rgba(255,138,61,.85)}
 
 .bill-soon-pill{padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#d7ddef;font-size:11.5px;font-weight:700}
 .bill-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}

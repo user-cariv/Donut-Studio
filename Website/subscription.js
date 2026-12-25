@@ -193,13 +193,40 @@
     }).join("");
   }
 
+  const PAID_EMAILS = new Set(["arivchoudhary16112007@gmail.com"]);
+  const isPaidAccount = () => {
+    const email = window.DonutAccount?.getUser?.()?.email || "";
+    return PAID_EMAILS.has(String(email).trim().toLowerCase());
+  };
+
+  function syncAccountTier() {
+    const paid = isPaidAccount();
+    const pill = document.querySelector(".sub-hero .sub-early-pill");
+    const sub = document.querySelector(".sub-subtitle");
+    const modalPill = document.querySelector("#sub-modal .sub-early-pill");
+    if (paid) {
+      if (pill) { pill.classList.add("is-paid"); pill.innerHTML = "<i></i> Paid plan active for your account"; }
+      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. Pick a plan below and pay via UPI (8928426270@fam).";
+      if (modalPill) { modalPill.classList.add("is-paid"); modalPill.innerHTML = "<i></i> Paid Plan · Pay via UPI"; }
+      if (modalOk) modalOk.textContent = "Close";
+    } else {
+      if (pill) { pill.classList.remove("is-paid"); pill.innerHTML = "<i></i> Coming Soon · Free for current users"; }
+      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current Donut Watch users keep free access while paid plans prepare to launch.";
+      if (modalPill) { modalPill.classList.remove("is-paid"); modalPill.innerHTML = "<i></i> Coming Soon · Free"; }
+      if (modalOk) modalOk.textContent = "Got it — continue free";
+    }
+  }
+
   function openModal(plan) {
     if (!modalLayer || !plan) return;
+    const paid = isPaidAccount();
     const price = cycle === "yearly" ? `₹${plan.yearly} / year` : `₹${plan.monthly} / month`;
     const includedList = selectedOptions[plan.id] || plan.defaultOption;
     if (modalTitle) modalTitle.textContent = plan.kicker === "Everything" ? plan.name : `${plan.kicker} · ${includedList}`;
     if (modalCopy) {
-      modalCopy.textContent = "Paid subscriptions are coming soon. Because you are a current Donut Watch user, you already have free access today — no payment is required.";
+      modalCopy.textContent = paid
+        ? "Paid billing is enabled for your account. Tap below to scan the live UPI QR code for 8928426270@fam and complete payment."
+        : "Paid subscriptions are coming soon. Because you are a current Donut Watch user, you already have free access today — no payment is required.";
     }
     const numPrice = cycle === "yearly" ? plan.yearly : plan.monthly;
     const payLink = document.getElementById("sub-modal-pay");
@@ -213,7 +240,13 @@
       payLink.href = dest.href;
     }
     if (modalSummary) {
-      modalSummary.innerHTML = `
+      modalSummary.innerHTML = paid ? `
+        <div class="sub-modal-row"><span>Plan price</span><strong>${esc(price)}</strong></div>
+        <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
+        <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
+        <div class="sub-modal-row"><span>UPI ID</span><strong>8928426270@fam</strong></div>
+        <div class="sub-modal-row"><span>Amount due</span><strong>${esc(price)}</strong></div>
+      ` : `
         <div class="sub-modal-row"><span>Future price</span><strong>${esc(price)}</strong></div>
         <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
         <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
@@ -264,6 +297,10 @@
 
   setupBackLink();
   renderPlans();
+  syncAccountTier();
+  window.addEventListener("donut-account-change", syncAccountTier);
+  setTimeout(syncAccountTier, 400);
+  setTimeout(syncAccountTier, 1200);
   if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
     document.documentElement.classList.add("tv-mode");
     document.body.classList.add("tv-mode");
