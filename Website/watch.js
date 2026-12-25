@@ -827,13 +827,15 @@
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
-    // Clean 1080p server first (avoids vidly's "V" watermark overlapping CC & "Rated NR" / 480p Edge default).
-    // Keep vidly.pro (with Zephyr 4K + Hindi audio picker hint) as Server 3 backup.
+    // On TV, put lightweight vidnest first (vidlink's heavy Next.js player can OOM-crash webOS TVs).
+    // On Desktop/Mobile, keep clean 1080p vidlink first (avoids vidly's V watermark & 480p Edge default).
     const vidlink = { type: "DONUT HD · 1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
     const vidnest = { type: "FAST · HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
     const vidly = { type: "HINDI · 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false };
     const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false };
-    const ordered = [vidlink, vidnest, vidly, gold];
+    const ordered = tvMode
+      ? [vidnest, vidly, vidlink, gold]
+      : [vidlink, vidnest, vidly, gold];
     return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
   }
 
@@ -2170,20 +2172,16 @@
     }
   }, { passive: true });
 
-  // LG webOS Magic Remote scroll wheel support
+  // LG webOS Magic Remote scroll wheel support (passive so compositor never stalls)
   window.addEventListener("wheel", ev => {
     if (!tvMode || $("#overlay")?.classList.contains("open")) return;
     const row = ev.target?.closest?.(".row");
     if (row && row.scrollWidth > row.clientWidth + 4 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) {
       row.scrollLeft += ev.deltaX;
-      ev.preventDefault();
-      return;
+    } else if (Math.abs(ev.deltaY) > 0) {
+      window.scrollBy(0, ev.deltaY);
     }
-    if (Math.abs(ev.deltaY) > 0) {
-      window.scrollBy(0, ev.deltaY * 1.15);
-      ev.preventDefault();
-    }
-  }, { passive: false });
+  }, { passive: true });
 
   document.addEventListener("keydown", ev => {
     const tag = (document.activeElement?.tagName || "").toUpperCase();

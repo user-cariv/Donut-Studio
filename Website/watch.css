@@ -318,7 +318,7 @@ body.dw-fullpage .overlay{padding:0!important;background:#000!important}
 .player-sheet.is-fullpage .player-tool-btn{height:30px;min-height:30px;padding:0 12px;font-size:12px}
 .player-sheet.is-fullpage .screen .close-x{top:12px;right:14px;width:36px;height:36px}
 .screen{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden}
-.screen .embed-frame{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#000;transform:translateZ(0);will-change:transform}
+.screen .embed-frame{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#000}
 .player-loading{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#06070c;color:#d7ddef;font-size:13.5px;font-weight:600;pointer-events:none;transition:opacity .25s ease}
 .player-loading.is-hidden{opacity:0;visibility:hidden;display:none}
 .player-loading.is-hidden .player-spinner{animation:none!important}
@@ -711,8 +711,8 @@ body>header.nav,body>header.nav.is-scrolled,body>header.nav.scrolled{
   .screen::before{content:"";display:block;padding-top:56.25%}
   .ep .thumb::before{content:"";display:block;padding-top:56.25%}
 }
-html.tv-mode{scroll-behavior:auto!important;overflow-x:clip!important;background:#06070c!important}
-body.tv-mode{cursor:none;--pad:48px;--nav-side:48px;overflow-x:visible!important;max-width:100vw;background:#06070c!important;font-family:system-ui,-apple-system,sans-serif!important}
+html.tv-mode{scroll-behavior:auto!important;overflow-x:hidden!important;background:#06070c!important}
+body.tv-mode{cursor:none;--pad:48px;--nav-side:48px;max-width:100vw;background:#06070c!important;font-family:system-ui,-apple-system,sans-serif!important}
 body.tv-mode *,body.tv-mode *::before,body.tv-mode *::after{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;filter:none!important
 }
@@ -721,21 +721,14 @@ body.tv-mode main,body.tv-mode .hero,body.tv-mode section,body.tv-mode footer{ba
 body.tv-mode #donut-ai-root{display:none!important}
 body.tv-mode .sec-head{padding:0 48px!important;margin-bottom:12px!important}
 body.tv-mode .sec-head .arrows{display:none!important}
-body.tv-mode .row{scroll-snap-type:none!important;scroll-behavior:auto!important;gap:16px!important;padding:6px 48px 18px!important;overflow-x:auto!important}
-body.tv-mode .card,body.tv-mode .cw-card{contain:none!important}
-/* Pure clean Netflix-style TV posters: zero gradient/text-overlay blending over JPEGs */
-body.tv-mode .card .poster .shade,
-body.tv-mode .card .poster .p-title,
-body.tv-mode .card .poster .p-meta,
-body.tv-mode .card .poster .tag,
+body.tv-mode .row{scroll-snap-type:none!important;scroll-behavior:auto!important;gap:16px!important;padding:6px 48px 18px!important;overflow-x:auto!important;contain:layout style}
+body.tv-mode .card,body.tv-mode .cw-card{contain:layout style}
+/* Restore BOLLYWOOD / HOLLYWOOD / NEW badges & poster info cleanly on TV (lightweight, zero blur/shadow) */
 body.tv-mode .card .poster .hover-play{display:none!important}
-body.tv-mode .card .poster{border:3px solid transparent!important;border-radius:10px!important;background:#121521!important}
+body.tv-mode .card .poster{border:3px solid transparent!important;border-radius:14px!important;background:#121521!important}
 body.tv-mode .card .c-title{margin-top:8px!important;font-size:14.5px!important;min-height:0!important;-webkit-line-clamp:1!important}
-body.tv-mode .card .c-sub{display:none!important}
-body.tv-mode .cw-thumb{border:3px solid transparent!important;border-radius:10px!important;background:#121521!important}
-body.tv-mode .cw-thumb .shade,
-body.tv-mode .cw-thumb .play-chip,
-body.tv-mode .cw-thumb .left{display:none!important}
+body.tv-mode .card .c-sub{margin-top:2px!important;font-size:12px!important}
+body.tv-mode .cw-thumb{border:3px solid transparent!important;border-radius:12px!important;background:#121521!important}
 body.tv-mode .cw-card:not(:focus-within) .cw-remove{display:none!important}
 body.tv-mode .cw-card{width:calc((100% - 48px) / 4)!important;flex:none!important}
 body.tv-mode .cw-card h3{margin-top:8px!important;font-size:15px!important}
@@ -748,7 +741,6 @@ body.tv-mode .cw-thumb{height:auto!important;aspect-ratio:16/9!important}
 body.tv-mode .hero-bg img:not(.on){display:none!important}
 body.tv-mode .overlay{background:#06070c!important;transition:none!important}
 body.tv-mode .sheet{background:#0b0d16!important;transition:none!important}
-body.tv-mode.dw-playing #hero,body.tv-mode.dw-playing main,body.tv-mode.dw-playing footer,body.tv-mode.dw-playing>header.nav{visibility:hidden!important}
 body.tv-mode.dw-playing .overlay{background:#000!important;padding:0!important}
 body.tv-mode .nav-pill{display:none!important}
 body.tv-mode .card,body.tv-mode .card .art,body.tv-mode .card .poster-img,body.tv-mode .nav,body.tv-mode .overlay,body.tv-mode .overlay .sheet,body.tv-mode .btn-play,body.tv-mode .btn-glass,body.tv-mode .hero-bg img,body.tv-mode .nav-pill,body.tv-mode .srv-chip,body.tv-mode .player-tool-btn,body.tv-mode .chip,body.tv-mode .watch-choices button,body.tv-mode .watch-choices .choice-art{
@@ -762,7 +754,7 @@ body.tv-mode>header.nav,body.tv-mode>header.nav.is-scrolled,body.tv-mode>header.
   width:auto!important;max-width:none!important;margin:0!important;
   height:76px!important;min-height:76px!important;padding:0 24px!important;gap:20px!important;
   border-radius:999px!important;border:1px solid rgba(255,255,255,.16)!important;
-  background:rgba(12,14,22,.88)!important;transform:translateZ(0)!important;will-change:transform!important
+  background:rgba(12,14,22,.92)!important
 }
 body.tv-mode .nav .logo{font-size:27px!important;gap:12px!important}
 body.tv-mode .nav .logo .mark,body.tv-mode .nav .logo .mark svg{width:44px!important;height:44px!important}
