@@ -792,10 +792,6 @@
 
     const bindPoster = () => {
       document.getElementById('player-launch-btn')?.addEventListener('click', e => { e.stopPropagation(); launchSource(activeIdx, false); });
-      document.getElementById('player-launch-fullpage-btn')?.addEventListener('click', e => {
-        e.stopPropagation();
-        launchSource(activeIdx, true);
-      });
       document.getElementById('player-poster')?.addEventListener('click', () => launchSource(activeIdx, false));
     };
 
@@ -904,7 +900,7 @@
       iframe.title = g.title;
       iframe.loading = 'eager';
       iframe.setAttribute('fetchpriority', 'high');
-      iframe.allow = 'fullscreen; autoplay; gamepad; pointer-lock; cross-origin-isolated; keyboard-map *; accelerometer; gyroscope; clipboard-read; clipboard-write';
+      iframe.allow = 'autoplay; gamepad; pointer-lock; cross-origin-isolated; keyboard-map *; accelerometer; gyroscope; clipboard-read; clipboard-write';
       if (s.noSandbox !== true) {
         // Block popup tabs and top-frame ad redirects natively on devices without ad blockers.
         iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads allow-modals allow-orientation-lock');
@@ -912,7 +908,6 @@
       if (!s.corpIsolated && window.crossOriginIsolated) {
         iframe.setAttribute('credentialless', '');
       }
-      iframe.allowFullscreen = true;
       iframe.setAttribute('referrerpolicy', 'no-referrer');
       iframe.addEventListener('load', hideLoading, { once: true });
 

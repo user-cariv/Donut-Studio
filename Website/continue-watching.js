@@ -267,7 +267,7 @@
     const back = document.getElementById("cw-back");
     if (back) back.href = new URL("watch/", document.baseURI).href;
 
-    if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
+    if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "") || /[?&]app=tv(?:&|$)/i.test(location.search)) {
       document.documentElement.classList.add("tv-mode");
       document.body.classList.add("tv-mode");
       window.addEventListener("wheel", ev => {

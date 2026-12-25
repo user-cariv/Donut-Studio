@@ -39,6 +39,19 @@ const CHANNELS = [
 
 const HIGHLIGHT_RX = /\b(highlights?|recap|recapping|extended|full match|full game|innings|race|qualifying|sprint|thrillers?|best goals|day \w+ highlights)\b/i;
 
+function inferHighlightCat(title, fallbackCat) {
+  const s = String(title || "");
+  if (/\b(college basketball|basketball|nba|ncaa hoops?|wnba)\b/i.test(s)) return "Basketball";
+  if (/\b(nfl|american football|college football|touchdown|tnf|mnf|snf)\b/i.test(s)) return "American Football";
+  if (/\b(premier league|la liga|champions league|serie a|bundesliga|soccer|football highlights|best goals)\b/i.test(s)) return "Football";
+  if (/\b(ufc|mma|boxing|wwe|smackdown|raw|nxt|backlash|summerslam|wrestlemania)\b/i.test(s)) return "Fight";
+  if (/\b(cricket|test match|t20|odi|innings|wicket|ashes|second test|first test)\b/i.test(s)) return "Cricket";
+  if (/\b(formula\s*1|f1|grand prix|sprint highlight|qualifying)\b/i.test(s)) return "F1";
+  if (/\b(nhl|hockey)\b/i.test(s)) return "Hockey";
+  if (/\b(mlb|baseball)\b/i.test(s)) return "Baseball";
+  return fallbackCat;
+}
+
 function decodeXml(s) {
   return String(s || "")
     .replace(/&amp;/g, "&")
@@ -79,7 +92,7 @@ async function fetchChannel(ch, now) {
         id: videoId,
         t: title,
         ch: ch.name,
-        cat: ch.cat,
+        cat: inferHighlightCat(title, ch.cat),
         pub: new Date(pubMs).toISOString(),
         ts: pubMs,
         p: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,

@@ -2154,19 +2154,9 @@
         player.activeServerIdx = idx;
         player.embedUrl = srv.url;
         renderPlayerShell(x, { title: "Loading", body: "" });
-      }
-      return;
-    }
-
-    if (t.closest("[data-next-server]") && player.id !== null && player.servers.length > 1) {
-      const nextIdx = (player.activeServerIdx + 1) % player.servers.length;
-      const srv = player.servers[nextIdx];
-      const x = byId(player.id);
-      if (srv && x) {
-        player.activeServerIdx = nextIdx;
-        player.embedUrl = srv.url;
-        renderPlayerShell(x, { title: "Loading", body: "" });
-        toast(`Switched to ${srv.type} · ${srv.name}`);
+        if (tvMode) {
+          requestAnimationFrame(() => document.querySelector(`#playerSheet [data-select-server="${idx}"]`)?.focus({ preventScroll: true }));
+        }
       }
       return;
     }
