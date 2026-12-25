@@ -591,7 +591,7 @@
     if (prod === "watch" || /\/watch(?:\/|\.html)?$/i.test(p)) {
       items.push(
         { action: "watch:watchlist", icon: "bookmark", label: "My Watchlist" },
-        { action: "watch:history", icon: "history", label: "Viewing History" },
+        { action: "watch:history", icon: "history", label: "Continue Watching" },
         { href: "index.html#apps", icon: "grid", label: "All Donut Studio Apps" }
       );
     } else if (prod === "games" || /\/games(?:\/|\.html)?$/i.test(p)) {

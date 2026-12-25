@@ -2284,7 +2284,7 @@
     } else if (action === "watch:history") {
       if (!getSignedInUserId()) return;
       if (!state.continueWatching.length) {
-        toast("No viewing history yet — start watching any title");
+        toast("Nothing in Continue Watching yet — start watching any title");
         return;
       }
       if (!state.continueWatching.some(c => byId(c.id)?.section === state.section)) {
