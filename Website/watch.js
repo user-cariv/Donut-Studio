@@ -725,6 +725,7 @@
     if (/megaplay\.buzz\/stream\//i.test(url)) return `${url}${sep}time=${sec}`;
     if (/vidgold\.net\//i.test(url)) return `${url}${sep}startAt=${sec}`;
     if (/vidly\.pro\//i.test(url)) return `${url}${sep}t=${sec}`;
+    if (/vidlink\.pro\//i.test(url)) return `${url}${sep}startAt=${sec}`;
     return url;
   }
 
@@ -739,31 +740,24 @@
     const tt = (x.k === "Movie" || x.tt === "movie") ? "movie" : "tv";
     const se = Number(x.tmdbSe || 1);
     const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
-    const tmdbServers = tmdb ? [
-      { type: "HD", name: "Server 1", url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads` },
-      { type: "MULTI-AUDIO", name: "Server 2", url: `https://player.moonflix.website/${tmdbSeg}`, sandboxSafe: true },
-      { type: "CLEAN HD", name: "Server 3", url: `https://vidora.ac/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true` },
-      { type: "FAST", name: "Server 4", url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1` }
-    ] : [];
+    const epArg = tt === "movie" ? 1 : epNum;
 
-    if (tmdbServers.length) {
-      list.push(...tmdbServers);
-      if (al) {
-        const epArg = tt === "movie" ? 1 : epNum;
-        list.push({ type: "SUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub` });
-        if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
-          list.push({ type: "DUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub` });
-        }
-      }
-      return list;
-    }
-
+    // Fast, ad-sandbox-safe AniList-exact servers FIRST (exact season match, no Turnstile delay)
     if (al) {
-      list.push({ type: "SUB", name: "Server 1", url: `https://vidnest.fun/anime/${al}/${epNum}/sub` });
-      if (!x.dubEp || Number(x.dubEp) >= epNum) {
-        list.push({ type: "DUB", name: "Server 2", url: `https://vidnest.fun/anime/${al}/${epNum}/dub` });
+      list.push({ type: "SUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: true });
+      if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
+        list.push({ type: "DUB", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: true });
       }
+      list.push({ type: "SUB · HD", name: `Server ${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
     }
+
+    // Secondary TMDB-backed clean servers (sandbox-safe, lightweight first; VidGold last as backup)
+    if (tmdb) {
+      list.push({ type: "MULTI-AUDIO", name: `Server ${list.length + 1}`, url: `https://player.moonflix.website/${tmdbSeg}`, sandboxSafe: true });
+      list.push({ type: "FAST · HD", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1`, sandboxSafe: true });
+      list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads`, sandboxSafe: true });
+    }
+
     return list;
   }
 
@@ -774,14 +768,16 @@
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
     const isIndian = x.sub === "Bollywood" || INDIAN_CINEMA_LANGS.has((x.lang || "").toLowerCase());
-    const gold = { type: "DONUT HD", name: "Server 1", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads` };
-    const moon = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: isIndian ? "Server 1" : "Server 2", url: `https://player.moonflix.website/${seg}`, sandboxSafe: true };
-    const vidly = { type: "FAST", name: "Server 3", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1` };
-    const vidora = { type: "CLEAN HD", name: "Server 4", url: `https://vidora.ac/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true` };
-    const filmu = { type: "BACKUP", name: "Server 5", url: `https://embed.filmu.in/${seg}` };
-    return isIndian
-      ? [moon, { ...gold, name: "Server 2" }, vidly, vidora, filmu]
-      : [gold, moon, vidly, vidora, filmu];
+    // Fast, lightweight, sandbox-safe servers first (removed vidora.ac anti-sandbox/popup host & embed.filmu.in duplicate).
+    // VidGold is kept last as backup because its 458KB Turnstile bundle loads slowly on Smart TVs.
+    const moon = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: "Server", url: `https://player.moonflix.website/${seg}`, sandboxSafe: true };
+    const vidly = { type: "FAST · HD", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1`, sandboxSafe: true };
+    const vidlink = { type: "DONUT HD", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true`, sandboxSafe: true };
+    const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads`, sandboxSafe: true };
+    const ordered = isIndian
+      ? [moon, vidly, vidlink, gold]
+      : [vidly, moon, vidlink, gold];
+    return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
   }
 
   async function fetchEpisodes(aid) {
@@ -1146,10 +1142,7 @@
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
     const hasEmbed = Boolean(player.embedUrl);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
-    const activeSrv = player.servers[player.activeServerIdx];
-    const sandboxAttr = activeSrv?.sandboxSafe
-      ? ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"'
-      : '';
+      const sandboxAttr = ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"';
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
@@ -1240,6 +1233,7 @@
       return;
     }
     pendingPlay = null;
+    trackWatchActive();
     const saved = getSavedProgress(id);
     const useSaved = saved && (!ep || Number(ep) === saved.ep) && (!season || Number(season) === saved.season);
     const startSec = Number(resumeSec ?? (useSaved ? saved.t : 0)) || 0;
@@ -1290,14 +1284,38 @@
       renderPlayerShell(x, { title: "Ready", body: "" });
       startStreamProgressTracker(id);
 
-      // Enrich episode title and prev/next navigation quietly from cached/live episode list
-      fetchEpisodes(x.aid).then(eps => {
+      // Enrich episode title and append exact live Aniwatch MegaPlay servers for every anime episode
+      fetchEpisodes(x.aid).then(async eps => {
         if (player.id !== id || !eps.length) return;
         const target = eps.find(e => e.num === player.ep) || eps[Math.max(0, player.ep - 1)];
         if (target && target.title && player.epTitle !== target.title) {
           player.epTitle = target.title;
           const h3 = document.querySelector("#playerSheet .player-body-top h3");
-          if (h3) h3.firstChild && (h3.firstChild.textContent = `${x.t}${x.type === "Movie" ? "" : ` — Episode ${player.ep}`}`);
+          if (h3 && h3.firstChild) h3.firstChild.textContent = `${x.t}${x.type === "Movie" ? "" : ` — Episode ${player.ep}`}`;
+        }
+        if (target?.id) {
+          try {
+            const liveSrvs = await fetchServers(target.id);
+            if (player.id !== id || !liveSrvs.length) return;
+            const seen = new Set(player.servers.map(s => s.url));
+            const added = liveSrvs
+              .filter(s => s.url && !seen.has(s.url))
+              .map(s => ({
+                type: `${s.type || "SUB"} · LIVE`,
+                name: `Server ${player.servers.length + 1}`,
+                url: s.url,
+                sandboxSafe: true
+              }));
+            if (added.length) {
+              player.servers.push(...added.map((s, idx) => ({ ...s, name: `Server ${player.servers.length + idx + 1}` })));
+              const bar = document.querySelector("#playerSheet .server-bar");
+              if (bar) {
+                bar.innerHTML = `<span class="server-label">Donut Watch Servers</span>${player.servers.map((srv, idx) =>
+                  `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(srv.type)} · ${esc(srv.name)}</button>`
+                ).join("")}`;
+              }
+            }
+          } catch {}
         }
       }).catch(() => {});
       return;
@@ -1340,6 +1358,17 @@
       }
 
       const servers = buildAnimeServers(x, player.ep);
+      try {
+        const liveSrvs = await fetchServers(target.id);
+        const seen = new Set(servers.map(s => s.url));
+        for (const s of liveSrvs) {
+          if (s.url && !seen.has(s.url)) {
+            servers.unshift({ type: `${s.type || "SUB"} · LIVE`, name: "Server", url: s.url, sandboxSafe: true });
+            seen.add(s.url);
+          }
+        }
+      } catch {}
+      servers.forEach((s, i) => { s.name = `Server ${i + 1}`; });
       if (player.id !== id) return;
       player.servers = servers;
       player.activeServerIdx = 0;
@@ -2100,7 +2129,7 @@
     renderMain();
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems] = await Promise.all([
-      fetch("aniwatch-catalog.json?v=202612250439").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=202612250440").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     buildCatalog(animeItems, cinemaItems);

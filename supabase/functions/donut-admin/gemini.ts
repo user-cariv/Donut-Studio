@@ -37,7 +37,7 @@ const functionDeclarations = [
         days: { type: "INTEGER", description: "Lookback window in days (7, 30, or 90)." },
         product: {
           type: "STRING",
-          description: "Specific product ('all', 'convert', 'island', 'boost', 'ad-blocker', or 'attendance').",
+          description: "Specific product ('all', 'convert', 'island', 'boost', 'ad-blocker', 'attendance', 'launcher', 'games', or 'watch').",
         },
       },
     },
