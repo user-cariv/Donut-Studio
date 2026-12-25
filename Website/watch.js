@@ -975,15 +975,17 @@
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
-    // On TV, put lightweight vidnest first (vidlink's heavy Next.js player can OOM-crash webOS TVs).
+    const autoSeg = x.tmdbType === "tv" ? `tv/tmdb/${tmdb}-${se}-${epNum}` : `movie/tmdb/${tmdb}`;
+    // On TV, put ultra-light AutoEmbed (4KB HTML) & vidnest FIRST so webOS TVs play reliably without OOM crashes.
     // On Desktop/Mobile, keep clean 1080p vidlink first (avoids vidly's V watermark & 480p Edge default).
+    const autoembed = { type: "TV FAST · HD", name: "Server", url: `https://autoembed.co/${autoSeg}`, sandboxSafe: false };
     const vidlink = { type: "DONUT HD · 1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
     const vidnest = { type: "FAST · HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
     const vidly = { type: "HINDI · 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false };
     const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false };
     const ordered = tvMode
-      ? [vidnest, vidly, vidlink, gold]
-      : [vidlink, vidnest, vidly, gold];
+      ? [autoembed, vidnest, vidlink, vidly, gold]
+      : [vidlink, vidnest, autoembed, vidly, gold];
     return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
   }
 
