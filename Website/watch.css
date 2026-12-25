@@ -408,6 +408,11 @@ body.tv-mode .dw-splash-bar{width:420px;height:6px}
 .poster .tag.t-series{color:#7dd3fc;border-color:rgba(125,211,252,.55)}
 .poster .tag.t-cartoon{color:#6ee7b7;border-color:rgba(110,231,183,.55)}
 .type-badge.t-cartoon{color:#6ee7b7;border-color:rgba(110,231,183,.55)}
+.poster .tag.t-live,.type-badge.t-live{color:#fff;background:rgba(239,68,68,.92);border-color:#fca5a5}
+.card.sport-card{width:268px}
+.card.sport-card .poster{aspect-ratio:16/10}
+.grid .card.sport-card{width:auto}
+@media (max-width:900px){.card.sport-card{width:224px}}
 .type-badge{flex:none;font-size:9.5px;font-weight:800;letter-spacing:.1em;padding:3px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
 .type-badge.t-anime{color:#c4b5fd;border-color:rgba(167,139,250,.55)}
 .type-badge.t-movie{color:#fcd34d;border-color:rgba(252,211,77,.55)}
