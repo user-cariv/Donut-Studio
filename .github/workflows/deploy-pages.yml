@@ -651,7 +651,7 @@ jobs:
           mkdir -p _site/attendance _site/games _site/watch _site/games-assets _site/account-settings
           cp Website/attendance.{html,css,js} Website/attendance-sw.js _site/
           cp Website/attendance/index.html _site/attendance/
-          cp Website/account-settings.{html,css,js} Website/account.js _site/
+          cp Website/account-settings.{html,css,js} Website/account.css Website/account.js _site/
           cp Website/account-settings/index.html _site/account-settings/
           cp Website/games.{html,css,js} Website/games-coi-sw.js Website/games-catalog.json Website/donut-games-* Website/hub.css _site/
           cp Website/games/index.html _site/games/
