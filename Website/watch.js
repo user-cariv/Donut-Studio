@@ -718,7 +718,7 @@
     return `<section><div class="sec-head"><h2>${esc(title)}</h2><span class="sub">${esc(sub)}</span>`
       + `<div class="arrows"><button type="button" class="arrow" data-scroll-row="${id}" data-dir="-1" aria-label="Scroll ${esc(title)} left"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5-7 7 7 7"/></svg></button>`
       + `<button type="button" class="arrow" data-scroll-row="${id}" data-dir="1" aria-label="Scroll ${esc(title)} right"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m10 5 7 7-7 7"/></svg></button></div></div>`
-      + wrapRow(title, `<div class="row" id="${id}">${items.map(x => cardHTML(x, 0)).join("")}</div>`)
+      + wrapRow(title, `<div class="row" id="${id}">${items.map(x => cardHTML(x, 0)).join("")}</div>`, items.every(x => x.isSport) ? "is-sport-row" : "")
       + `</section>`;
   }
 

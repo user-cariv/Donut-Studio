@@ -40,6 +40,8 @@ foreach ($page in $pages.Keys) {
     $path = Join-Path $site $page
     $route = $pages[$page]
     $source = [IO.File]::ReadAllText($path)
+    $source = [regex]::Replace($source, '(?i)<base\s+href="\.\./"\s*/?>', '')
+    $source = [regex]::Replace($source, '(?i)<script\s+src="clean-route\.js"\s+data-clean-path="[^"]*"\s*></script>', '')
     $redirect = '<script src="clean-route.js" data-clean-path="{0}"></script>'
     if ($route -ne './') {
         $alias = Update-NavigationLinks $source $route

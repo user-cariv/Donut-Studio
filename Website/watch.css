@@ -161,7 +161,7 @@ section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) 
 .row-wrap.at-start .row-arrow.left,.row-wrap.at-end .row-arrow.right{opacity:.3;pointer-events:none}
 .row-wrap.no-overflow .row-arrow{display:none}
 .row-wrap.cw .row-arrow{top:100px}
-.row-wrap:has(.sport-card) .row-arrow{top:94px}
+.row-wrap.is-sport-row .row-arrow,.row-wrap:has(.sport-card) .row-arrow{top:94px}
 .similar .row-arrow{top:155px}
 .similar .row-arrow.left{left:6px}
 .similar .row-arrow.right{right:6px}
@@ -170,7 +170,7 @@ section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) 
   .row-arrow.left{left:6px}
   .row-arrow.right{right:6px}
   .row-wrap.cw .row-arrow{top:87px}
-  .row-wrap:has(.sport-card) .row-arrow{top:80px}
+  .row-wrap.is-sport-row .row-arrow,.row-wrap:has(.sport-card) .row-arrow{top:80px}
 }
 .row{display:flex;gap:16px;overflow-x:auto;padding:10px var(--pad) 24px;scroll-snap-type:x proximity;scroll-padding-inline:var(--pad);scrollbar-width:none;-webkit-overflow-scrolling:touch;contain:layout style}
 .row::-webkit-scrollbar{display:none}

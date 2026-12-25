@@ -71,7 +71,7 @@
     render();
   }
 
-  function indexCatalogs(anime, cinema, cartoons, highlights) {
+  function indexCatalogs(anime, cinema, cartoons, highlights, f1Data) {
     const map = new Map();
     for (const x of (anime || [])) {
       if (x?.aid) map.set(`aid:${x.aid}`, {
@@ -106,6 +106,16 @@
         t: x.t || "Match Highlights",
         p: x.p || `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`,
         badge: "HIGHLIGHTS",
+        isMovie: true,
+        isSport: true
+      });
+    }
+    for (const x of (f1Data?.replays || [])) {
+      if (x?.id) map.set(`sp:hl-${x.id}`, {
+        section: "Sports",
+        t: x.t || "F1 Replay",
+        p: x.p || `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`,
+        badge: "F1 REPLAY",
         isMovie: true,
         isSport: true
       });
@@ -278,13 +288,14 @@
     rawEntries = loadAllEntries();
     render();
 
-    const [anime, cinema, cartoons, highlights] = await Promise.all([
+    const [anime, cinema, cartoons, highlights, f1Data] = await Promise.all([
       fetch("aniwatch-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("cinema-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("cartoon-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
-      fetch("sports-highlights.json").then(r => r.ok ? r.json() : []).catch(() => [])
+      fetch("sports-highlights.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch("f1-data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
-    indexCatalogs(anime, cinema, cartoons, highlights);
+    indexCatalogs(anime, cinema, cartoons, highlights, f1Data);
     loadedCatalogs = true;
     rawEntries = loadAllEntries();
     render();
