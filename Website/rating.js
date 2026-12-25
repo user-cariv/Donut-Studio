@@ -3,9 +3,9 @@
   function mount(host, label = "Rate Donut") {
     if (!host || host.dataset.ratingMounted) return;
     host.dataset.ratingMounted = "true";
-    if (label === "Rate Donut Watch") host.dataset.ratingTheme = "watch";
+    if (label === "Rate Donut Watch" || label === "Rate Donut Games") host.dataset.ratingTheme = "watch";
     const root = host.attachShadow({mode:"open"});
-    root.innerHTML = `<link rel="stylesheet" href="rating.css?v=7"><strong></strong><div role="group"></div><output>Loading ratings…</output>`;
+    root.innerHTML = `<link rel="stylesheet" href="rating.css?v=8"><strong></strong><div role="group"></div><output>Loading ratings…</output>`;
     const title = root.querySelector("strong");
     const group = root.querySelector("div");
     const status = root.querySelector("output");
@@ -82,9 +82,9 @@
   window.mountDonutRating = mount;
   if (document.body.dataset.analyticsProduct !== "watch") {
     const host = document.createElement("div");
-    const footer = document.querySelector(".donut-footer");
+    const footer = document.querySelector(".donut-footer, .site-foot");
     if (footer) footer.before(host);
     else document.querySelector("main")?.after(host);
-    mount(host);
+    mount(host, document.body.dataset.analyticsProduct === "games" ? "Rate Donut Games" : "Rate Donut");
   }
 })();
