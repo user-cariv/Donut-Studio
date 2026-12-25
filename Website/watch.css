@@ -63,6 +63,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none;box-sh
 .search-box:focus-within{border-color:rgba(255,255,255,.34)}
 .search-box svg{flex:none;opacity:.7}
 .search-box input{background:none;border:0;outline:0;color:#fff;width:100%;font-size:15px;min-height:40px}
+.search-box input:focus,.search-box input:focus-visible,body.tv-mode .search-box input:focus,body.tv-mode .search-box input:focus-visible{outline:none!important;box-shadow:none!important}
 .search-box input::placeholder{color:var(--faint)}
 .suggest{position:absolute;top:calc(100% + 90px);right:calc(-26px - var(--account-w,110px));width:min(400px,calc(100vw - 2*var(--pad)));background:rgba(13,16,27,.97);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:8px;box-shadow:0 28px 64px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.1);display:none;z-index:70;max-height:70vh;overflow-y:auto}
 .suggest.open{display:block;animation:pop .22s ease}
@@ -160,6 +161,7 @@ section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) 
 .row-wrap.at-start .row-arrow.left,.row-wrap.at-end .row-arrow.right{opacity:.3;pointer-events:none}
 .row-wrap.no-overflow .row-arrow{display:none}
 .row-wrap.cw .row-arrow{top:100px}
+.row-wrap:has(.sport-card) .row-arrow{top:94px}
 .similar .row-arrow{top:155px}
 .similar .row-arrow.left{left:6px}
 .similar .row-arrow.right{right:6px}
@@ -168,6 +170,7 @@ section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) 
   .row-arrow.left{left:6px}
   .row-arrow.right{right:6px}
   .row-wrap.cw .row-arrow{top:87px}
+  .row-wrap:has(.sport-card) .row-arrow{top:80px}
 }
 .row{display:flex;gap:16px;overflow-x:auto;padding:10px var(--pad) 24px;scroll-snap-type:x proximity;scroll-padding-inline:var(--pad);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .row::-webkit-scrollbar{display:none}
