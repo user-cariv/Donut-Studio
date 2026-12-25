@@ -1294,6 +1294,33 @@
       + `</div></div></div></div>`;
   }
 
+  const PAID_ONLY_EMAILS = new Set(["arivchoudhary16112007@gmail.com"]);
+
+  function isPaymentRequiredForWatch() {
+    const email = String(window.DonutAccount?.getUser?.()?.email || "").trim().toLowerCase();
+    return Boolean(email && PAID_ONLY_EMAILS.has(email));
+  }
+
+  function renderWatchPaywall(x) {
+    const bgImg = x.art || x.poster;
+    const art = bgImg
+      ? `<img class="dw-auth-bg" src="${esc(bgImg)}" alt="">`
+      : `<div class="dw-auth-bg" style="background:${grad(x)}"></div>`;
+    const subUrl = new URL("subscription/", document.baseURI);
+    subUrl.searchParams.set("from", location.pathname);
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet" id="playerSheet" role="dialog" aria-modal="true" aria-label="Payment required to watch">`
+      + `<div class="dw-auth-gate">${art}`
+      + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close">${XICON}</button>`
+      + `<div class="dw-auth-card">`
+      + `<div class="dw-auth-eyebrow">Donut Watch · Paid Plan Required</div>`
+      + `<h2>Subscribe to watch ${esc(x.t)}</h2>`
+      + `<p>Your account requires an active subscription plan before streaming. Pick a plan and complete payment to unlock playback.</p>`
+      + `<div class="dw-auth-actions">`
+      + `<a class="btn-play" href="${esc(subUrl.href)}">Pay &amp; Choose Plan →</a>`
+      + `<button type="button" class="btn-glass" data-close-overlay="1">Close</button>`
+      + `</div></div></div></div>`;
+  }
+
   async function openPlayer(id, ep, pct, season, resumeSec) {
     const x = byId(id);
     if (!x) return;
@@ -1304,6 +1331,15 @@
       showOverlay(false);
       renderWatchAuthGate(x);
       toast("Sign in or create an account to watch on Donut Watch");
+      return;
+    }
+    if (isPaymentRequiredForWatch()) {
+      pendingPlay = null;
+      currentDetail = null;
+      player.id = null;
+      showOverlay(false);
+      renderWatchPaywall(x);
+      toast("Complete payment to watch on this account");
       return;
     }
     pendingPlay = null;
