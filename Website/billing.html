@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="account.css?v=avatar-3">
   <link rel="stylesheet" href="donut-ai.css?v=8">
-  <link rel="stylesheet" href="billing.css?v=5">
+  <link rel="stylesheet" href="billing.css?v=6">
 </head>
 <body class="dark-mode" data-donut-ai-theme="dark" data-analytics-product="watch" data-billing-page>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -87,14 +87,14 @@
         </div>
       </section>
 
-      <!-- Clean UPI Checkout: QR-only on Desktop & TV; QR + Enter UPI ID on Mobile -->
-      <section class="bill-card bill-span-2 bill-pay-card" aria-labelledby="upi-pay-title">
+      <!-- Step 1: Select Payment Mode -> Step 2: UPI QR Code (revealed when user picks UPI) -->
+      <section class="bill-card bill-span-2 bill-pay-card" id="bill-checkout" aria-labelledby="pay-mode-title">
         <div class="bill-card-head">
           <div>
-            <span class="bill-kicker">Pay via UPI</span>
-            <h2 id="upi-pay-title">Complete Payment with UPI</h2>
+            <span class="bill-kicker" id="bill-step-kicker">Step 1 · Payment Mode</span>
+            <h2 id="pay-mode-title">Choose a payment mode</h2>
           </div>
-          <span class="bill-live-pill"><i></i> UPI Only</span>
+          <span class="bill-live-pill"><i></i> UPI Active</span>
         </div>
 
         <div class="bill-amount-chips" id="bill-amount-chips" role="group" aria-label="Plan amount">
@@ -106,48 +106,17 @@
           <button type="button" class="bill-chip is-active" data-amt="120" data-label="All Inclusive · Yearly">All ₹120/yr</button>
         </div>
 
-        <div class="bill-qr-center">
-          <div class="bill-qr-box" id="bill-qr-box" aria-label="UPI payment QR code"></div>
-          <div class="bill-qr-caption" id="bill-qr-caption">All Inclusive · Yearly · ₹120</div>
-          <p class="bill-qr-help">Scan this QR code using GPay, PhonePe, Paytm, FamPay, or BHIM on your phone.</p>
-        </div>
-
-        <!-- Mobile-only: Direct UPI App launch + Enter your UPI ID -->
-        <div class="bill-mobile-pay">
-          <a class="bill-btn bill-btn-primary bill-upi-open" id="bill-upi-link" href="upi://pay">Open UPI App &amp; Pay →</a>
-          <div class="bill-or"><span>OR</span></div>
-          <form class="bill-user-upi-form" id="bill-user-upi-form" novalidate>
-            <label for="bill-user-upi-input">Enter your UPI ID</label>
-            <div class="bill-user-upi-row">
-              <input id="bill-user-upi-input" type="text" placeholder="yourname@okaxis or 9876543210@ybl" autocomplete="off" spellcheck="false">
-              <button type="submit" class="bill-btn bill-btn-primary">Send Payment Link</button>
-            </div>
-            <p class="bill-form-msg" id="bill-upi-msg" aria-live="polite"></p>
-          </form>
-        </div>
-      </section>
-
-      <!-- User's own payment methods (never shows merchant UPI ID) -->
-      <section class="bill-card bill-span-2" aria-labelledby="methods-title">
-        <div class="bill-card-head">
-          <div>
-            <span class="bill-kicker">Your Payment Methods</span>
-            <h2 id="methods-title">Payment Methods</h2>
-          </div>
-          <span class="bill-live-pill"><i></i> UPI Active</span>
-        </div>
-
-        <div class="bill-methods">
-          <div class="bill-method is-active">
+        <!-- Step 1: Mode selector -->
+        <div class="bill-methods bill-mode-grid" id="bill-mode-step">
+          <button type="button" class="bill-method bill-mode-btn is-active" id="bill-select-upi">
             <span class="bill-method-ico" aria-hidden="true">₹</span>
             <div>
               <strong>UPI</strong>
-              <span id="bill-user-method-sub">No UPI ID saved yet</span>
+              <span id="bill-user-method-sub">Pay via QR code (instant launch)</span>
             </div>
-            <button type="button" class="bill-remove-chip" id="bill-remove-upi" hidden>Remove</button>
-            <span class="bill-tag is-active" id="bill-upi-method-tag">Active</span>
-          </div>
-          <div class="bill-method is-enabled-soon">
+            <span class="bill-tag is-active">Active</span>
+          </button>
+          <div class="bill-method is-disabled" aria-disabled="true">
             <span class="bill-method-ico" aria-hidden="true">⌂</span>
             <div>
               <strong>Bank Payment</strong>
@@ -155,16 +124,52 @@
             </div>
             <span class="bill-tag is-soon-accent">Coming Soon</span>
           </div>
-          <div class="bill-method">
+          <div class="bill-method is-disabled" aria-disabled="true">
             <span class="bill-method-ico" aria-hidden="true">▣</span>
             <div><strong>Credit &amp; Debit Cards</strong><span>Visa, Mastercard, RuPay</span></div>
             <span class="bill-tag">Coming Soon</span>
           </div>
-          <div class="bill-method">
+          <div class="bill-method is-disabled" aria-disabled="true">
             <span class="bill-method-ico" aria-hidden="true">◈</span>
             <div><strong>Wallets</strong><span>Paytm &amp; Amazon Pay</span></div>
             <span class="bill-tag">Coming Soon</span>
           </div>
+        </div>
+
+        <!-- Step 2: UPI QR Code (hidden until user selects UPI) -->
+        <div class="bill-upi-step" id="bill-upi-step" hidden>
+          <button type="button" class="bill-link-back" id="bill-back-to-modes">← Change payment mode</button>
+
+          <div class="bill-qr-center">
+            <div class="bill-qr-box" id="bill-qr-box" aria-label="UPI payment QR code"></div>
+            <div class="bill-qr-caption" id="bill-qr-caption">All Inclusive · Yearly · ₹120</div>
+            <p class="bill-qr-help">Scan this QR code using GPay, PhonePe, Paytm, FamPay, or BHIM on your phone.</p>
+          </div>
+
+          <!-- Mobile-only: Direct UPI App launch + Enter your UPI ID -->
+          <div class="bill-mobile-pay">
+            <a class="bill-btn bill-btn-primary bill-upi-open" id="bill-upi-link" href="upi://pay">Open UPI App &amp; Pay →</a>
+            <div class="bill-or"><span>OR</span></div>
+            <form class="bill-user-upi-form" id="bill-user-upi-form" novalidate>
+              <label for="bill-user-upi-input">Enter your UPI ID</label>
+              <div class="bill-user-upi-row">
+                <input id="bill-user-upi-input" type="text" placeholder="yourname@okaxis or 9876543210@ybl" autocomplete="off" spellcheck="false">
+                <button type="submit" class="bill-btn bill-btn-primary">Send Payment Link</button>
+              </div>
+              <p class="bill-form-msg" id="bill-upi-msg" aria-live="polite"></p>
+            </form>
+          </div>
+
+          <!-- Honest UTR confirmation submission (records Pending Verification — never fakes auto-confirm) -->
+          <form class="bill-utr-form" id="bill-utr-form" novalidate>
+            <label for="bill-utr-input">Completed payment? Enter 12-digit UPI UTR / Reference ID</label>
+            <div class="bill-utr-row">
+              <input id="bill-utr-input" type="text" maxlength="12" inputmode="numeric" placeholder="e.g. 436012345678" autocomplete="off">
+              <button type="submit" class="bill-btn bill-btn-ghost">Submit for Verification</button>
+            </div>
+            <p class="bill-utr-note">Automatic bank-verified confirmation requires a payment gateway webhook (Razorpay / Cashfree). Submitting your UTR logs this plan as <strong>Pending Verification</strong> in Billing History.</p>
+            <p class="bill-form-msg" id="bill-utr-msg" aria-live="polite"></p>
+          </form>
         </div>
       </section>
 
@@ -174,10 +179,13 @@
             <span class="bill-kicker">Invoices</span>
             <h2 id="history-title">Billing History</h2>
           </div>
+          <button type="button" class="bill-remove-chip" id="bill-remove-upi" hidden>Remove saved UPI</button>
         </div>
-        <div class="bill-empty">
-          <strong>No charges yet</strong>
-          <p>Your receipts and payment history will appear here once payments are recorded.</p>
+        <div id="bill-history-list">
+          <div class="bill-empty">
+            <strong>No charges yet</strong>
+            <p>Your receipts and payment verification requests will appear here.</p>
+          </div>
         </div>
       </section>
     </div>
@@ -198,7 +206,7 @@
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="vendor/qrcode.js" defer></script>
   <script src="account.js?v=sync-25" defer></script>
-  <script src="billing.js?v=5" defer></script>
+  <script src="billing.js?v=6" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>

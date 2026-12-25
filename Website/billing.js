@@ -5,6 +5,7 @@
   const MERCHANT_UPI = "8928426270@fam";
   const MERCHANT_NAME = "Donut Watch";
   const SAVED_UPI_PREFIX = "donut_saved_upi_v1_";
+  const PENDING_PAY_PREFIX = "donut_pending_pay_v1_";
   const PAID_EMAILS = new Set(["arivchoudhary16112007@gmail.com"]);
   const isPaidAccount = (user) => Boolean(user?.email && PAID_EMAILS.has(String(user.email).trim().toLowerCase()));
 
@@ -101,15 +102,33 @@
     }
   }
 
+  function pendingStorageKey() {
+    const uid = window.DonutAccount?.getUserId?.() || "guest";
+    return PENDING_PAY_PREFIX + uid;
+  }
+
+  function renderHistory() {
+    const host = document.getElementById("bill-history-list");
+    if (!host) return;
+    let items = [];
+    try { items = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); } catch {}
+    if (!Array.isArray(items) || !items.length) return;
+    host.innerHTML = items.map(it => {
+      const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      return `<div class="bill-history-row"><div><strong>${safe(it.note)} · ₹${safe(it.amount)}</strong><small>UTR: ${safe(it.utr)} · ${safe(it.at)}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`;
+    }).join("");
+  }
+
   function renderSavedUpi() {
     let saved = "";
     try { saved = localStorage.getItem(upiStorageKey()) || ""; } catch {}
     const sub = document.getElementById("bill-user-method-sub");
     const removeBtn = document.getElementById("bill-remove-upi");
     const upiInput = document.getElementById("bill-user-upi-input");
-    if (sub) sub.textContent = saved ? `Saved: ${saved}` : "No UPI ID saved yet";
+    if (sub) sub.textContent = saved ? `Saved: ${saved}` : "Pay via QR code (instant launch)";
     if (removeBtn) removeBtn.hidden = !saved;
     if (upiInput && !upiInput.value && saved) upiInput.value = saved;
+    renderHistory();
   }
 
   function renderAccountDetails() {
@@ -224,10 +243,57 @@
     plansLink.href = dest.href;
   }
 
+  /* ================= 2-STEP MODE -> UPI QR FLOW ================= */
+  const modeStep = document.getElementById("bill-mode-step");
+  const upiStep = document.getElementById("bill-upi-step");
+  const selectUpiBtn = document.getElementById("bill-select-upi");
+  const backModesBtn = document.getElementById("bill-back-to-modes");
+  const stepKicker = document.getElementById("bill-step-kicker");
+  const stepTitle = document.getElementById("pay-mode-title");
+
+  function showStep(step) {
+    const isUpi = step === "upi";
+    if (modeStep) modeStep.hidden = isUpi;
+    if (upiStep) upiStep.hidden = !isUpi;
+    if (stepKicker) stepKicker.textContent = isUpi ? "Step 2 · Pay via UPI" : "Step 1 · Payment Mode";
+    if (stepTitle) stepTitle.textContent = isUpi ? "Scan QR Code to Pay" : "Choose a payment mode";
+    if (isUpi) renderQr();
+  }
+
+  selectUpiBtn?.addEventListener("click", () => showStep("upi"));
+  backModesBtn?.addEventListener("click", () => showStep("mode"));
+
+  // Honest UTR submission -> logs Pending Verification in Billing History
+  const utrForm = document.getElementById("bill-utr-form");
+  const utrInput = document.getElementById("bill-utr-input");
+  const utrMsg = document.getElementById("bill-utr-msg");
+  utrForm?.addEventListener("submit", e => {
+    e.preventDefault();
+    const utr = (utrInput?.value || "").replace(/\s+/g, "");
+    if (!/^\d{12}$/.test(utr)) {
+      if (utrMsg) {
+        utrMsg.classList.add("is-err");
+        utrMsg.textContent = "Please enter a valid 12-digit UPI UTR / Reference number.";
+      }
+      return;
+    }
+    let items = [];
+    try { items = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); } catch {}
+    if (!Array.isArray(items)) items = [];
+    items.unshift({ note: currentNote, amount: currentAmount, utr, at: new Date().toLocaleString("en-IN") });
+    try { localStorage.setItem(pendingStorageKey(), JSON.stringify(items.slice(0, 20))); } catch {}
+    if (utrInput) utrInput.value = "";
+    if (utrMsg) {
+      utrMsg.classList.remove("is-err");
+      utrMsg.textContent = `Submitted UTR ${utr} — marked as Pending Verification.`;
+    }
+    renderHistory();
+  });
+
   setupBackLink();
   applyQuerySelection();
   renderAccountDetails();
-  renderQr();
+  showStep("mode");
 
   if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
     document.documentElement.classList.add("tv-mode");

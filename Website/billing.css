@@ -156,6 +156,22 @@ body>header.nav .account-trigger[data-signed-in="true"]{min-width:90px!important
 .bill-tag.is-active{background:rgba(52,211,153,.2);color:#6ee7b7}
 .bill-tag.is-soon-accent{background:rgba(255,138,61,.22);color:#ffb074}
 
+.bill-mode-btn{width:100%;text-align:left;cursor:pointer;transition:transform .16s ease,border-color .16s ease,background .16s ease}
+.bill-mode-btn:hover{transform:translateY(-2px);border-color:#6ee7b7;background:rgba(52,211,153,.14)}
+.bill-method.is-disabled{opacity:.68;cursor:not-allowed}
+.bill-link-back{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:13px;font-weight:600}
+.bill-link-back:hover{background:rgba(255,255,255,.14)}
+.bill-utr-form{max-width:540px;margin:24px auto 0;padding-top:18px;border-top:1px solid rgba(255,255,255,.1)}
+.bill-utr-form label{display:block;font-size:13px;font-weight:700;color:#fff;margin-bottom:8px}
+.bill-utr-row{display:flex;gap:10px;flex-wrap:wrap}
+.bill-utr-row input{flex:1 1 220px;min-width:0;height:44px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);color:#fff;font:inherit;font-size:14px;outline:0}
+.bill-utr-row input:focus{border-color:#ff9b57}
+.bill-utr-note{margin:10px 0 0;font-size:12px;line-height:1.5;color:#9aa3b8}
+.bill-utr-note strong{color:#ffb074}
+.bill-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);margin-top:10px;font-size:13.5px}
+.bill-history-row strong{color:#fff;display:block}
+.bill-history-row small{color:var(--bill-muted);font-size:12px}
+
 .bill-empty{margin-top:14px;padding:28px 20px;border-radius:18px;text-align:center;background:rgba(255,255,255,.03);border:1px dashed rgba(255,255,255,.16)}
 .bill-empty strong{display:block;font-size:15px;color:#fff;margin-bottom:6px}
 .bill-empty p{margin:0 auto;max-width:460px;font-size:13.5px;color:var(--bill-muted);line-height:1.55}

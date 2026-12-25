@@ -236,6 +236,7 @@
       dest.searchParams.set("cycle", cycle);
       dest.searchParams.set("opt", includedList);
       dest.searchParams.set("amount", String(numPrice));
+      dest.searchParams.set("step", "mode");
       dest.searchParams.set("from", location.pathname + location.search);
       payLink.href = dest.href;
     }
