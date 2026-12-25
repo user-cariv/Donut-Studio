@@ -49,7 +49,6 @@
   const HEART = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>';
   const THUMBUP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
   const SHAREICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
-  const FULLICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" x2="2.01" y1="20" y2="20"/></svg>';
   const XICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
   const ANIME_HERO_AIDS = [6920, 6066, 5148, 42];
@@ -2254,20 +2253,38 @@
       if (!q) { suggest.classList.remove("open"); return; }
       const hits = CATALOG.filter(x =>
         x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q) ||
+        (x.league || "").toLowerCase().includes(q) ||
         x.section.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)
       ).slice(0, 8);
       suggest.innerHTML = hits.length ? hits.map(x => {
         const img = x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy">` : esc(x.gl);
+        const meta = x.isSport
+          ? `${esc(x.league)} · ${esc(x.e)}`
+          : `${x.y} · ${(x.g || []).slice(0, 3).join(" · ")} · ★ ${Number(x.s || 8.0).toFixed(1)}`;
         return `<button type="button" data-pick-suggest="${x.id}"><span class="mini" style="background:${grad(x)};font-size:${glSize(x, 17)}px">${img}</span>`
-          + `<span class="grow"><b>${esc(x.t)}</b><span>${x.y} · ${(x.g || []).slice(0, 3).join(" · ")} · ★ ${Number(x.s || 8.0).toFixed(1)}</span></span>`
+          + `<span class="grow"><b>${esc(x.t)}</b><span>${meta}</span></span>`
           + `<span class="type-badge ${typeClass(x)}">${badgeLabel(x)}</span></button>`;
-      }).join("") : `<div class="none">Nothing found for “${esc(searchInput.value)}” in Anime or Cinema</div>`;
+      }).join("") : `<div class="none">Nothing found for “${esc(searchInput.value)}” in Anime, Cinema, Cartoons or Sports</div>`;
       suggest.classList.add("open");
     });
 
     searchInput.addEventListener("keydown", ev => {
       if (ev.key === "Enter") {
-        state.query = searchInput.value;
+        const qText = searchInput.value.trim();
+        const qLow = qText.toLowerCase();
+        if (qLow) {
+          const allHits = CATALOG.filter(x =>
+            x.t.toLowerCase().includes(qLow) || (x.g || []).join(" ").toLowerCase().includes(qLow) ||
+            (x.league || "").toLowerCase().includes(qLow) ||
+            x.section.toLowerCase().includes(qLow) || x.sub.toLowerCase().includes(qLow)
+          );
+          const curHasHits = state.section !== "Home" && allHits.some(x => x.section === state.section);
+          if (state.section === "Home" || !curHasHits) {
+            setSection(allHits[0]?.section || "Cinema");
+            if (searchInput) searchInput.value = qText;
+          }
+        }
+        state.query = qText;
         state.browseLimit = BROWSE_STEP;
         renderMain();
         closeSuggest();
