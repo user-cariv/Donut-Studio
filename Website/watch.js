@@ -814,8 +814,8 @@
       if (!al) {
         list.push({ type: "FAST · HD", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
       }
-      list.push({ type: "HINDI · 4K", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: true });
-      list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: true });
+      list.push({ type: "HINDI · 4K", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false });
+      list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false });
     }
 
     return list;
@@ -831,8 +831,8 @@
     // Keep vidly.pro (with Zephyr 4K + Hindi audio picker hint) as Server 3 backup.
     const vidlink = { type: "DONUT HD · 1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
     const vidnest = { type: "FAST · HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
-    const vidly = { type: "HINDI · 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: true };
-    const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: true };
+    const vidly = { type: "HINDI · 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false };
+    const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false };
     const ordered = [vidlink, vidnest, vidly, gold];
     return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
   }
@@ -868,7 +868,7 @@
           type: (el.dataset.type || "sub").toUpperCase(),
           name: (el.dataset.serverName || "Server").trim(),
           url,
-          sandboxSafe: true
+          sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(url)
         });
       }
     }
@@ -1207,10 +1207,14 @@
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
-    const shieldBadgeHtml = `<span class="dw-shield-pill" id="dwShieldBadge" title="Known QR/popup hosts are blocked automatically. For zero in-player ads on TV/mobile, set DNS to dns.adguard-dns.com.">🛡 Clean Servers${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span>`;
+    const activeSrv = player.servers[player.activeServerIdx] || null;
+    const useSandbox = Boolean(activeSrv ? activeSrv.sandboxSafe : /vidlink\.pro|vidnest\.fun/i.test(liveUrl));
+    const sandboxAttr = useSandbox ? ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"' : "";
+    const shieldLabel = useSandbox ? "Ad-Safe Sandbox" : "Clean Servers";
+    const shieldBadgeHtml = `<span class="dw-shield-pill" id="dwShieldBadge" title="Server 1 & 2 block popups, popunders, and tab redirects automatically at the browser level (no ad blocker needed).">🛡 ${shieldLabel}${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span>`;
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Connecting to Donut Watch…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvBar = player.servers.length
@@ -1380,7 +1384,7 @@
                 type: `${s.type || "SUB"} · LIVE`,
                 name: `Server ${player.servers.length + 1}`,
                 url: s.url,
-                sandboxSafe: true
+                sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(s.url)
               }));
             if (added.length) {
               const baseLen = player.servers.length;
@@ -1440,7 +1444,7 @@
         const seen = new Set(servers.map(s => s.url));
         for (const s of liveSrvs) {
           if (s.url && !seen.has(s.url)) {
-            servers.unshift({ type: `${s.type || "SUB"} · LIVE`, name: "Server", url: s.url, sandboxSafe: true });
+            servers.unshift({ type: `${s.type || "SUB"} · LIVE`, name: "Server", url: s.url, sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(s.url) });
             seen.add(s.url);
           }
         }
