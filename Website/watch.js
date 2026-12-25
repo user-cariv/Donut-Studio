@@ -2049,8 +2049,8 @@
     renderMain();
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems] = await Promise.all([
-      fetch("aniwatch-catalog.json?v=2").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cinema-catalog.json?v=1").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("aniwatch-catalog.json?v=202612250439").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cinema-catalog.json?v=202612250440").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     buildCatalog(animeItems, cinemaItems);
     loadState();

@@ -1,0 +1,54 @@
+name: Update Donut Watch catalog
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: watch-catalog-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+
+      - name: Sync latest AniWatch & NetMirror catalog
+        run: node scripts/update-watch-catalog.mjs
+
+      - name: Validate updated JSON and script syntax
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('Website/aniwatch-catalog.json','utf8')); JSON.parse(require('fs').readFileSync('Website/cinema-catalog.json','utf8'));"
+          node --check Website/watch.js
+
+      - name: Commit catalog updates and trigger Pages deploy
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- Website/aniwatch-catalog.json Website/cinema-catalog.json Website/watch.html Website/watch.js; then
+            echo "No new Donut Watch catalog updates found."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Website/aniwatch-catalog.json Website/cinema-catalog.json Website/watch.html Website/watch.js
+          git commit -m "[site-only] Auto-update Donut Watch catalog from AniWatch & NetMirror"
+          git push origin main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          gh workflow run deploy-pages.yml --ref main -f site_only=true

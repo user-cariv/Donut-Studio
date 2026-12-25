@@ -5,6 +5,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      site_only:
+        description: "Publish updated Website files only without rebuilding desktop apps"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -15,11 +21,11 @@ concurrency:
 
 jobs:
   macos:
-    if: "!contains(github.event.head_commit.message, '[windows-only]') && (contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')))"
+    if: "!(github.event_name == 'workflow_dispatch' && inputs.site_only) && !contains(github.event.head_commit.message, '[windows-only]') && (contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')))"
     uses: ./.github/workflows/build-donut-boost-macos.yml
 
   mac-apps:
-    if: "!contains(github.event.head_commit.message, '[windows-only]') && (contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')))"
+    if: "!(github.event_name == 'workflow_dispatch' && inputs.site_only) && !contains(github.event.head_commit.message, '[windows-only]') && (contains(github.event.head_commit.message, '[mac-apps]') || (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]')))"
     runs-on: macos-26
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -66,7 +72,7 @@ jobs:
           if-no-files-found: error
 
   adblocker-macos:
-    if: "!contains(github.event.head_commit.message, '[windows-only]') && (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
+    if: "!(github.event_name == 'workflow_dispatch' && inputs.site_only) && !contains(github.event.head_commit.message, '[windows-only]') && (!contains(github.event.head_commit.message, '[prebuilt-boost]') && !contains(github.event.head_commit.message, '[site-only]'))"
     runs-on: macos-26
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -82,7 +88,7 @@ jobs:
 
   build:
     needs: [macos, adblocker-macos, mac-apps]
-    if: always() && !cancelled() && (contains(github.event.head_commit.message, '[windows-only]') || (needs.macos.result == 'success' && needs.adblocker-macos.result == 'success' && needs.mac-apps.result == 'success'))
+    if: always() && !cancelled() && !(github.event_name == 'workflow_dispatch' && inputs.site_only) && (contains(github.event.head_commit.message, '[windows-only]') || (needs.macos.result == 'success' && needs.adblocker-macos.result == 'success' && needs.mac-apps.result == 'success'))
     permissions:
       contents: read
       actions: read
@@ -600,7 +606,7 @@ jobs:
 
   prebuilt:
     needs: [macos, mac-apps]
-    if: always() && !cancelled() && (contains(github.event.head_commit.message, '[prebuilt-boost]') || contains(github.event.head_commit.message, '[site-only]')) && (!contains(github.event.head_commit.message, '[mac-apps]') || (needs.macos.result == 'success' && needs.mac-apps.result == 'success'))
+    if: always() && !cancelled() && ((github.event_name == 'workflow_dispatch' && inputs.site_only) || contains(github.event.head_commit.message, '[prebuilt-boost]') || contains(github.event.head_commit.message, '[site-only]')) && (!contains(github.event.head_commit.message, '[mac-apps]') || (needs.macos.result == 'success' && needs.mac-apps.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -627,7 +633,7 @@ jobs:
         shell: pwsh
         run: ./.github/scripts/Add-CleanRoutes.ps1 -SiteDirectory Website
       - name: Update website and product headers without rebuilding apps
-        if: contains(github.event.head_commit.message, '[site-only]')
+        if: (github.event_name == 'workflow_dispatch' && inputs.site_only) || contains(github.event.head_commit.message, '[site-only]')
         run: |
           grep -F "$(grep -oE 'hub.css[?]v=[^"]+' Website/index.html | head -1)" _site/index.html
           mkdir -p _site/launcher
