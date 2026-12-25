@@ -569,7 +569,7 @@
     }
 
     const P = pool();
-    const rowLimit = tvMode ? 6 : 14;
+    const rowLimit = tvMode ? 8 : 14;
     const trending = P.filter(x => x.tag === "trending");
     const fresh = P.filter(x => x.tag === "new" || x.y >= 2024);
     const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
@@ -582,9 +582,9 @@
         + rowSection("Anime Series", "Complete episodes ready to stream", bySub("Anime Series"))
         + rowSection("Anime Movies", "Feature films in one sitting", bySub("Anime Movies"))
         + rowSection("Top Rated Anime", "Highest scored anime", top)
+        + rowSection("Action Anime", "Fights worth rewinding", genreRow("Action"))
         + (tvMode ? "" :
             rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, rowLimit))
-          + rowSection("Action Anime", "Fights worth rewinding", genreRow("Action"))
           + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
           + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance")));
     } else {
@@ -592,10 +592,10 @@
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
         + rowSection("Bollywood Hits", "Dil se, for every mood", bySub("Bollywood"))
         + rowSection("Binge-Worthy Web Series", "One more episode. Always.", bySub("Web Series"))
+        + rowSection("Top Rated", "Highest scored in Cinema", top)
+        + rowSection("Action", "Full throttle", genreRow("Action"))
         + (tvMode ? "" :
-            rowSection("Top Rated", "Highest scored in Cinema", top)
-          + rowSection("Action", "Full throttle", genreRow("Action"))
-          + rowSection("Comedy", "Laughs on demand", genreRow("Comedy")));
+            rowSection("Comedy", "Laughs on demand", genreRow("Comedy")));
     }
 
     const list = filteredCatalog();
@@ -2033,14 +2033,22 @@
   function focusAndScrollTv(el) {
     el.focus({ preventScroll: true });
     const row = el.closest(".row");
-    if (row) {
+    if (row && row.scrollWidth > row.clientWidth + 4) {
       const rr = row.getBoundingClientRect();
       const er = el.getBoundingClientRect();
-      const delta = (er.left + er.width / 2) - (rr.left + rr.width / 2);
-      row.scrollLeft += delta;
+      if (er.left < rr.left || er.right > rr.right) {
+        row.scrollLeft += (er.left + er.width / 2) - (rr.left + rr.width / 2);
+      }
     }
-    el.scrollIntoView({ behavior: "auto", block: "nearest", inline: "nearest" });
-    if (window.scrollX) window.scrollTo(0, window.scrollY);
+    const r = el.getBoundingClientRect();
+    const vh = window.innerHeight || 1080;
+    const topPad = 110;
+    const botPad = 48;
+    if (r.top < topPad) {
+      window.scrollTo(0, Math.max(0, window.scrollY + r.top - topPad));
+    } else if (r.bottom > vh - botPad) {
+      window.scrollTo(0, window.scrollY + r.bottom - (vh - botPad));
+    }
   }
 
   function tvCandidates() {

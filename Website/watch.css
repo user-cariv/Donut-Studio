@@ -710,10 +710,32 @@ body.tv-mode *,body.tv-mode *::before,body.tv-mode *::after{
 body.tv-mode #main>section:not(.watch-home){content-visibility:visible!important;contain-intrinsic-size:none!important}
 body.tv-mode main,body.tv-mode .hero,body.tv-mode section,body.tv-mode footer{background:#06070c!important}
 body.tv-mode #donut-ai-root{display:none!important}
-body.tv-mode .row{scroll-snap-type:none!important;scroll-behavior:auto!important;contain:layout style}
-body.tv-mode .card,body.tv-mode .cw-card{contain:layout style}
-body.tv-mode .card .poster{border:2px solid transparent!important;background:#10131f!important}
-body.tv-mode .cw-thumb{border:2px solid transparent!important;background:#10131f!important}
+body.tv-mode .sec-head{padding:0 48px!important;margin-bottom:12px!important}
+body.tv-mode .sec-head .arrows{display:none!important}
+body.tv-mode .row{scroll-snap-type:none!important;scroll-behavior:auto!important;gap:16px!important;padding:6px 48px 18px!important;overflow-x:auto!important}
+body.tv-mode .card,body.tv-mode .cw-card{contain:none!important}
+/* Pure clean Netflix-style TV posters: zero gradient/text-overlay blending over JPEGs */
+body.tv-mode .card .poster .shade,
+body.tv-mode .card .poster .p-title,
+body.tv-mode .card .poster .p-meta,
+body.tv-mode .card .poster .tag,
+body.tv-mode .card .poster .hover-play{display:none!important}
+body.tv-mode .card .poster{border:3px solid transparent!important;border-radius:10px!important;background:#121521!important}
+body.tv-mode .card .c-title{margin-top:8px!important;font-size:14.5px!important;min-height:0!important;-webkit-line-clamp:1!important}
+body.tv-mode .card .c-sub{display:none!important}
+body.tv-mode .cw-thumb{border:3px solid transparent!important;border-radius:10px!important;background:#121521!important}
+body.tv-mode .cw-thumb .shade,
+body.tv-mode .cw-thumb .play-chip,
+body.tv-mode .cw-thumb .left{display:none!important}
+body.tv-mode .cw-card:not(:focus-within) .cw-remove{display:none!important}
+body.tv-mode .cw-card{width:calc((100% - 48px) / 4)!important;flex:none!important}
+body.tv-mode .cw-card h3{margin-top:8px!important;font-size:15px!important}
+body.tv-mode .card{width:calc((100% - 112px) / 8)!important;flex:none!important}
+body.tv-mode .card.ranked{width:calc((100% - 112px) / 8)!important;padding-left:0!important}
+body.tv-mode .grid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:16px!important}
+body.tv-mode .grid .card{width:auto!important}
+body.tv-mode .poster{height:auto!important;aspect-ratio:2/3!important}
+body.tv-mode .cw-thumb{height:auto!important;aspect-ratio:16/9!important}
 body.tv-mode .hero-bg img:not(.on){display:none!important}
 body.tv-mode .overlay{background:#06070c!important;transition:none!important}
 body.tv-mode .sheet{background:#0b0d16!important;transition:none!important}
@@ -754,6 +776,7 @@ body.tv-mode .hero-inner{
   padding:128px 48px 54px!important;max-width:780px
 }
 body.tv-mode main{margin-top:0!important}
+body.tv-mode section{padding:18px 0 4px!important}
 body.tv-mode footer{padding:18px 48px!important}
 body.tv-mode .nav-links button.on,
 body.tv-mode .nav-links button.on:focus,
@@ -789,11 +812,16 @@ body.tv-mode .card:focus,body.tv-mode .card:focus-visible{
 }
 body.tv-mode .card:focus .poster,body.tv-mode .card:focus-visible .poster{
   border-color:#fff!important;
-  box-shadow:0 0 0 3px #fff!important
+  box-shadow:none!important
 }
-body.tv-mode .cw-thumb:focus,body.tv-mode .cw-thumb:focus-visible,
+body.tv-mode .cw-thumb:focus,body.tv-mode .cw-thumb:focus-visible{
+  border-color:#fff!important;
+  box-shadow:none!important;
+  z-index:6
+}
 body.tv-mode .watch-choices button:focus,body.tv-mode .watch-choices button:focus-visible{
-  box-shadow:0 0 0 3px #fff!important;
+  border:3px solid #fff!important;
+  box-shadow:none!important;
   z-index:6
 }
 body.tv-mode .nav-links button:focus,body.tv-mode .nav-links button:focus-visible,
