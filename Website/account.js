@@ -150,6 +150,7 @@
   const settingsUrl = new URL("account-settings/", document.baseURI);
   const subscriptionUrl = new URL("subscription/", document.baseURI);
   const billingUrl = new URL("billing/", document.baseURI);
+  const continueWatchingUrl = new URL("continue-watching/", document.baseURI);
   const getSettingsUrl = () => {
     const destination = new URL(settingsUrl);
     const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
@@ -164,6 +165,12 @@
   };
   const getBillingUrl = () => {
     const destination = new URL(billingUrl);
+    const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
+    destination.searchParams.set("from", location.pathname + section);
+    return destination;
+  };
+  const getContinueWatchingUrl = () => {
+    const destination = new URL(continueWatchingUrl);
     const section = /^#[\w-]+$/.test(location.hash) && location.hash !== "#account" ? location.hash : "";
     destination.searchParams.set("from", location.pathname + section);
     return destination;
@@ -1260,6 +1267,8 @@
       window.location.assign(getSubscriptionUrl());
     } else if (action === "billing") {
       window.location.assign(getBillingUrl());
+    } else if (action === "watch:history") {
+      window.location.assign(getContinueWatchingUrl());
     } else if (action === "logo") {
       openLogoModal();
     } else if (action === "signout") {

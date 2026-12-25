@@ -668,6 +668,9 @@ jobs:
           cp -r Website/games-assets/. _site/games-assets/
           cp Website/watch.{html,css,js} Website/watch-sw.js Website/rating.js Website/rating.css Website/aniwatch-catalog.json Website/cinema-catalog.json Website/cartoon-catalog.json Website/sports-highlights.json Website/watch-hero-* Website/donut-watch-* _site/
           cp Website/watch/index.html _site/watch/
+          cp Website/continue-watching.{html,css,js} _site/
+          mkdir -p _site/continue-watching
+          cp Website/continue-watching/index.html _site/continue-watching/
           node .github/scripts/update-product-headers.cjs
           grep -q 'Donut Launcher is a product of' _site/launcher/index.html
           test "$(grep -c 'product-download-status.*Coming soon' _site/launcher/index.html)" -eq 0

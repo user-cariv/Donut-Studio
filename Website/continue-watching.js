@@ -1,0 +1,280 @@
+(() => {
+  "use strict";
+
+  const STORE_PREFIX = "donut_watch_u_v3";
+  const TABS = ["Anime", "Cinema", "Cartoons", "Sports"];
+  const PLAY_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  let activeTab = "Anime";
+  let catalogIndex = new Map();
+  let rawEntries = [];
+  let loadedCatalogs = false;
+
+  const qs = new URLSearchParams(location.search);
+  const qTab = qs.get("tab") || (location.hash || "").slice(1);
+  if (qTab) {
+    const found = TABS.find(t => t.toLowerCase() === qTab.toLowerCase());
+    if (found) activeTab = found;
+  }
+
+  function getUid() {
+    const uid = window.DonutAccount?.getUserId?.();
+    if (uid) return uid;
+    const u = window.DonutAccount?.getUser?.();
+    return u ? (u.id || u.email || u.username || u.name || null) : null;
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const r = s % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    return `${m}:${String(r).padStart(2, "0")}`;
+  }
+
+  function readLocalStore(uid) {
+    if (!uid) return null;
+    try { return JSON.parse(localStorage.getItem(`${STORE_PREFIX}_${uid}`) || "null"); } catch { return null; }
+  }
+
+  function mergeEntries(a, b) {
+    const map = new Map();
+    for (const it of [...(a || []), ...(b || [])]) {
+      if (!it) continue;
+      const key = it.k || (it.id !== undefined ? `id:${it.id}` : "");
+      if (!key) continue;
+      const prev = map.get(key);
+      if (!prev || Number(it.at || 0) >= Number(prev.at || 0)) map.set(key, it);
+    }
+    return [...map.values()].sort((x, y) => Number(y.at || 0) - Number(x.at || 0));
+  }
+
+  function loadAllEntries() {
+    const uid = getUid();
+    if (!uid) return [];
+    const local = readLocalStore(uid);
+    const localList = Array.isArray(local?.continueWatching) ? local.continueWatching : [];
+    const remoteList = Array.isArray(window.DonutAccount?.getPreferences?.()?.watchContinueWatching)
+      ? window.DonutAccount.getPreferences().watchContinueWatching
+      : [];
+    return mergeEntries(localList, remoteList);
+  }
+
+  function removeEntry(key) {
+    const uid = getUid();
+    if (!uid || !key) return;
+    const local = readLocalStore(uid) || {};
+    const nextLocal = (Array.isArray(local.continueWatching) ? local.continueWatching : [])
+      .filter(it => (it.k || `id:${it.id}`) !== key);
+    local.continueWatching = nextLocal;
+    try { localStorage.setItem(`${STORE_PREFIX}_${uid}`, JSON.stringify(local)); } catch {}
+    const remotePrefs = window.DonutAccount?.getPreferences?.() || {};
+    const nextRemote = (Array.isArray(remotePrefs.watchContinueWatching) ? remotePrefs.watchContinueWatching : [])
+      .filter(it => (it.k || `id:${it.id}`) !== key);
+    window.DonutAccount?.savePreferences?.({ ...remotePrefs, watchContinueWatching: nextRemote });
+    rawEntries = rawEntries.filter(it => (it.k || `id:${it.id}`) !== key);
+    render();
+  }
+
+  function indexCatalogs(anime, cinema, cartoons, highlights) {
+    const map = new Map();
+    for (const x of (anime || [])) {
+      if (x?.aid) map.set(`aid:${x.aid}`, {
+        section: "Anime",
+        t: x.t || x.n || "Anime",
+        p: x.art || x.poster || x.p || "",
+        isMovie: x.k === "Movie"
+      });
+    }
+    for (const x of (cinema || [])) {
+      if (x?.tmdb) map.set(`tmdb:${x.tmdbType === "tv" ? "tv" : "movie"}:${x.tmdb}`, {
+        section: "Cinema",
+        t: x.n || x.t || "Cinema",
+        p: x.backdrop || x.art || x.p || "",
+        isMovie: x.tmdbType !== "tv"
+      });
+    }
+    for (const x of (cartoons || [])) {
+      if (x?.tmdb) map.set(`tmdb:${x.tmdbType === "tv" ? "tv" : "movie"}:${x.tmdb}`, {
+        section: "Cartoons",
+        t: x.n || x.t || "Cartoon",
+        p: x.backdrop || x.art || x.p || "",
+        isMovie: x.tmdbType !== "tv"
+      });
+    }
+    for (const x of (highlights || [])) {
+      if (x?.id) map.set(`sp:hl-${x.id}`, {
+        section: "Sports",
+        t: x.t || "Match Highlights",
+        p: x.p || `https://i.ytimg.com/vi/${x.id}/hqdefault.jpg`,
+        isMovie: true,
+        isSport: true
+      });
+    }
+    catalogIndex = map;
+  }
+
+  function resolveEntry(raw) {
+    const k = String(raw.k || "");
+    const found = k ? catalogIndex.get(k) : null;
+    if (found) {
+      return {
+        k,
+        section: found.section,
+        t: found.t,
+        p: found.p,
+        isMovie: found.isMovie,
+        ep: Number(raw.ep || 1),
+        season: Number(raw.season || 1),
+        tSec: Math.max(0, Number(raw.t || 0)),
+        pct: Math.max(1, Math.min(99, Number(raw.pct || 1))),
+        left: raw.left || `${Math.max(1, Number(raw.pct || 1))}%`
+      };
+    }
+    if (raw.sec && TABS.includes(raw.sec)) {
+      return {
+        k,
+        section: raw.sec,
+        t: raw.title || "Resume Title",
+        p: raw.img || "",
+        isMovie: Boolean(raw.isMovie),
+        ep: Number(raw.ep || 1),
+        season: Number(raw.season || 1),
+        tSec: Math.max(0, Number(raw.t || 0)),
+        pct: Math.max(1, Math.min(99, Number(raw.pct || 1))),
+        left: raw.left || `${Math.max(1, Number(raw.pct || 1))}%`
+      };
+    }
+    return null;
+  }
+
+  function watchResumeUrl(it) {
+    const base = new URL("watch/", document.baseURI);
+    base.searchParams.set("resume", it.k);
+    base.searchParams.set("se", String(it.season));
+    base.searchParams.set("ep", String(it.ep));
+    if (it.tSec > 0) base.searchParams.set("t", String(Math.floor(it.tSec)));
+    base.hash = it.section.toLowerCase();
+    return base.href;
+  }
+
+  function renderTabs(counts) {
+    document.querySelectorAll("#cw-tabs .cw-tab").forEach(btn => {
+      const tab = btn.dataset.tab;
+      const on = tab === activeTab;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+      const badge = btn.querySelector(".cw-count");
+      if (badge) badge.textContent = String(counts[tab] || 0);
+    });
+  }
+
+  function render() {
+    const host = document.getElementById("cw-content");
+    if (!host) return;
+    const uid = getUid();
+    const counts = { Anime: 0, Cinema: 0, Cartoons: 0, Sports: 0 };
+
+    if (!uid) {
+      renderTabs(counts);
+      host.innerHTML = `<div class="cw-empty"><h2>Sign in to see Continue Watching</h2><p>Your Anime, Cinema, Cartoons, and Sports progress syncs automatically across Phone, Desktop, and Smart TV.</p><button type="button" class="cw-btn" id="cw-signin-btn">Sign In →</button></div>`;
+      document.getElementById("cw-signin-btn")?.addEventListener("click", () => window.DonutAccount?.open?.("signin"));
+      return;
+    }
+
+    const hydrated = rawEntries.map(resolveEntry).filter(Boolean);
+    for (const it of hydrated) counts[it.section] = (counts[it.section] || 0) + 1;
+    renderTabs(counts);
+
+    const list = hydrated.filter(it => it.section === activeTab);
+    if (!list.length) {
+      const exploreUrl = new URL("watch/", document.baseURI);
+      exploreUrl.hash = activeTab.toLowerCase();
+      host.innerHTML = `<div class="cw-empty"><h2>Nothing in ${esc(activeTab)} yet</h2><p>${loadedCatalogs ? `Start watching any title in ${esc(activeTab)} and it will appear here so you can resume anytime.` : "Loading your synced history…"}</p><a class="cw-btn" href="${esc(exploreUrl.href)}">Explore ${esc(activeTab)} →</a></div>`;
+      return;
+    }
+
+    host.innerHTML = `<div class="cw-grid">${list.map(it => {
+      const sub = it.section === "Sports"
+        ? `Sports · ${it.left}`
+        : (it.isMovie ? `Movie${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}` : `S${it.season} · E${it.ep}${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}`);
+      const img = it.p ? `<img src="${esc(it.p)}" alt="${esc(it.t)}" loading="lazy" decoding="async">` : "";
+      return `<article class="cw-item">`
+        + `<button type="button" class="cw-remove" data-remove="${esc(it.k)}" aria-label="Remove ${esc(it.t)}">×</button>`
+        + `<a class="cw-thumb" href="${esc(watchResumeUrl(it))}" aria-label="Resume ${esc(it.t)}">`
+        + `${img}<div class="cw-shade"></div>`
+        + `<div class="cw-play"><span>${PLAY_SVG}</span></div>`
+        + `<span class="cw-left">${esc(it.left)}</span>`
+        + `<div class="cw-bar"><i style="width:${it.pct}%"></i></div>`
+        + `</a>`
+        + `<div class="cw-meta"><strong>${esc(it.t)}</strong><span>${esc(sub)}</span></div>`
+        + `</article>`;
+    }).join("")}</div>`;
+
+    host.querySelectorAll("[data-remove]").forEach(btn => {
+      btn.addEventListener("click", ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        removeEntry(btn.dataset.remove);
+      });
+    });
+  }
+
+  document.getElementById("cw-tabs")?.addEventListener("click", e => {
+    const btn = e.target.closest(".cw-tab");
+    if (!btn || !btn.dataset.tab) return;
+    activeTab = btn.dataset.tab;
+    try { history.replaceState(null, "", `#${activeTab.toLowerCase()}`); } catch {}
+    render();
+  });
+
+  function refreshEntries() {
+    rawEntries = loadAllEntries();
+    render();
+  }
+
+  async function init() {
+    const back = document.getElementById("cw-back");
+    if (back) back.href = new URL("watch/", document.baseURI).href;
+
+    if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
+      document.documentElement.classList.add("tv-mode");
+      document.body.classList.add("tv-mode");
+      window.addEventListener("wheel", ev => {
+        const raw = ev.deltaY || 0;
+        if (!raw) return;
+        const px = ev.deltaMode === 1 ? raw * 36 : ev.deltaMode === 2 ? raw * window.innerHeight * 0.8 : raw;
+        window.scrollBy(0, Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.4);
+      }, { passive: true, capture: true });
+    }
+    document.addEventListener("keydown", ev => {
+      const kc = ev.keyCode || 0;
+      if (kc === 461 || kc === 10009) {
+        ev.preventDefault();
+        if (back?.href) window.location.assign(back.href);
+      }
+    });
+
+    rawEntries = loadAllEntries();
+    render();
+
+    const [anime, cinema, cartoons, highlights] = await Promise.all([
+      fetch("aniwatch-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch("cinema-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch("cartoon-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch("sports-highlights.json").then(r => r.ok ? r.json() : []).catch(() => [])
+    ]);
+    indexCatalogs(anime, cinema, cartoons, highlights);
+    loadedCatalogs = true;
+    rawEntries = loadAllEntries();
+    render();
+  }
+
+  window.addEventListener("donut-account-change", refreshEntries);
+  window.addEventListener("donut-preferences-change", refreshEntries);
+  setTimeout(refreshEntries, 500);
+  setTimeout(refreshEntries, 1400);
+  init();
+})();

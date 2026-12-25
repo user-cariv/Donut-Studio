@@ -172,6 +172,7 @@
 
   function itemKey(x) {
     if (x.aid) return `aid:${x.aid}`;
+    if (x.sportId) return `sp:${x.sportId}`;
     if (x.tmdb) return `tmdb:${x.tmdbType || "movie"}:${x.tmdb}`;
     return `t:${x.section}:${x.t}`;
   }
@@ -181,6 +182,10 @@
     if (key.startsWith("aid:")) {
       const aid = Number(key.slice(4));
       return CATALOG.find(x => x.aid === aid) || null;
+    }
+    if (key.startsWith("sp:")) {
+      const sid = key.slice(3);
+      return CATALOG.find(x => x.sportId === sid) || null;
     }
     if (key.startsWith("tmdb:")) {
       const parts = key.split(":");
@@ -426,7 +431,11 @@
         dur: Math.max(60, Math.floor(c.dur || 1440)),
         pct: c.pct || 1,
         left: rLeft(c),
-        at: Number(c.at || Date.now())
+        at: Number(c.at || Date.now()),
+        sec: x.section,
+        title: x.t,
+        img: x.art || x.poster || "",
+        isMovie: x.type === "Movie"
       };
     }).filter(Boolean).slice(0, 20);
   }
@@ -1522,6 +1531,7 @@
         player.servers = x.sportServers;
         player.activeServerIdx = sIdx;
         player.embedUrl = x.sportServers[sIdx]?.url || "";
+        saveProgress(id, sIdx + 1, 1, x.isHighlight ? 15 : 50, x.isHighlight ? 600 : 10800, 0, false);
         renderPlayerShell(x, { title: x.statusLabel || "Live", body: "" });
         return;
       }
@@ -2568,9 +2578,22 @@
     restartHeroTimer();
     requestAnimationFrame(movePills);
     setTimeout(movePills, 250);
+    const resumeQs = new URLSearchParams(location.search);
+    const resumeKey = resumeQs.get("resume");
+    const tryAutoResume = () => {
+      if (!resumeKey) return false;
+      const target = findCatalogByItemKey(resumeKey);
+      if (!target) return false;
+      setSection(target.section);
+      openPlayer(target.id, Number(resumeQs.get("ep") || 1), 0, Number(resumeQs.get("se") || 1), Number(resumeQs.get("t") || 0));
+      try { const u = new URL(location.href); u.searchParams.delete("resume"); u.searchParams.delete("se"); u.searchParams.delete("ep"); u.searchParams.delete("t"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {}
+      return true;
+    };
+    const resumedNow = tryAutoResume();
     const refreshLiveSports = () => fetchLiveSports().then(sportItems => {
       if (!sportItems.length || currentDetail !== null || player.id !== null) return;
       buildCatalog(animeItems, cinemaItems, cartoonItems, sportItems.concat(highlightItems));
+      if (!resumedNow && resumeKey && resumeKey.startsWith("sp:")) tryAutoResume();
       if (state.section === "Sports" || state.query.trim()) {
         renderHero();
         renderMain();
