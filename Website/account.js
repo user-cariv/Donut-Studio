@@ -269,6 +269,18 @@
           <p class="account-message" id="account-logo-message" aria-live="polite"></p>
         </form>
       </div>
+      <div class="account-panel" id="account-panel-subscription" role="region" aria-label="Subscription" hidden>
+        <div class="account-sub-card">
+          <span class="account-sub-badge">Coming Soon · Free</span>
+          <h3>Free for current users</h3>
+          <p>Paid subscription plans will arrive in the future, but Donut Studio remains free for all current users.</p>
+          <div class="account-sub-meta">
+            <div><strong>Current plan</strong><span>Free (Early Member)</span></div>
+            <div><strong>Status</strong><span>Active · Full access</span></div>
+          </div>
+        </div>
+        <button class="account-primary" type="button" id="account-sub-close">Got it</button>
+      </div>
       <div class="account-panel" id="account-panel-menu" role="region" aria-label="Account quick menu" hidden>
         <div class="account-user-card">
           <div class="account-avatar" id="account-menu-avatar">A</div>
@@ -315,6 +327,7 @@
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2-2.3 3.4"/><path d="M12 17h.01"/></svg>',
     signout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>',
     image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/></svg>',
     camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
     chevron: '<svg class="account-dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>'
@@ -344,6 +357,8 @@
   const copyEl = layer.querySelector("#account-copy");
   const menuPanel = layer.querySelector("#account-panel-menu");
   const logoPanel = layer.querySelector("#account-panel-logo");
+  const subPanel = layer.querySelector("#account-panel-subscription");
+  const subCloseBtn = layer.querySelector("#account-sub-close");
   const logoPreviewEl = layer.querySelector("#account-logo-preview");
   const logoPreviewNameEl = layer.querySelector("#account-logo-preview-name");
   const logoPresetsEl = layer.querySelector("#account-logo-presets");
@@ -556,14 +571,14 @@
     const p = location.pathname.toLowerCase();
     const items = [
       { action: "settings", icon: "user", label: "Account Settings" },
+      { action: "subscription", icon: "card", label: "Subscription" },
       { action: "logo", icon: "image", label: "Change Account Logo" }
     ];
     if (prod === "watch" || /\/watch(?:\/|\.html)?$/i.test(p)) {
       items.push(
         { action: "watch:watchlist", icon: "bookmark", label: "My Watchlist" },
         { action: "watch:history", icon: "history", label: "Viewing History" },
-        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" },
-        { href: "index.html#support", icon: "help", label: "Support" }
+        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
       );
     } else if (prod === "games" || /\/games(?:\/|\.html)?$/i.test(p)) {
       items.push(
@@ -575,23 +590,20 @@
     } else if (prod === "attendance" || /\/attendance(?:\/|\.html)?$/i.test(p)) {
       items.push(
         { action: "attendance:sync", icon: "refresh", label: "Sync Account Data" },
-        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" },
-        { href: "index.html#support", icon: "help", label: "Support" }
+        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
       );
     } else if (p === "/" || p === "/Donut-Studio/" || /\/index\.html$/i.test(p)) {
       items.push(
         { href: "#apps", icon: "grid", label: "All Donut Apps" },
         { href: "watch.html", icon: "play", label: "Donut Watch" },
-        { href: "games.html", icon: "gamepad", label: "Donut Games" },
-        { href: "#support", icon: "help", label: "Support" }
+        { href: "games.html", icon: "gamepad", label: "Donut Games" }
       );
     } else {
       const hasDl = Boolean(document.getElementById("downloads"));
       if (hasDl) items.push({ href: "#downloads", icon: "download", label: "Downloads & Setup" });
       items.push(
         { href: "index.html", icon: "home", label: "Donut Studio Home" },
-        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" },
-        { href: "index.html#support", icon: "help", label: "Support" }
+        { href: "index.html#apps", icon: "grid", label: "All Donut Apps" }
       );
     }
     return items;
@@ -711,7 +723,27 @@
       logoMessageEl.dataset.kind = "";
     }
     if (logoPanel) logoPanel.hidden = false;
+    if (subPanel) subPanel.hidden = true;
     renderLogoModalState();
+    layer.hidden = false;
+    document.body.style.overflow = "hidden";
+    dialog.focus({ preventScroll: true });
+  };
+
+  const openSubscriptionModal = () => {
+    closeDropdown();
+    if (menuPanel) menuPanel.hidden = true;
+    if (logoPanel) logoPanel.hidden = true;
+    const resetPanel = layer.querySelector("#account-panel-reset");
+    if (resetPanel) resetPanel.hidden = true;
+    panels.forEach((p) => { p.hidden = true; });
+    if (tabsWrap) tabsWrap.hidden = true;
+    if (guestButton) guestButton.hidden = true;
+    if (titleEl) titleEl.textContent = "Subscription.";
+    if (copyEl) copyEl.textContent = "Coming soon — free for all current users.";
+    const note = layer.querySelector(".account-preview-note");
+    if (note) note.textContent = "";
+    if (subPanel) subPanel.hidden = false;
     layer.hidden = false;
     document.body.style.overflow = "hidden";
     dialog.focus({ preventScroll: true });
@@ -727,6 +759,7 @@
     closeDropdown();
     if (menuPanel) menuPanel.hidden = true;
     if (logoPanel) logoPanel.hidden = true;
+    if (subPanel) subPanel.hidden = true;
     if (tabsWrap) tabsWrap.hidden = false;
     if (titleEl) titleEl.textContent = "One account, every Donut Studio app.";
     if (copyEl) copyEl.textContent = accountCopy;
@@ -739,6 +772,7 @@
   };
   const close = () => {
     if (logoPanel) logoPanel.hidden = true;
+    if (subPanel) subPanel.hidden = true;
     layer.hidden = true;
     document.body.style.overflow = "";
   };
@@ -1206,6 +1240,8 @@
     closeDropdown();
     if (action === "settings") {
       window.location.assign(getSettingsUrl());
+    } else if (action === "subscription") {
+      openSubscriptionModal();
     } else if (action === "logo") {
       openLogoModal();
     } else if (action === "signout") {
@@ -1216,6 +1252,7 @@
       window.dispatchEvent(new CustomEvent("donut-account-menu", { detail: { action } }));
     }
   });
+  subCloseBtn?.addEventListener("click", close);
   logoPresetsEl?.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-logo-preset]");
     if (!btn) return;
@@ -1459,7 +1496,7 @@
         layer.querySelector("#account-password-new")?.focus();
       } else if (authUser && returningFromAuthLink && !recovering && !settingsPage) {
         window.location.replace(settingsUrl);
-      } else if (authUser && !layer.hidden && (!menuPanel || menuPanel.hidden) && (!logoPanel || logoPanel.hidden) && !recovering && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+      } else if (authUser && !layer.hidden && (!menuPanel || menuPanel.hidden) && (!logoPanel || logoPanel.hidden) && (!subPanel || subPanel.hidden) && !recovering && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
         close();
       } else if (event === "SIGNED_OUT") {
         recovering = false;
