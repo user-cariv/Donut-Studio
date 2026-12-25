@@ -499,8 +499,8 @@ footer .logo .mark svg{width:34px;height:34px}
 .choice-art::after { content:""; background:linear-gradient(0deg,#080b14 0%,#080b14de 30%,#080b1400 82%) }
 [data-nav="anime"] .choice-art { background-image:url("watch-hero-anime.jpg"); background-position:center 24% }
 [data-nav="cinema"] .choice-art { background-image:url("watch-hero-cinema.jpg") }
-[data-nav="cartoons"] .choice-art { background-image:url("donut-watch-thumbnail.png"); background-size:auto 249%; background-position:90% 44% }
-[data-nav="sports"] .choice-art { background-image:url("watch-hero-sports.jpg"); background-position:center 35% }
+[data-nav="cartoons"] .choice-art { background-image:url("watch-hero-cartoons.jpg?v=2"); background-position:center 30% }
+[data-nav="sports"] .choice-art { background-image:url("watch-hero-sports.jpg?v=2"); background-position:center 28% }
 .watch-choices strong { font-size:clamp(28px,3vw,46px); letter-spacing:-.05em }
 .watch-choices span:not(.choice-art) { font-size:15px; line-height:1.55; color:#e0e3ef; margin:8px 0 24px; min-height:4.65em }
 .watch-choices b { background:white; color:#10131c; padding:13px 19px; border-radius:30px; font-size:14px }
@@ -517,7 +517,6 @@ footer .logo .mark svg{width:34px;height:34px}
   .choice-art::after { background:linear-gradient(90deg,#080b14f7,#080b14ac 55%,#080b140a) }
   .watch-choices span:not(.choice-art) { min-height:0; max-width:74%; margin:5px 0 14px; font-size:13px }
   .watch-choices b { font-size:12px; padding:9px 14px }
-  [data-nav="cartoons"] .choice-art { background-size:365% auto; background-position:90% 49% }
   .bottom-bar { max-width:420px; margin-inline:auto }
   .bottom-bar [data-mnav="search"] { display:none }
 }
