@@ -2134,6 +2134,21 @@
     }
   }, { passive: true });
 
+  // LG webOS Magic Remote scroll wheel support
+  window.addEventListener("wheel", ev => {
+    if (!tvMode || $("#overlay")?.classList.contains("open")) return;
+    const row = ev.target?.closest?.(".row");
+    if (row && row.scrollWidth > row.clientWidth + 4 && Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) {
+      row.scrollLeft += ev.deltaX;
+      ev.preventDefault();
+      return;
+    }
+    if (Math.abs(ev.deltaY) > 0) {
+      window.scrollBy(0, ev.deltaY * 1.15);
+      ev.preventDefault();
+    }
+  }, { passive: false });
+
   document.addEventListener("keydown", ev => {
     const tag = (document.activeElement?.tagName || "").toUpperCase();
     const inInput = tag === "INPUT" || tag === "TEXTAREA";
