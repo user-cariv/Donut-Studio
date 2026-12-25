@@ -206,7 +206,7 @@
     const modalPill = document.querySelector("#sub-modal .sub-early-pill");
     if (paid) {
       if (pill) { pill.classList.add("is-paid"); pill.innerHTML = "<i></i> Paid plan active for your account"; }
-      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. Pick a plan below and pay via UPI (8928426270@fam).";
+      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. Pick a plan below and pay via UPI.";
       if (modalPill) { modalPill.classList.add("is-paid"); modalPill.innerHTML = "<i></i> Paid Plan · Pay via UPI"; }
       if (modalOk) modalOk.textContent = "Close";
     } else {
@@ -225,7 +225,7 @@
     if (modalTitle) modalTitle.textContent = plan.kicker === "Everything" ? plan.name : `${plan.kicker} · ${includedList}`;
     if (modalCopy) {
       modalCopy.textContent = paid
-        ? "Paid billing is enabled for your account. Tap below to scan the live UPI QR code for 8928426270@fam and complete payment."
+        ? "Paid billing is enabled for your account. Continue below to pay securely via UPI."
         : "Paid subscriptions are coming soon. Because you are a current Donut Watch user, you already have free access today — no payment is required.";
     }
     const numPrice = cycle === "yearly" ? plan.yearly : plan.monthly;
@@ -244,13 +244,13 @@
         <div class="sub-modal-row"><span>Plan price</span><strong>${esc(price)}</strong></div>
         <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
         <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
-        <div class="sub-modal-row"><span>UPI ID</span><strong>8928426270@fam</strong></div>
+        <div class="sub-modal-row"><span>Payment Method</span><strong>UPI</strong></div>
         <div class="sub-modal-row"><span>Amount due</span><strong>${esc(price)}</strong></div>
       ` : `
         <div class="sub-modal-row"><span>Future price</span><strong>${esc(price)}</strong></div>
         <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
         <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
-        <div class="sub-modal-row"><span>UPI ID</span><strong>8928426270@fam</strong></div>
+        <div class="sub-modal-row"><span>Payment Method</span><strong>UPI</strong></div>
         <div class="sub-modal-row"><span>Your price today</span><strong>₹0 · Free (Current User)</strong></div>
       `;
     }

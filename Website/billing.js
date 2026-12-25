@@ -1,6 +1,7 @@
 (() => {
   "use strict";
 
+  // Merchant UPI ID stays strictly inside the generated QR/payment URI — never shown as UI text
   const MERCHANT_UPI = "8928426270@fam";
   const MERCHANT_NAME = "Donut Watch";
   const SAVED_UPI_PREFIX = "donut_saved_upi_v1_";
@@ -61,57 +62,13 @@
     return SAVED_UPI_PREFIX + uid;
   }
 
-  function renderAccountDetails() {
-    const user = window.DonutAccount?.getUser?.();
-    const paid = isPaidAccount(user);
-    const nameEl = document.getElementById("bill-user-name");
-    const emailEl = document.getElementById("bill-user-email");
-    const statusRow = document.querySelector("#bill-account-rows .bill-row:last-child strong");
-    const earlyPill = document.querySelector(".bill-early-pill");
-    const subtitle = document.querySelector(".bill-subtitle");
-    const planTitle = document.getElementById("plan-title");
-    const planPrice = document.querySelector(".bill-price");
-    const planCopy = document.querySelector(".bill-card-featured .bill-copy");
-    const qrNote = document.querySelector(".bill-note");
-    if (nameEl && emailEl) {
-      if (user) {
-        nameEl.textContent = user.name || user.username || "Donut Member";
-        emailEl.textContent = user.email || "—";
-      } else {
-        nameEl.textContent = "Not signed in";
-        emailEl.textContent = "Sign in to link billing";
-      }
-    }
-    if (paid) {
-      if (earlyPill) { earlyPill.classList.add("is-paid"); earlyPill.innerHTML = "<i></i> Paid billing active for your account"; }
-      if (subtitle) subtitle.textContent = "Paid billing is enabled for your Donut Watch account. Pay via UPI QR code (8928426270@fam) or save your UPI ID below.";
-      if (planTitle) planTitle.textContent = "Paid Plan · Payment Required";
-      if (planPrice) planPrice.innerHTML = `<strong>₹${currentAmount}</strong><small>${currentNote.includes("Yearly") ? "/year" : "/month"}</small>`;
-      if (planCopy) planCopy.textContent = "Your account is set to paid billing. Choose your plan below and complete payment using the live UPI QR code for 8928426270@fam.";
-      if (statusRow) { statusRow.textContent = "Paid Plan"; statusRow.className = "is-paid"; }
-      if (qrNote) qrNote.textContent = "Scan the QR code with GPay, PhonePe, Paytm, FamPay, or BHIM to complete payment for your selected plan.";
-    } else {
-      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = "<i></i> Free for current users · Billing coming soon"; }
-      if (subtitle) subtitle.textContent = "Manage your Donut Watch plan, payment methods, and invoices in one place. No payment is required today.";
-      if (planTitle) planTitle.textContent = "Early Member · Free";
-      if (planPrice) planPrice.innerHTML = `<strong>₹0</strong><small>/month</small>`;
-      if (planCopy) planCopy.textContent = "You currently have full access across Desktop, Mobile, and Smart TV at zero cost. When paid plans launch, all current users remain free while new subscriptions unlock Single, Combo, and All Inclusive tiers.";
-      if (statusRow) { statusRow.textContent = "Active · Free"; statusRow.className = "is-mint"; }
-      if (qrNote) qrNote.textContent = "Current Donut Watch users keep free access — payment is only needed if you choose to support or pre-pay your plan.";
-    }
-    renderSavedUpi();
-  }
-
-  /* ================= LIVE UPI QR CODE ================= */
   let currentAmount = 120;
   let currentNote = "All Inclusive · Yearly";
 
   const qrBox = document.getElementById("bill-qr-box");
   const qrCaption = document.getElementById("bill-qr-caption");
   const upiLink = document.getElementById("bill-upi-link");
-  const customInput = document.getElementById("bill-custom-input");
   const chipsWrap = document.getElementById("bill-amount-chips");
-  const copyBtn = document.getElementById("bill-copy-upi");
 
   function buildUpiUri(amount, note) {
     const params = new URLSearchParams({
@@ -140,10 +97,57 @@
         qr.addData(uri);
         qr.make();
         qrBox.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
-        return;
       } catch {}
     }
-    qrBox.textContent = MERCHANT_UPI;
+  }
+
+  function renderSavedUpi() {
+    let saved = "";
+    try { saved = localStorage.getItem(upiStorageKey()) || ""; } catch {}
+    const sub = document.getElementById("bill-user-method-sub");
+    const removeBtn = document.getElementById("bill-remove-upi");
+    const upiInput = document.getElementById("bill-user-upi-input");
+    if (sub) sub.textContent = saved ? `Saved: ${saved}` : "No UPI ID saved yet";
+    if (removeBtn) removeBtn.hidden = !saved;
+    if (upiInput && !upiInput.value && saved) upiInput.value = saved;
+  }
+
+  function renderAccountDetails() {
+    const user = window.DonutAccount?.getUser?.();
+    const paid = isPaidAccount(user);
+    const nameEl = document.getElementById("bill-user-name");
+    const emailEl = document.getElementById("bill-user-email");
+    const statusRow = document.querySelector("#bill-account-rows .bill-row:last-child strong");
+    const earlyPill = document.querySelector(".bill-early-pill");
+    const subtitle = document.querySelector(".bill-subtitle");
+    const planTitle = document.getElementById("plan-title");
+    const planPrice = document.querySelector(".bill-price");
+    const planCopy = document.querySelector(".bill-card-featured .bill-copy");
+    if (nameEl && emailEl) {
+      if (user) {
+        nameEl.textContent = user.name || user.username || "Donut Member";
+        emailEl.textContent = user.email || "—";
+      } else {
+        nameEl.textContent = "Not signed in";
+        emailEl.textContent = "Sign in to link billing";
+      }
+    }
+    if (paid) {
+      if (earlyPill) { earlyPill.classList.add("is-paid"); earlyPill.innerHTML = "<i></i> Paid billing active for your account"; }
+      if (subtitle) subtitle.textContent = "Complete your Donut Watch payment securely using UPI.";
+      if (planTitle) planTitle.textContent = "Paid Plan · Payment Required";
+      if (planPrice) planPrice.innerHTML = `<strong>₹${currentAmount}</strong><small>${currentNote.includes("Yearly") ? "/year" : "/month"}</small>`;
+      if (planCopy) planCopy.textContent = "Select a plan amount below and pay using UPI.";
+      if (statusRow) { statusRow.textContent = "Paid Plan"; statusRow.className = "is-paid"; }
+    } else {
+      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = "<i></i> Free for current users · Billing coming soon"; }
+      if (subtitle) subtitle.textContent = "Manage your Donut Watch plan, payment methods, and invoices in one place.";
+      if (planTitle) planTitle.textContent = "Early Member · Free";
+      if (planPrice) planPrice.innerHTML = `<strong>₹0</strong><small>/month</small>`;
+      if (planCopy) planCopy.textContent = "You currently have full access across Desktop, Mobile, and Smart TV at zero cost.";
+      if (statusRow) { statusRow.textContent = "Active · Free"; statusRow.className = "is-mint"; }
+    }
+    renderSavedUpi();
   }
 
   function applyQuerySelection() {
@@ -157,7 +161,6 @@
       const niceCycle = qCycle === "yearly" ? "Yearly" : (qCycle === "monthly" ? "Monthly" : "");
       const nicePlan = qOpt || (qPlan === "all-inclusive" ? "All Inclusive" : qPlan === "combo" ? "Combo Plan" : qPlan === "single" ? "Single Plan" : "Donut Watch");
       currentNote = niceCycle ? `${nicePlan} · ${niceCycle}` : nicePlan;
-      if (customInput) customInput.value = String(currentAmount);
       if (chipsWrap) {
         chipsWrap.querySelectorAll(".bill-chip").forEach(btn => {
           btn.classList.toggle("is-active", Number(btn.dataset.amt) === currentAmount);
@@ -173,58 +176,16 @@
     if (!amt) return;
     currentAmount = amt;
     currentNote = btn.dataset.label || "Donut Watch";
-    if (customInput) customInput.value = String(amt);
     chipsWrap.querySelectorAll(".bill-chip").forEach(b => b.classList.toggle("is-active", b === btn));
     renderQr();
   });
 
-  customInput?.addEventListener("input", () => {
-    const raw = Number(customInput.value);
-    if (raw >= 1 && raw <= 100000) {
-      currentAmount = Math.round(raw);
-      currentNote = "Donut Watch Plan";
-      chipsWrap?.querySelectorAll(".bill-chip").forEach(b => {
-        b.classList.toggle("is-active", Number(b.dataset.amt) === currentAmount);
-      });
-      renderQr();
-    }
-  });
-
-  copyBtn?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(MERCHANT_UPI);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = MERCHANT_UPI;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand("copy"); } catch {}
-      ta.remove();
-    }
-    copyBtn.textContent = "Copied ✓";
-    setTimeout(() => { copyBtn.textContent = "Copy UPI ID"; }, 1800);
-  });
-
-  /* ================= USER'S SAVED UPI ID ================= */
+  // Mobile-only: save user's UPI ID and launch pre-filled UPI payment link
   const upiForm = document.getElementById("bill-user-upi-form");
   const upiInput = document.getElementById("bill-user-upi-input");
-  const savedBadge = document.getElementById("bill-saved-upi-badge");
   const removeBtn = document.getElementById("bill-remove-upi");
   const msgEl = document.getElementById("bill-upi-msg");
   const UPI_RX = /^[\w.-]{2,}@[a-zA-Z0-9.-]{2,}$/;
-
-  function renderSavedUpi() {
-    let saved = "";
-    try { saved = localStorage.getItem(upiStorageKey()) || ""; } catch {}
-    if (savedBadge) {
-      savedBadge.hidden = !saved;
-      savedBadge.textContent = saved ? `Saved: ${saved}` : "";
-    }
-    if (removeBtn) removeBtn.hidden = !saved;
-    if (upiInput && !upiInput.value && saved) upiInput.value = saved;
-  }
 
   upiForm?.addEventListener("submit", e => {
     e.preventDefault();
@@ -232,16 +193,18 @@
     if (!UPI_RX.test(val)) {
       if (msgEl) {
         msgEl.classList.add("is-err");
-        msgEl.textContent = "Please enter a valid UPI ID (e.g. name@okaxis or 9876543210@ybl).";
+        msgEl.textContent = "Please enter a valid UPI ID (e.g. yourname@okaxis or 9876543210@ybl).";
       }
       return;
     }
     try { localStorage.setItem(upiStorageKey(), val); } catch {}
+    renderSavedUpi();
+    const uri = buildUpiUri(currentAmount, currentNote);
     if (msgEl) {
       msgEl.classList.remove("is-err");
-      msgEl.textContent = `Saved ${val} as your UPI payment method.`;
+      msgEl.textContent = `Saved ${val}. Opening payment link for ₹${currentAmount}…`;
     }
-    renderSavedUpi();
+    setTimeout(() => { window.location.href = uri; }, 250);
   });
 
   removeBtn?.addEventListener("click", () => {
