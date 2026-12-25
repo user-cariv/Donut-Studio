@@ -47,6 +47,12 @@
     return window.DonutAccount?.getUserId?.() || window.DonutAccount?.getUser?.()?.id || '';
   }
 
+  function trackGamesActive() {
+    if (!getSignedUid()) return;
+    const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || innerWidth <= 760;
+    void window.DonutAccount?.trackApp?.('games', isMob ? 'mobile-web' : 'web', 'active', '1.0');
+  }
+
   function applySyncedGamesState() {
     const uid = getSignedUid();
     if (!uid) return false;
@@ -1317,6 +1323,7 @@
     addEventListener('resize', () => syncNavPill(true), { passive: true });
     addEventListener('popstate', () => { readUrlState(); render(); });
     addEventListener('donut-account-change', () => {
+      trackGamesActive();
       applySyncedGamesState();
       if (!document.getElementById('game-player-stage')?.querySelector('iframe')) render();
     });
@@ -1438,6 +1445,7 @@
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
+      trackGamesActive();
       applySyncedGamesState();
       render();
       requestAnimationFrame(() => syncNavPill(false));

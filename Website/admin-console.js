@@ -11,13 +11,15 @@
     ['boost', 'Donut Boosts', 'png', ['windows', 'macos', 'browser-extension']],
     ['ad-blocker', 'Donut AdBlocker', 'webp', ['windows', 'macos', 'browser-extension']],
     ['attendance', 'Donut Attendance', 'png', ['web', 'mobile-web']],
-    ['launcher', 'Donut Launcher', 'png', ['windows', 'macos']]
+    ['launcher', 'Donut Launcher', 'png', ['windows', 'macos']],
+    ['games', 'Donut Games', 'png', ['web', 'mobile-web']],
+    ['watch', 'Donut Watch', 'png', ['web', 'mobile-web']]
   ];
   const icons = { 'ad-blocker': 'blocker' };
   const productTitle = Object.fromEntries(products.map(([id, title]) => [id, title]));
   const platformName = { windows: 'Windows', macos: 'macOS', android: 'Android', 'browser-extension': 'Browser extension', web: 'Web (Desktop)', 'mobile-web': 'Mobile Web / PWA' };
   const config = window.DONUT_SUPABASE_CONFIG;
-  let client, factorId, signedIn = false, mfaRequired = false, requestId = 0, reportDays = 30, userOffset = 0, userSearch = '', selectedAction;
+  let client, factorId, signedIn = false, mfaRequired = false, requestId = 0, reportDays = 30, userOffset = 0, userSearch = '', selectedAction, adminSelfId = '', adminSelfEmail = '';
   const usersPageSize = 40;
   const idleLimit = 15 * 60 * 1000;
   let lastActivity = 0, lockTimer, sessionDeadline = 0;
@@ -210,6 +212,11 @@
       await signOut('Admin access is unavailable for this account.');
       return;
     }
+    try {
+      const { data: sData } = await client.auth.getSession();
+      adminSelfId = sData?.session?.user?.id || '';
+      adminSelfEmail = String(sData?.session?.user?.email || '').trim().toLowerCase();
+    } catch {}
     signedIn = true;
     mfaRequired = Boolean(mfaRequiredState);
     updateMfaButton();
@@ -392,6 +399,17 @@
     byId('admin-products').replaceChildren(...products.map(([id, title, ext]) => link(id, title, 'admin-' + (icons[id] || id) + '.' + ext)));
   }
 
+  function isRealUserEntry(entry) {
+    if (!entry || entry.protected || entry.is_anonymous) return false;
+    if (adminSelfId && (entry.id === adminSelfId || entry.user_id === adminSelfId)) return false;
+    const email = String(entry.email || '').trim();
+    const name = String(entry.name || '').trim();
+    if (!email || !email.includes('@') || !name) return false;
+    if (adminSelfEmail && email.toLowerCase() === adminSelfEmail) return false;
+    if (/^(?:anonymous(?:\s+(?:user|device))?|anon|guest|website\s+visitor(?:\s*\(anonymous\))?|donut\s+admin)$/i.test(name)) return false;
+    return true;
+  }
+
   function userIdentityNode(user) {
     const box = node('div', undefined, 'user-ident');
     box.append(node('strong', user.name || user.email || '—'));
@@ -439,12 +457,12 @@
   function renderActivity(route, rows, productUsers, liveFeed) {
     const product = products.find(item => item[0] === route);
     const data = product ? rows.filter(row => row.product === route) : rows;
-    const scopedUsers = Array.isArray(productUsers)
+    const scopedUsers = (Array.isArray(productUsers)
       ? (product ? productUsers.filter(item => item.product === route) : productUsers)
-      : [];
-    const scopedFeed = Array.isArray(liveFeed)
+      : []).filter(isRealUserEntry);
+    const scopedFeed = (Array.isArray(liveFeed)
       ? (product ? liveFeed.filter(item => item.product === route) : liveFeed)
-      : [];
+      : []).filter(isRealUserEntry);
     const header = heading(product?.[1] || 'Home', product ? 'Signed-in users, active devices, and downloads by platform' : 'Signed-in users, active devices, and downloads across Donut Studio');
     const dateRange = node('label', undefined, 'filter'), period = node('select');
     period.setAttribute('aria-label', 'Reporting period');
@@ -494,10 +512,10 @@
     const coverage = section(
       'Tracking accuracy',
       product
-        ? (product[0] === 'attendance'
-          ? 'Every signed-in Donut Attendance user on desktop or mobile web is recorded.'
+        ? (['attendance', 'games', 'watch'].includes(product[0])
+          ? 'Every signed-in ' + product[1] + ' user on desktop or mobile web is recorded.'
           : 'Desktop/extension device check-ins require user opt-in; signed-in web downloads are linked to accounts.')
-        : 'Attendance tracks every signed-in user automatically; desktop apps log opt-in devices and signed-in downloads.'
+        : 'Web apps (Attendance, Games, Watch) track signed-in users automatically; desktop apps log opt-in devices and signed-in downloads.'
     );
     coverage.append(node('p', 'All Donut Studio products remain 100% free.', 'payment-empty'));
     const overview = node('div', undefined, 'overview-grid');
@@ -563,8 +581,12 @@
   }
 
   function renderUsers(data) {
+    const rawUsers = Array.isArray(data?.users) ? data.users : [];
+    const visibleUsers = rawUsers.filter(isRealUserEntry);
+    const hiddenOnPage = rawUsers.length - visibleUsers.length;
+    const displayTotal = Math.max(visibleUsers.length, Number(data?.total || 0) - hiddenOnPage);
     const header = heading('Users', 'Donut Studio accounts');
-    const panel = section('User directory', number.format(data.total) + ' matching accounts');
+    const panel = section('User directory', number.format(displayTotal) + ' matching accounts');
     panel.classList.add('user-directory');
     const filters = node('form', undefined, 'admin-filters');
     const input = node('input');
@@ -581,17 +603,16 @@
       userOffset = 0;
       renderRoute();
     });
-    const rows = data.users.map(user => {
+    const rows = visibleUsers.map(user => {
       const actions = node('div', undefined, 'admin-row-actions');
-      if (user.protected) actions.textContent = 'Protected admin';
-      else actions.append(button('Edit', 'user-edit', () => openUserEdit(user)));
-      return [user.name || '—', user.email, user.verified_at ? 'Verified' : 'Pending verification', formatUserApps(user.apps), dateText(user.joined), dateText(user.last_sign_in), actions];
+      actions.append(button('Edit', 'user-edit', () => openUserEdit(user)));
+      return [user.name, user.email, user.verified_at ? 'Verified' : 'Pending verification', formatUserApps(user.apps), dateText(user.joined), dateText(user.last_sign_in), actions];
     });
     const pagination = node('div', undefined, 'admin-page-controls');
     const previous = button('Previous', 'user-edit', () => { userOffset -= usersPageSize; renderRoute(); });
     const next = button('Next', 'user-edit', () => { userOffset += usersPageSize; renderRoute(); });
     previous.disabled = userOffset === 0;
-    next.disabled = userOffset + usersPageSize >= data.total;
+    next.disabled = userOffset + usersPageSize >= Number(data?.total || 0);
     pagination.append(previous, next);
     panel.append(filters, makeTable(['User', 'Email', 'Status', 'Apps', 'Joined', 'Last sign-in', 'Actions'], rows), pagination);
     view.replaceChildren(header, panel);

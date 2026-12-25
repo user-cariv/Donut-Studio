@@ -129,6 +129,12 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
+  function trackWatchActive() {
+    if (!getSignedInUserId()) return;
+    const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || innerWidth <= 760;
+    void window.DonutAccount?.trackApp?.("watch", isMob ? "mobile-web" : "web", "active", "1.0");
+  }
+
   function itemKey(x) {
     if (x.aid) return `aid:${x.aid}`;
     if (x.tmdb) return `tmdb:${x.tmdbType || "movie"}:${x.tmdb}`;
@@ -1998,6 +2004,7 @@
   });
 
   window.addEventListener("donut-account-change", () => {
+    trackWatchActive();
     loadState();
     renderHero();
     renderMain();
@@ -2053,6 +2060,7 @@
       fetch("cinema-catalog.json?v=202612250440").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     buildCatalog(animeItems, cinemaItems);
+    trackWatchActive();
     loadState();
     renderHero();
     renderMain();
