@@ -222,11 +222,15 @@ img { display: block; max-width: 100%; }
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  max-width: 165px;
+  max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   transition: transform 0.18s var(--ease), background 0.18s var(--ease);
+}
+.tv-hdr-right .account-trigger[data-signed-in="true"] {
+  min-width: 88px;
+  padding: 0 18px;
 }
 .tv-hdr-right .account-trigger:hover {
   background: #ffffff;
