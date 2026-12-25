@@ -1207,14 +1207,10 @@
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
-    const activeSrv = player.servers[player.activeServerIdx] || null;
-    const useSandbox = Boolean(activeSrv ? activeSrv.sandboxSafe : /vidlink\.pro|vidnest\.fun/i.test(liveUrl));
-    const sandboxAttr = useSandbox ? ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"' : "";
-    const shieldLabel = useSandbox ? "Ad-Safe Sandbox" : "Clean Servers";
-    const shieldBadgeHtml = `<span class="dw-shield-pill" id="dwShieldBadge" title="Server 1 & 2 block popups, popunders, and tab redirects automatically at the browser level (no ad blocker needed).">🛡 ${shieldLabel}${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span>`;
+    const shieldBadgeHtml = `<span class="dw-shield-pill" id="dwShieldBadge" title="Known QR/popup hosts are blocked. For zero in-player ads on TV/mobile, set Private DNS to dns.adguard-dns.com.">🛡 Clean Servers${shieldBlockedCount ? ` · ${shieldBlockedCount} blocked` : ""}</span>`;
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Connecting to Donut Watch…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epLabel)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvBar = player.servers.length
