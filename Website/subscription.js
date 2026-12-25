@@ -9,6 +9,7 @@
       desc: "Every anime series and movie in Sub & Dub.",
       monthly: 10,
       yearly: 75,
+      devices: "1 device",
       featured: false,
       cta: "Buy Now",
       includes: { anime: true, cinema: false, cartoons: false, sports: false },
@@ -17,8 +18,8 @@
         { label: "Cinema (Movies & Web Series)", on: false },
         { label: "Cartoons", on: false, soon: true },
         { label: "Sports", on: false, soon: true },
-        { label: "HD streaming & cloud sync", on: true },
-        { label: "Desktop, Mobile & Smart TV", on: true }
+        { label: "1 device (Desktop, Mobile or TV)", on: true },
+        { label: "HD streaming & cloud sync", on: true }
       ]
     },
     {
@@ -28,6 +29,7 @@
       desc: "Full anime catalog plus Hollywood, Bollywood & web series.",
       monthly: 15,
       yearly: 90,
+      devices: "2 devices",
       featured: false,
       cta: "Buy Now",
       includes: { anime: true, cinema: true, cartoons: false, sports: false },
@@ -36,8 +38,8 @@
         { label: "Cinema (Movies & Web Series)", on: true },
         { label: "Cartoons", on: false, soon: true },
         { label: "Sports", on: false, soon: true },
-        { label: "HD streaming & cloud sync", on: true },
-        { label: "Desktop, Mobile & Smart TV", on: true }
+        { label: "2 devices at once", on: true },
+        { label: "HD streaming & cloud sync", on: true }
       ]
     },
     {
@@ -47,6 +49,7 @@
       desc: "Movies, web series, and upcoming live sports coverage.",
       monthly: 20,
       yearly: 100,
+      devices: "2 devices",
       featured: false,
       cta: "Buy Now",
       includes: { anime: false, cinema: true, cartoons: false, sports: true },
@@ -55,8 +58,8 @@
         { label: "Cinema (Movies & Web Series)", on: true },
         { label: "Cartoons", on: false, soon: true },
         { label: "Sports", on: true, soon: true },
-        { label: "HD streaming & cloud sync", on: true },
-        { label: "Desktop, Mobile & Smart TV", on: true }
+        { label: "2 devices at once", on: true },
+        { label: "HD streaming & cloud sync", on: true }
       ]
     },
     {
@@ -66,6 +69,7 @@
       desc: "Unlock Anime, Cinema, Cartoons, and Sports in one plan.",
       monthly: 30,
       yearly: 120,
+      devices: "4 devices",
       featured: true,
       badge: "Best Value",
       cta: "Buy Now",
@@ -75,8 +79,8 @@
         { label: "Cinema (Movies & Web Series)", on: true },
         { label: "Cartoons", on: true, soon: true },
         { label: "Sports", on: true, soon: true },
-        { label: "HD streaming & cloud sync", on: true },
-        { label: "Desktop, Mobile & Smart TV", on: true }
+        { label: "4 devices at once", on: true },
+        { label: "HD streaming & cloud sync", on: true }
       ]
     }
   ];
@@ -207,6 +211,7 @@
       modalSummary.innerHTML = `
         <div class="sub-modal-row"><span>Future price</span><strong>${esc(price)}</strong></div>
         <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
+        <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
         <div class="sub-modal-row"><span>Your price today</span><strong>₹0 · Free (Current User)</strong></div>
       `;
     }
