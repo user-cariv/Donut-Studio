@@ -2,7 +2,7 @@ name: Update Donut Watch catalog
 
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 */3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,12 +27,12 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Sync latest AniWatch & NetMirror catalog
+      - name: Sync latest AniWatch, NetMirror & ToonPlay Cartoons catalog
         run: node scripts/update-watch-catalog.mjs
 
       - name: Validate updated JSON and script syntax
         run: |
-          node -e "JSON.parse(require('fs').readFileSync('Website/aniwatch-catalog.json','utf8')); JSON.parse(require('fs').readFileSync('Website/cinema-catalog.json','utf8'));"
+          node -e "for (const f of ['Website/aniwatch-catalog.json','Website/cinema-catalog.json','Website/cartoon-catalog.json']) JSON.parse(require('fs').readFileSync(f,'utf8'));"
           node --check Website/watch.js
 
       - name: Commit catalog updates and trigger Pages deploy
@@ -40,15 +40,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if git diff --quiet -- Website/aniwatch-catalog.json Website/cinema-catalog.json Website/watch.html Website/watch.js; then
+          if git diff --quiet -- Website/aniwatch-catalog.json Website/cinema-catalog.json Website/cartoon-catalog.json Website/watch.html Website/watch.js; then
             echo "No new Donut Watch catalog updates found."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Website/aniwatch-catalog.json Website/cinema-catalog.json Website/watch.html Website/watch.js
-          git commit -m "[site-only] Auto-update Donut Watch catalog from AniWatch & NetMirror"
-          git push origin main
+          git add Website/aniwatch-catalog.json Website/cinema-catalog.json Website/cartoon-catalog.json Website/watch.html Website/watch.js
+          git commit -m "[site-only] Auto-update Donut Watch catalog (Anime, Cinema & Cartoons)"
+          for attempt in 1 2 3; do
+            if git push origin main; then
+              break
+            fi
+            echo "Push rejected (attempt $attempt); rebasing onto origin/main..."
+            git fetch origin main
+            git rebase -X ours origin/main || { git rebase --abort; exit 1; }
+          done
           echo "changed=true" >> "$GITHUB_OUTPUT"
-          gh workflow run deploy-pages.yml --ref main -f site_only=true
+          gh workflow run deploy-pages.yml --ref main -f site_only=true || true

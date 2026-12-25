@@ -15,6 +15,7 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 const WEBSITE_DIR = path.join(REPO_ROOT, "Website");
 const ANIWATCH_PATH = path.join(WEBSITE_DIR, "aniwatch-catalog.json");
 const CINEMA_PATH = path.join(WEBSITE_DIR, "cinema-catalog.json");
+const CARTOON_PATH = path.join(WEBSITE_DIR, "cartoon-catalog.json");
 const WATCH_HTML_PATH = path.join(WEBSITE_DIR, "watch.html");
 const WATCH_JS_PATH = path.join(WEBSITE_DIR, "watch.js");
 
@@ -669,7 +670,188 @@ async function syncNetmirror(existingList) {
   };
 }
 
-function bumpCatalogVersions(animeChanged, cinemaChanged) {
+async function getJsonSafe(url, retries = 2) {
+  for (let i = 0; i <= retries; i++) {
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(12000) });
+      if (!r.ok) {
+        if (i === retries) return null;
+        await sleep(350 * (i + 1));
+        continue;
+      }
+      return await r.json();
+    } catch {
+      if (i === retries) return null;
+      await sleep(450 * (i + 1));
+    }
+  }
+  return null;
+}
+
+function normCartoonTitle(s) {
+  return String(s || "").toLowerCase().replace(/[:\-–—]/g, " ").replace(/\b(classic|the movie|season\s*\d+|rookie season)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function pickBestCinemeta(metas, title, year) {
+  if (!Array.isArray(metas) || !metas.length) return null;
+  const tNorm = normCartoonTitle(title);
+  const tExact = String(title || "").toLowerCase().trim();
+  const yNum = Number(year) || 0;
+  let best = null;
+  let bestScore = -1;
+  for (const m of metas.slice(0, 8)) {
+    const mn = String(m.name || "").toLowerCase().trim();
+    const mNorm = normCartoonTitle(m.name);
+    let score = 0;
+    if (mn === tExact) score += 100;
+    else if (mNorm === tNorm && tNorm) score += 80;
+    else if (mNorm && tNorm && (mNorm.includes(tNorm) || tNorm.includes(mNorm))) score += 45;
+    else {
+      const tw = new Set(tNorm.split(/\s+/).filter(w => w.length > 2));
+      const mw = mNorm.split(/\s+/).filter(w => w.length > 2);
+      const overlap = mw.filter(w => tw.has(w)).length;
+      if (overlap) score += Math.min(35, overlap * 12);
+    }
+    const ry = Number(String(m.releaseInfo || "").slice(0, 4)) || 0;
+    if (yNum && ry) {
+      if (ry === yNum) score += 35;
+      else if (Math.abs(ry - yNum) <= 1) score += 20;
+      else if (Math.abs(ry - yNum) > 3) score -= 12;
+    }
+    if (score > bestScore) { bestScore = score; best = m; }
+  }
+  return bestScore >= 30 ? best : metas[0];
+}
+
+async function syncCartoons(existingCartoons) {
+  const API = "https://animesalt.streamindia.co.in/api";
+  const CM = "https://v3-cinemeta.strem.io";
+  const nextList = existingCartoons.map(x => ({ ...x }));
+  const byTitleKey = new Map();
+  const byTmdb = new Map();
+  nextList.forEach((item, idx) => {
+    byTitleKey.set(normKey(item.n), idx);
+    byTmdb.set(`${item.tmdbType}:${item.tmdb}`, idx);
+  });
+
+  const s1 = await getJsonSafe(`${API}/cartoon/series?page=1`);
+  const m1 = await getJsonSafe(`${API}/cartoon/movies?page=1`);
+  if (!s1?.data?.length && !m1?.data?.length) {
+    console.warn("ToonPlay API returned no cartoon pages; keeping existing catalog.");
+    return { list: nextList, added: 0, updated: 0 };
+  }
+
+  const rawAll = [...(s1?.data || [])];
+  for (let p = 2; p <= (s1?.pagination?.totalPages || 1); p++) {
+    const j = await getJsonSafe(`${API}/cartoon/series?page=${p}`);
+    if (j?.data) rawAll.push(...j.data);
+  }
+  rawAll.push(...(m1?.data || []));
+  for (let p = 2; p <= (m1?.pagination?.totalPages || 1); p++) {
+    const j = await getJsonSafe(`${API}/cartoon/movies?page=${p}`);
+    if (j?.data) rawAll.push(...j.data);
+  }
+
+  const seenIds = new Set();
+  const addedItems = [];
+  let updated = 0;
+
+  for (const item of rawAll) {
+    if (!item?.id || seenIds.has(item.id)) continue;
+    seenIds.add(item.id);
+    const isMovie = item.type === "movie" || String(item.id).startsWith("movies-");
+    const tmdbType = isMovie ? "movie" : "tv";
+    const existingIdx = byTitleKey.get(normKey(item.title));
+
+    // Only fetch /api/info for new cartoons or series (to catch new episodes/seasons)
+    if (existingIdx !== undefined && isMovie) continue;
+    const info = (await getJsonSafe(`${API}/info?id=${encodeURIComponent(item.id)}`))?.anime;
+    if (!info) continue;
+
+    if (existingIdx !== undefined) {
+      const target = nextList[existingIdx];
+      if (!isMovie && Array.isArray(info.seasonsList) && info.seasonsList.length) {
+        const seasons = info.seasonsList
+          .map(s => ({ se: Number(s.season) || 0, ep: Number(s.episodeCount || (Array.isArray(s.episodes) ? s.episodes.length : 0)) || 0 }))
+          .filter(s => s.se > 0 && s.ep > 0)
+          .sort((a, b) => a.se - b.se);
+        const totalEp = seasons.reduce((a, s) => a + s.ep, 0);
+        if (totalEp > Number(target.e || 0) || seasons.length > (target.seasons?.length || 0)) {
+          target.seasons = seasons;
+          target.e = totalEp;
+          updated++;
+        }
+      }
+      continue;
+    }
+
+    const title = String(info.title || item.title || "").trim();
+    const year = Number(String(info.year || "").slice(0, 4)) || 0;
+    const cmType = isMovie ? "movie" : "series";
+    let search = await getJsonSafe(`${CM}/catalog/${cmType}/top/search=${encodeURIComponent(title)}.json`);
+    if (!search?.metas?.length) {
+      const cleaned = title.replace(/\s*:\s*(Classic|Rookie Season)\b/i, "").replace(/\s*[-–]\s*.*$/, "").trim();
+      if (cleaned && cleaned !== title) search = await getJsonSafe(`${CM}/catalog/${cmType}/top/search=${encodeURIComponent(cleaned)}.json`);
+    }
+    const match = pickBestCinemeta(search?.metas || [], title, year);
+    const meta = match?.id ? (await getJsonSafe(`${CM}/meta/${cmType}/${encodeURIComponent(match.id)}.json`))?.meta : null;
+    const tmdb = Number(meta?.moviedb_id || info.tmdb_id || 0);
+    if (!tmdb) continue;
+
+    const key = `${tmdbType}:${tmdb}`;
+    if (byTmdb.has(key)) continue;
+
+    const genres = [...new Set([...(Array.isArray(info.genres) ? info.genres : []), ...(Array.isArray(meta?.genres) ? meta.genres : [])])]
+      .filter(g => g && g !== "Animation")
+      .slice(0, 4);
+    if (!genres.length) genres.push("Family");
+    const langs = Array.isArray(info.languages) ? info.languages.map(l => String(l).toLowerCase()) : [];
+
+    const entry = {
+      id: `${slugify(title)}-${isMovie ? "m" : "s"}-${tmdb}`,
+      tmdb,
+      tmdbType,
+      n: title,
+      sub: isMovie ? "Cartoon Movies" : "Cartoon Series",
+      type: isMovie ? "Movie" : "Cartoon Series",
+      y: year || Number(String(meta?.releaseInfo || "").slice(0, 4)) || new Date().getFullYear(),
+      e: 1,
+      lang: langs.includes("hindi") ? "hi" : "en",
+      langs: Array.isArray(info.languages) ? info.languages : [],
+      s: Number(meta?.imdbRating || 0) || 7.2,
+      g: genres,
+      p: String(item.image || info.image || meta?.poster || "").replace(/\/w(?:185|342)\//, "/w500/"),
+      backdrop: info.backdrop || meta?.background || "",
+      logo: meta?.logo || "",
+      d: String(info.overview || meta?.description || `${title} — watch in HD on Donut Watch.`).trim()
+    };
+
+    if (!isMovie) {
+      let seasons = [];
+      if (Array.isArray(info.seasonsList) && info.seasonsList.length) {
+        seasons = info.seasonsList
+          .map(s => ({ se: Number(s.season) || 0, ep: Number(s.episodeCount || (Array.isArray(s.episodes) ? s.episodes.length : 0)) || 0 }))
+          .filter(s => s.se > 0 && s.ep > 0)
+          .sort((a, b) => a.se - b.se);
+      }
+      if (!seasons.length) seasons = [{ se: 1, ep: Math.max(1, Number(info.episodes) || 12) }];
+      entry.seasons = seasons;
+      entry.e = seasons.reduce((a, s) => a + s.ep, 0);
+    }
+
+    byTmdb.set(key, -1);
+    byTitleKey.set(normKey(title), -1);
+    addedItems.push(entry);
+  }
+
+  return {
+    list: addedItems.concat(nextList),
+    added: addedItems.length,
+    updated
+  };
+}
+
+function bumpCatalogVersions(animeChanged, cinemaChanged, cartoonChanged) {
   const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
   for (const filePath of [WATCH_HTML_PATH, WATCH_JS_PATH]) {
     if (!fs.existsSync(filePath)) continue;
@@ -681,6 +863,9 @@ function bumpCatalogVersions(animeChanged, cinemaChanged) {
     if (cinemaChanged) {
       src = src.replace(/cinema-catalog\.json\?v=[^"'\s)]+/g, `cinema-catalog.json?v=${stamp}`);
     }
+    if (cartoonChanged) {
+      src = src.replace(/cartoon-catalog\.json\?v=[^"'\s)]+/g, `cartoon-catalog.json?v=${stamp}`);
+    }
     if (src !== orig) fs.writeFileSync(filePath, src, "utf8");
   }
 }
@@ -688,16 +873,27 @@ function bumpCatalogVersions(animeChanged, cinemaChanged) {
 async function main() {
   const existingAnime = JSON.parse(fs.readFileSync(ANIWATCH_PATH, "utf8"));
   const existingCinema = JSON.parse(fs.readFileSync(CINEMA_PATH, "utf8"));
+  const existingCartoons = fs.existsSync(CARTOON_PATH) ? JSON.parse(fs.readFileSync(CARTOON_PATH, "utf8")) : [];
 
-  console.log(`Starting Donut Watch catalog sync (anime=${existingAnime.length}, cinema=${existingCinema.length})...`);
+  console.log(`Starting Donut Watch catalog sync (anime=${existingAnime.length}, cinema=${existingCinema.length}, cartoons=${existingCartoons.length})...`);
 
-  const [awResult, nmResult] = await Promise.all([
-    syncAniwatch(existingAnime),
-    syncNetmirror(existingCinema)
+  const safe = async (label, fn, fallback) => {
+    try { return await fn(); }
+    catch (err) {
+      console.warn(`[${label}] sync failed, keeping existing catalog:`, err?.message || err);
+      return { list: fallback, added: 0, updated: 0 };
+    }
+  };
+
+  const [awResult, nmResult, ctResult] = await Promise.all([
+    safe("AniWatch", () => syncAniwatch(existingAnime), existingAnime),
+    safe("NetMirror", () => syncNetmirror(existingCinema), existingCinema),
+    safe("ToonPlay Cartoons", () => syncCartoons(existingCartoons), existingCartoons)
   ]);
 
   const animeChanged = awResult.added > 0 || awResult.updated > 0;
   const cinemaChanged = nmResult.added > 0 || nmResult.updated > 0;
+  const cartoonChanged = ctResult.added > 0 || ctResult.updated > 0;
 
   if (animeChanged) {
     fs.writeFileSync(ANIWATCH_PATH, JSON.stringify(awResult.list), "utf8");
@@ -705,13 +901,17 @@ async function main() {
   if (cinemaChanged) {
     fs.writeFileSync(CINEMA_PATH, JSON.stringify(nmResult.list), "utf8");
   }
-  if (animeChanged || cinemaChanged) {
-    bumpCatalogVersions(animeChanged, cinemaChanged);
+  if (cartoonChanged) {
+    fs.writeFileSync(CARTOON_PATH, JSON.stringify(ctResult.list), "utf8");
+  }
+  if (animeChanged || cinemaChanged || cartoonChanged) {
+    bumpCatalogVersions(animeChanged, cinemaChanged, cartoonChanged);
   }
 
   console.log(
     `Sync complete -> Anime: +${awResult.added} added, ${awResult.updated} updated (total=${awResult.list.length}) | ` +
-    `Cinema: +${nmResult.added} added, ${nmResult.updated} updated (total=${nmResult.list.length})`
+    `Cinema: +${nmResult.added} added, ${nmResult.updated} updated (total=${nmResult.list.length}) | ` +
+    `Cartoons: +${ctResult.added} added, ${ctResult.updated} updated (total=${ctResult.list.length})`
   );
 }
 

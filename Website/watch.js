@@ -2479,16 +2479,20 @@
     restartHeroTimer();
     requestAnimationFrame(movePills);
     setTimeout(movePills, 250);
-    fetchLiveSports().then(sportItems => {
+    const refreshLiveSports = () => fetchLiveSports().then(sportItems => {
       if (!sportItems.length) return;
       buildCatalog(animeItems, cinemaItems, cartoonItems, sportItems);
       loadState();
-      if (state.section === "Sports" || state.query.trim()) {
+      if ((state.section === "Sports" || state.query.trim()) && player.id === null) {
         renderHero();
         renderMain();
         restartHeroTimer();
       }
     });
+    refreshLiveSports();
+    setInterval(() => {
+      if (!document.hidden && state.section === "Sports" && player.id === null) refreshLiveSports();
+    }, 180000);
   }
 
   init();
