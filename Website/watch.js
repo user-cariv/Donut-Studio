@@ -1398,11 +1398,11 @@
       + `</div></div></div></div>`;
   }
 
-  const PAID_ONLY_EMAILS = new Set(["arivchoudhary16112007@gmail.com"]);
+  const PAID_ONLY_EMAILS = new Set();
 
   function isPaymentRequiredForWatch() {
-    const email = String(window.DonutAccount?.getUser?.()?.email || "").trim().toLowerCase();
-    return Boolean(email && PAID_ONLY_EMAILS.has(email));
+    // Streaming is currently free for all users; Pricing & Billing pages remain live as-is.
+    return false;
   }
 
   function renderWatchPaywall(x) {
