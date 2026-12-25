@@ -1,15 +1,15 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="clean-route.js" data-clean-path="account-settings/"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co">
   <title>Account Settings · Donut Studio</title>
   <link rel="icon" href="donut-home-logo.svg?v=1">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
   <link rel="stylesheet" href="hub.css">
-  <link rel="stylesheet" href="account.css?v=profile-edit-8">
+  <link rel="stylesheet" href="account.css?v=avatar-1">
   <link rel="stylesheet" href="account-settings.css?v=6">
   <link rel="stylesheet" href="donut-ai.css?v=7">
   <link rel="stylesheet" href="site-motion.css?v=1">
@@ -17,12 +17,12 @@
 <body data-account-settings>
   <script src="theme-sync.js?v=4"></script>
   <header class="hub-nav">
-    <a class="hub-brand" href="index.html"><span class="hub-mark"><img src="donut-home-logo.svg?v=1" alt=""></span>Donut Studio</a>
-    <nav aria-label="Donut Studio"><a href="index.html">Home</a><a href="index.html#apps">Other Apps</a><a href="index.html#support">Support</a></nav>
+    <a class="hub-brand" href="./"><span class="hub-mark"><img src="donut-home-logo.svg?v=1" alt=""></span>Donut Studio</a>
+    <nav aria-label="Donut Studio"><a href="./">Home</a><a href="./#apps">Other Apps</a><a href="./#support">Support</a></nav>
     <button class="hub-theme-toggle" type="button" aria-label="Toggle appearance">◐</button>
   </header>
   <main class="account-settings">
-    <a class="account-settings-back" id="account-settings-back" href="index.html"><span aria-hidden="true">←</span> <span>Back to Donut Studio</span></a>
+    <a class="account-settings-back" id="account-settings-back" href="./"><span aria-hidden="true">←</span> <span>Back to Donut Studio</span></a>
     <h1>Account Settings</h1>
     <p id="account-settings-status" role="status">Checking your account…</p>
     <section id="account-settings-guest" class="account-settings-guest" aria-labelledby="account-guest-title" hidden>
@@ -58,6 +58,29 @@
     <section id="account-settings-profile" class="account-dialog account-settings-card" aria-labelledby="profile-title" hidden>
       <h2 id="profile-title">Profile</h2>
       <div class="account-profile-forms">
+        <div class="account-profile-form" id="profile-avatar-section">
+          <label class="account-label" for="profile-avatar-input">Account logo</label>
+          <div class="account-logo-preview-card">
+            <div class="account-avatar account-logo-preview" id="profile-avatar-preview"></div>
+            <div class="account-logo-preview-meta">
+              <strong id="profile-avatar-name">Account</strong>
+              <span>Shown on the left of your name across Donut Studio.</span>
+            </div>
+          </div>
+          <div class="account-logo-presets" id="profile-avatar-presets" role="group" aria-label="Preset logos"></div>
+          <div class="account-logo-upload-row">
+            <input type="file" id="profile-avatar-file" accept="image/*" hidden>
+            <button class="account-secondary" type="button" id="profile-avatar-upload">Upload custom logo / photo</button>
+            <button class="account-secondary" type="button" id="profile-avatar-reset">Use default Memoji</button>
+          </div>
+          <form id="profile-avatar-form">
+            <div class="account-inline-row">
+              <input class="account-input" id="profile-avatar-input" name="avatar" maxlength="2900" placeholder="Emoji like 😎 or https://... image URL" autocomplete="off" spellcheck="false">
+              <button class="account-inline-btn" type="submit">Save logo</button>
+            </div>
+          </form>
+          <p class="account-message" id="profile-avatar-message" aria-live="polite"></p>
+        </div>
         <form class="account-profile-form" data-profile-field="username">
           <label class="account-label" for="profile-username">Username</label>
           <div class="account-inline-row">
@@ -94,9 +117,9 @@
   </main>
   <script src="supabase-config.js?v=auth-1" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
-  <script src="account.js?v=sync-19" defer></script>
+  <script src="account.js?v=sync-20" defer></script>
   <script src="rating.js?v=8" defer></script>
-  <script src="account-settings.js?v=7" defer></script>
+  <script src="account-settings.js?v=8" defer></script>
   <script src="donut-ai.js?v=10" defer></script>
 </body>
 </html>

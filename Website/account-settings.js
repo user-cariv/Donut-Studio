@@ -8,6 +8,15 @@
   const forms = [...profile.querySelectorAll("[data-profile-field]")];
   const signOut = document.getElementById("profile-sign-out");
   const signOutMessage = document.getElementById("profile-sign-out-message");
+  const avatarPreview = document.getElementById("profile-avatar-preview");
+  const avatarName = document.getElementById("profile-avatar-name");
+  const avatarPresets = document.getElementById("profile-avatar-presets");
+  const avatarFile = document.getElementById("profile-avatar-file");
+  const avatarUpload = document.getElementById("profile-avatar-upload");
+  const avatarReset = document.getElementById("profile-avatar-reset");
+  const avatarForm = document.getElementById("profile-avatar-form");
+  const avatarInput = document.getElementById("profile-avatar-input");
+  const avatarMessage = document.getElementById("profile-avatar-message");
   const updates = { name: api.updateName, username: api.updateUsername, email: api.updateEmail };
   const values = {};
 
@@ -78,6 +87,27 @@
     }
   }
 
+  function renderAvatarSection(user) {
+    if (!avatarPreview || !user) return;
+    const info = user.avatar || api.getAvatarInfo?.();
+    if (!info) return;
+    api.renderAvatarInto?.(avatarPreview, info);
+    if (avatarName) avatarName.textContent = user.username || user.name || "Account";
+    if (avatarInput && document.activeElement !== avatarInput) {
+      avatarInput.value = info.kind === "emoji" ? info.emoji : (info.isDefault ? "" : info.raw);
+    }
+    if (avatarPresets) {
+      const defSrc = new URL("default-avatar.png?v=1", document.baseURI).href;
+      const presets = Array.isArray(api.AVATAR_PRESETS) ? api.AVATAR_PRESETS : [];
+      const btns = [`<button type="button" class="account-logo-preset${info.isDefault ? " is-active" : ""}" data-logo-preset="default" title="Default Apple Memoji" aria-label="Default Apple Memoji"><img src="${defSrc}" alt=""></button>`];
+      for (const em of presets) {
+        const active = info.kind === "emoji" && info.emoji === em;
+        btns.push(`<button type="button" class="account-logo-preset${active ? " is-active" : ""}" data-logo-preset="emoji:${em}" title="Use ${em}">${em}</button>`);
+      }
+      avatarPresets.innerHTML = btns.join("");
+    }
+  }
+
   function render() {
     const user = api.getUser();
     status.hidden = api.isReady();
@@ -86,6 +116,7 @@
     back.lastElementChild.textContent = "Back to " + returnLabel;
     document.body.classList.toggle("account-guest-view", !guest.hidden);
     renderSection();
+    renderAvatarSection(user);
     for (const form of forms) {
       const field = form.dataset.profileField;
       const input = form.elements[field];
@@ -132,6 +163,26 @@
         () => updates[field](form.elements[field].value));
     });
   }
+  avatarPresets?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-logo-preset]");
+    if (!btn) return;
+    submit(btn, avatarMessage, () => api.updateAvatar(btn.dataset.logoPreset || "default"));
+  });
+  avatarReset?.addEventListener("click", () => submit(avatarReset, avatarMessage, () => api.updateAvatar("default")));
+  avatarUpload?.addEventListener("click", () => avatarFile?.click());
+  avatarFile?.addEventListener("change", () => {
+    const file = avatarFile.files?.[0];
+    avatarFile.value = "";
+    if (!file) return;
+    submit(avatarUpload, avatarMessage, async () => {
+      const dataUrl = await api.compressAvatarFile(file);
+      return api.updateAvatar(dataUrl);
+    });
+  });
+  avatarForm?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    submit(avatarForm.querySelector('button[type="submit"]'), avatarMessage, () => api.updateAvatar(avatarInput?.value || "default"));
+  });
   signOut.addEventListener("click", () => submit(signOut, signOutMessage, api.signOut));
   window.addEventListener("donut-account-change", render);
   window.addEventListener("hashchange", renderSection);

@@ -246,6 +246,29 @@
           <p class="account-message" aria-live="polite"></p>
         </form>
       </div>
+      <div class="account-panel" id="account-panel-logo" role="region" aria-label="Account logo" hidden>
+        <div class="account-logo-preview-card">
+          <div class="account-avatar account-logo-preview" id="account-logo-preview"></div>
+          <div class="account-logo-preview-meta">
+            <strong id="account-logo-preview-name">Account</strong>
+            <span>Shown beside your name across Donut Studio</span>
+          </div>
+        </div>
+        <div class="account-logo-presets" id="account-logo-presets" role="group" aria-label="Preset logos"></div>
+        <div class="account-logo-upload-row">
+          <input type="file" id="account-logo-file" accept="image/*" hidden>
+          <button class="account-secondary account-logo-upload-btn" type="button" id="account-logo-upload-btn">Upload custom logo / photo</button>
+          <button class="account-secondary account-logo-reset-btn" type="button" id="account-logo-reset-btn">Use default Memoji</button>
+        </div>
+        <form id="account-logo-form">
+          <label class="account-label" for="account-logo-input">Or enter an emoji or image URL</label>
+          <div class="account-inline-row">
+            <input class="account-input" id="account-logo-input" name="avatar" maxlength="2900" placeholder="Emoji like 😎 or https://... image URL" autocomplete="off" spellcheck="false">
+            <button class="account-inline-btn" type="submit">Save logo</button>
+          </div>
+          <p class="account-message" id="account-logo-message" aria-live="polite"></p>
+        </form>
+      </div>
       <div class="account-panel" id="account-panel-menu" role="region" aria-label="Account quick menu" hidden>
         <div class="account-user-card">
           <div class="account-avatar" id="account-menu-avatar">A</div>
@@ -292,6 +315,8 @@
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2-2.3 3.4"/><path d="M12 17h.01"/></svg>',
     signout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+    image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/></svg>',
+    camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
     chevron: '<svg class="account-dd-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>'
   };
 
@@ -318,9 +343,149 @@
   const titleEl = layer.querySelector("#account-title");
   const copyEl = layer.querySelector("#account-copy");
   const menuPanel = layer.querySelector("#account-panel-menu");
+  const logoPanel = layer.querySelector("#account-panel-logo");
+  const logoPreviewEl = layer.querySelector("#account-logo-preview");
+  const logoPreviewNameEl = layer.querySelector("#account-logo-preview-name");
+  const logoPresetsEl = layer.querySelector("#account-logo-presets");
+  const logoForm = layer.querySelector("#account-logo-form");
+  const logoInput = layer.querySelector("#account-logo-input");
+  const logoFileInput = layer.querySelector("#account-logo-file");
+  const logoUploadBtn = layer.querySelector("#account-logo-upload-btn");
+  const logoResetBtn = layer.querySelector("#account-logo-reset-btn");
+  const logoMessageEl = layer.querySelector("#account-logo-message");
   const tabs = [...layer.querySelectorAll("[role=tab]")];
   const panels = [...layer.querySelectorAll("[role=tabpanel]")];
   const displayName = (user) => user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Donut Studio member";
+  const AVATAR_PRESETS = ["🧑🏻‍💻", "😎", "🦊", "🐼", "🦁", "🚀", "🎮", "🎬", "🍩"];
+  const getDefaultAvatarUrl = () => new URL("default-avatar.png?v=1", document.baseURI).href;
+  const escAvatarHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const isSafeImageUrl = (v) => {
+    if (typeof v !== "string") return false;
+    const s = v.trim();
+    if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s)) return s.length <= 2900;
+    try {
+      const u = new URL(s, document.baseURI);
+      return u.protocol === "https:";
+    } catch {
+      return false;
+    }
+  };
+  const parseAvatarValue = (rawValue) => {
+    const raw = typeof rawValue === "string" ? rawValue.trim() : "";
+    if (!raw || raw === "default") {
+      return { kind: "memoji", isDefault: true, src: getDefaultAvatarUrl(), emoji: "", raw: "" };
+    }
+    if (raw.startsWith("emoji:")) {
+      const emoji = raw.slice(6).trim().slice(0, 16);
+      if (emoji) return { kind: "emoji", isDefault: false, src: "", emoji, raw: `emoji:${emoji}` };
+      return { kind: "memoji", isDefault: true, src: getDefaultAvatarUrl(), emoji: "", raw: "" };
+    }
+    if (isSafeImageUrl(raw)) {
+      return { kind: "image", isDefault: false, src: raw, emoji: "", raw };
+    }
+    if (!/^https?:/i.test(raw) && !raw.startsWith("data:")) {
+      const emoji = raw.slice(0, 16);
+      if (emoji) return { kind: "emoji", isDefault: false, src: "", emoji, raw: `emoji:${emoji}` };
+    }
+    return { kind: "memoji", isDefault: true, src: getDefaultAvatarUrl(), emoji: "", raw: "" };
+  };
+  const readStoredAvatar = (userId) => {
+    if (!userId) return "";
+    try { return localStorage.getItem(`donut-avatar:${userId}`) || ""; } catch { return ""; }
+  };
+  const writeStoredAvatar = (userId, raw) => {
+    if (!userId) return;
+    try {
+      if (raw) localStorage.setItem(`donut-avatar:${userId}`, raw);
+      else localStorage.removeItem(`donut-avatar:${userId}`);
+    } catch {}
+  };
+  const getUserAvatarInfo = (userObj = authUser) => {
+    const metaVal = typeof userObj?.user_metadata?.donut_avatar === "string" ? userObj.user_metadata.donut_avatar : "";
+    const cached = !metaVal && userObj?.id ? readStoredAvatar(userObj.id) : "";
+    return parseAvatarValue(metaVal || cached);
+  };
+  const renderAvatarInto = (container, info) => {
+    if (!container) return;
+    const resolved = info || getUserAvatarInfo();
+    container.dataset.avatarKind = resolved.kind;
+    if (resolved.kind === "emoji") {
+      container.innerHTML = `<span class="account-avatar-emoji" aria-hidden="true">${escAvatarHtml(resolved.emoji)}</span>`;
+      return;
+    }
+    const img = document.createElement("img");
+    img.className = "account-avatar-img";
+    img.src = resolved.src;
+    img.alt = "";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => {
+      if (img.dataset.fallback) return;
+      img.dataset.fallback = "1";
+      img.src = getDefaultAvatarUrl();
+    });
+    container.replaceChildren(img);
+  };
+  const renderAvatarMarkup = (info) => {
+    const resolved = info || getUserAvatarInfo();
+    if (resolved.kind === "emoji") {
+      return `<span class="account-avatar-emoji" aria-hidden="true">${escAvatarHtml(resolved.emoji)}</span>`;
+    }
+    return `<img class="account-avatar-img" src="${escAvatarHtml(resolved.src)}" alt="" decoding="async" referrerpolicy="no-referrer" data-avatar-fallback="${escAvatarHtml(getDefaultAvatarUrl())}">`;
+  };
+  const compressAvatarFile = (file) => new Promise((resolve, reject) => {
+    if (!file || !file.type?.startsWith("image/")) {
+      reject(new Error("Choose an image file (PNG, JPG, WebP, or GIF)."));
+      return;
+    }
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth || img.width || 1;
+        const h = img.naturalHeight || img.height || 1;
+        const side = Math.min(w, h);
+        const sx = Math.floor((w - side) / 2);
+        const sy = Math.floor((h - side) / 2);
+        const sizes = [96, 80, 64, 52];
+        const mimes = ["image/webp", "image/jpeg"];
+        const qualities = [0.82, 0.72, 0.6, 0.48];
+        let best = "";
+        for (const dim of sizes) {
+          const canvas = document.createElement("canvas");
+          canvas.width = dim;
+          canvas.height = dim;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, dim, dim);
+          for (const mime of mimes) {
+            for (const q of qualities) {
+              const out = canvas.toDataURL(mime, q);
+              if (out.startsWith(`data:${mime}`) && out.length <= 2800) {
+                best = out;
+                break;
+              }
+            }
+            if (best) break;
+          }
+          if (best) break;
+        }
+        URL.revokeObjectURL(objectUrl);
+        if (!best) {
+          reject(new Error("Image is too complex to save cleanly. Try a simpler image or paste a link."));
+          return;
+        }
+        resolve(best);
+      } catch (err) {
+        URL.revokeObjectURL(objectUrl);
+        reject(err);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Could not read this image file."));
+    };
+    img.src = objectUrl;
+  });
   const getSafeRedirect = () => {
     const allowedOrigins = new Set(["https://user-cariv.github.io", "http://127.0.0.1:4173", "http://localhost:4173"]);
     const origin = allowedOrigins.has(window.location.origin) ? window.location.origin : "https://user-cariv.github.io";
@@ -341,14 +506,37 @@
     const launcherRegion = typeof authUser.user_metadata?.launcher_region === "string"
       ? authUser.user_metadata.launcher_region
       : "";
-    return { name: displayName(authUser), username: username(authUser), email, pendingEmail, launcherSources, launcherRegion };
+    return { name: displayName(authUser), username: username(authUser), email, pendingEmail, avatar: getUserAvatarInfo(authUser), launcherSources, launcherRegion };
   };
   const accountLinks = [...document.querySelectorAll("[data-account-link]")];
   const updateTriggers = () => {
     const user = readAccount();
+    const avatarInfo = user ? user.avatar : null;
     [...buttons, ...accountLinks].forEach((button) => {
-      const label = button.querySelector("[data-account-label]") || button;
-      label.textContent = user ? (user.username || user.name) : "Account";
+      const labelText = user ? (user.username || user.name) : "Account";
+      if (button.classList.contains("account-trigger") && !button.hasAttribute("data-account-local")) {
+        if (user) {
+          let avatarEl = button.querySelector("[data-account-avatar]");
+          let labelEl = button.querySelector("[data-account-label]");
+          if (!avatarEl || !labelEl) {
+            avatarEl = document.createElement("span");
+            avatarEl.className = "account-trigger-avatar";
+            avatarEl.setAttribute("data-account-avatar", "");
+            avatarEl.setAttribute("aria-hidden", "true");
+            labelEl = document.createElement("span");
+            labelEl.className = "account-trigger-label";
+            labelEl.setAttribute("data-account-label", "");
+            button.replaceChildren(avatarEl, labelEl);
+          }
+          renderAvatarInto(avatarEl, avatarInfo);
+          labelEl.textContent = labelText;
+        } else {
+          button.textContent = "Account";
+        }
+      } else {
+        const label = button.querySelector("[data-account-label]") || button;
+        label.textContent = labelText;
+      }
       if (button.tagName === "A") button.href = user && !button.hasAttribute("data-account-local")
         ? getSettingsUrl() : location.pathname + location.search + "#account";
       button.dataset.signedIn = String(Boolean(user));
@@ -367,7 +555,8 @@
     const prod = document.body.dataset.analyticsProduct || "";
     const p = location.pathname.toLowerCase();
     const items = [
-      { action: "settings", icon: "user", label: "Account Settings" }
+      { action: "settings", icon: "user", label: "Account Settings" },
+      { action: "logo", icon: "image", label: "Change Account Logo" }
     ];
     if (prod === "watch" || /\/watch(?:\/|\.html)?$/i.test(p)) {
       items.push(
@@ -442,12 +631,12 @@
 
     const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const displayTitle = signedUser.username || signedUser.name || "Account";
-    const initial = (signedUser.name || signedUser.username || signedUser.email || "D").trim().charAt(0).toUpperCase() || "D";
+    const avatarInfo = signedUser.avatar || getUserAvatarInfo(authUser);
     const menuItems = getSiteItems();
 
     dropdown.innerHTML = `
       <div class="account-dd-head">
-        <div class="account-dd-avatar">${escHtml(initial)}</div>
+        <button type="button" class="account-dd-avatar account-dd-avatar-btn" data-dd-action="logo" title="Change account logo" aria-label="Change account logo">${renderAvatarMarkup(avatarInfo)}<span class="account-dd-avatar-edit" aria-hidden="true">${DD_ICONS.camera}</span></button>
         <div class="account-dd-meta">
           <strong>${escHtml(displayTitle)}</strong>
           <span>${escHtml(signedUser.email || "")}</span>
@@ -468,8 +657,63 @@
       </button>
     `;
 
+    const fallbackImg = dropdown.querySelector("[data-avatar-fallback]");
+    if (fallbackImg) {
+      fallbackImg.addEventListener("error", () => {
+        if (fallbackImg.dataset.fbDone) return;
+        fallbackImg.dataset.fbDone = "1";
+        fallbackImg.src = fallbackImg.dataset.avatarFallback || getDefaultAvatarUrl();
+      });
+    }
     dropdown.hidden = false;
     positionDropdown(activeTriggerEl);
+  };
+
+  const renderLogoModalState = () => {
+    const signedUser = readAccount();
+    if (!signedUser || !logoPanel) return;
+    const info = signedUser.avatar || getUserAvatarInfo(authUser);
+    renderAvatarInto(logoPreviewEl, info);
+    if (logoPreviewNameEl) logoPreviewNameEl.textContent = signedUser.username || signedUser.name || "Account";
+    if (logoInput) {
+      logoInput.value = info.kind === "emoji" ? info.emoji : (info.isDefault ? "" : info.raw);
+    }
+    if (logoPresetsEl) {
+      const mBtn = `<button type="button" class="account-logo-preset${info.isDefault ? " is-active" : ""}" data-logo-preset="default" title="Default Apple Memoji" aria-label="Default Apple Memoji"><img src="${escAvatarHtml(getDefaultAvatarUrl())}" alt=""></button>`;
+      const eBtns = AVATAR_PRESETS.map((em) => {
+        const active = info.kind === "emoji" && info.emoji === em;
+        return `<button type="button" class="account-logo-preset${active ? " is-active" : ""}" data-logo-preset="${escAvatarHtml(`emoji:${em}`)}" title="Use ${escAvatarHtml(em)}">${escAvatarHtml(em)}</button>`;
+      }).join("");
+      logoPresetsEl.innerHTML = mBtn + eBtns;
+    }
+  };
+
+  const openLogoModal = () => {
+    const signedUser = readAccount();
+    if (!signedUser) {
+      open("signin");
+      return;
+    }
+    closeDropdown();
+    if (menuPanel) menuPanel.hidden = true;
+    const resetPanel = layer.querySelector("#account-panel-reset");
+    if (resetPanel) resetPanel.hidden = true;
+    panels.forEach((p) => { p.hidden = true; });
+    if (tabsWrap) tabsWrap.hidden = true;
+    if (guestButton) guestButton.hidden = true;
+    if (titleEl) titleEl.textContent = "Account logo.";
+    if (copyEl) copyEl.textContent = "Choose the default Apple Memoji, pick an emoji, or upload your own logo.";
+    const note = layer.querySelector(".account-preview-note");
+    if (note) note.textContent = "";
+    if (logoMessageEl) {
+      logoMessageEl.textContent = "";
+      logoMessageEl.dataset.kind = "";
+    }
+    if (logoPanel) logoPanel.hidden = false;
+    renderLogoModalState();
+    layer.hidden = false;
+    document.body.style.overflow = "hidden";
+    dialog.focus({ preventScroll: true });
   };
 
   const open = (tab = "create", automatic = false, triggerEl = null) => {
@@ -481,6 +725,7 @@
     }
     closeDropdown();
     if (menuPanel) menuPanel.hidden = true;
+    if (logoPanel) logoPanel.hidden = true;
     if (tabsWrap) tabsWrap.hidden = false;
     if (titleEl) titleEl.textContent = "One account, every Donut Studio app.";
     if (copyEl) copyEl.textContent = accountCopy;
@@ -492,6 +737,7 @@
     else layer.querySelector(`#account-panel-${tab} input`)?.focus();
   };
   const close = () => {
+    if (logoPanel) logoPanel.hidden = true;
     layer.hidden = true;
     document.body.style.overflow = "";
   };
@@ -572,6 +818,41 @@
     }
     return { ok: true, message: "Username updated." };
   };
+  const updateAvatar = async (rawValue) => {
+    if (!supabaseClient || !authUser) return { ok: false, message: "Sign in to update your account logo." };
+    const trimmed = typeof rawValue === "string" ? rawValue.trim() : "";
+    let storedValue = "";
+    if (!trimmed || trimmed === "default") {
+      storedValue = "";
+    } else if (trimmed.startsWith("emoji:")) {
+      const em = trimmed.slice(6).trim().slice(0, 16);
+      storedValue = em ? `emoji:${em}` : "";
+    } else if (/^data:image\//i.test(trimmed)) {
+      if (!isSafeImageUrl(trimmed)) {
+        return { ok: false, message: "Choose a PNG, JPG, or WebP image small enough to sync." };
+      }
+      storedValue = trimmed;
+    } else if (/^https?:\/\//i.test(trimmed)) {
+      if (!isSafeImageUrl(trimmed)) {
+        return { ok: false, message: "Use a valid https:// image URL." };
+      }
+      storedValue = trimmed.slice(0, 1500);
+    } else {
+      storedValue = `emoji:${trimmed.slice(0, 16)}`;
+    }
+    writeStoredAvatar(authUser.id, storedValue);
+    const { data, error } = await supabaseClient.auth.updateUser({ data: { donut_avatar: storedValue } });
+    if (error) return { ok: false, message: "Could not save your account logo. Try a smaller image or an emoji." };
+    if (data?.user) {
+      authUser = data.user;
+    } else {
+      authUser = { ...authUser, user_metadata: { ...(authUser.user_metadata || {}), donut_avatar: storedValue } };
+    }
+    updateTriggers();
+    renderLogoModalState();
+    notifyAttendanceSession();
+    return { ok: true, message: storedValue ? "Account logo updated." : "Reset to default Apple Memoji.", user: readAccount() };
+  };
   const resetProfile = () => {
     layer.querySelector(".account-title").textContent = "One account, every Donut Studio app.";
     layer.querySelector(".account-copy").textContent = accountCopy;
@@ -585,7 +866,7 @@
   const userProfileSignature = (user) => {
     if (!user) return "";
     const meta = user.user_metadata || {};
-    return JSON.stringify([user.id || "", user.email || "", user.new_email || "", meta.username || "", meta.full_name || "", meta.name || "", meta.donut_sync || null]);
+    return JSON.stringify([user.id || "", user.email || "", user.new_email || "", meta.username || "", meta.full_name || "", meta.name || "", meta.donut_avatar || "", meta.donut_sync || null]);
   };
   const getSyncData = () => {
     const raw = authUser?.user_metadata?.donut_sync;
@@ -872,9 +1153,15 @@
     isReady: () => authReady,
     getSettingsUrl,
     open,
+    openLogoModal,
     updateName,
     updateUsername,
     updateEmail,
+    updateAvatar,
+    getAvatarInfo: () => getUserAvatarInfo(authUser),
+    renderAvatarInto,
+    compressAvatarFile,
+    AVATAR_PRESETS,
     updateLauncherSources,
     signOut,
     sync: () => syncRemoteUser(true),
@@ -918,6 +1205,8 @@
     closeDropdown();
     if (action === "settings") {
       window.location.assign(getSettingsUrl());
+    } else if (action === "logo") {
+      openLogoModal();
     } else if (action === "signout") {
       await signOut({ redirect: false });
     } else if (action === "attendance:sync") {
@@ -925,6 +1214,67 @@
     } else {
       window.dispatchEvent(new CustomEvent("donut-account-menu", { detail: { action } }));
     }
+  });
+  logoPresetsEl?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-logo-preset]");
+    if (!btn) return;
+    btn.disabled = true;
+    if (logoMessageEl) {
+      logoMessageEl.textContent = "Saving…";
+      logoMessageEl.dataset.kind = "";
+    }
+    const res = await updateAvatar(btn.dataset.logoPreset || "default");
+    if (logoMessageEl) {
+      logoMessageEl.textContent = res.message || "";
+      logoMessageEl.dataset.kind = res.ok ? "" : "error";
+    }
+    btn.disabled = false;
+  });
+  logoResetBtn?.addEventListener("click", async () => {
+    logoResetBtn.disabled = true;
+    const res = await updateAvatar("default");
+    if (logoMessageEl) {
+      logoMessageEl.textContent = res.message || "";
+      logoMessageEl.dataset.kind = res.ok ? "" : "error";
+    }
+    logoResetBtn.disabled = false;
+  });
+  logoUploadBtn?.addEventListener("click", () => logoFileInput?.click());
+  logoFileInput?.addEventListener("change", async () => {
+    const file = logoFileInput.files?.[0];
+    logoFileInput.value = "";
+    if (!file) return;
+    logoUploadBtn.disabled = true;
+    if (logoMessageEl) {
+      logoMessageEl.textContent = "Processing logo…";
+      logoMessageEl.dataset.kind = "";
+    }
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      const res = await updateAvatar(dataUrl);
+      if (logoMessageEl) {
+        logoMessageEl.textContent = res.message || "";
+        logoMessageEl.dataset.kind = res.ok ? "" : "error";
+      }
+    } catch (err) {
+      if (logoMessageEl) {
+        logoMessageEl.textContent = err?.message || "Could not upload image.";
+        logoMessageEl.dataset.kind = "error";
+      }
+    } finally {
+      logoUploadBtn.disabled = false;
+    }
+  });
+  logoForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const submitBtn = logoForm.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    const res = await updateAvatar(logoInput?.value || "default");
+    if (logoMessageEl) {
+      logoMessageEl.textContent = res.message || "";
+      logoMessageEl.dataset.kind = res.ok ? "" : "error";
+    }
+    if (submitBtn) submitBtn.disabled = false;
   });
   document.addEventListener("pointerdown", (e) => {
     if (dropdown.hidden) return;
@@ -1108,7 +1458,7 @@
         layer.querySelector("#account-password-new")?.focus();
       } else if (authUser && returningFromAuthLink && !recovering && !settingsPage) {
         window.location.replace(settingsUrl);
-      } else if (authUser && !layer.hidden && (!menuPanel || menuPanel.hidden) && !recovering && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
+      } else if (authUser && !layer.hidden && (!menuPanel || menuPanel.hidden) && (!logoPanel || logoPanel.hidden) && !recovering && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) {
         close();
       } else if (event === "SIGNED_OUT") {
         recovering = false;

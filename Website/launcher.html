@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script src="clean-route.js" data-clean-path="launcher/"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co https://open.er-api.com; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co https://open.er-api.com; upgrade-insecure-requests">
   <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
   <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), payment=()">
   <meta name="description" content="One library for Steam, Epic Games, Xbox and GOG. Download for Windows and macOS.">
@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="hub.css?v=launcher-1">
-  <link rel="stylesheet" href="account.css?v=profile-edit-8">
+  <link rel="stylesheet" href="account.css?v=avatar-1">
   <link rel="stylesheet" href="support.css?v=3">
   <link rel="stylesheet" href="footer-brand.css?v=2">
   <link rel="stylesheet" href="scroll-progress.css?v=1">
@@ -31,11 +31,11 @@
   <header class="hub-nav">
     <a class="hub-brand" href="#top"><span class="hub-mark"><img src="donut-launcher-bookmark.png?v=1" alt=""></span><span class="launcher-name">Donut Launcher</span></a>
     <nav aria-label="Main navigation">
-      <a href="index.html">Home</a>
-      <a href="index.html#apps">Other Apps</a>
+      <a href="./">Home</a>
+      <a href="./#apps">Other Apps</a>
       <a href="#platforms">How it Works</a>
       <a href="#downloads">Download</a>
-      <a href="index.html#support">Support</a>
+      <a href="./#support">Support</a>
     </nav>
     <button class="hub-theme-toggle" type="button" aria-label="Toggle appearance">☼</button>
   </header>
@@ -122,14 +122,14 @@
   <footer class="donut-footer">
     <a class="donut-footer-brand" href="#top"><img src="donut-home-logo.svg?v=1" alt=""><span class="launcher-name">Donut Launcher</span></a>
     <span>Made for a calmer workflow.</span>
-    <span>Donut Launcher is a product of <a href="index.html">Donut Studio</a>.</span>
-    <a href="index.html">Explore all Donut Studio apps</a>
+    <span>Donut Launcher is a product of <a href="./">Donut Studio</a>.</span>
+    <a href="./">Explore all Donut Studio apps</a>
     <a class="donut-footer-youtube" href="https://www.youtube.com/@Meet_Donut" target="_blank" rel="noopener noreferrer" aria-label="Visit Donut Studio on YouTube"><svg viewBox="0 0 24 18" aria-hidden="true"><path fill="currentColor" d="M23.5 2.8a3 3 0 0 0-2.1-2.1C19.5.2 12 .2 12 .2S4.5.2 2.6.7A3 3 0 0 0 .5 2.8 31 31 0 0 0 0 9s0 3.8.5 6.2a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 9s0-3.8-.5-6.2ZM9.6 12.8V5.2L16 9l-6.4 3.8Z"/></svg>YouTube</a>
   </footer>
   <script src="hub.js?v=hero-orbit-1" defer></script>
   <script src="supabase-config.js?v=auth-1" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
-  <script src="account.js?v=sync-19" defer></script>
+  <script src="account.js?v=sync-20" defer></script>
   <script src="rating.js?v=8" defer></script>
   <script src="product-download.js?v=studio-4" defer></script>
   <script src="support.js?v=studio-1" defer></script>
