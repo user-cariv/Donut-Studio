@@ -607,8 +607,27 @@
     </div>`;
   }
 
+  /* ---- Network Warmup (Preconnect / DNS Prefetch) ---- */
+  const warmedOrigins = new Set();
+  function warmOrigin(rawUrl) {
+    if (!rawUrl || !/^https?:/i.test(rawUrl)) return;
+    let origin = '';
+    try { origin = new URL(rawUrl).origin; } catch { return; }
+    if (!origin || origin === location.origin || warmedOrigins.has(origin)) return;
+    if (warmedOrigins.size > 36) return;
+    warmedOrigins.add(origin);
+    const dns = document.createElement('link');
+    dns.rel = 'dns-prefetch';
+    dns.href = origin;
+    const pre = document.createElement('link');
+    pre.rel = 'preconnect';
+    pre.href = origin;
+    pre.crossOrigin = 'anonymous';
+    document.head.append(dns, pre);
+  }
+
   /* ---- Game Player View ---- */
-  const WRAPPER_HOSTS = /(?:^|\.)(play\.gamesportedtobrowser\.com|inxanitylabs\.com|ps2\.playtab\.fun|bigpicture\.playtab\.fun|dos\.games|wasmarcade\.com|justplayweb\.com|web\.archive\.org|gamingretro\.online)$/i;
+  const WRAPPER_HOSTS = /(?:^|\.)(play\.gamesportedtobrowser\.com|inxanitylabs\.com)$/i;
   const isWrapperHost = url => {
     try {
       const u = new URL(url);
@@ -646,6 +665,7 @@
         if (liveIdx >= 0) activeIdx = liveIdx;
       }
     }
+    sources.slice(0, 2).forEach(s => { if (s?.url && !s.down) warmOrigin(s.url); });
 
     const saved = state.saved.includes(g.slug);
     const vote = state.likes[g.slug] || 0;
@@ -769,7 +789,13 @@
     };
 
     let cropObserver = null;
+    let loadStageTimers = [];
+    const clearLoadTimers = () => {
+      loadStageTimers.forEach(clearTimeout);
+      loadStageTimers = [];
+    };
     const clearCrop = () => {
+      clearLoadTimers();
       if (cropObserver) { cropObserver.disconnect(); cropObserver = null; }
       const cbtn = document.getElementById('toggle-crop-btn');
       const fpCrop = document.getElementById('fp-crop-btn');
@@ -785,6 +811,7 @@
       const fpBar = document.getElementById('player-fp-bar');
       if (!stage) return;
       stage.classList.remove('is-uncropped');
+      stage.querySelector('.player-loading')?.remove();
       stage.querySelector('.player-crop-box')?.remove();
       stage.querySelector('iframe')?.remove();
       if (!stage.querySelector('#player-poster')) {
@@ -833,11 +860,39 @@
       const fpBar = document.getElementById('player-fp-bar');
       stage.classList.remove('is-uncropped');
       stage.querySelector('#player-poster')?.remove();
+      stage.querySelector('.player-loading')?.remove();
       stage.querySelector('.player-crop-box')?.remove();
       stage.querySelector('iframe')?.remove();
+
+      const loadingEl = document.createElement('div');
+      loadingEl.className = 'player-loading';
+      loadingEl.innerHTML = `<div class="player-loading-inner">
+        <div class="player-spin" aria-hidden="true"></div>
+        <p class="player-loading-title">Launching ${esc(g.title)}…</p>
+        <p class="player-loading-sub" id="player-loading-status">Connecting to Donut Games server…</p>
+      </div>`;
+      stage.append(loadingEl);
+      const hideLoading = () => {
+        clearLoadTimers();
+        if (!loadingEl.isConnected) return;
+        loadingEl.classList.add('is-hidden');
+        setTimeout(() => loadingEl.remove(), 300);
+      };
+      loadStageTimers.push(setTimeout(() => {
+        const st = document.getElementById('player-loading-status');
+        if (st) st.textContent = 'Starting game engine & loading files…';
+      }, 2200));
+      loadStageTimers.push(setTimeout(() => {
+        const st = document.getElementById('player-loading-status');
+        if (st) st.textContent = 'Downloading heavy 3D / WebAssembly assets (first launch takes a few seconds)…';
+      }, 7500));
+      loadStageTimers.push(setTimeout(hideLoading, 18000));
+
       const iframe = document.createElement('iframe');
       iframe.src = s.url;
       iframe.title = g.title;
+      iframe.loading = 'eager';
+      iframe.setAttribute('fetchpriority', 'high');
       iframe.allow = 'fullscreen; autoplay; gamepad; pointer-lock; cross-origin-isolated; keyboard-map *; accelerometer; gyroscope; clipboard-read; clipboard-write';
       if (s.noSandbox !== true) {
         // Block popup tabs and top-frame ad redirects natively on devices without ad blockers.
@@ -847,6 +902,7 @@
         iframe.setAttribute('credentialless', '');
       }
       iframe.allowFullscreen = true;
+      iframe.addEventListener('load', hideLoading, { once: true });
 
       const cropTop = Number(s.cropTop || g.cropTop || 0);
       if (cropTop > 0) {
@@ -1227,6 +1283,15 @@
       }
     });
 
+    document.addEventListener('pointerenter', e => {
+      const card = e.target?.closest?.('a.card[data-slug], a.hs-g[data-nav^="game:"], a[data-nav^="game:"]');
+      const slug = card?.dataset?.slug || (card?.dataset?.nav?.startsWith('game:') ? card.dataset.nav.slice(5) : '');
+      if (slug) {
+        const g = BY_SLUG.get(slug);
+        if (g?.url && g?.embed !== false) warmOrigin(g.url);
+      }
+    }, true);
+
     document.getElementById('brand-home').addEventListener('click', e => { e.preventDefault(); resetToHome(); });
     openSearchBtn.addEventListener('click', () => openSpotlight(state.q));
     closeSpotlightBtn.addEventListener('click', closeSpotlight);
@@ -1355,18 +1420,12 @@
   }
 
   async function init() {
-    if ('serviceWorker' in navigator && !window.crossOriginIsolated && /\/games\/$/i.test(location.pathname) && /^https?:$/i.test(location.protocol) && !sessionStorage.getItem('dg-coi-reload')) {
-      navigator.serviceWorker.register('./games-coi-sw.js?v=1', { scope: './games/' }).then(reg => {
-        const reloadOnce = () => {
-          if (sessionStorage.getItem('dg-coi-reload')) return;
-          sessionStorage.setItem('dg-coi-reload', '1');
-          location.reload();
-        };
-        if (navigator.serviceWorker.controller) reloadOnce();
-        else {
-          const sw = reg.installing || reg.waiting || reg.active;
-          if (sw?.state === 'activated') reloadOnce();
-          else sw?.addEventListener('statechange', () => { if (sw.state === 'activated') reloadOnce(); });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (const r of regs) {
+          if (/games-coi-sw\.js/i.test(r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || '')) {
+            r.unregister().catch(() => {});
+          }
         }
       }).catch(() => {});
     }
@@ -1375,7 +1434,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=27');
+      const res = await fetch('games-catalog.json?v=28');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
