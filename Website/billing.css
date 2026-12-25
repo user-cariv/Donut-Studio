@@ -164,6 +164,24 @@ footer{margin-top:auto;padding:24px clamp(18px,4.5vw,64px) 22px;border-top:1px s
 @media (max-width:860px){
   body>header.nav,body>header.nav.is-scrolled{left:12px!important;right:12px!important;transform:none!important;width:auto!important;padding:0 12px!important;height:62px!important;min-height:62px!important}
   body>header.nav .nav-center{display:none!important}
+  .bill-main{padding:92px 0 88px}
   .bill-grid{grid-template-columns:1fr}
+  .bill-card{padding:22px 18px}
   .bill-methods{grid-template-columns:1fr}
+  .foot-row{gap:6px 16px;font-size:12.5px}
+  .foot-item,.foot-link{min-height:36px;font-size:12.5px}
 }
+@media (max-width:480px){
+  .bill-actions{flex-direction:column}
+  .bill-btn{width:100%}
+  .bill-price strong{font-size:32px}
+}
+/* Smart TV 10-foot mode */
+body.tv-mode .bill-ambient,body.tv-mode #donut-ai-root{display:none!important}
+body.tv-mode *,body.tv-mode *::before,body.tv-mode *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;transition:none!important}
+body.tv-mode .bill-card{background:#111420!important}
+body.tv-mode .bill-card-featured{background:#1c1512!important;border-color:#ff9b57!important}
+body.tv-mode :focus,body.tv-mode :focus-visible{outline:0!important;box-shadow:0 0 0 3px #fff!important}
+body.tv-mode button:focus:not(:focus-visible),body.tv-mode a:focus:not(:focus-visible){outline:0!important;box-shadow:none!important}
+body.tv-mode>header.nav{background:#0c0e16!important;height:76px!important;min-height:76px!important;top:18px!important;left:48px!important;right:48px!important;transform:none!important;width:auto!important}
+body.tv-mode .bill-main{width:min(1380px,calc(100% - 96px));padding:118px 0 64px}

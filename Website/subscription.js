@@ -252,6 +252,19 @@
 
   setupBackLink();
   renderPlans();
+  if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
+    document.documentElement.classList.add("tv-mode");
+    document.body.classList.add("tv-mode");
+    window.addEventListener("wheel", ev => { if (Math.abs(ev.deltaY) > 0) { window.scrollBy(0, ev.deltaY * 1.15); ev.preventDefault(); } }, { passive: false });
+  }
+  document.addEventListener("keydown", ev => {
+    const kc = ev.keyCode || 0;
+    if (kc === 461 || kc === 10009) {
+      ev.preventDefault();
+      const back = document.getElementById("sub-back");
+      if (back?.href) window.location.assign(back.href);
+    }
+  });
   window.addEventListener("donut-account-menu", e => {
     const act = e?.detail?.action || "";
     if (act === "watch:watchlist" || act === "watch:history") {
