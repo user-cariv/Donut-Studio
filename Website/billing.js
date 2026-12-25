@@ -103,16 +103,70 @@
     return PENDING_PAY_PREFIX + uid;
   }
 
+  const safeHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function getHistoryItems() {
+    let items = [];
+    try { items = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); } catch {}
+    return Array.isArray(items) ? items : [];
+  }
+
+  function methodIcon(method) {
+    const m = String(method || "UPI").toLowerCase();
+    if (m.includes("bank")) return "⌂";
+    if (m.includes("card")) return "▣";
+    if (m.includes("wallet")) return "◈";
+    return "₹";
+  }
+
   function renderHistory() {
     const host = document.getElementById("bill-history-list");
     if (!host) return;
-    let items = [];
-    try { items = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); } catch {}
-    if (!Array.isArray(items) || !items.length) return;
+    const items = getHistoryItems();
+    if (!items.length) {
+      host.innerHTML = `<div class="bill-empty"><strong>No charges yet</strong><p>Your receipts and payment verification requests will appear here.</p></div>`;
+      return;
+    }
     host.innerHTML = items.map(it => {
-      const safe = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      return `<div class="bill-history-row"><div><strong>${safe(it.note)} · ₹${safe(it.amount)}</strong><small>Method: ${safe(it.method || "UPI")} · UTR: ${safe(it.utr)} · ${safe(it.at)}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`;
+      const mText = it.upi ? `${it.method || "UPI"} (${it.upi})` : (it.method || "UPI");
+      const meta = [`Method: ${mText}`];
+      if (it.name) meta.push(`Name: ${it.name}`);
+      if (it.phone) meta.push(`Phone: ${it.phone}`);
+      if (it.utr) meta.push(`UTR: ${it.utr}`);
+      if (it.at) meta.push(it.at);
+      return `<div class="bill-history-row"><div><strong>${safeHtml(it.note)} · ₹${safeHtml(it.amount)}</strong><small>${safeHtml(meta.join(" · "))}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`;
     }).join("");
+  }
+
+  function renderActiveMethodSummary() {
+    const host = document.getElementById("bill-active-method-view");
+    if (!host) return;
+    const items = getHistoryItems();
+    const latest = items[0] || null;
+    let savedUpi = "";
+    try { savedUpi = localStorage.getItem(upiStorageKey()) || ""; } catch {}
+    const user = window.DonutAccount?.getUser?.();
+    const fallbackName = user?.name || user?.username || "";
+
+    if (!latest && !savedUpi) {
+      host.innerHTML = `<div class="bill-empty"><strong>No active payment method</strong><p>You haven't paid for a plan yet. When you pay, the method you used (such as UPI with your UPI address, name, and phone number) will appear here.</p><button type="button" class="bill-btn bill-btn-primary" id="bill-open-modes">Pay for a Plan →</button></div>`;
+      document.getElementById("bill-open-modes")?.addEventListener("click", () => showStep("mode"));
+      return;
+    }
+
+    const methodName = latest?.method || "UPI";
+    const isUpi = methodName.toLowerCase().includes("upi");
+    const addr = latest?.upi || savedUpi || "Not provided";
+    const payerName = latest?.name || fallbackName || "Not provided";
+    const payerPhone = latest?.phone || "Not provided";
+    const subText = latest
+      ? `${latest.note} · ₹${latest.amount}${latest.utr ? ` · UTR ${latest.utr}` : ""}`
+      : "Saved for future payments";
+    const badgeText = latest ? "Pending Verification" : "Saved";
+    const badgeClass = latest ? "is-soon-accent" : "is-active";
+
+    host.innerHTML = `<div class="bill-used-card"><div class="bill-used-head"><span class="bill-method-ico" aria-hidden="true">${methodIcon(methodName)}</span><div><strong>${safeHtml(methodName)}</strong><span>${safeHtml(subText)}</span></div><span class="bill-tag ${badgeClass}">${badgeText}</span></div><div class="bill-used-grid"><div class="bill-used-item"><span>${isUpi ? "UPI Address" : "Account Details"}</span><strong>${safeHtml(addr)}</strong></div><div class="bill-used-item"><span>Name</span><strong>${safeHtml(payerName)}</strong></div><div class="bill-used-item"><span>Phone Number</span><strong>${safeHtml(payerPhone)}</strong></div></div><div class="bill-used-actions"><button type="button" class="bill-btn bill-btn-primary" id="bill-open-modes">Make a Payment →</button></div></div>`;
+    document.getElementById("bill-open-modes")?.addEventListener("click", () => showStep("mode"));
   }
 
   function renderSavedUpi() {
@@ -121,17 +175,28 @@
     const sub = document.getElementById("bill-user-method-sub");
     const removeBtn = document.getElementById("bill-remove-upi");
     const upiInput = document.getElementById("bill-user-upi-input");
+    const payerUpiInput = document.getElementById("bill-payer-upi");
+    const payerNameInput = document.getElementById("bill-payer-name");
+    const user = window.DonutAccount?.getUser?.();
     if (sub) sub.textContent = saved ? `Saved: ${saved}` : "Pay via QR code (instant launch)";
     if (removeBtn) removeBtn.hidden = !saved;
     if (upiInput && !upiInput.value && saved) upiInput.value = saved;
+    if (payerUpiInput && !payerUpiInput.value && saved) payerUpiInput.value = saved;
+    if (payerNameInput && !payerNameInput.value && (user?.name || user?.username)) payerNameInput.value = user.name || user.username;
     const methodUsedEl = document.getElementById("bill-method-used");
     if (methodUsedEl) {
-      let latest = null;
-      try { const list = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); latest = Array.isArray(list) ? list[0] : null; } catch {}
-      if (latest) methodUsedEl.textContent = latest.method || (saved ? `UPI (${saved})` : "UPI");
-      else if (saved) methodUsedEl.textContent = `UPI (${saved})`;
-      else methodUsedEl.textContent = "None yet";
+      const latest = getHistoryItems()[0] || null;
+      if (latest) {
+        const m = latest.method || "UPI";
+        const addr = latest.upi || saved;
+        methodUsedEl.textContent = addr ? `${m} · ${addr}` : m;
+      } else if (saved) {
+        methodUsedEl.textContent = `UPI · ${saved}`;
+      } else {
+        methodUsedEl.textContent = "No active payment method";
+      }
     }
+    renderActiveMethodSummary();
     renderHistory();
   }
 
@@ -247,29 +312,52 @@
     plansLink.href = dest.href;
   }
 
-  /* ================= 2-STEP MODE -> UPI QR FLOW ================= */
-  const modeStep = document.getElementById("bill-mode-step");
+  /* ================= 3-STEP SUMMARY -> MODE -> UPI QR FLOW ================= */
+  const summaryStep = document.getElementById("bill-summary-step");
+  const modeWrap = document.getElementById("bill-mode-wrap");
   const upiStep = document.getElementById("bill-upi-step");
+  const modeBadge = document.getElementById("bill-mode-badge");
   const selectUpiBtn = document.getElementById("bill-select-upi");
   const backModesBtn = document.getElementById("bill-back-to-modes");
+  const backSummaryBtn = document.getElementById("bill-back-to-summary");
   const stepKicker = document.getElementById("bill-step-kicker");
   const stepTitle = document.getElementById("pay-mode-title");
 
   function showStep(step) {
+    const isSummary = step === "summary";
+    const isMode = step === "mode";
     const isUpi = step === "upi";
-    if (modeStep) modeStep.hidden = isUpi;
+    if (summaryStep) summaryStep.hidden = !isSummary;
+    if (chipsWrap) chipsWrap.hidden = isSummary;
+    if (modeWrap) modeWrap.hidden = !isMode;
     if (upiStep) upiStep.hidden = !isUpi;
-    if (stepKicker) stepKicker.textContent = isUpi ? "Step 2 · Pay via UPI" : "Step 1 · Payment Mode";
-    if (stepTitle) stepTitle.textContent = isUpi ? "Scan QR Code to Pay" : "Choose a payment mode";
+    if (modeBadge) modeBadge.hidden = isSummary;
+    if (stepKicker) {
+      stepKicker.textContent = isSummary ? "Payment Method" : isMode ? "Step 1 · Payment Mode" : "Step 2 · Pay via UPI";
+    }
+    if (stepTitle) {
+      if (isSummary) {
+        let saved = "";
+        try { saved = localStorage.getItem(upiStorageKey()) || ""; } catch {}
+        stepTitle.textContent = (getHistoryItems().length || saved) ? "Payment Method Used" : "Payment Method";
+      } else {
+        stepTitle.textContent = isUpi ? "Scan QR Code to Pay" : "Choose a payment mode";
+      }
+    }
+    if (isSummary) renderActiveMethodSummary();
     if (isUpi) renderQr();
   }
 
   selectUpiBtn?.addEventListener("click", () => showStep("upi"));
   backModesBtn?.addEventListener("click", () => showStep("mode"));
+  backSummaryBtn?.addEventListener("click", () => showStep("summary"));
 
-  // Honest UTR submission -> logs Pending Verification in Billing History
+  // Honest UTR submission -> logs Pending Verification & saves payment method details
   const utrForm = document.getElementById("bill-utr-form");
   const utrInput = document.getElementById("bill-utr-input");
+  const payerNameInput = document.getElementById("bill-payer-name");
+  const payerPhoneInput = document.getElementById("bill-payer-phone");
+  const payerUpiInput = document.getElementById("bill-payer-upi");
   const utrMsg = document.getElementById("bill-utr-msg");
   utrForm?.addEventListener("submit", e => {
     e.preventDefault();
@@ -281,26 +369,41 @@
       }
       return;
     }
-    let items = [];
-    try { items = JSON.parse(localStorage.getItem(pendingStorageKey()) || "[]"); } catch {}
-    if (!Array.isArray(items)) items = [];
     let savedUpi = "";
     try { savedUpi = localStorage.getItem(upiStorageKey()) || ""; } catch {}
-    const methodLabel = savedUpi ? `UPI (${savedUpi})` : "UPI";
-    items.unshift({ note: currentNote, amount: currentAmount, method: methodLabel, utr, at: new Date().toLocaleString("en-IN") });
+    const upi = (payerUpiInput?.value || savedUpi || "").trim();
+    if (upi && UPI_RX.test(upi)) {
+      try { localStorage.setItem(upiStorageKey(), upi); } catch {}
+    }
+    const name = (payerNameInput?.value || window.DonutAccount?.getUser?.()?.name || "").trim();
+    const phone = (payerPhoneInput?.value || "").trim();
+    const items = getHistoryItems();
+    items.unshift({
+      note: currentNote,
+      amount: currentAmount,
+      method: "UPI",
+      upi: upi || "",
+      name,
+      phone,
+      utr,
+      at: new Date().toLocaleString("en-IN")
+    });
     try { localStorage.setItem(pendingStorageKey(), JSON.stringify(items.slice(0, 20))); } catch {}
     if (utrInput) utrInput.value = "";
     if (utrMsg) {
       utrMsg.classList.remove("is-err");
       utrMsg.textContent = `Submitted UTR ${utr} — marked as Pending Verification.`;
     }
-    renderHistory();
+    renderSavedUpi();
+    showStep("summary");
   });
 
   setupBackLink();
   applyQuerySelection();
   renderAccountDetails();
-  showStep("mode");
+  const startQs = new URLSearchParams(location.search);
+  const startPaying = startQs.has("plan") || startQs.has("amount");
+  showStep(startPaying ? "mode" : "summary");
 
   if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "")) {
     document.documentElement.classList.add("tv-mode");
