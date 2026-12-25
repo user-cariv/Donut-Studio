@@ -774,7 +774,7 @@
       + `<div class="spot"><img class="bg" src="${spot.img}" alt="${spot.alt}"><div class="shade"></div>`
       + `<div class="spot-inner"><h2>${spot.h}</h2><p>${spot.p}</p>`
       + `<div class="hero-cta" style="margin-top:0">`
-      + SUBS[state.section].slice(1).map(sub => `<button type="button" class="btn-glass" data-filter-sub="${esc(sub)}" data-scroll-browse="1">${esc(sub)}</button>`).join("")
+      + SUBS[state.section].slice(1, 5).map(sub => `<button type="button" class="btn-glass" data-filter-sub="${esc(sub)}" data-scroll-browse="1">${esc(sub)}</button>`).join("")
       + `</div></div></div>`
       + `<section id="browseSec"><div class="sec-head"><h2>${esc(browseTitle)}</h2></div>`
       + `<div class="chips type-chips">${SUBS[state.section].map(sub => `<button type="button" class="chip${state.sub === sub ? " on" : ""}" data-filter-sub="${esc(sub)}">${esc(sub)}</button>`).join("")}</div>`

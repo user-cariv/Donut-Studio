@@ -103,8 +103,8 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none;box-sh
 .hero p{font-size:clamp(15.5px,1.6vw,18.5px);line-height:1.6;color:#c9d2e8;max-width:560px}
 .hero-cta{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:14px;margin-top:32px;width:min(620px,100%)}
 .hero-cta>*{min-width:0;padding-left:16px;padding-right:16px;white-space:nowrap}
-.spot .hero-cta{width:100%}
-.spot .hero-cta>*{min-width:0}
+.spot .hero-cta{display:flex;flex-wrap:wrap;gap:10px;width:100%;max-width:720px}
+.spot .hero-cta>*{flex:0 0 auto;width:auto;min-width:0;padding:0 22px;white-space:nowrap}
 .btn-play{display:inline-flex;align-items:center;justify-content:center;gap:11px;height:56px;padding:0 34px;border-radius:99px;background:#fff;color:#0a0c14;font-size:16.5px;font-weight:800;transition:.25s;box-shadow:0 14px 40px rgba(0,0,0,.45)}
 .btn-play:hover{transform:translateY(-2px) scale(1.02)}
 .btn-glass{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;border-radius:99px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(14px);font-size:15.5px;font-weight:700;transition:.25s}
