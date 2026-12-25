@@ -770,10 +770,12 @@
       list.push({ type: "SUB · HD", name: `Server ${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
     }
 
-    // Secondary TMDB-backed clean servers (sandbox-safe, lightweight first; VidGold last as backup)
+    // Secondary TMDB-backed clean servers (removed moonflix QR/robot interstitial; sandbox-safe, lightweight first)
     if (tmdb) {
-      list.push({ type: "MULTI-AUDIO", name: `Server ${list.length + 1}`, url: `https://player.moonflix.website/${tmdbSeg}`, sandboxSafe: true });
       list.push({ type: "FAST · HD", name: `Server ${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1`, sandboxSafe: true });
+      if (!al) {
+        list.push({ type: "MULTI-AUDIO", name: `Server ${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}`, sandboxSafe: true });
+      }
       list.push({ type: "BACKUP", name: `Server ${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads`, sandboxSafe: true });
     }
 
@@ -787,15 +789,15 @@
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
     const isIndian = x.sub === "Bollywood" || INDIAN_CINEMA_LANGS.has((x.lang || "").toLowerCase());
-    // Fast, lightweight, sandbox-safe servers first (removed vidora.ac anti-sandbox/popup host & embed.filmu.in duplicate).
-    // VidGold is kept last as backup because its 458KB Turnstile bundle loads slowly on Smart TVs.
-    const moon = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: "Server", url: `https://player.moonflix.website/${seg}`, sandboxSafe: true };
-    const vidly = { type: "FAST · HD", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1`, sandboxSafe: true };
+    // Removed moonflix (in-iframe 20s "Confirm you're not a robot" QR interstitial),
+    // vidora.ac (anti-sandbox/popups), and embed.filmu.in (duplicate of vidly.pro).
+    const vidnest = { type: isIndian ? "FAST · HD" : "FAST · HD", name: "Server", url: `https://vidnest.fun/${seg}`, sandboxSafe: true };
+    const vidly = { type: isIndian ? "HINDI · MULTI" : "MULTI-AUDIO", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1`, sandboxSafe: true };
     const vidlink = { type: "DONUT HD", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true`, sandboxSafe: true };
     const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads`, sandboxSafe: true };
     const ordered = isIndian
-      ? [moon, vidly, vidlink, gold]
-      : [vidly, moon, vidlink, gold];
+      ? [vidly, vidnest, vidlink, gold]
+      : [vidnest, vidly, vidlink, gold];
     return ordered.map((s, i) => ({ ...s, name: `Server ${i + 1}` }));
   }
 
@@ -834,12 +836,13 @@
         });
       }
     }
-    const cleanList = list.some(s => /megaplay\.buzz/i.test(s.url))
-      ? list.filter(s => !/1anime\.site/i.test(s.url))
-      : list;
-    cleanList.sort((a, b) => (/megaplay\.buzz/i.test(b.url) ? 1 : 0) - (/megaplay\.buzz/i.test(a.url) ? 1 : 0));
-    srvCache.set(epId, cleanList);
-    return cleanList;
+    const cleanList = list.filter(s => !/moonflix\.website/i.test(s.url));
+    const filteredList = cleanList.some(s => /megaplay\.buzz/i.test(s.url))
+      ? cleanList.filter(s => !/1anime\.site/i.test(s.url))
+      : cleanList;
+    filteredList.sort((a, b) => (/megaplay\.buzz/i.test(b.url) ? 1 : 0) - (/megaplay\.buzz/i.test(a.url) ? 1 : 0));
+    srvCache.set(epId, filteredList);
+    return filteredList;
   }
 
   /* ================= DETAIL SHEET ================= */
