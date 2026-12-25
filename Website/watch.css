@@ -497,7 +497,7 @@ footer .logo .mark svg{width:34px;height:34px}
 .choice-art,.choice-art::after { position:absolute; inset:0; z-index:-1 }
 .choice-art { background:center/cover; transition:transform .45s ease }
 .choice-art::after { content:""; background:linear-gradient(0deg,#080b14 0%,#080b14de 30%,#080b1400 82%) }
-[data-nav="anime"] .choice-art { background-image:url("watch-hero-frieren.jpg"); background-position:70% center }
+[data-nav="anime"] .choice-art { background-image:url("watch-hero-anime.jpg"); background-position:center 24% }
 [data-nav="cinema"] .choice-art { background-image:url("watch-hero-cinema.jpg") }
 [data-nav="cartoons"] .choice-art { background-image:url("donut-watch-thumbnail.png"); background-size:auto 249%; background-position:90% 44% }
 [data-nav="sports"] .choice-art { background-image:url("watch-hero-sports.jpg"); background-position:center 35% }
