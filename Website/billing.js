@@ -194,21 +194,26 @@
       const uEmail = user.email || "—";
       const invoices = generateMonthlyInvoices(user);
       for (const inv of invoices) {
-        rows.push(`<article class="bill-invoice-card">`
-          + `<div class="bill-invoice-head">`
-          + `<div><span class="bill-invoice-id">${safeHtml(inv.invoiceId)} · Issued ${safeHtml(inv.issued)}</span><strong>${safeHtml(inv.plan)}</strong></div>`
-          + `<div class="bill-invoice-right"><span class="bill-invoice-amt">₹${inv.amount}/month</span><span class="bill-tag is-active">${safeHtml(inv.method)}</span></div>`
-          + `</div>`
-          + `<div class="bill-invoice-grid">`
-          + `<div><span>Name</span><strong>${safeHtml(uName)}</strong></div>`
-          + `<div><span>Email Address</span><strong>${safeHtml(uEmail)}</strong></div>`
-          + `<div><span>Duration</span><strong>${safeHtml(inv.duration)}</strong></div>`
-          + `<div><span>Plan Details</span><strong>${safeHtml(inv.details)}</strong></div>`
-          + `<div><span>Payment Method</span><strong>${safeHtml(inv.method)}</strong></div>`
-          + `<div><span>Amount</span><strong>₹${inv.amount} INR / month</strong></div>`
-          + `</div>`
+        rows.push(`<article class="bill-invoice-card bill-invoice-row">`
+          + `<div><span class="bill-invoice-id">${safeHtml(inv.invoiceId)}</span><strong>${safeHtml(inv.issued)}</strong></div>`
+          + `<div class="bill-invoice-right"><span class="bill-invoice-amt">₹${inv.amount}</span><button type="button" class="bill-btn bill-btn-ghost bill-view-invoice" data-invoice-id="${safeHtml(inv.invoiceId)}">View bill</button></div>`
           + `</article>`);
       }
+      host.innerHTML = rows.join("");
+      host.querySelectorAll(".bill-view-invoice").forEach(button => button.addEventListener("click", () => {
+        const invoice = invoices.find(item => item.invoiceId === button.dataset.invoiceId);
+        if (invoice) openInvoice(invoice, { name: uName, email: uEmail });
+      }));
+      for (const it of items) {
+        const mText = it.upi ? `${it.method || "UPI"} (${it.upi})` : (it.method || "UPI");
+        const meta = [`Method: ${mText}`];
+        if (it.name) meta.push(`Name: ${it.name}`);
+        if (it.phone) meta.push(`Phone: ${it.phone}`);
+        if (it.utr) meta.push(`UTR: ${it.utr}`);
+        if (it.at) meta.push(it.at);
+        host.insertAdjacentHTML("beforeend", `<div class="bill-history-row"><div><strong>${safeHtml(it.note)} · ₹${safeHtml(it.amount)}</strong><small>${safeHtml(meta.join(" · "))}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`);
+      }
+      return;
     }
 
     for (const it of items) {
@@ -227,6 +232,28 @@
     }
     host.innerHTML = rows.join("");
   }
+
+  function openInvoice(inv, user) {
+    const dialog = document.getElementById("bill-invoice-dialog");
+    const content = document.getElementById("bill-invoice-document");
+    if (!dialog || !content) return;
+    content.innerHTML = `<div class="bill-paper-brand">Donut Studio <span>INVOICE</span></div>`
+      + `<div class="bill-paper-meta"><div><span>Invoice number</span><strong>${safeHtml(inv.invoiceId)}</strong></div><div><span>Issue date</span><strong>${safeHtml(inv.issued)}</strong></div></div>`
+      + `<h2>Monthly subscription</h2><p class="bill-paper-muted">${safeHtml(inv.plan)}</p>`
+      + `<div class="bill-paper-rule"></div><div class="bill-paper-grid"><div><span>Billed to</span><strong>${safeHtml(user.name)}</strong><small>${safeHtml(user.email)}</small></div><div><span>Billing period</span><strong>${safeHtml(inv.duration)}</strong></div></div>`
+      + `<table class="bill-paper-table"><thead><tr><th>Description</th><th>Amount</th></tr></thead><tbody><tr><td>${safeHtml(inv.details)}<small>${safeHtml(inv.method)}</small></td><td>₹${inv.amount}.00</td></tr></tbody><tfoot><tr><th>Total paid</th><th>₹${inv.amount}.00 INR</th></tr></tfoot></table>`
+      + `<p class="bill-paper-thanks">Thank you for being a Donut Studio member.</p>`;
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+  }
+
+  document.getElementById("bill-invoice-close")?.addEventListener("click", () => {
+    const d = document.getElementById("bill-invoice-dialog");
+    if (!d) return;
+    if (typeof d.close === "function") d.close();
+    else d.removeAttribute("open");
+  });
+  document.getElementById("bill-invoice-print")?.addEventListener("click", () => window.print());
 
   function renderActiveMethodSummary() {
     const host = document.getElementById("bill-active-method-view");
