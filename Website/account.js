@@ -545,7 +545,7 @@
     const launcherRegion = typeof authUser.user_metadata?.launcher_region === "string"
       ? authUser.user_metadata.launcher_region
       : "";
-    return { name: displayName(authUser), username: username(authUser), email, pendingEmail, avatar: getUserAvatarInfo(authUser), launcherSources, launcherRegion };
+    return { name: displayName(authUser), username: username(authUser), email, pendingEmail, createdAt: authUser.created_at || "", avatar: getUserAvatarInfo(authUser), launcherSources, launcherRegion };
   };
   const accountLinks = [...document.querySelectorAll("[data-account-link]")];
   const updateTriggers = () => {

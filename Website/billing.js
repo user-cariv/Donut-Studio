@@ -7,18 +7,64 @@
   const SAVED_UPI_PREFIX = "donut_saved_upi_v1_";
   const PENDING_PAY_PREFIX = "donut_pending_pay_v1_";
   const STUDIO_PLAN_NAME = "All Inclusive · Monthly";
+  const STUDIO_PLAN_DETAILS = "Anime, Cinema, Cartoons & Sports · 4 devices";
   const STUDIO_PLAN_AMOUNT = 30;
   const STUDIO_METHOD_LABEL = "Paid By Donut Studio";
+  // Baseline billing cycle start: 26 Dec 2026 (month is 0-indexed: 11 = December)
+  const BILLING_START_UTC = { y: 2026, m: 11, d: 26 };
 
-  function formatMemberDate(user) {
-    const raw = user?.created_at || user?.createdAt || "";
-    const ms = raw ? Date.parse(raw) : 0;
-    if (!ms) return "Active";
+  function addMonthsClamped(y, m, d, offset) {
+    const total = y * 12 + m + offset;
+    const ty = Math.floor(total / 12);
+    const tm = ((total % 12) + 12) % 12;
+    const maxDay = new Date(Date.UTC(ty, tm + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(ty, tm, Math.min(d, maxDay)));
+  }
+
+  function fmtInvoiceDate(dt) {
     try {
-      return "Since " + new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      return dt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
     } catch {
-      return "Active";
+      return dt.toISOString().slice(0, 10);
     }
+  }
+
+  function getBillingStartParts(user) {
+    const baseMs = Date.UTC(BILLING_START_UTC.y, BILLING_START_UTC.m, BILLING_START_UTC.d);
+    const raw = user?.createdAt || user?.created_at || "";
+    const createdMs = raw ? Date.parse(raw) : 0;
+    if (createdMs && createdMs > baseMs) {
+      const cd = new Date(createdMs);
+      return { y: cd.getUTCFullYear(), m: cd.getUTCMonth(), d: cd.getUTCDate() };
+    }
+    return BILLING_START_UTC;
+  }
+
+  function generateMonthlyInvoices(user) {
+    if (!user) return [];
+    const { y, m, d } = getBillingStartParts(user);
+    const now = new Date();
+    const todayUtcMs = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    const invoices = [];
+    for (let i = 0; i < 1200; i++) {
+      const start = addMonthsClamped(y, m, d, i);
+      if (start.getTime() > todayUtcMs) break;
+      const nextStart = addMonthsClamped(y, m, d, i + 1);
+      const end = new Date(nextStart.getTime() - 86400000);
+      const ym = `${start.getUTCFullYear()}${String(start.getUTCMonth() + 1).padStart(2, "0")}`;
+      invoices.push({
+        invoiceId: `DW-${ym}-${String(i + 1).padStart(3, "0")}`,
+        start,
+        end,
+        issued: fmtInvoiceDate(start),
+        duration: `${fmtInvoiceDate(start)} – ${fmtInvoiceDate(end)} (1 Month)`,
+        plan: STUDIO_PLAN_NAME,
+        details: STUDIO_PLAN_DETAILS,
+        amount: STUDIO_PLAN_AMOUNT,
+        method: STUDIO_METHOD_LABEL
+      });
+    }
+    return invoices.reverse();
   }
 
   const DESTINATIONS = {
@@ -144,8 +190,25 @@
     const rows = [];
 
     if (user) {
-      const memberDate = formatMemberDate(user);
-      rows.push(`<div class="bill-history-row"><div><strong>${safeHtml(STUDIO_PLAN_NAME)} · ₹${STUDIO_PLAN_AMOUNT}/month</strong><small>${safeHtml(`Method: ${STUDIO_METHOD_LABEL} · All Donut Studio accounts (current & new) · ${memberDate}`)}</small></div><span class="bill-tag is-active">${safeHtml(STUDIO_METHOD_LABEL)}</span></div>`);
+      const uName = user.name || user.username || "Donut Member";
+      const uEmail = user.email || "—";
+      const invoices = generateMonthlyInvoices(user);
+      for (const inv of invoices) {
+        rows.push(`<article class="bill-invoice-card">`
+          + `<div class="bill-invoice-head">`
+          + `<div><span class="bill-invoice-id">${safeHtml(inv.invoiceId)} · Issued ${safeHtml(inv.issued)}</span><strong>${safeHtml(inv.plan)}</strong></div>`
+          + `<div class="bill-invoice-right"><span class="bill-invoice-amt">₹${inv.amount}/month</span><span class="bill-tag is-active">${safeHtml(inv.method)}</span></div>`
+          + `</div>`
+          + `<div class="bill-invoice-grid">`
+          + `<div><span>Name</span><strong>${safeHtml(uName)}</strong></div>`
+          + `<div><span>Email Address</span><strong>${safeHtml(uEmail)}</strong></div>`
+          + `<div><span>Duration</span><strong>${safeHtml(inv.duration)}</strong></div>`
+          + `<div><span>Plan Details</span><strong>${safeHtml(inv.details)}</strong></div>`
+          + `<div><span>Payment Method</span><strong>${safeHtml(inv.method)}</strong></div>`
+          + `<div><span>Amount</span><strong>₹${inv.amount} INR / month</strong></div>`
+          + `</div>`
+          + `</article>`);
+      }
     }
 
     for (const it of items) {
