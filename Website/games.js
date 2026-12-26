@@ -36,6 +36,7 @@
   let GAMES = [];
   let BY_SLUG = new Map();
   let heroTimer = 0;
+  let gameSessionActive = false;
 
   let state = {
     view: 'home', // home | games | recent | favorite | cat | plat | game | categories | changelog
@@ -811,6 +812,7 @@
     };
 
     const stopGame = () => {
+      gameSessionActive = false;
       clearCrop();
       if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       setFullPage(false);
@@ -862,6 +864,7 @@
         showToast(`Launched ${g.title} via Donut Games`);
         return;
       }
+      gameSessionActive = true;
       clearCrop();
       const stage = document.getElementById('game-player-stage');
       const fpBar = document.getElementById('player-fp-bar');
@@ -991,9 +994,33 @@
       writeJSON(K_SAVED, state.saved);
       pushGamesSyncToCloud();
       showToast(on ? `Removed ${g.title} from Favorite` : `Added ${g.title} to Favorite`);
-      renderGameView(slug);
+      const saveBtn = document.getElementById('save-game-btn');
+      if (saveBtn) {
+        saveBtn.setAttribute('aria-pressed', String(!on));
+        saveBtn.textContent = !on ? '✓ Favorited' : '+ Favorite';
+      }
     };
-    const setVote = val => { state.likes[g.slug] = state.likes[g.slug] === val ? 0 : val; writeJSON(K_LIKES, state.likes); renderGameView(slug); };
+    const updateRatingUI = () => {
+      const curVote = state.likes[g.slug] || 0;
+      const upBtn = document.getElementById('like-up-btn');
+      const dnBtn = document.getElementById('like-down-btn');
+      if (upBtn) upBtn.setAttribute('aria-pressed', String(curVote === 1));
+      if (dnBtn) dnBtn.setAttribute('aria-pressed', String(curVote === -1));
+      const newUp = (g.rating?.up || 42) + (curVote === 1 ? 1 : 0);
+      const newTotal = (g.rating?.n || 50) + (curVote !== 0 ? 1 : 0);
+      const newPct = Math.round((newUp / Math.max(1, newTotal)) * 100);
+      const newLabel = newPct >= 85 ? 'Very Positive' : newPct >= 70 ? 'Mostly Positive' : 'Mixed';
+      const rt = app.querySelector('.gtop .rt');
+      if (rt) {
+        rt.className = `rt ${newPct >= 70 ? 'rt-pos' : ''}`;
+        rt.innerHTML = `<b>${newLabel}</b> · ${newPct}% liked (${newTotal} votes)`;
+      }
+    };
+    const setVote = val => {
+      state.likes[g.slug] = state.likes[g.slug] === val ? 0 : val;
+      writeJSON(K_LIKES, state.likes);
+      updateRatingUI();
+    };
     document.getElementById('like-up-btn').onclick = () => setVote(1);
     document.getElementById('like-down-btn').onclick = () => setVote(-1);
     document.getElementById('share-copy-btn').onclick = async () => {
@@ -1175,12 +1202,16 @@
   }
 
   function resetToHome() {
+    gameSessionActive = false;
     state.view = 'home'; state.cat = ''; state.plat = ''; state.game = ''; state.q = ''; state.sort = 'played'; state.page = 1;
     state.f = { phone: false, mp: false, own: false, pad: false, newOnly: false };
     pushUrlState(); render(); scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function navigate(patch) {
+    if ((patch.view && patch.view !== 'game') || (patch.game && patch.game !== state.game)) {
+      gameSessionActive = false;
+    }
     Object.assign(state, patch);
     if (patch.view && patch.view !== 'games') state.f.newOnly = false;
     pushUrlState(); render(); scrollTo({ top: 0, behavior: 'smooth' });
@@ -1297,11 +1328,18 @@
       toTopBtn.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
     }
     addEventListener('resize', () => syncNavPill(true), { passive: true });
-    addEventListener('popstate', () => { readUrlState(); render(); });
+    addEventListener('popstate', () => {
+      const prevView = state.view;
+      const prevGame = state.game;
+      readUrlState();
+      if (gameSessionActive && state.view === prevView && state.game === prevGame) return;
+      gameSessionActive = false;
+      render();
+    });
     addEventListener('donut-account-change', () => {
       trackGamesActive();
       applySyncedGamesState();
-      if (!document.getElementById('game-player-stage')?.querySelector('iframe')) render();
+      if (!gameSessionActive && !document.getElementById('game-player-stage')?.querySelector('iframe')) render();
     });
     addEventListener('donut-account-menu', e => {
       const action = e?.detail?.action;
@@ -1313,7 +1351,7 @@
       }
     });
     addEventListener('donut-preferences-change', () => {
-      if (applySyncedGamesState() && !document.getElementById('game-player-stage')?.querySelector('iframe')) {
+      if (applySyncedGamesState() && !gameSessionActive && !document.getElementById('game-player-stage')?.querySelector('iframe')) {
         render();
       }
     });
@@ -1429,18 +1467,39 @@
   }
 
   async function init() {
-    if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol)) {
+    if ('serviceWorker' in navigator && /^https?:$/i.test(location.protocol) && location.pathname.includes('/games')) {
+      const COI_KEY = 'dg_coi_reloaded_v2';
+      if (window.crossOriginIsolated) {
+        try { sessionStorage.removeItem(COI_KEY); } catch {}
+      }
+      const reloadForCoiOnce = () => {
+        if (window.crossOriginIsolated || gameSessionActive) return;
+        if (document.getElementById('game-player-stage')?.querySelector('iframe')) return;
+        try {
+          if (sessionStorage.getItem(COI_KEY) === '1') return;
+          sessionStorage.setItem(COI_KEY, '1');
+        } catch { return; }
+        location.reload();
+      };
       navigator.serviceWorker.getRegistrations().then(regs => {
         for (const r of regs) {
-          if (/games-coi-sw\.js/i.test(r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || '')) {
+          const scriptUrl = r.active?.scriptURL || r.installing?.scriptURL || r.waiting?.scriptURL || '';
+          if (/\/games-sw\.js/i.test(scriptUrl)) {
             r.unregister().catch(() => {});
           }
         }
       }).catch(() => {});
       try {
-        const swUrl = new URL('games-sw.js?v=1', document.baseURI).href;
+        const swUrl = new URL('games-coi-sw.js?v=2', document.baseURI).href;
         const swScope = new URL('games/', document.baseURI).pathname;
-        if (location.pathname.includes('/games')) navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(() => {});
+        if (!window.crossOriginIsolated) {
+          navigator.serviceWorker.addEventListener('controllerchange', reloadForCoiOnce, { once: true });
+        }
+        navigator.serviceWorker.register(swUrl, { scope: swScope }).then(reg => {
+          if (!window.crossOriginIsolated && reg.active && !navigator.serviceWorker.controller) {
+            reloadForCoiOnce();
+          }
+        }).catch(() => {});
       } catch {}
     }
     readUrlState();
@@ -1448,7 +1507,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=29');
+      const res = await fetch('games-catalog.json?v=30');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
