@@ -697,7 +697,7 @@
     app.innerHTML = `<div class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb">
         <ol>
-          <li><a href="games.html" data-nav="home">Home</a></li>
+          <li><a href="games/" data-nav="home">Home</a></li>
           <li><a href="?view=games" data-nav="view:games">Games</a></li>
           ${hubs[0] ? `<li><a href="?cat=${encodeURIComponent(hubs[0].slug)}" data-nav="cat:${esc(hubs[0].slug)}">${esc(hubs[0].link)}</a></li>` : ''}
           <li aria-current="page">${esc(g.title)}</li>
@@ -727,7 +727,7 @@
                     <span>${esc(tr('playNow'))}</span>
                   </button>
                 </div>
-                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Click Play Now to start playing' : 'Plays directly inside Donut Games'}</p>
+                <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'This host blocks embedding — opens in a new tab ↗' : 'Plays directly inside Donut Games'}</p>
               </div>
             </div>
           </div>
@@ -736,7 +736,7 @@
 
       <div class="player-toolbar">
         <div class="player-sources" id="player-sources">
-          ${sources.map((s, i) => `<button type="button" class="src-btn${i === activeIdx ? ' on' : ''}${s.down ? ' down' : ''}" data-src-idx="${i}" ${s.down ? 'disabled' : ''}>${esc(s.name || 'Donut Server ' + (i + 1))}</button>`).join('')}
+          ${sources.map((s, i) => `<button type="button" class="src-btn${i === activeIdx ? ' on' : ''}${s.down ? ' down' : ''}" data-src-idx="${i}" ${s.down ? 'disabled' : ''}>${esc(s.name || 'Donut Server ' + (i + 1))}${s.embed === false && !s.down ? ' ↗' : ''}</button>`).join('')}
         </div>
         <div class="player-sources">
           <button type="button" class="tv-action-btn" id="like-up-btn" aria-pressed="${vote === 1}">👍 Like</button>
@@ -785,7 +785,7 @@
               <span>${esc(tr('playNow'))}</span>
             </button>
           </div>
-          <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'Click Play Now to start playing' : 'Plays directly inside Donut Games'}</p>
+          <p style="margin:12px 0 0;color:rgba(255,255,255,0.78);font-size:13px">${sources[activeIdx]?.embed === false ? 'This host blocks embedding — opens in a new tab ↗' : 'Plays directly inside Donut Games'}</p>
         </div>
       </div>
     </div>`;
@@ -887,13 +887,9 @@
       };
       loadStageTimers.push(setTimeout(() => {
         const st = document.getElementById('player-loading-status');
-        if (st) st.textContent = 'Starting game engine & loading files…';
-      }, 2200));
-      loadStageTimers.push(setTimeout(() => {
-        const st = document.getElementById('player-loading-status');
-        if (st) st.textContent = 'Downloading heavy 3D / WebAssembly assets (first launch takes a few seconds)…';
-      }, 7500));
-      loadStageTimers.push(setTimeout(hideLoading, 18000));
+        if (st) st.textContent = 'Starting game engine…';
+      }, 1800));
+      loadStageTimers.push(setTimeout(hideLoading, 4500));
 
       const iframe = document.createElement('iframe');
       iframe.src = s.url;
@@ -1452,7 +1448,7 @@
     syncNavPill(true);
     app.innerHTML = '<div class="wrap"><div style="padding:80px 0;color:var(--dim);text-align:center">Loading Donut Games…</div></div>';
     try {
-      const res = await fetch('games-catalog.json?v=28');
+      const res = await fetch('games-catalog.json?v=29');
       CATALOG = await res.json();
       GAMES = CATALOG.games || [];
       BY_SLUG = new Map(GAMES.map(g => [g.slug, g]));
