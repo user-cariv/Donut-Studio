@@ -6,8 +6,20 @@
   const MERCHANT_NAME = "Donut Watch";
   const SAVED_UPI_PREFIX = "donut_saved_upi_v1_";
   const PENDING_PAY_PREFIX = "donut_pending_pay_v1_";
-  const PAID_EMAILS = new Set(["arivchoudhary16112007@gmail.com"]);
-  const isPaidAccount = (user) => Boolean(user?.email && PAID_EMAILS.has(String(user.email).trim().toLowerCase()));
+  const STUDIO_PLAN_NAME = "All Inclusive · Monthly";
+  const STUDIO_PLAN_AMOUNT = 30;
+  const STUDIO_METHOD_LABEL = "Paid By Donut Studio";
+
+  function formatMemberDate(user) {
+    const raw = user?.created_at || user?.createdAt || "";
+    const ms = raw ? Date.parse(raw) : 0;
+    if (!ms) return "Active";
+    try {
+      return "Since " + new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    } catch {
+      return "Active";
+    }
+  }
 
   const DESTINATIONS = {
     "": "Donut Studio",
@@ -127,20 +139,30 @@
   function renderHistory() {
     const host = document.getElementById("bill-history-list");
     if (!host) return;
+    const user = window.DonutAccount?.getUser?.();
     const items = getHistoryItems();
-    if (!items.length) {
-      host.innerHTML = `<div class="bill-empty"><strong>No charges yet</strong><p>Your receipts and payment verification requests will appear here.</p></div>`;
-      return;
+    const rows = [];
+
+    if (user) {
+      const memberDate = formatMemberDate(user);
+      rows.push(`<div class="bill-history-row"><div><strong>${safeHtml(STUDIO_PLAN_NAME)} · ₹${STUDIO_PLAN_AMOUNT}/month</strong><small>${safeHtml(`Method: ${STUDIO_METHOD_LABEL} · All Donut Studio accounts (current & new) · ${memberDate}`)}</small></div><span class="bill-tag is-active">${safeHtml(STUDIO_METHOD_LABEL)}</span></div>`);
     }
-    host.innerHTML = items.map(it => {
+
+    for (const it of items) {
       const mText = it.upi ? `${it.method || "UPI"} (${it.upi})` : (it.method || "UPI");
       const meta = [`Method: ${mText}`];
       if (it.name) meta.push(`Name: ${it.name}`);
       if (it.phone) meta.push(`Phone: ${it.phone}`);
       if (it.utr) meta.push(`UTR: ${it.utr}`);
       if (it.at) meta.push(it.at);
-      return `<div class="bill-history-row"><div><strong>${safeHtml(it.note)} · ₹${safeHtml(it.amount)}</strong><small>${safeHtml(meta.join(" · "))}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`;
-    }).join("");
+      rows.push(`<div class="bill-history-row"><div><strong>${safeHtml(it.note)} · ₹${safeHtml(it.amount)}</strong><small>${safeHtml(meta.join(" · "))}</small></div><span class="bill-tag is-soon-accent">Pending Verification</span></div>`);
+    }
+
+    if (!rows.length) {
+      host.innerHTML = `<div class="bill-empty"><strong>Sign in to view billing history</strong><p>Every Donut Studio account includes the ₹30/month All Inclusive plan, Paid By Donut Studio.</p></div>`;
+      return;
+    }
+    host.innerHTML = rows.join("");
   }
 
   function renderActiveMethodSummary() {
@@ -153,8 +175,14 @@
     const user = window.DonutAccount?.getUser?.();
     const fallbackName = user?.name || user?.username || "";
 
-    if (!latest && !savedUpi) {
-      host.innerHTML = `<div class="bill-empty"><strong>No Active Payment Method Is Used</strong></div>`;
+    if (!user && !latest && !savedUpi) {
+      host.innerHTML = `<div class="bill-empty"><strong>Sign in to view your plan</strong><p>All current and new Donut Studio accounts receive the ₹30/month All Inclusive plan — ${safeHtml(STUDIO_METHOD_LABEL)}.</p></div>`;
+      return;
+    }
+
+    if (user && !latest) {
+      const acct = user.email || fallbackName || "Donut Studio Member";
+      host.innerHTML = `<div class="bill-used-card"><div class="bill-used-head"><span class="bill-method-ico" aria-hidden="true">₹</span><div><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong><span>${safeHtml(`${STUDIO_PLAN_NAME} · ₹${STUDIO_PLAN_AMOUNT}/month`)}</span></div><span class="bill-tag is-active">Active</span></div><div class="bill-used-grid"><div class="bill-used-item"><span>Plan</span><strong>${safeHtml(`₹${STUDIO_PLAN_AMOUNT}/month (All Inclusive)`)}</strong></div><div class="bill-used-item"><span>Payment Method</span><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong></div><div class="bill-used-item"><span>Account</span><strong>${safeHtml(acct)}</strong></div></div></div>`;
       return;
     }
 
@@ -190,14 +218,16 @@
     const methodUsedEl = document.getElementById("bill-method-used");
     if (methodUsedEl) {
       const latest = getHistoryItems()[0] || null;
-      if (latest) {
+      if (user) {
+        methodUsedEl.textContent = STUDIO_METHOD_LABEL;
+      } else if (latest) {
         const m = latest.method || "UPI";
         const addr = latest.upi || saved;
         methodUsedEl.textContent = addr ? `${m} · ${addr}` : m;
       } else if (saved) {
         methodUsedEl.textContent = `UPI · ${saved}`;
       } else {
-        methodUsedEl.textContent = "No Active Payment Method Is Used";
+        methodUsedEl.textContent = "Sign in to view";
       }
     }
     renderActiveMethodSummary();
@@ -206,7 +236,6 @@
 
   function renderAccountDetails() {
     const user = window.DonutAccount?.getUser?.();
-    const paid = isPaidAccount(user);
     const nameEl = document.getElementById("bill-user-name");
     const emailEl = document.getElementById("bill-user-email");
     const statusRow = document.querySelector("#bill-account-rows .bill-row:last-child strong");
@@ -224,20 +253,20 @@
         emailEl.textContent = "Sign in to link billing";
       }
     }
-    if (paid) {
-      if (earlyPill) { earlyPill.classList.add("is-paid"); earlyPill.innerHTML = "<i></i> No active plan · Payment required"; }
-      if (subtitle) subtitle.textContent = "Complete your Donut Watch payment securely using UPI.";
-      if (planTitle) planTitle.textContent = "No Active Plan";
-      if (planPrice) planPrice.innerHTML = `<strong>—</strong>`;
-      if (planCopy) planCopy.textContent = "You don’t have an active subscription plan yet. Select a plan below and pay using UPI to activate playback.";
-      if (statusRow) { statusRow.textContent = "No Active Plan"; statusRow.className = "is-paid"; }
+    if (user) {
+      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = `<i></i> ${safeHtml(STUDIO_METHOD_LABEL)} · ₹${STUDIO_PLAN_AMOUNT}/month`; }
+      if (subtitle) subtitle.textContent = `Your Donut Watch ${STUDIO_PLAN_NAME} plan (₹${STUDIO_PLAN_AMOUNT}/month) is active and ${STUDIO_METHOD_LABEL}.`;
+      if (planTitle) planTitle.textContent = STUDIO_PLAN_NAME;
+      if (planPrice) planPrice.innerHTML = `<strong>₹${STUDIO_PLAN_AMOUNT}</strong><small>/month</small>`;
+      if (planCopy) planCopy.textContent = `Your ₹${STUDIO_PLAN_AMOUNT}/month All Inclusive plan (Anime, Cinema, Cartoons & Sports) is active and ${STUDIO_METHOD_LABEL} across Desktop, Mobile, and Smart TV.`;
+      if (statusRow) { statusRow.textContent = `Active · ${STUDIO_METHOD_LABEL}`; statusRow.className = "is-mint"; }
     } else {
-      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = "<i></i> Free for current users · Billing coming soon"; }
-      if (subtitle) subtitle.textContent = "Manage your Donut Watch plan, payment methods, and invoices in one place.";
-      if (planTitle) planTitle.textContent = "Early Member · Free";
-      if (planPrice) planPrice.innerHTML = `<strong>₹0</strong><small>/month</small>`;
-      if (planCopy) planCopy.textContent = "You currently have full access across Desktop, Mobile, and Smart TV at zero cost.";
-      if (statusRow) { statusRow.textContent = "Active · Free"; statusRow.className = "is-mint"; }
+      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = `<i></i> ₹${STUDIO_PLAN_AMOUNT}/month · ${safeHtml(STUDIO_METHOD_LABEL)}`; }
+      if (subtitle) subtitle.textContent = `All current and new Donut Studio accounts include the ₹${STUDIO_PLAN_AMOUNT}/month All Inclusive plan — ${STUDIO_METHOD_LABEL}.`;
+      if (planTitle) planTitle.textContent = STUDIO_PLAN_NAME;
+      if (planPrice) planPrice.innerHTML = `<strong>₹${STUDIO_PLAN_AMOUNT}</strong><small>/month</small>`;
+      if (planCopy) planCopy.textContent = `Sign in or create a Donut Studio account to activate your ₹${STUDIO_PLAN_AMOUNT}/month All Inclusive plan, ${STUDIO_METHOD_LABEL}.`;
+      if (statusRow) { statusRow.textContent = "Included with Account"; statusRow.className = "is-mint"; }
     }
     renderSavedUpi();
   }
@@ -281,7 +310,7 @@
       msgEl.classList.remove("is-err");
       msgEl.textContent = `Saved ${val}. Opening payment link for ₹${currentAmount}…`;
     }
-    setTimeout(() => { window.location.href = uri; }, 250);
+    setTimeout(() => { if (/^upi:\/\/pay\?/i.test(uri)) window.location.href = uri; }, 250);
   });
 
   removeBtn?.addEventListener("click", () => {
@@ -328,7 +357,8 @@
       if (isSummary) {
         let saved = "";
         try { saved = localStorage.getItem(upiStorageKey()) || ""; } catch {}
-        stepTitle.textContent = (getHistoryItems().length || saved) ? "Payment Method Used" : "Payment Method";
+        const user = window.DonutAccount?.getUser?.();
+        stepTitle.textContent = (user || getHistoryItems().length || saved) ? "Payment Method Used" : "Payment Method";
       } else {
         stepTitle.textContent = isUpi ? "Scan QR Code to Pay" : "Choose a payment mode";
       }

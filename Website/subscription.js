@@ -195,40 +195,23 @@
     }).join("");
   }
 
-  const PAID_EMAILS = new Set(["arivchoudhary16112007@gmail.com"]);
-  const isPaidAccount = () => {
-    const email = window.DonutAccount?.getUser?.()?.email || "";
-    return PAID_EMAILS.has(String(email).trim().toLowerCase());
-  };
-
   function syncAccountTier() {
-    const paid = isPaidAccount();
     const pill = document.querySelector(".sub-hero .sub-early-pill");
     const sub = document.querySelector(".sub-subtitle");
     const modalPill = document.querySelector("#sub-modal .sub-early-pill");
-    if (paid) {
-      if (pill) { pill.classList.add("is-paid"); pill.innerHTML = "<i></i> Paid plan active for your account"; }
-      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. Pick a plan below and pay via UPI.";
-      if (modalPill) { modalPill.classList.add("is-paid"); modalPill.innerHTML = "<i></i> Paid Plan · Pay via UPI"; }
-      if (modalOk) modalOk.textContent = "Close";
-    } else {
-      if (pill) { pill.classList.remove("is-paid"); pill.innerHTML = "<i></i> Coming Soon · Free for current users"; }
-      if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current Donut Watch users keep free access while paid plans prepare to launch.";
-      if (modalPill) { modalPill.classList.remove("is-paid"); modalPill.innerHTML = "<i></i> Coming Soon · Free"; }
-      if (modalOk) modalOk.textContent = "Got it — continue free";
-    }
+    if (pill) { pill.classList.remove("is-paid"); pill.innerHTML = "<i></i> ₹30/month Plan · Paid By Donut Studio"; }
+    if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current and new Donut Studio accounts receive the ₹30/month All Inclusive plan — Paid By Donut Studio.";
+    if (modalPill) { modalPill.classList.remove("is-paid"); modalPill.innerHTML = "<i></i> Paid By Donut Studio"; }
+    if (modalOk) modalOk.textContent = "Got it";
   }
 
   function openModal(plan) {
     if (!modalLayer || !plan) return;
-    const paid = isPaidAccount();
     const price = cycle === "yearly" ? `₹${plan.yearly} / year` : `₹${plan.monthly} / month`;
     const includedList = selectedOptions[plan.id] || plan.defaultOption;
     if (modalTitle) modalTitle.textContent = plan.kicker === "Everything" ? plan.name : `${plan.kicker} · ${includedList}`;
     if (modalCopy) {
-      modalCopy.textContent = paid
-        ? "Paid billing is enabled for your account. Continue below to pay securely via UPI."
-        : "Paid subscriptions are coming soon. Because you are a current Donut Watch user, you already have free access today — no payment is required.";
+      modalCopy.textContent = "All current and new Donut Studio accounts receive the ₹30/month All Inclusive plan — Paid By Donut Studio.";
     }
     const numPrice = cycle === "yearly" ? plan.yearly : plan.monthly;
     const payLink = document.getElementById("sub-modal-pay");
@@ -243,18 +226,12 @@
       payLink.href = dest.href;
     }
     if (modalSummary) {
-      modalSummary.innerHTML = paid ? `
+      modalSummary.innerHTML = `
         <div class="sub-modal-row"><span>Plan price</span><strong>${esc(price)}</strong></div>
         <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
         <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
-        <div class="sub-modal-row"><span>Payment Method</span><strong>UPI</strong></div>
-        <div class="sub-modal-row"><span>Amount due</span><strong>${esc(price)}</strong></div>
-      ` : `
-        <div class="sub-modal-row"><span>Future price</span><strong>${esc(price)}</strong></div>
-        <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
-        <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
-        <div class="sub-modal-row"><span>Payment Method</span><strong>UPI</strong></div>
-        <div class="sub-modal-row"><span>Your price today</span><strong>₹0 · Free (Current User)</strong></div>
+        <div class="sub-modal-row"><span>Payment Method</span><strong>Paid By Donut Studio</strong></div>
+        <div class="sub-modal-row"><span>Your active plan</span><strong>₹30/month · Paid By Donut Studio</strong></div>
       `;
     }
     modalLayer.hidden = false;
