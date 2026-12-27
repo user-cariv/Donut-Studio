@@ -3689,6 +3689,7 @@
     buildCatalog(animeItems, cinemaItems, cartoonItems, initialF1.concat(highlightItems), comicItems);
     const initialPartyId = new URLSearchParams(location.search).get("party");
     if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"));
+    else if (new URLSearchParams(location.search).get("openParty") === "1") { try { const u = new URL(location.href); u.searchParams.delete("openParty"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {} setTimeout(() => partyOpen(), 80); }
     trackWatchActive();
     loadState();
     renderHero();
@@ -3709,6 +3710,7 @@
     };
     const applyHashSection = () => {
       const h = (location.hash || "").replace(/^#/, "").trim().toLowerCase();
+      if (h === "watchlist" || h === "saved") { openWatchlist(); return; }
       const map = { home: "Home", anime: "Anime", comics: "Comics & Manga", "comics-manga": "Comics & Manga", manga: "Comics & Manga", cinema: "Cinema", cartoons: "Cartoons", sports: "Sports" };
       if (map[h] && map[h] !== state.section) setSection(map[h]);
     };

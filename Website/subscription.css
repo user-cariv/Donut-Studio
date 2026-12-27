@@ -507,3 +507,31 @@ body.tv-mode .sub-subtitle{font-size:18px}
 /* App-like lock: prevent accidental pinch, double-tap & iOS input-focus zoom */
 html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
 input,select,textarea{font-size:16px}
+
+/* Unified Donut Watch header & 7-tab mobile bottom bar geometry */
+@media (max-width:900px){
+  body>header.nav,body>header.nav.is-scrolled{
+    top:10px!important;left:12px!important;right:12px!important;height:60px!important;min-height:60px!important;
+    padding:0 12px!important;gap:10px!important;border-radius:999px!important
+  }
+  body>header.nav .logo{font-size:19px!important;gap:8px!important}
+  body>header.nav .logo .mark,body>header.nav .logo .mark svg{width:32px!important;height:32px!important}
+  body>header.nav .nav-right{gap:8px!important}
+  body>header.nav .icon-btn{width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important}
+  .dw-mobile-bar{
+    left:8px!important;right:8px!important;bottom:max(12px,calc(env(safe-area-inset-bottom,0px) * 0.65))!important;
+    max-width:460px!important;margin-inline:auto!important;
+    display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:0!important;
+    padding:5px!important;border-radius:999px!important;
+    background:linear-gradient(180deg,rgba(255,255,255,.11) 0%,rgba(16,18,26,.54) 48%,rgba(12,14,22,.62) 100%)!important;
+    -webkit-backdrop-filter:blur(28px) saturate(185%) brightness(1.02)!important;
+    backdrop-filter:blur(28px) saturate(185%) brightness(1.02)!important;
+    border:1px solid rgba(255,255,255,.24)!important;
+    box-shadow:0 18px 46px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.1),inset 1px 0 0 rgba(255,255,255,.14),inset -1px 0 0 rgba(255,255,255,.14)!important
+  }
+  .dw-mobile-bar a{
+    min-height:48px!important;padding:6px 1px!important;gap:2px!important;border-radius:999px!important;
+    font-size:clamp(8.5px,2.3vw,10px)!important;font-weight:700!important;letter-spacing:-.01em!important;
+    color:rgba(255,255,255,.72)!important;background:none!important;border:0!important;box-shadow:none!important
+  }
+}
