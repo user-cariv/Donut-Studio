@@ -119,12 +119,12 @@ body>header.nav .account-trigger[data-signed-in="true"]{min-width:90px!important
 .cw-row-wrap.is-sport .cw-arrow{top:92px}
 .cw-row-wrap.no-overflow .cw-arrow{display:none}
 
-.cw-item{position:relative;flex:0 0 196px;scroll-snap-align:start;display:flex;flex-direction:column;gap:9px;contain:layout style}
+.cw-item{position:relative;flex:0 0 196px;scroll-snap-align:start;display:flex;flex-direction:column;gap:9px;contain:layout style;cursor:pointer}
 .cw-item.is-sport{flex:0 0 280px}
 .cw-thumb{
   position:relative;display:block;aspect-ratio:2/3;border-radius:18px;overflow:hidden;
   background:linear-gradient(150deg,#181c2c,#0d101b);border:1px solid rgba(255,255,255,.12);
-  box-shadow:0 14px 32px rgba(0,0,0,.42);transition:transform .2s ease-out,border-color .2s ease-out;
+  box-shadow:0 14px 32px rgba(0,0,0,.42);cursor:pointer;transition:transform .2s ease-out,border-color .2s ease-out;
 }
 .cw-item.is-sport .cw-thumb{aspect-ratio:16/10}
 .cw-thumb:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.36)}
