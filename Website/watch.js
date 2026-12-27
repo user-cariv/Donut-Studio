@@ -2024,7 +2024,7 @@
     pendingPlay = null;
     trackWatchActive();
     if (x.isComic) {
-      const manifest = await fetchComicManifest(x);
+      const manifest = comicManifestCache.get(x.cmId) || (x.chapters ? normalizeComicManifest(x.cmId, { chapters: x.chapters }) : null);
       if (manifest && manifest.chapters.length) {
         const cw = getSavedProgress(id);
         const reqCh = Number(ep || (cw && cw.dur > 0 && cw.dur < 1000 ? cw.ep : manifest.chapters[0].num));
