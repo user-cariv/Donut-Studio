@@ -130,6 +130,7 @@
     timer: null,
     streamTimer: null
   };
+  const streamPlayback = { currentTime: 0, duration: 0, playing: false };
 
   let currentDetail = null;
   let detailTab = "episodes";
@@ -1625,6 +1626,18 @@
     return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
 
+  function updateStreamHud() {
+    const fill = $("#streamSeekFill"), knob = $("#streamSeekKnob"), time = $("#streamClock"), playIcon = $("#streamPlayIcon");
+    if (!fill || !knob || !time) return;
+    const pct = streamPlayback.duration > 0 ? Math.min(100, Math.max(0, streamPlayback.currentTime / streamPlayback.duration * 100)) : 0;
+    fill.style.width = pct + "%";
+    knob.style.left = pct + "%";
+    time.textContent = `${fmtTime(streamPlayback.currentTime)} / ${streamPlayback.duration > 0 ? fmtTime(streamPlayback.duration) : "--:--"}`;
+    if (playIcon) playIcon.innerHTML = streamPlayback.playing
+      ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
+      : '<svg width="30" height="30" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.7c0-.8.9-1.3 1.6-.9l10 6.3a1.1 1.1 0 0 1 0 1.8l-10 6.3a1.1 1.1 0 0 1-1.6-.9z"/></svg>';
+  }
+
   function updateLocalPlayerUI() {
     const pct = player.dur ? (player.t / player.dur) * 100 : 0;
     const f = $("#seekFill"), k = $("#seekKnob"), t = $("#ctlTime"), b = $("#bigToggle"), c = $("#ctlPlay");
@@ -1747,6 +1760,11 @@
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
     const epTag = x.isComic ? (x.isManga ? "MANGA" : "COMICS") : (x.isSport ? (x.isHighlight ? "HIGHLIGHTS" : (x.isLive ? "LIVE" : "HD")) : epLabel);
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
+    if (hasEmbed) {
+      streamPlayback.currentTime = Math.max(0, Number(player.t) || 0);
+      streamPlayback.duration = 0;
+      streamPlayback.playing = true;
+    }
     document.body.classList.toggle("dw-streaming", hasEmbed);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
     const retryBtn = statusMsg?.canRetry
@@ -1755,6 +1773,7 @@
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
         + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<div class="stream-hud" aria-hidden="true"><div class="stream-center-controls"><span class="stream-skip"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 16a15 15 0 1 1-2 16M11 9v9h9"/><text x="24" y="29">10</text></svg></span><span class="stream-play" id="streamPlayIcon"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span><span class="stream-skip stream-skip-forward"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M34 16a15 15 0 1 0 2 16M37 9v9h-9"/><text x="24" y="29">10</text></svg></span></div><div class="stream-hud-bottom"><div class="stream-seek"><div class="stream-seek-track"><i id="streamSeekFill"></i><b id="streamSeekKnob"></b></div></div><div class="stream-hud-row"><div class="stream-hud-left"><span class="stream-volume-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6.5a8.5 8.5 0 0 1 0 11"/></svg></span><span id="streamClock">0:00 / --:--</span></div><div class="stream-hud-right"><span class="stream-hud-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 3V5Z"/><path d="M7 9h10M7 12h7"/></svg></span><span class="stream-hud-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.3"/><path d="M3.5 19c.4-3.2 2.2-5 5.5-5s5.1 1.8 5.5 5M15 14c2.9-.4 4.7 1.3 5.1 4"/></svg></span><span class="stream-quality">${esc(player.servers[player.activeServerIdx]?.type || "1080p")}</span><span class="stream-hud-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/></svg></span></div></div></div></div>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
@@ -1808,6 +1827,7 @@
       + `</div></div></div>`;
 
     if (hasEmbed) {
+      updateStreamHud();
       const frame = $("#watchFrame");
       const loader = $("#playerLoading");
       if (loader) {
@@ -3099,6 +3119,15 @@
     const d = payload.data && typeof payload.data === "object" ? payload.data : payload;
     const dur = Number(d.duration || payload.duration || 0);
     const cur = Number(d.currentTime ?? d.time ?? payload.currentTime ?? payload.time ?? 0);
+    const streamFrame = $("#watchFrame");
+    if (streamFrame && ev.source === streamFrame.contentWindow && ev.origin === "https://vidlink.pro" && payload.type === "PLAYER_EVENT") {
+      const streamEvent = String(d.event || "").toLowerCase();
+      if (Number.isFinite(cur)) streamPlayback.currentTime = Math.max(0, cur);
+      if (Number.isFinite(dur) && dur > 0) streamPlayback.duration = dur;
+      if (streamEvent === "play") streamPlayback.playing = true;
+      if (streamEvent === "pause" || streamEvent === "ended") streamPlayback.playing = false;
+      updateStreamHud();
+    }
     if (cur > 3) {
       player.t = Math.floor(cur);
       if (dur > 30) player.dur = Math.floor(dur);
