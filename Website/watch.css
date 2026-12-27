@@ -565,19 +565,26 @@ body.tv-mode .dw-splash-bar{width:420px;height:6px}
 body.tv-mode .watch-choices button:hover .choice-art { transform:none!important }
 @media (min-width:681px) { .nav-links button { min-width:0; padding:0 clamp(10px,0.9vw,14px) } }
 @media (max-width:900px) {
-  .watch-home { padding-top:calc(var(--nav-top) + var(--nav-h) + 26px); padding-bottom:42px }
-  .watch-home h1 { font-size:clamp(34px,8.8vw,54px); line-height:1.04; margin-bottom:22px }
+  .watch-home { padding-top:calc(var(--nav-top) + var(--nav-h) + 20px); padding-bottom:36px }
+  .watch-home h1 { font-size:clamp(32px,8.5vw,50px); line-height:1.04; margin-bottom:18px }
   .watch-choices { grid-template-columns:1fr; gap:10px }
-  .watch-choices button { min-height:180px; padding:20px; border-radius:20px }
-  .choice-art::after { background:linear-gradient(90deg,#080b14f7,#080b14ac 55%,#080b140a) }
-  .watch-choices span:not(.choice-art) { min-height:0; max-width:74%; margin:5px 0 14px; font-size:13px }
-  .watch-choices b { font-size:12px; padding:9px 14px }
-  .bottom-bar { max-width:420px; margin-inline:auto }
+  .watch-choices button { min-height:168px; padding:18px; border-radius:20px }
+  .choice-art::after { background:linear-gradient(90deg,#080b14f7,#080b14ac 58%,#080b1414) }
+  .watch-choices strong { font-size:clamp(22px,6vw,30px) }
+  .watch-choices span:not(.choice-art) { min-height:0; max-width:74%; margin:5px 0 12px; font-size:13px }
+  .watch-choices b { font-size:11.5px; padding:9px 13px }
+  .bottom-bar { left:8px; right:8px; padding:6px 4px; border-radius:24px; max-width:460px; margin-inline:auto }
+  .bottom-bar button { padding:6px 1px; gap:2px; min-height:48px; border-radius:18px; letter-spacing:-.01em }
   .bottom-bar [data-mnav="search"] { display:none }
 }
 @media (max-width:680px) {
   .nav-links button { padding:0 2px; font-size:clamp(11px,3.2vw,14px) }
-  .bottom-bar button { font-size:clamp(9px,2.6vw,10.5px) }
+  .bottom-bar button { font-size:clamp(8.5px,2.3vw,10px) }
+}
+@media (min-width:901px) and (max-width:1140px) {
+  #nav .logo { font-size:17px!important }
+  #nav .nav-links button { font-size:12.5px!important; padding:0 9px!important }
+  #nav .account-trigger { max-width:118px!important; padding:0 12px 0 6px!important; font-size:13px!important }
 }
 
 /* Keep floating header truly fixed over the hero — zero black bar behind the heading */
@@ -779,8 +786,12 @@ body.tv-mode .nav .logo{font-size:23px!important;gap:10px!important;flex:0 0 aut
 body.tv-mode .nav .logo .mark,body.tv-mode .nav .logo .mark svg{width:38px!important;height:38px!important}
 body.tv-mode .nav .nav-center{display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 auto!important;min-width:0!important}
 body.tv-mode .nav .nav-links{display:inline-flex!important;align-items:center!important;flex-wrap:nowrap!important;padding:4px!important;gap:2px!important;max-width:100%!important;border-radius:999px!important}
-body.tv-mode .nav .nav-links button{height:46px!important;min-height:46px!important;padding:0 clamp(12px,1.35vw,22px)!important;font-size:clamp(14px,1.2vw,17px)!important;font-weight:700!important;white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important}
+body.tv-mode .nav .nav-links button{height:46px!important;min-height:46px!important;padding:0 clamp(12px,1.2vw,20px)!important;font-size:clamp(13.5px,1.15vw,16.5px)!important;font-weight:700!important;white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important}
 body.tv-mode .watch-choices{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:14px!important}
+body.tv-mode .watch-choices button{min-height:clamp(340px,52vh,500px)!important;padding:20px!important}
+body.tv-mode .watch-choices strong{font-size:clamp(24px,2.1vw,36px)!important}
+body.tv-mode .watch-choices span:not(.choice-art){font-size:clamp(13px,1vw,15px)!important;min-height:4.4em!important;margin:8px 0 16px!important}
+body.tv-mode .watch-choices b{font-size:clamp(11.5px,0.92vw,14px)!important;padding:10px 14px!important}
 body.tv-mode .sec-head h2{font-size:28px!important;letter-spacing:-.025em!important}
 body.tv-mode .sec-head .sub{font-size:15px!important}
 body.tv-mode .chips,body.tv-mode #chips,body.tv-mode .chips.type-chips{display:flex!important;flex-wrap:wrap!important;gap:10px!important;max-width:none!important;grid-template-columns:none!important}
@@ -796,7 +807,9 @@ body.tv-mode .nav .icon-btn{width:46px!important;height:46px!important}
 body.tv-mode .nav .icon-btn svg{width:20px!important;height:20px!important}
 body.tv-mode .nav .account-trigger{height:46px!important;min-height:46px!important;font-size:16px!important;padding:0 18px 0 8px!important;max-width:180px!important}
 body.tv-mode .nav .account-trigger-avatar{width:30px!important;height:30px!important}
-body.tv-mode .watch-home{padding-top:112px!important}
+body.tv-mode .watch-home{max-width:none!important;padding:108px 36px 24px!important}
+body.tv-mode .watch-home h1{font-size:clamp(38px,4.4vw,62px)!important;margin-bottom:24px!important}
+body.tv-mode .watch-rating{margin:22px 0 0!important}
 body.tv-mode .studio-links,body.tv-mode .nav-divider{display:none!important}
 body.tv-mode .nav .search-box,body.tv-mode .nav .suggest,body.tv-mode .overlay,body.tv-mode .toast,body.tv-mode .screen-status,body.tv-mode .dw-auth-card,body.tv-mode .poster .tag,body.tv-mode .cw-thumb .left,body.tv-mode .cw-remove{
   background:rgba(12,14,22,.96)!important
