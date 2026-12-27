@@ -272,7 +272,7 @@
 
     if (user && !latest) {
       const acct = user.email || fallbackName || "Donut Studio Member";
-      host.innerHTML = `<div class="bill-used-card"><div class="bill-used-head"><span class="bill-method-ico" aria-hidden="true">₹</span><div><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong><span>${safeHtml(`${STUDIO_PLAN_NAME} · ₹${STUDIO_PLAN_AMOUNT}/month`)}</span></div><span class="bill-tag is-active">Active</span></div><div class="bill-used-grid"><div class="bill-used-item"><span>Plan</span><strong>${safeHtml(`₹${STUDIO_PLAN_AMOUNT}/month (All Inclusive)`)}</strong></div><div class="bill-used-item"><span>Payment Method</span><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong></div><div class="bill-used-item"><span>Account</span><strong>${safeHtml(acct)}</strong></div></div></div>`;
+      host.innerHTML = `<div class="bill-used-card"><div class="bill-used-head"><div><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong><span>${safeHtml(`${STUDIO_PLAN_NAME} · ₹${STUDIO_PLAN_AMOUNT}/month`)}</span></div><span class="bill-tag is-active">Active</span></div><div class="bill-used-grid"><div class="bill-used-item"><span>Plan</span><strong>${safeHtml(`₹${STUDIO_PLAN_AMOUNT}/month (All Inclusive)`)}</strong></div><div class="bill-used-item"><span>Payment Method</span><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong></div><div class="bill-used-item"><span>Account</span><strong>${safeHtml(acct)}</strong></div></div></div>`;
       return;
     }
 
