@@ -238,10 +238,11 @@
     const trigger = $("#playerFriendsToggle") || $("#partyFab"), layer = $("#partyLayer");
     if (!trigger || !layer) return;
     const rect = trigger.getBoundingClientRect();
-    const width = Math.min(360, innerWidth - 24);
-    layer.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, rect.right - width))}px`;
-    layer.style.right = "auto";
-    layer.style.top = `${rect.bottom + 16}px`;
+    const width = layer.getBoundingClientRect().width || Math.min(320, innerWidth - 24);
+    const right = Math.max(12, Math.min(innerWidth - width - 12, innerWidth - rect.right));
+    layer.style.left = "auto";
+    layer.style.right = `${right}px`;
+    layer.style.top = `${Math.max(12, rect.bottom + 10)}px`;
   }
   function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); $("#playerFriendsToggle")?.setAttribute("aria-expanded", String(open)); }
   function partyOpen() { partyRender(); $("#partyLayer").hidden = false; partyPlace(); partySetExpanded(true); }
