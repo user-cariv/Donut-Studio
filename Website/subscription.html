@@ -3,7 +3,7 @@
 <head><script src="clean-route.js" data-clean-path="subscription/"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://get.geojs.io https://open.er-api.com https://qigzqfntaokxnsfcejiy.supabase.co wss://qigzqfntaokxnsfcejiy.supabase.co; upgrade-insecure-requests">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06070c">
   <meta name="description" content="Donut Watch subscription plans — Anime, Cinema, Cartoons, and Sports. Currently free for all current users.">
@@ -98,15 +98,15 @@
           <tbody>
             <tr>
               <td>Monthly price</td>
-              <td>₹10</td>
-              <td>₹20</td>
-              <td class="is-featured">₹30</td>
+              <td data-inr-price="10">₹10</td>
+              <td data-inr-price="20">₹20</td>
+              <td class="is-featured" data-inr-price="30">₹30</td>
             </tr>
             <tr>
               <td>Yearly price</td>
-              <td>₹75</td>
-              <td>₹100</td>
-              <td class="is-featured">₹120</td>
+              <td data-inr-price="75">₹75</td>
+              <td data-inr-price="100">₹100</td>
+              <td class="is-featured" data-inr-price="120">₹120</td>
             </tr>
             <tr>
               <td>Categories included</td>
@@ -170,7 +170,7 @@
         </details>
         <details>
           <summary>Which plan should I pick for everything?</summary>
-          <p><strong>All Inclusive</strong> gives you access to Anime, Cinema, Cartoons, and Sports for <strong>₹30/month</strong> or <strong>₹120/year</strong> (effectively ₹10/month — saving 67% compared to monthly billing).</p>
+          <p><strong>All Inclusive</strong> gives you access to Anime, Cinema, Cartoons, and Sports for <strong data-inr-price="30" data-inr-suffix="/month">₹30/month</strong> or <strong data-inr-price="120" data-inr-suffix="/year">₹120/year</strong> (effectively <span data-inr-price="10" data-inr-suffix="/month">₹10/month</span> — saving 67% compared to monthly billing).</p>
         </details>
         <details>
           <summary>Can I change or upgrade my plan later?</summary>
@@ -219,7 +219,8 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="account.js?v=sync-32" defer></script>
-  <script src="subscription.js?v=15" defer></script>
+  <script src="donut-currency.js?v=1" defer></script>
+  <script src="subscription.js?v=16" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
 </body>
 </html>

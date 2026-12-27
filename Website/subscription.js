@@ -139,6 +139,22 @@
     return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   }
 
+  function fmtMoney(inr) {
+    return window.DonutCurrency?.format ? window.DonutCurrency.format(inr) : `₹${inr}`;
+  }
+  function fmtMoneyParts(inr) {
+    return window.DonutCurrency?.formatParts
+      ? window.DonutCurrency.formatParts(inr)
+      : { symbol: "₹", amount: String(inr), formatted: `₹${inr}` };
+  }
+  function syncCurrencyTexts() {
+    document.querySelectorAll("[data-inr-price]").forEach(el => {
+      const inr = Number(el.dataset.inrPrice || 0);
+      const suf = el.dataset.inrSuffix || "";
+      el.textContent = `${fmtMoney(inr)}${suf}`;
+    });
+  }
+
   function renderPlans() {
     if (!grid) return;
     if (billing) billing.dataset.cycle = cycle;
@@ -147,17 +163,19 @@
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-pressed", String(active));
     });
+    syncCurrencyTexts();
 
     grid.innerHTML = PLANS.map(plan => {
       const price = cycle === "yearly" ? plan.yearly : plan.monthly;
+      const parts = fmtMoneyParts(price);
       const period = cycle === "yearly" ? "/year" : "/month";
       const yearlyFull = plan.monthly * 12;
       const savings = yearlyFull - plan.yearly;
       const savePct = Math.round((savings / yearlyFull) * 100);
-      const perMo = Math.round((plan.yearly / 12) * 10) / 10;
+      const perMo = plan.yearly / 12;
       const subText = cycle === "yearly"
-        ? `₹${perMo % 1 === 0 ? perMo : perMo.toFixed(1)}/mo · <strong>Save ₹${savings} (${savePct}%)</strong>`
-        : `Or ₹${plan.yearly}/year — <strong>Save ₹${savings}</strong>`;
+        ? `${fmtMoney(perMo)}/mo · <strong>Save ${fmtMoney(savings)} (${savePct}%)</strong>`
+        : `Or ${fmtMoney(plan.yearly)}/year — <strong>Save ${fmtMoney(savings)}</strong>`;
 
       const feats = plan.features.map(f => {
         const cls = f.on ? "" : ' class="is-off"';
@@ -182,8 +200,8 @@
         <p class="sub-plan-desc">${esc(plan.desc)}</p>
         <div class="sub-price-wrap">
           <div class="sub-price-row">
-            <span class="sub-currency">₹</span>
-            <span class="sub-amount">${price}</span>
+            <span class="sub-currency">${esc(parts.symbol)}</span>
+            <span class="sub-amount">${esc(parts.amount)}</span>
             <span class="sub-period">${period}</span>
           </div>
           <p class="sub-price-sub">${subText}</p>
@@ -199,21 +217,26 @@
     const pill = document.querySelector(".sub-hero .sub-early-pill");
     const sub = document.querySelector(".sub-subtitle");
     const modalPill = document.querySelector("#sub-modal .sub-early-pill");
-    if (pill) { pill.classList.remove("is-paid"); pill.innerHTML = "<i></i> ₹30/month Plan · Paid By Donut Studio"; }
-    if (sub) sub.textContent = "Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current and new Donut Studio accounts receive the ₹30/month All Inclusive plan — Paid By Donut Studio.";
+    const p30 = fmtMoney(30);
+    if (pill) { pill.classList.remove("is-paid"); pill.innerHTML = `<i></i> ${esc(p30)}/month Plan · Paid By Donut Studio`; }
+    if (sub) {
+      const cInfo = window.DonutCurrency?.get?.();
+      const fxNote = cInfo && !cInfo.isINR && cInfo.live ? ` (live ${cInfo.currency} rate for ${cInfo.date}, billed from ₹30 INR)` : "";
+      sub.textContent = `Simple, transparent pricing for Anime, Cinema, Cartoons, and Sports. All current and new Donut Studio accounts receive the ${p30}/month All Inclusive plan — Paid By Donut Studio.${fxNote}`;
+    }
     if (modalPill) { modalPill.classList.remove("is-paid"); modalPill.innerHTML = "<i></i> Paid By Donut Studio"; }
     if (modalOk) modalOk.textContent = "Got it";
   }
 
   function openModal(plan) {
     if (!modalLayer || !plan) return;
-    const price = cycle === "yearly" ? `₹${plan.yearly} / year` : `₹${plan.monthly} / month`;
+    const numPrice = cycle === "yearly" ? plan.yearly : plan.monthly;
+    const price = cycle === "yearly" ? `${fmtMoney(plan.yearly)} / year` : `${fmtMoney(plan.monthly)} / month`;
     const includedList = selectedOptions[plan.id] || plan.defaultOption;
     if (modalTitle) modalTitle.textContent = plan.kicker === "Everything" ? plan.name : `${plan.kicker} · ${includedList}`;
     if (modalCopy) {
-      modalCopy.textContent = "All current and new Donut Studio accounts receive the ₹30/month All Inclusive plan — Paid By Donut Studio.";
+      modalCopy.textContent = `All current and new Donut Studio accounts receive the ${fmtMoney(30)}/month All Inclusive plan — Paid By Donut Studio.`;
     }
-    const numPrice = cycle === "yearly" ? plan.yearly : plan.monthly;
     const payLink = document.getElementById("sub-modal-pay");
     if (payLink) {
       const dest = new URL("billing/", document.baseURI);
@@ -231,7 +254,7 @@
         <div class="sub-modal-row"><span>Includes</span><strong>${esc(includedList)}</strong></div>
         <div class="sub-modal-row"><span>Devices</span><strong>${esc(plan.devices)}</strong></div>
         <div class="sub-modal-row"><span>Payment Method</span><strong>Paid By Donut Studio</strong></div>
-        <div class="sub-modal-row"><span>Your active plan</span><strong>₹30/month · Paid By Donut Studio</strong></div>
+        <div class="sub-modal-row"><span>Your active plan</span><strong>${esc(fmtMoney(30))}/month · Paid By Donut Studio</strong></div>
       `;
     }
     modalLayer.hidden = false;
@@ -279,6 +302,7 @@
   renderPlans();
   syncAccountTier();
   window.addEventListener("donut-account-change", syncAccountTier);
+  window.addEventListener("donut-currency-change", () => { renderPlans(); syncAccountTier(); });
   setTimeout(syncAccountTier, 400);
   setTimeout(syncAccountTier, 1200);
   if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "") || /[?&]app=tv(?:&|$)/i.test(location.search)) {

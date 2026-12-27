@@ -13,6 +13,21 @@
   // Baseline billing cycle start: 26 Dec 2026 (month is 0-indexed: 11 = December)
   const BILLING_START_UTC = { y: 2026, m: 11, d: 26 };
 
+  function fmtMoney(inr) {
+    return window.DonutCurrency?.format ? window.DonutCurrency.format(inr) : `₹${inr}`;
+  }
+  function fmtMoneyParts(inr) {
+    return window.DonutCurrency?.formatParts
+      ? window.DonutCurrency.formatParts(inr)
+      : { symbol: "₹", amount: String(inr), formatted: `₹${inr}` };
+  }
+  function curLabel() {
+    return window.DonutCurrency?.label ? window.DonutCurrency.label() : "INR (₹)";
+  }
+  function isInrMode() {
+    return !window.DonutCurrency?.get || window.DonutCurrency.get().isINR;
+  }
+
   function addMonthsClamped(y, m, d, offset) {
     const total = y * 12 + m + offset;
     const ty = Math.floor(total / 12);
@@ -131,7 +146,7 @@
 
   function updateSelectedPlanBadge() {
     if (!selectedPlanEl) return;
-    selectedPlanEl.textContent = `${currentNote} · ₹${currentAmount}`;
+    selectedPlanEl.textContent = `${currentNote} · ${fmtMoney(currentAmount)}`;
   }
 
   function buildUpiUri(amount, note) {
@@ -195,8 +210,8 @@
       const invoices = generateMonthlyInvoices(user);
       for (const inv of invoices) {
         rows.push(`<article class="bill-invoice-card bill-invoice-row">`
-          + `<div><span class="bill-invoice-id">${safeHtml(inv.invoiceId)}</span><strong>${safeHtml(inv.issued)}</strong></div>`
-          + `<div class="bill-invoice-right"><span class="bill-invoice-amt">₹${inv.amount}</span><button type="button" class="bill-btn bill-btn-ghost bill-view-invoice" data-invoice-id="${safeHtml(inv.invoiceId)}">View bill</button></div>`
+          + `<div class="bill-invoice-meta"><span class="bill-invoice-id">${safeHtml(inv.invoiceId)}</span><strong>${safeHtml(inv.issued)}</strong></div>`
+          + `<div class="bill-invoice-right"><button type="button" class="bill-btn bill-btn-ghost bill-view-invoice" data-invoice-id="${safeHtml(inv.invoiceId)}">View bill</button></div>`
           + `</article>`);
       }
       host.innerHTML = rows.join("");
@@ -227,7 +242,7 @@
     }
 
     if (!rows.length) {
-      host.innerHTML = `<div class="bill-empty"><strong>Sign in to view billing history</strong><p>Every Donut Studio account includes the ₹30/month All Inclusive plan, Paid By Donut Studio.</p></div>`;
+      host.innerHTML = `<div class="bill-empty"><strong>Sign in to view billing history</strong><p>Every Donut Studio account includes the ${safeHtml(fmtMoney(STUDIO_PLAN_AMOUNT))}/month All Inclusive plan, Paid By Donut Studio.</p></div>`;
       return;
     }
     host.innerHTML = rows.join("");
@@ -237,11 +252,14 @@
     const dialog = document.getElementById("bill-invoice-dialog");
     const content = document.getElementById("bill-invoice-document");
     if (!dialog || !content) return;
+    const cInfo = window.DonutCurrency?.get?.();
+    const invAmt = fmtMoney(inv.amount);
+    const invBaseNote = (!isInrMode() && cInfo?.live) ? ` (₹${inv.amount}.00 INR · ${cInfo.date})` : " INR";
     content.innerHTML = `<div class="bill-paper-brand">Donut Studio <span>INVOICE</span></div>`
       + `<div class="bill-paper-meta"><div><span>Invoice number</span><strong>${safeHtml(inv.invoiceId)}</strong></div><div><span>Issue date</span><strong>${safeHtml(inv.issued)}</strong></div></div>`
       + `<h2>Monthly subscription</h2><p class="bill-paper-muted">${safeHtml(inv.plan)}</p>`
       + `<div class="bill-paper-rule"></div><div class="bill-paper-grid"><div><span>Billed to</span><strong>${safeHtml(user.name)}</strong><small>${safeHtml(user.email)}</small></div><div><span>Billing period</span><strong>${safeHtml(inv.duration)}</strong></div></div>`
-      + `<table class="bill-paper-table"><thead><tr><th>Description</th><th>Amount</th></tr></thead><tbody><tr><td>${safeHtml(inv.details)}<small>${safeHtml(inv.method)}</small></td><td>₹${inv.amount}.00</td></tr></tbody><tfoot><tr><th>Total paid</th><th>₹${inv.amount}.00 INR</th></tr></tfoot></table>`
+      + `<table class="bill-paper-table"><thead><tr><th>Description</th><th>Amount</th></tr></thead><tbody><tr><td>${safeHtml(inv.details)}<small>${safeHtml(inv.method)}</small></td><td>${safeHtml(invAmt)}</td></tr></tbody><tfoot><tr><th>Total paid</th><th>${safeHtml(invAmt + invBaseNote)}</th></tr></tfoot></table>`
       + `<p class="bill-paper-thanks">Thank you for being a Donut Studio member.</p>`;
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
@@ -266,13 +284,14 @@
     const fallbackName = user?.name || user?.username || "";
 
     if (!user && !latest && !savedUpi) {
-      host.innerHTML = `<div class="bill-empty"><strong>Sign in to view your plan</strong><p>All current and new Donut Studio accounts receive the ₹30/month All Inclusive plan — ${safeHtml(STUDIO_METHOD_LABEL)}.</p></div>`;
+      host.innerHTML = `<div class="bill-empty"><strong>Sign in to view your plan</strong><p>All current and new Donut Studio accounts receive the ${safeHtml(fmtMoney(STUDIO_PLAN_AMOUNT))}/month All Inclusive plan — ${safeHtml(STUDIO_METHOD_LABEL)}.</p></div>`;
       return;
     }
 
     if (user && !latest) {
       const acct = user.email || fallbackName || "Donut Studio Member";
-      host.innerHTML = `<div class="bill-used-card"><div class="bill-used-head"><div><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong><span>${safeHtml(`${STUDIO_PLAN_NAME} · ₹${STUDIO_PLAN_AMOUNT}/month`)}</span></div><span class="bill-tag is-active">Active</span></div><div class="bill-used-grid"><div class="bill-used-item"><span>Plan</span><strong>${safeHtml(`₹${STUDIO_PLAN_AMOUNT}/month (All Inclusive)`)}</strong></div><div class="bill-used-item"><span>Payment Method</span><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong></div><div class="bill-used-item"><span>Account</span><strong>${safeHtml(acct)}</strong></div></div></div>`;
+      const pText = fmtMoney(STUDIO_PLAN_AMOUNT);
+      host.innerHTML = `<div class="bill-used-card"><div class="bill-used-head"><div><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong><span>${safeHtml(`${STUDIO_PLAN_NAME} · ${pText}/month`)}</span></div><span class="bill-tag is-active">Active</span></div><div class="bill-used-grid"><div class="bill-used-item"><span>Plan</span><strong>${safeHtml(`${pText}/month (All Inclusive)`)}</strong></div><div class="bill-used-item"><span>Payment Method</span><strong>${safeHtml(STUDIO_METHOD_LABEL)}</strong></div><div class="bill-used-item"><span>Account</span><strong>${safeHtml(acct)}</strong></div></div></div>`;
       return;
     }
 
@@ -343,19 +362,29 @@
         emailEl.textContent = "Sign in to link billing";
       }
     }
+    const currencyEl = document.getElementById("bill-currency-label");
+    const cInfo = window.DonutCurrency?.get?.();
+    if (currencyEl) {
+      currencyEl.textContent = (!isInrMode() && cInfo?.countryName)
+        ? `${curLabel()} · ${cInfo.countryName}`
+        : curLabel();
+    }
+    const p30 = fmtMoney(STUDIO_PLAN_AMOUNT);
+    const p30Parts = fmtMoneyParts(STUDIO_PLAN_AMOUNT);
+    const fxNote = (!isInrMode() && cInfo?.live) ? ` (live rate for ${cInfo.date}, base ₹${STUDIO_PLAN_AMOUNT} INR)` : "";
     if (user) {
-      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = `<i></i> ${safeHtml(STUDIO_METHOD_LABEL)} · ₹${STUDIO_PLAN_AMOUNT}/month`; }
-      if (subtitle) subtitle.textContent = `Your Donut Watch ${STUDIO_PLAN_NAME} plan (₹${STUDIO_PLAN_AMOUNT}/month) is active and ${STUDIO_METHOD_LABEL}.`;
+      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = `<i></i> ${safeHtml(STUDIO_METHOD_LABEL)} · ${safeHtml(p30)}/month`; }
+      if (subtitle) subtitle.textContent = `Your Donut Watch ${STUDIO_PLAN_NAME} plan (${p30}/month) is active and ${STUDIO_METHOD_LABEL}.${fxNote}`;
       if (planTitle) planTitle.textContent = STUDIO_PLAN_NAME;
-      if (planPrice) planPrice.innerHTML = `<strong>₹${STUDIO_PLAN_AMOUNT}</strong><small>/month</small>`;
-      if (planCopy) planCopy.textContent = `Your ₹${STUDIO_PLAN_AMOUNT}/month All Inclusive plan (Anime, Cinema, Cartoons & Sports) is active and ${STUDIO_METHOD_LABEL} across Desktop, Mobile, and Smart TV.`;
+      if (planPrice) planPrice.innerHTML = `<strong>${safeHtml(p30Parts.formatted)}</strong><small>/month</small>`;
+      if (planCopy) planCopy.textContent = `Your ${p30}/month All Inclusive plan (Anime, Cinema, Cartoons & Sports) is active and ${STUDIO_METHOD_LABEL} across Desktop, Mobile, and Smart TV.`;
       if (statusRow) { statusRow.textContent = `Active · ${STUDIO_METHOD_LABEL}`; statusRow.className = "is-mint"; }
     } else {
-      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = `<i></i> ₹${STUDIO_PLAN_AMOUNT}/month · ${safeHtml(STUDIO_METHOD_LABEL)}`; }
-      if (subtitle) subtitle.textContent = `All current and new Donut Studio accounts include the ₹${STUDIO_PLAN_AMOUNT}/month All Inclusive plan — ${STUDIO_METHOD_LABEL}.`;
+      if (earlyPill) { earlyPill.classList.remove("is-paid"); earlyPill.innerHTML = `<i></i> ${safeHtml(p30)}/month · ${safeHtml(STUDIO_METHOD_LABEL)}`; }
+      if (subtitle) subtitle.textContent = `All current and new Donut Studio accounts include the ${p30}/month All Inclusive plan — ${STUDIO_METHOD_LABEL}.${fxNote}`;
       if (planTitle) planTitle.textContent = STUDIO_PLAN_NAME;
-      if (planPrice) planPrice.innerHTML = `<strong>₹${STUDIO_PLAN_AMOUNT}</strong><small>/month</small>`;
-      if (planCopy) planCopy.textContent = `Sign in or create a Donut Studio account to activate your ₹${STUDIO_PLAN_AMOUNT}/month All Inclusive plan, ${STUDIO_METHOD_LABEL}.`;
+      if (planPrice) planPrice.innerHTML = `<strong>${safeHtml(p30Parts.formatted)}</strong><small>/month</small>`;
+      if (planCopy) planCopy.textContent = `Sign in or create a Donut Studio account to activate your ${p30}/month All Inclusive plan, ${STUDIO_METHOD_LABEL}.`;
       if (statusRow) { statusRow.textContent = "Included with Account"; statusRow.className = "is-mint"; }
     }
     renderSavedUpi();
@@ -534,6 +563,7 @@
     }
   });
   window.addEventListener("donut-account-change", renderAccountDetails);
+  window.addEventListener("donut-currency-change", () => { updateSelectedPlanBadge(); renderAccountDetails(); });
   window.addEventListener("load", renderQr);
   setTimeout(renderAccountDetails, 400);
   setTimeout(renderAccountDetails, 1200);
