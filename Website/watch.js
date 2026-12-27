@@ -1291,15 +1291,14 @@
     const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
     const epArg = tt === "movie" ? 1 : epNum;
 
-    // Fast, ad-sandbox-safe AniList-exact servers FIRST (exact season match, no Turnstile delay)
+    // Prefer the HD source first, with exact AniList SUB/DUB sources kept as fallbacks.
     if (al) {
+      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
       list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: true });
       if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
         list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: true });
       }
-      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
     }
-
     // Secondary TMDB-backed clean servers — skip heavy ad-script vidgold on Smart TVs
     if (tmdb) {
       list.push({ type: "1080p", name: `S${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true });
@@ -1321,7 +1320,7 @@
     // Clean sandbox-safe servers only (player.autoembed.me ships popunder/tracker scripts; vidly.pro is dead; vidgold.net serves heavy ads).
     const vidlink = { type: "1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
     const vidnest = { type: "FAST HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
-    const ordered = tvMode ? [vidnest, vidlink] : [vidlink, vidnest];
+    const ordered = [vidlink, vidnest];
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
