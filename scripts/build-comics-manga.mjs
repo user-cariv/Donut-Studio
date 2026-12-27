@@ -59,7 +59,11 @@ function decodeHtml(s) {
 }
 
 function cleanDesc(s) {
-  return decodeHtml(s).slice(0, 320);
+  const txt = decodeHtml(s);
+  if (txt.length <= 300) return txt;
+  const cut = txt.slice(0, 300);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 200 ? cut.slice(0, lastSpace) : cut).replace(/[,;:\s]+$/, "") + "…";
 }
 
 async function fetchWeebCentralManga(limit = 32, sort = "Popularity") {

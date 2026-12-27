@@ -121,7 +121,7 @@
     }).catch?.(() => {});
   }
 
-  const HERO_SLUGS = ['gta-v', 'modern-warfare-2', 'cyberpunk-2077', 'minecraft', 'counter-strike'];
+  const HERO_SLUGS = ['gta-v', 'modern-warfare-2', 'halo-ce', 'minecraft', 'counter-strike'];
 
   const FEATURED_CATS = [
     { slug: 'gta', title: 'GTA Series', count: 15, img: 'games-assets/covers/gta-v-official.jpg' },

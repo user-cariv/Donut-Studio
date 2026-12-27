@@ -877,11 +877,16 @@
     if (!getSignedInUserId()) return "";
     const items = state.continueWatching.filter(c => CATALOG[c.id] && CATALOG[c.id].section === state.section);
     if (!items.length) return "";
-    return `<section id="cwSec"><div class="sec-head"><h2>Continue Watching</h2><span class="sub">Pick up where you left off</span></div>`
-      + wrapRow("Continue Watching", `<div class="row">${items.map(c => {
+    const isComicsSec = state.section === "Comics & Manga";
+    return `<section id="cwSec"><div class="sec-head"><h2>${isComicsSec ? "Continue Reading" : "Continue Watching"}</h2><span class="sub">Pick up where you left off</span></div>`
+      + wrapRow(isComicsSec ? "Continue Reading" : "Continue Watching", `<div class="row">${items.map(c => {
         const x = byId(c.id);
-        const epLbl = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${c.season || 1} · E${c.ep}` : `Episode ${c.ep}`);
-        const atLbl = c.t > 5 ? ` · At ${fmtTime(c.t)}` : "";
+        const epLbl = x.isComic
+          ? (x.isManga ? "Manga" : "Comics")
+          : x.isSport
+            ? (x.isHighlight ? "Highlights" : "Live Sport")
+            : (x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${c.season || 1} · E${c.ep}` : `Episode ${c.ep}`));
+        const atLbl = (x.isComic || x.isSport) ? "" : (c.t > 5 ? ` · At ${fmtTime(c.t)}` : "");
         const thumbImg = tvImg(x.art || x.poster, true);
         const thumbBg = thumbImg
           ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="${tvMode ? "eager" : "lazy"}" decoding="async">`
@@ -902,7 +907,8 @@
     if (!getSignedInUserId()) return "";
     const items = Object.keys(state.watchlist).map(id => byId(+id)).filter(x => x && x.section === state.section);
     if (!items.length) return "";
-    return `<section id="watchlistSec"><div class="sec-head"><h2>Your ${esc(state.section)} Watchlist</h2></div>`
+    const wlHead = state.section === "Comics & Manga" ? "Your Reading List" : `Your ${esc(state.section)} Watchlist`;
+    return `<section id="watchlistSec"><div class="sec-head"><h2>${wlHead}</h2></div>`
       + wrapRow("Watchlist", `<div class="row">${items.map(x => cardHTML(x, 0)).join("")}</div>`)
       + `</section>`;
   }
