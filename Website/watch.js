@@ -171,6 +171,53 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
+  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, selectedItemId: 0, messages: [], channel: null, host: false };
+  const partyName = () => window.DonutAccount?.getUser?.()?.name || window.DonutAccount?.getUser?.()?.username || "Guest";
+  function partyRoomUrl() { const u = new URL(location.href); u.searchParams.set("party", party.id); if (party.itemId) u.searchParams.set("partyItem", party.itemId); return u.toString(); }
+  function partyRender() {
+    const layer = $("#partyLayer"); if (!layer) return;
+    const items = CATALOG.filter(x => ["Anime", "Comics & Manga", "Cinema", "Cartoons", "Sports"].includes(x.section));
+    const selected = Number(party.selectedItemId || player.id || items[0]?.id || 0);
+    party.selectedItemId = selected;
+    const selectedItem = byId(selected) || items[0];
+    layer.innerHTML = `<section class="party-card" role="dialog" aria-modal="false" aria-label="Watch party"><header class="party-head"><div><h2>Watch Party</h2><p>Pick something to watch with friends.</p></div>${getSignedInUserId() ? "" : `<button type="button" class="party-signin" data-watch-auth="signin">Sign In</button>`}</header>`
+      + (!party.id ? `<label class="party-label" for="partySearch">Choose what to watch</label><div class="party-picker"><button type="button" class="party-picker-trigger" data-party-picker-toggle aria-expanded="false"><span><b>${esc(selectedItem?.t || "Choose a title")}</b><small>${esc(selectedItem?.section || "Donut Watch")}</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="party-picker-menu" id="partyPickerMenu" hidden><label class="party-picker-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="partySearch" type="search" placeholder="Search titles" autocomplete="off"></label><div class="party-picker-options">${items.map(x => `<button type="button" class="party-picker-option${x.id === selected ? " is-selected" : ""}" data-party-select="${x.id}" data-search-text="${esc(`${x.t} ${x.section}`.toLowerCase())}"><span>${esc(x.t)}</span><small>${esc(x.section)}</small></button>`).join("")}<div class="party-picker-empty" data-party-no-results hidden>No titles found.</div></div></div></div><button type="button" class="party-primary party-start-button" data-party-create><span aria-hidden="true">✦</span> Start Party</button><div class="party-divider"></div><label class="party-label" for="partyJoinUrl">Join with Link</label><div class="party-join-row"><input class="party-input" id="partyJoinUrl" placeholder="Paste party link…"><button type="button" class="party-join-button" data-party-join aria-label="Join party" title="Join party"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></section>`
+      : `<div class="party-roomcode">ROOM ${esc(party.id.toUpperCase())} · ${party.host ? "HOST" : "GUEST"}</div><div class="party-actions"><button class="party-secondary" data-party-copy>Copy invite link</button><button class="party-secondary" data-party-leave>Leave party</button></div><div class="party-status">${party.channel ? "Connected · playback and chat synced" : "Room ready · local preview (realtime backend not configured)"}</div><div class="party-chat" id="partyChat">${party.messages.map(m => `<div class="party-msg"><b>${esc(m.name)}</b>${esc(m.text)}</div>`).join("") || `<div class="party-note">Say hi while you watch.</div>`}</div><form class="party-compose" id="partyForm"><input class="party-input" id="partyMessage" maxlength="240" placeholder="Type a message…" autocomplete="off"><button class="party-primary">Send</button></form></section>`);
+  }
+  function partyPlace() {
+    const trigger = $("#partyFab"), layer = $("#partyLayer");
+    if (!trigger || !layer) return;
+    const rect = trigger.getBoundingClientRect();
+    const width = Math.min(360, innerWidth - 24);
+    layer.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, rect.right - width))}px`;
+    layer.style.right = "auto";
+    layer.style.top = `${rect.bottom + 8}px`;
+  }
+  function partyOpen() { partyRender(); $("#partyLayer").hidden = false; partyPlace(); $("#partyFab")?.setAttribute("aria-expanded", "true"); }
+  function partySync(event) {
+    try { localStorage.setItem(`dw_party_${party.id}`, JSON.stringify({ event, at: Date.now() })); } catch {}
+    if (party.channel) party.channel.send({ type: "broadcast", event: "party", payload: event });
+  }
+  function partyApply(event) {
+    if (event.type === "play" && event.id !== player.id) openPlayer(event.id, event.ep || 1, 0, event.season || 1, event.time || 0);
+    else if (event.type === "seek" && event.id === player.id) { player.t = Number(event.time) || 0; updateLocalPlayerUI(); }
+    else if (event.type === "pause" && event.id === player.id && player.playing) toggleLocalPlay();
+    else if (event.type === "resume" && event.id === player.id && !player.playing) toggleLocalPlay();
+  }
+  function partyJoinRoom(id, host, itemId) {
+    party.id = id; party.host = host; party.itemId = Number(itemId || new URLSearchParams(location.search).get("partyItem") || 0); history.replaceState({}, "", partyRoomUrl());
+    try {
+      const client = window.DonutAccount?.getClient?.();
+      if (client?.channel) {
+        party.channel = client.channel(`watch-party:${id}`, { config: { broadcast: { self: false } } });
+        party.channel.on("broadcast", { event: "party" }, ({ payload }) => payload?.type === "chat" ? (party.messages.push(payload), partyRender()) : partyApply(payload));
+        party.channel.subscribe();
+      }
+    } catch { party.channel = null; }
+    partyRender(); $("#partyLayer").hidden = false; partyPlace(); $("#partyFab")?.setAttribute("aria-expanded", "true");
+    if (party.itemId) openPlayer(party.itemId, 1, 0, 1, 0);
+  }
+
   function trackWatchActive() {
     if (!getSignedInUserId()) return;
     const isMob = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '') || innerWidth <= 760;
@@ -1563,6 +1610,7 @@
 
   function toggleLocalPlay() {
     player.playing = !player.playing;
+    if (party.id) partySync({ type: player.playing ? "resume" : "pause", id: player.id, time: player.t });
     clearInterval(player.timer);
     if (player.playing) {
       player.timer = setInterval(() => {
@@ -2151,6 +2199,36 @@
   document.addEventListener("click", ev => {
     const t = ev.target;
 
+    const partyLayer = $("#partyLayer");
+    if (!partyLayer.hidden && !t.closest("#partyLayer") && !t.closest("#partyFab")) { partyLayer.hidden = true; $("#partyFab")?.setAttribute("aria-expanded", "false"); }
+    if (t.closest("#partyFab")) { if (partyLayer.hidden) partyOpen(); else { partyLayer.hidden = true; $("#partyFab")?.setAttribute("aria-expanded", "false"); } return; }
+    if (t.closest("[data-party-close]")) { partyLayer.hidden = true; $("#partyFab")?.setAttribute("aria-expanded", "false"); return; }
+    if (t.closest("[data-party-picker-toggle]")) {
+      const menu = $("#partyPickerMenu"); const isOpen = menu?.hidden;
+      if (menu) menu.hidden = !isOpen;
+      t.closest("[data-party-picker-toggle]")?.setAttribute("aria-expanded", String(Boolean(isOpen)));
+      if (isOpen) setTimeout(() => $("#partySearch")?.focus(), 0);
+      return;
+    }
+    const partyChoice = t.closest("[data-party-select]");
+    if (partyChoice) {
+      party.selectedItemId = Number(partyChoice.dataset.partySelect || 0);
+      partyRender();
+      $("[data-party-picker-toggle]")?.focus();
+      return;
+    }
+    if (t.closest("[data-party-create]")) {
+      const id = Math.random().toString(36).slice(2, 6).toUpperCase();
+      partyJoinRoom(id, true, Number(party.selectedItemId || player.id || 0)); return;
+    }
+    if (t.closest("[data-party-join]")) {
+      let url; try { url = new URL($("#partyJoinUrl")?.value || "", location.href); } catch {}
+      const id = url?.searchParams.get("party"); if (!id) { toast("Paste a valid party invite link"); return; }
+      partyJoinRoom(id, false, null); return;
+    }
+    if (t.closest("[data-party-copy]")) { navigator.clipboard?.writeText(partyRoomUrl()).then(() => toast("Party invite copied")); return; }
+    if (t.closest("[data-party-leave]")) { party.channel?.unsubscribe?.(); party.channel = null; party.id = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; $("#partyFab")?.setAttribute("aria-expanded", "false"); return; }
+
     const closeBtn = t.closest("[data-close-overlay]");
     if (closeBtn || t === $("#overlay")) {
       closeOverlay();
@@ -2215,6 +2293,7 @@
 
     const playEl = t.closest("[data-play-id]");
     if (playEl) {
+      if (party.id) partySync({ type: "play", id: Number(playEl.dataset.playId), ep: Number(playEl.dataset.playEp || 1), season: Number(playEl.dataset.playSeason || 1), time: Number(playEl.dataset.playTime || 0) });
       openPlayer(
         Number(playEl.dataset.playId),
         Number(playEl.dataset.playEp || 1),
@@ -2357,6 +2436,7 @@
     const skipBtn = t.closest("[data-local-skip]");
     if (skipBtn && player.id !== null) {
       player.t = Math.min(player.dur, Math.max(0, player.t + Number(skipBtn.dataset.localSkip || 0)));
+      if (party.id) partySync({ type: "seek", id: player.id, time: player.t });
       updateLocalPlayerUI();
       saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
       return;
@@ -2411,6 +2491,30 @@
     }
 
     if (!t.closest("#searchWrap") && !t.closest(".bottom-bar")) closeSuggest();
+  });
+
+  document.addEventListener("submit", ev => {
+    if (ev.target.id !== "partyForm") return;
+    ev.preventDefault(); const input = $("#partyMessage"); const value = input?.value.trim(); if (!value) return;
+    const message = { type: "chat", name: partyName(), text: value };
+    party.messages.push(message); partySync(message); partyRender(); $("#partyMessage")?.focus();
+  });
+  document.addEventListener("input", ev => {
+    if (ev.target.id === "partyJoinUrl") {
+      $(".party-join-row")?.classList.toggle("is-ready", Boolean(ev.target.value.trim()));
+      return;
+    }
+    if (ev.target.id !== "partySearch") return;
+    const query = ev.target.value.trim().toLowerCase(); let shown = 0;
+    document.querySelectorAll("[data-party-select]").forEach(option => {
+      const match = option.dataset.searchText.includes(query);
+      option.hidden = !match; if (match) shown++;
+    });
+    const empty = $("[data-party-no-results]"); if (empty) empty.hidden = shown > 0;
+  });
+  window.addEventListener("storage", ev => {
+    if (!party.id || ev.key !== `dw_party_${party.id}` || !ev.newValue) return;
+    try { const { event } = JSON.parse(ev.newValue); if (event?.type === "chat") { party.messages.push(event); partyRender(); } else partyApply(event); } catch {}
   });
 
   $("#logoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("home"); });
@@ -2796,7 +2900,7 @@
 
   $("#hero")?.addEventListener("mouseenter", () => clearInterval(state.heroTimer));
   $("#hero")?.addEventListener("mouseleave", restartHeroTimer);
-  window.addEventListener("resize", movePills);
+  window.addEventListener("resize", () => { movePills(); if (!$("#partyLayer")?.hidden) partyPlace(); });
   window.addEventListener("load", movePills);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePills);
 
@@ -2842,6 +2946,8 @@
       .filter(h => !f1ReplayIds.has(h.sportId));
     const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
     buildCatalog(animeItems, cinemaItems, cartoonItems, initialF1.concat(highlightItems), comicItems);
+    const initialPartyId = new URLSearchParams(location.search).get("party");
+    if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"));
     trackWatchActive();
     loadState();
     renderHero();
