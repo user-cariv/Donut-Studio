@@ -96,6 +96,9 @@
   let CATALOG = [];
   const epCache = new Map();
   const srvCache = new Map();
+  const comicManifestCache = new Map();
+  const COMICS_BUCKET_URL = `${String(window.DONUT_SUPABASE_CONFIG?.url || "https://qigzqfntaokxnsfcejiy.supabase.co").replace(/\/+$/, "")}/storage/v1/object/public/watch-comics`;
+  const reader = { id: null, manifest: null, chIdx: 0, page: 1, mode: "scroll", wide: false, observer: null };
 
   const state = {
     watchlist: {},
@@ -602,6 +605,7 @@
       readUrl: raw.url,
       comicSource: raw.source || (isManga ? "weebcentral" : "readcomicsonline"),
       embed: raw.embed !== false,
+      chapters: Array.isArray(raw.chapters) && raw.chapters.length ? raw.chapters : null,
       pub: raw.pub || "",
       t: title,
       y: Number(raw.y || 2024),
@@ -929,7 +933,7 @@
       + wrapRow(isComicsSec ? "Continue Reading" : "Continue Watching", `<div class="row">${items.map(c => {
         const x = byId(c.id);
         const epLbl = x.isComic
-          ? (x.isManga ? "Manga" : "Comics")
+          ? (c.dur > 0 && c.dur < 1000 ? `Ch ${c.ep}${c.t > 1 ? ` · p. ${c.t}` : ""}` : (x.isManga ? "Manga" : "Comics"))
           : x.isSport
             ? (x.isHighlight ? "Highlights" : "Live Sport")
             : (x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${c.season || 1} · E${c.ep}` : `Episode ${c.ep}`));
@@ -1363,10 +1367,25 @@
   /* ================= DETAIL SHEET ================= */
   function renderEpisodeRows(x) {
     if (x.isComic) {
-
+      const m = comicManifestCache.get(x.cmId) || (x.chapters ? normalizeComicManifest(x.cmId, { chapters: x.chapters }) : null);
+      if (m && m.chapters.length) {
+        const cw = getSavedProgress(x.id);
+        return m.chapters.map(ch => {
+          const isCur = cw && cw.ep === ch.num && cw.dur > 0 && cw.dur < 1000;
+          const pctBar = isCur ? Math.max(6, Math.min(96, cw.pct || 0)) : 0;
+          const pgLbl = `${ch.pages.length} ${ch.pages.length === 1 ? "page" : "pages"}`;
+          return `<button type="button" class="ep${isCur ? " is-current" : ""}" data-play-id="${x.id}" data-play-ep="${ch.num}" data-play-pct="${isCur ? cw.pct : 0}" data-play-time="${isCur ? cw.t : 1}" data-play-season="1">`
+            + `<span class="n">${ch.num}</span>`
+            + `<span class="info"><b class="ep-t">${esc(ch.title)}</b><span class="ep-dur-inline">${pgLbl}${isCur && cw.t > 1 ? ` · Resume p. ${cw.t}` : ""}</span>${pctBar ? `<span class="ep-prog" style="width:${pctBar}%"></span>` : ""}</span>`
+            + `<span class="dur">${pgLbl}</span></button>`;
+        }).join("");
+      }
+      if (comicManifestCache.get(x.cmId) === undefined && !x.chapters) {
+        return `<div class="ep-loading">Checking Donut Watch chapters…</div>`;
+      }
       const actionNote = x.embed
-        ? "Opens the full manga series & chapters directly inside Donut Watch."
-        : "Opens in a dedicated reader tab for full-page reading.";
+        ? "Opens directly inside Donut Watch. Upload chapters to your watch-comics bucket for the zero-branding Donut Watch Reader."
+        : "Upload chapters to your watch-comics bucket to read directly inside Donut Watch.";
       return `<div class="ep-loading" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">`
         + `<span>${esc(actionNote)}</span>`
         + `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open in New Tab ↗</a>`
@@ -1549,6 +1568,14 @@
     bindEpJumpInput(x);
     if (!keepScroll && tvMode) requestAnimationFrame(() => $("#sheetHost .btn-play")?.focus({ preventScroll: true }));
 
+    if (x.isComic && !comicManifestCache.has(x.cmId)) {
+      fetchComicManifest(x).then(() => {
+        if (currentDetail === id && $("#overlay").classList.contains("open")) {
+          const host = $("#detailEpsHost");
+          if (host) host.innerHTML = renderEpisodeRows(x);
+        }
+      }).catch(() => {});
+    }
     if (x.aid && !epCache.has(x.aid)) {
       fetchEpisodes(x.aid).then(() => {
         if (currentDetail === id && $("#overlay").classList.contains("open")) {
@@ -1827,6 +1854,152 @@
       + `</div></div></div></div>`;
   }
 
+  function resolveComicPageUrl(cmId, rawPage) {
+    const s = String(rawPage || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\//i.test(s)) return s;
+    const rel = s.replace(/^\/+/, "").split("/").map(encodeURIComponent).join("/");
+    return `${COMICS_BUCKET_URL}/${encodeURIComponent(cmId)}/${rel}`;
+  }
+
+  function normalizeComicManifest(cmId, raw) {
+    const list = Array.isArray(raw?.chapters) ? raw.chapters : [];
+    const chapters = list.map((ch, i) => {
+      const pages = (Array.isArray(ch?.pages) ? ch.pages : [])
+        .map(pg => resolveComicPageUrl(cmId, pg))
+        .filter(Boolean);
+      const num = Number(ch?.num ?? i + 1);
+      return {
+        num: Number.isFinite(num) ? num : i + 1,
+        title: String(ch?.title || `Chapter ${i + 1}`),
+        pages
+      };
+    }).filter(ch => ch.pages.length > 0).sort((a, b) => a.num - b.num);
+    return chapters.length ? { cmId, chapters } : null;
+  }
+
+  async function fetchComicManifest(x) {
+    if (!x?.isComic || !x.cmId) return null;
+    if (x.chapters) {
+      const inline = normalizeComicManifest(x.cmId, { chapters: x.chapters });
+      comicManifestCache.set(x.cmId, inline);
+      return inline;
+    }
+    if (comicManifestCache.has(x.cmId)) return comicManifestCache.get(x.cmId);
+    try {
+      const r = await fetch(`${COMICS_BUCKET_URL}/${encodeURIComponent(x.cmId)}/manifest.json`, {
+        signal: AbortSignal.timeout(2500)
+      });
+      if (!r.ok) {
+        comicManifestCache.set(x.cmId, null);
+        return null;
+      }
+      const data = normalizeComicManifest(x.cmId, await r.json());
+      comicManifestCache.set(x.cmId, data);
+      return data;
+    } catch {
+      comicManifestCache.set(x.cmId, null);
+      return null;
+    }
+  }
+
+  function saveReaderProgress(x) {
+    const ch = reader.manifest?.chapters?.[reader.chIdx];
+    if (!x || !ch) return;
+    const total = Math.max(1, ch.pages.length);
+    const pg = Math.max(1, Math.min(total, reader.page));
+    const pct = Math.max(5, Math.min(100, Math.round((pg / total) * 100)));
+    saveProgress(x.id, ch.num, 1, pct, total, pg, false);
+    const ind = $("#readerPageInd");
+    if (ind) ind.textContent = `Page ${pg} / ${total}`;
+  }
+
+  function renderNativeReader(x) {
+    if (reader.observer) { try { reader.observer.disconnect(); } catch {} reader.observer = null; }
+    const chapters = reader.manifest?.chapters || [];
+    if (!chapters.length) return;
+    reader.chIdx = Math.max(0, Math.min(chapters.length - 1, reader.chIdx));
+    const ch = chapters[reader.chIdx];
+    const total = ch.pages.length;
+    reader.page = Math.max(1, Math.min(total, reader.page));
+    const prevCh = reader.chIdx > 0 ? chapters[reader.chIdx - 1] : null;
+    const nextCh = reader.chIdx < chapters.length - 1 ? chapters[reader.chIdx + 1] : null;
+
+    const opts = chapters.map((c, i) =>
+      `<option value="${i}"${i === reader.chIdx ? " selected" : ""}>${esc(c.title)} (${c.pages.length}p)</option>`
+    ).join("");
+
+    const stageBody = reader.mode === "page"
+      ? `<div class="reader-single">`
+        + `<button type="button" class="reader-tap reader-tap-prev" data-reader-page="-1" aria-label="Previous page"></button>`
+        + `<img class="reader-page-img" src="${esc(ch.pages[reader.page - 1])}" alt="${esc(x.t)} ${esc(ch.title)} page ${reader.page}" decoding="async">`
+        + `<button type="button" class="reader-tap reader-tap-next" data-reader-page="1" aria-label="Next page"></button>`
+        + `</div>`
+      : `<div class="reader-strip${reader.wide ? " is-wide" : ""}">`
+        + ch.pages.map((src, i) =>
+          `<figure class="reader-frame" data-page-num="${i + 1}"><img class="reader-page-img" src="${esc(src)}" alt="${esc(x.t)} ${esc(ch.title)} page ${i + 1}" loading="${i < 2 ? "eager" : "lazy"}" decoding="async"><figcaption>${i + 1} / ${total}</figcaption></figure>`
+        ).join("")
+        + `<div class="reader-end-nav">`
+        + (prevCh ? `<button type="button" class="btn-glass" data-reader-ch="${reader.chIdx - 1}">‹ ${esc(prevCh.title)}</button>` : "")
+        + (nextCh ? `<button type="button" class="btn-play" data-reader-ch="${reader.chIdx + 1}">Read ${esc(nextCh.title)} →</button>` : `<button type="button" class="btn-glass" data-close-overlay="1">Done Reading</button>`)
+        + `</div></div>`;
+
+    $("#sheetHost").innerHTML = `<div class="sheet reader-sheet" id="readerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Reader">`
+      + `<header class="reader-bar reader-top">`
+      + `<div class="reader-brand"><span class="reader-title"><strong>${esc(x.t)}</strong><small>Donut Watch Reader · ${esc(ch.title)}</small></span></div>`
+      + `<div class="reader-controls">`
+      + `<select class="reader-select" id="readerChSelect" aria-label="Select chapter">${opts}</select>`
+      + `<button type="button" class="player-tool-btn${reader.mode === "scroll" ? " is-on" : ""}" data-reader-mode="scroll">Scroll</button>`
+      + `<button type="button" class="player-tool-btn${reader.mode === "page" ? " is-on" : ""}" data-reader-mode="page">Page</button>`
+      + (reader.mode === "scroll" ? `<button type="button" class="player-tool-btn" data-reader-wide="1">${reader.wide ? "Fit" : "Wide"}</button>` : "")
+      + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close reader">${XICON}<span>Close</span></button>`
+      + `</div></header>`
+      + `<div class="reader-stage" id="readerStage">${stageBody}</div>`
+      + `<footer class="reader-bar reader-bot">`
+      + `<div class="reader-nav-group">`
+      + (prevCh ? `<button type="button" class="player-tool-btn" data-reader-ch="${reader.chIdx - 1}">‹ Prev Ch</button>` : `<span class="reader-spacer"></span>`)
+      + (reader.mode === "page" ? `<button type="button" class="player-tool-btn" data-reader-page="-1"${reader.page <= 1 && !prevCh ? " disabled" : ""}>‹ Page</button>` : "")
+      + `<span class="reader-ind" id="readerPageInd">Page ${reader.page} / ${total}</span>`
+      + (reader.mode === "page" ? `<button type="button" class="player-tool-btn" data-reader-page="1"${reader.page >= total && !nextCh ? " disabled" : ""}>Page ›</button>` : "")
+      + (nextCh ? `<button type="button" class="player-tool-btn" data-reader-ch="${reader.chIdx + 1}">Next Ch ›</button>` : "")
+      + `</div>`
+      + `<div class="reader-nav-group">`
+      + `<button type="button" class="player-tool-btn" data-toggle-wl="${x.id}">${state.watchlist[x.id] ? CHECK + " Listed" : PLUS + " Save"}</button>`
+      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">Details</button>`
+      + `</div></footer></div>`;
+
+    saveReaderProgress(x);
+    const stage = $("#readerStage");
+    if (reader.mode === "scroll" && stage) {
+      if (reader.page > 1) {
+        const targetFig = stage.querySelector(`.reader-frame[data-page-num="${reader.page}"]`);
+        if (targetFig) targetFig.scrollIntoView({ block: "start", behavior: "auto" });
+      } else {
+        stage.scrollTop = 0;
+      }
+      if ("IntersectionObserver" in window) {
+        reader.observer = new IntersectionObserver(entries => {
+          let topPg = reader.page;
+          for (const en of entries) {
+            if (en.isIntersecting) {
+              const pNum = Number(en.target.dataset.pageNum || 0);
+              if (pNum > 0) topPg = pNum;
+            }
+          }
+          if (topPg !== reader.page) {
+            reader.page = topPg;
+            saveReaderProgress(x);
+          }
+        }, { root: stage, rootMargin: "-20% 0px -55% 0px", threshold: 0 });
+        stage.querySelectorAll(".reader-frame").forEach(el => reader.observer.observe(el));
+      }
+    } else if (reader.mode === "page" && reader.page < total) {
+      const pre = new Image();
+      pre.src = ch.pages[reader.page];
+    }
+    if (tvMode) requestAnimationFrame(() => $("#readerSheet .reader-select")?.focus({ preventScroll: true }));
+  }
+
   async function openPlayer(id, ep, pct, season, resumeSec) {
     const x = byId(id);
     if (!x) return;
@@ -1851,6 +2024,28 @@
     pendingPlay = null;
     trackWatchActive();
     if (x.isComic) {
+      const manifest = await fetchComicManifest(x);
+      if (manifest && manifest.chapters.length) {
+        const cw = getSavedProgress(id);
+        const reqCh = Number(ep || (cw && cw.dur > 0 && cw.dur < 1000 ? cw.ep : manifest.chapters[0].num));
+        let chIdx = manifest.chapters.findIndex(c => c.num === reqCh);
+        if (chIdx < 0) chIdx = 0;
+        const reqPg = Number(resumeSec || (cw && cw.ep === manifest.chapters[chIdx].num && cw.dur > 0 && cw.dur < 1000 ? cw.t : 1)) || 1;
+        currentDetail = null;
+        player.id = id;
+        player.embedUrl = "";
+        reader.id = id;
+        reader.manifest = manifest;
+        reader.chIdx = chIdx;
+        reader.page = reqPg;
+        clearInterval(player.timer);
+        clearInterval(player.streamTimer);
+        document.body.classList.add("dw-playing");
+        clearInterval(state.heroTimer);
+        showOverlay(false);
+        renderNativeReader(x);
+        return;
+      }
       if (!x.embed) {
         saveProgress(id, 1, 1, 10, 3600, 360, false);
         window.open(x.readUrl, "_blank", "noopener");
@@ -2070,6 +2265,9 @@
     if (host) host.innerHTML = "";
     clearInterval(player.timer);
     clearInterval(player.streamTimer);
+    if (reader.observer) { try { reader.observer.disconnect(); } catch {} reader.observer = null; }
+    reader.id = null;
+    reader.manifest = null;
     if (wasPlaying) {
       player.id = null;
       player.embedUrl = "";
@@ -2398,6 +2596,48 @@
       return;
     }
 
+    const rdMode = t.closest("[data-reader-mode]");
+    if (rdMode && reader.id !== null) {
+      const x = byId(reader.id);
+      reader.mode = rdMode.dataset.readerMode === "page" ? "page" : "scroll";
+      if (x) renderNativeReader(x);
+      return;
+    }
+    if (t.closest("[data-reader-wide]") && reader.id !== null) {
+      const x = byId(reader.id);
+      reader.wide = !reader.wide;
+      if (x) renderNativeReader(x);
+      return;
+    }
+    const rdCh = t.closest("[data-reader-ch]");
+    if (rdCh && reader.id !== null && reader.manifest) {
+      const x = byId(reader.id);
+      reader.chIdx = Number(rdCh.dataset.readerCh || 0);
+      reader.page = 1;
+      if (x) renderNativeReader(x);
+      return;
+    }
+    const rdPg = t.closest("[data-reader-page]");
+    if (rdPg && reader.id !== null && reader.manifest) {
+      const x = byId(reader.id);
+      const ch = reader.manifest.chapters[reader.chIdx];
+      const step = Number(rdPg.dataset.readerPage || 0);
+      if (x && ch) {
+        const nextPg = reader.page + step;
+        if (nextPg < 1 && reader.chIdx > 0) {
+          reader.chIdx--;
+          reader.page = reader.manifest.chapters[reader.chIdx].pages.length;
+        } else if (nextPg > ch.pages.length && reader.chIdx < reader.manifest.chapters.length - 1) {
+          reader.chIdx++;
+          reader.page = 1;
+        } else {
+          reader.page = Math.max(1, Math.min(ch.pages.length, nextPg));
+        }
+        renderNativeReader(x);
+      }
+      return;
+    }
+
     const srvBtn = t.closest("[data-select-server]");
     if (srvBtn && player.id !== null) {
       const idx = Number(srvBtn.dataset.selectServer || 0);
@@ -2512,6 +2752,14 @@
     });
     const empty = $("[data-party-no-results]"); if (empty) empty.hidden = shown > 0;
   });
+  document.addEventListener("change", ev => {
+    if (ev.target.id !== "readerChSelect" || reader.id === null) return;
+    const x = byId(reader.id);
+    reader.chIdx = Number(ev.target.value || 0);
+    reader.page = 1;
+    if (x) renderNativeReader(x);
+  });
+
   window.addEventListener("storage", ev => {
     if (!party.id || ev.key !== `dw_party_${party.id}` || !ev.newValue) return;
     try { const { event } = JSON.parse(ev.newValue); if (event?.type === "chat") { party.messages.push(event); partyRender(); } else partyApply(event); } catch {}
@@ -2719,6 +2967,11 @@
     // 2. Detail / Watchlist / Auth overlay (don't steal events over the video player screen)
     const overlay = $("#overlay");
     if (overlay && overlay.classList.contains("open")) {
+      const rStage = tgt?.closest?.("#readerStage");
+      if (rStage && dy) {
+        rStage.scrollTop += dy;
+        return;
+      }
       if (tgt?.closest?.(".screen")) return;
       const oRow = tgt?.closest?.(".row");
       if (oRow && (Math.abs(rawX) > Math.abs(rawY) || (ev.shiftKey && rawY))) {
@@ -2799,6 +3052,14 @@
         closeOverlay();
         return;
       }
+    }
+
+    // Native Donut Watch Reader page flip (Page mode)
+    if (reader.id !== null && reader.mode === "page" && !inInput && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
+      ev.preventDefault();
+      const btn = document.querySelector(`#readerSheet [data-reader-page="${ev.key === "ArrowRight" ? "1" : "-1"}"]`);
+      if (btn) btn.click();
+      return;
     }
 
     // Directional D-pad navigation
