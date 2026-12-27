@@ -1333,11 +1333,74 @@
       + `</section>`;
   }
 
+  let deferredInstallPrompt = null;
+  const isStandaloneApp = () => {
+    try {
+      return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true || localStorage.getItem("dw_app_installed") === "1";
+    } catch { return false; }
+  };
+  const isIosDevice = () => /iPad|iPhone|iPod/i.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  window.addEventListener("beforeinstallprompt", ev => {
+    ev.preventDefault();
+    deferredInstallPrompt = ev;
+    mountInstallBanner();
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstallPrompt = null;
+    try { localStorage.setItem("dw_app_installed", "1"); } catch {}
+    const card = $("#dwInstallCard");
+    if (card) card.hidden = true;
+    toast("Donut Watch installed to your home screen!");
+  });
+  function mountInstallBanner() {
+    const card = $("#dwInstallCard");
+    if (!card) return;
+    const dismissed = (() => { try { return localStorage.getItem("dw_install_dismissed") === "1"; } catch { return false; } })();
+    if (tvMode || isStandaloneApp() || dismissed) { card.hidden = true; return; }
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || innerWidth <= 900;
+    if (!isMobile || (!deferredInstallPrompt && !isIosDevice() && !/Android/i.test(navigator.userAgent || ""))) { card.hidden = true; return; }
+    const sub = $("#dwInstallSub");
+    const iosBox = $("#dwInstallIos");
+    const btn = $("#dwInstallBtn");
+    const closeBtn = $("#dwInstallClose");
+    if (sub) sub.textContent = isIosDevice() ? "Add to iPhone/iPad home screen as an app" : "Install directly to your home screen";
+    card.hidden = false;
+    if (btn && !btn.dataset.bound) {
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", async () => {
+        if (deferredInstallPrompt) {
+          try {
+            deferredInstallPrompt.prompt();
+            const res = await deferredInstallPrompt.userChoice;
+            if (res?.outcome === "accepted") {
+              try { localStorage.setItem("dw_app_installed", "1"); } catch {}
+              card.hidden = true;
+            }
+          } catch {}
+          deferredInstallPrompt = null;
+        } else if (isIosDevice() && iosBox) {
+          iosBox.hidden = !iosBox.hidden;
+        } else if (iosBox) {
+          iosBox.innerHTML = "Open your browser menu (<b>⋮</b>) and tap <b>Add to Home screen</b> / <b>Install app</b>.";
+          iosBox.hidden = !iosBox.hidden;
+        }
+      });
+    }
+    if (closeBtn && !closeBtn.dataset.bound) {
+      closeBtn.dataset.bound = "1";
+      closeBtn.addEventListener("click", () => {
+        try { localStorage.setItem("dw_install_dismissed", "1"); } catch {}
+        card.hidden = true;
+      });
+    }
+  }
+
   function renderMain() {
     const main = $("#main");
     if (!main) return;
     if (state.section === "Home" && !state.query.trim()) {
       main.replaceChildren($("#watchHome").content.cloneNode(true));
+      mountInstallBanner();
       window.mountDonutRating?.($("#watchRating"), "Rate Donut Watch");
       return;
     }
