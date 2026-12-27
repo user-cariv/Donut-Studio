@@ -1084,6 +1084,9 @@ body.dw-streaming #donut-ai-root{display:none!important}
 .party-fullscreen{top:max(72px,calc(env(safe-area-inset-top,0px) + 58px));right:16px;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 88px)}
 .party-fullscreen .party-card{padding:14px}
 @media(max-width:700px){.party-layer{width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 90px)}.party-fullscreen{right:10px;max-height:calc(100dvh - 84px)}}
+/* A solo watcher gets a full-width camera tile instead of an empty second column. */
+.party-call-grid:has(.party-call-tile:only-child) .party-call-tile{grid-column:1/-1;aspect-ratio:1.8}
+body.tv-mode .party-call-grid:has(.party-call-tile:only-child) .party-call-tile{aspect-ratio:1.85}
 
 /* TV controls keep room for the separate heading arrow and Friends button. */
 body.tv-mode .player-sheet.has-stream .player-bar{padding-right:132px!important}
@@ -1106,6 +1109,7 @@ body.tv-mode .party-compose .party-input{height:42px;font-size:13px}
   body.dw-streaming .party-fullscreen{width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 84px);overscroll-behavior:contain}
   body.dw-streaming .party-card{padding:12px}
   body.dw-streaming .party-call-grid{gap:6px}
+  body.dw-streaming .party-call-button small{font-size:10px}
 }
 @media(max-height:560px){
   body.dw-streaming .party-layer{max-height:calc(100dvh - 84px)}
