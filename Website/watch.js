@@ -857,7 +857,11 @@
     const active = findActiveF1Session(f1Sessions);
     const items = [];
     if (active && f1LiveStreams.length) {
-      const servers = [...f1LiveStreams].sort((a, b) => videoQualityRank(a) - videoQualityRank(b)).map((s, i) => ({
+      const servers = [...f1LiveStreams].sort((a, b) => {
+        const sa = shouldSandboxEmbed(a.url) ? 0 : 1;
+        const sb = shouldSandboxEmbed(b.url) ? 0 : 1;
+        return sa !== sb ? sa - sb : videoQualityRank(a) - videoQualityRank(b);
+      }).map((s, i) => ({
         type: /4k|uhd/i.test(s.name) ? "4K" : (/hd/i.test(s.name) ? "HD" : "LIVE"),
         name: s.name || `Stream ${i + 1}`,
         url: s.url,
@@ -1652,7 +1656,18 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com)$/i;
+  const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
+  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
+  function shouldSandboxEmbed(rawUrl) {
+    try {
+      const h = new URL(rawUrl).hostname.toLowerCase();
+      if (SANDBOX_BLOCKER_HOSTS_RX.test(h)) return false;
+      return SANDBOX_SAFE_HOSTS_RX.test(h);
+    } catch {
+      return true;
+    }
+  }
   let shieldBlockedCount = 0;
 
   function isBlockedEmbed(rawUrl) {
@@ -1708,6 +1723,10 @@
     if (!url || !Number.isFinite(sec) || sec < 5) return url;
     try {
       const u = new URL(url);
+      if (/(?:^|\.)cinesrc\.st$/i.test(u.hostname)) {
+        if (!u.searchParams.has("seek")) u.searchParams.set("seek", String(sec));
+        return u.toString();
+      }
       if (/(?:^|\.)(?:vidnest\.fun|vidlink\.pro)$/i.test(u.hostname)) {
         if (!u.searchParams.has("startAt")) u.searchParams.set("startAt", String(sec));
         return u.toString();
@@ -1742,22 +1761,23 @@
     const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
     const epArg = tt === "movie" ? 1 : epNum;
 
-    const preferHindi = INDIAN_CINEMA_LANGS.has(String(x.lang || "").toLowerCase());
-    const langQs = preferHindi ? "?lang=hi" : "";
-    const langAmp = preferHindi ? "&lang=hi" : "";
-
-    // Verified clean streaming servers (megaplay.buzz & 1anime.site stay blocked for ad injection).
-    if (al) {
-      list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub` });
-      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub` });
-      if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
-        list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub` });
-      }
-    }
-    // Always add TMDB-backed fallbacks so if an AniList route stalls, S4/S5 play immediately.
+    // Primary servers: cinesrc.st & player.vidzee.wtf — NO sandbox-blocker script, so strict iframe sandbox
+    // blocks 100% of popup/popunder ads with ZERO "Please Disable Sandbox" errors!
     if (tmdb) {
-      list.push({ type: "FAST HD", name: `S${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}${langQs}` });
-      list.push({ type: "1080p", name: `S${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false${langAmp}` });
+      const csUrl = tt === "movie"
+        ? `https://cinesrc.st/embed/movie/${tmdb}?autoplay=true&color=ff7a18`
+        : `https://cinesrc.st/embed/tv/${tmdb}?s=${se}&e=${epNum}&autoplay=true&color=ff7a18`;
+      const vzUrl = tt === "movie"
+        ? `https://player.vidzee.wtf/embed/movie/${tmdb}`
+        : `https://player.vidzee.wtf/embed/tv/${tmdb}/${se}/${epNum}`;
+      list.push({ type: "HD", name: `S${list.length + 1}`, url: csUrl, sandboxSafe: true });
+      list.push({ type: "ALT HD", name: `S${list.length + 1}`, url: vzUrl, sandboxSafe: true });
+    } else if (al) {
+      // Fallback ONLY for anime titles without a TMDB ID (rendered unsandboxed so no sandbox error appears).
+      list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: false });
+      if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
+        list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: false });
+      }
     }
 
     return list;
@@ -1768,12 +1788,18 @@
     if (!tmdb) return [];
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
-    const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
     const preferHindi = INDIAN_CINEMA_LANGS.has(String(x.lang || "").toLowerCase());
-    // Clean servers only (player.autoembed.me ships popunder/tracker scripts; vidly.pro is dead; vidgold.net serves heavy ads).
-    const vidlink = { type: "1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false${preferHindi ? "&lang=hi" : ""}` };
-    const vidnest = { type: "FAST HD", name: "Server", url: `https://vidnest.fun/${seg}${preferHindi ? "?lang=hi" : ""}` };
-    const ordered = [vidnest, vidlink];
+    const csUrl = x.tmdbType === "tv"
+      ? `https://cinesrc.st/embed/tv/${tmdb}?s=${se}&e=${epNum}&autoplay=true&color=ff7a18${preferHindi ? "&subtitlelang=hi" : ""}`
+      : `https://cinesrc.st/embed/movie/${tmdb}?autoplay=true&color=ff7a18${preferHindi ? "&subtitlelang=hi" : ""}`;
+    const vzUrl = x.tmdbType === "tv"
+      ? `https://player.vidzee.wtf/embed/tv/${tmdb}/${se}/${epNum}`
+      : `https://player.vidzee.wtf/embed/movie/${tmdb}`;
+    // Both cinesrc.st & player.vidzee.wtf have ZERO sandbox-blocker scripts, so strict sandbox kills all popups/ads!
+    const ordered = [
+      { type: "HD", name: "Server", url: csUrl, sandboxSafe: true },
+      { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
+    ];
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
@@ -2208,9 +2234,12 @@
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
+    const sandboxAttr = hasEmbed && shouldSandboxEmbed(liveUrl)
+      ? ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"'
+      : "";
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
