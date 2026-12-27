@@ -100,7 +100,8 @@
         p: x.p || x.art || "",
         badge: x.sub === "Manga" ? "MANGA" : "COMICS",
         isMovie: true,
-        isComic: true
+        isComic: true,
+        n: Number(x.n || 0)
       });
     }
     for (const x of (anime || [])) {
@@ -163,6 +164,7 @@
         t: found.t,
         p: found.p,
         badge: found.badge,
+        n: Number(found.n || 0),
         isMovie: found.isMovie,
         ep: Number(raw.ep || 1),
         season: Number(raw.season || 1),
@@ -272,7 +274,7 @@
           + `${img}<div class="cw-shade"></div>`
           + `<span class="cw-badge ${bCls}">${esc(it.badge || sec.toUpperCase())}</span>`
           + `<div class="cw-play"><span>${PLAY_SVG}</span></div>`
-          + `<span class="cw-left">${esc(it.left)}</span>`
+          + `<span class="cw-left">${esc(isComic ? (/\d+[hm]\s*left/i.test(it.left || "") ? (it.n > 0 ? `${Math.max(0, it.n - Math.max(1, it.ep || 1))} ch left` : "Ongoing") : (it.left || "Ongoing")) : it.left)}</span>`
           + `<div class="cw-bar"><i style="width:${it.pct}%"></i></div>`
           + `</a>`
           + `<div class="cw-meta"><strong>${esc(it.t)}</strong><span>${esc(sub)}</span></div>`

@@ -662,7 +662,25 @@
     };
   }
 
+  function comicLeftLabel(x, c) {
+    const curEp = Math.max(1, Number(c?.ep || 1));
+    const m = x?.cmId ? (comicManifestCache.get(x.cmId) || (x.chapters ? normalizeComicManifest(x.cmId, { chapters: x.chapters }) : null)) : null;
+    if (m?.chapters?.length) {
+      const idx = m.chapters.findIndex(ch => ch.num === curEp);
+      const remCh = idx >= 0 ? Math.max(0, m.chapters.length - idx - 1) : Math.max(0, m.chapters.length - curEp);
+      return remCh > 0 ? `${remCh} ch left` : "Last chapter";
+    }
+    const totalCh = Number(x?.n || 0);
+    if (totalCh > 0) {
+      const rem = Math.max(0, totalCh - curEp);
+      return rem > 0 ? `${rem} ch left` : "Up to date";
+    }
+    return "Ongoing";
+  }
+
   function rLeft(c) {
+    const x = byId(c.id);
+    if (x?.isComic) return comicLeftLabel(x, c);
     if (c.left) return c.left;
     const leftMin = Math.max(1, Math.round(((c.dur || 1440) - (c.t || 0)) / 60));
     return leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`;
@@ -946,7 +964,7 @@
         return `<div class="cw-card"><div class="cw-thumb" tabindex="0" role="button" aria-label="Resume ${esc(x.t)}"${thumbStyle} data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
           + `${thumbBg}<div class="shade"></div>`
           + `<span class="play-chip">${PLAY}</span>`
-          + `<span class="left">${esc(c.left || `${c.pct}%`)}</span>`
+          + `<span class="left">${esc(x.isComic ? comicLeftLabel(x, c) : (c.left || `${c.pct}%`))}</span>`
           + `<div class="cw-bar"><i style="width:${c.pct}%"></i></div>`
           + `<button type="button" class="cw-remove" data-remove-cw="${x.id}" aria-label="Remove ${esc(x.t)}">${XICON}</button></div>`
           + `<div data-open-detail="${x.id}"><h3>${esc(x.t)}</h3><p>${epLbl}${atLbl}</p></div></div>`;
@@ -1650,6 +1668,10 @@
     const cur = Math.max(0, Math.min(dur, Math.floor(curSec ?? ((pct || 0) * dur / 100))));
     const clampedPct = Math.max(1, Math.min(99, Math.round(pct || ((cur / dur) * 100) || 1)));
     const leftMin = Math.max(1, Math.round((dur - cur) / 60));
+    const savedObj = byId(id);
+    const leftLabel = savedObj?.isComic
+      ? comicLeftLabel(savedObj, { ep: ep || 1, t: cur, dur, pct: clampedPct })
+      : (leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`);
     const entry = {
       id,
       ep: ep || 1,
@@ -1657,10 +1679,9 @@
       t: cur,
       dur,
       pct: clampedPct,
-      left: leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`,
+      left: leftLabel,
       at: Date.now()
     };
-    const savedObj = byId(id);
     if (savedObj) {
       const sk = itemKey(savedObj);
       if (state.cwDeleted[sk]) delete state.cwDeleted[sk];
