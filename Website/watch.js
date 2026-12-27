@@ -2279,11 +2279,20 @@
 
     const mobInList = !!state.watchlist[x.id];
     const mobWatchHead = x.isComic ? "Read" : (x.isSport ? (x.isHighlight ? "Watch" : "Streams") : (x.type === "Movie" ? "Watch" : "Episodes"));
+    const mobSeasons = (!x.aid && x.tmdbType === "tv") ? seasonsOf(x) : 0;
+    const mobEpCount = x.aid
+      ? (epCache.get(x.aid)?.length || x.n || 0)
+      : (x.tmdbType === "tv" ? seasonEpisodeCount(x, player.season || currentSeason) : 0);
     const mobWatchSub = x.isComic
       ? "Donut Watch"
       : x.isSport
         ? (x.isHighlight ? esc(x.e) : esc(x.isLive ? "LIVE NOW" : x.statusLabel))
-        : (x.aid ? esc(x.e) : esc(x.e));
+        : (mobEpCount > 0 ? `${mobEpCount} Episode${mobEpCount === 1 ? "" : "s"}` : esc(x.e));
+    const mobSeasonSelect = mobSeasons > 1
+      ? `<select id="mobSeasonSelect" class="mob-season-select" aria-label="Select season">${Array.from({ length: mobSeasons }, (_, i) =>
+          `<option value="${i + 1}"${(player.season || currentSeason) === i + 1 ? " selected" : ""}>Season ${i + 1}</option>`
+        ).join("")}</select>`
+      : "";
     const mobSubLine = x.isSport
       ? [x.isLive ? "LIVE NOW" : x.statusLabel, x.league].filter(Boolean).join(" · ")
       : x.type === "Movie"
@@ -2293,7 +2302,10 @@
           : `Episode ${player.ep}${player.epTitle ? ` · ${player.epTitle}` : ""}`);
     const mobSimilar = hasEmbed ? CATALOG.filter(y => y.id !== x.id && y.section === x.section).slice(0, 10) : [];
     const wasMobFs = $("#playerSheet")?.classList.contains("is-mobile-fs") || document.fullscreenElement === $("#overlay");
-    if (hasEmbed) currentSeason = player.season || currentSeason;
+    if (hasEmbed) {
+      currentSeason = player.season || currentSeason;
+      if (!x.aid && x.tmdbType === "tv" && epShown < mobEpCount) epShown = Math.min(60, mobEpCount);
+    }
     const mobPanel = hasEmbed
       ? `<div class="mob-player-panel">`
         + `<div class="mob-player-head">`
@@ -2307,7 +2319,7 @@
         + ((prevTarget || nextTarget) ? `<div class="mob-player-epnav">${prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : ""}${nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : ""}</div>` : "")
         + (x.d ? `<p class="mob-player-desc">${esc(x.d)}</p>` : "")
         + `<div class="mob-player-eps">`
-        + `<div class="eps-head"><h3>${mobWatchHead}</h3><span>${mobWatchSub}</span></div>`
+        + `<div class="eps-head mob-eps-head"><div class="mob-eps-left"><h3>${mobWatchHead}</h3>${mobSeasonSelect}</div><span id="mobEpsCount">${mobWatchSub}</span></div>`
         + `<div id="mobPlayerEpsHost">${renderEpisodeRows(x)}</div>`
         + `</div>`
         + (mobSimilar.length ? `<div class="mob-player-more"><h3>More Like This</h3><div class="row">${mobSimilar.map(y => cardHTML(y, 0)).join("")}</div></div>` : "")
@@ -2700,7 +2712,12 @@
       fetchEpisodes(x.aid).then(async eps => {
         if (player.id !== id || player.ep !== reqEp || !eps.length) return;
         const mobHost = $("#mobPlayerEpsHost");
-        if (mobHost) { mobHost.innerHTML = renderEpisodeRows(x); bindEpJumpInput(x); }
+        if (mobHost) {
+          mobHost.innerHTML = renderEpisodeRows(x);
+          bindEpJumpInput(x);
+          const cnt = $("#mobEpsCount");
+          if (cnt) cnt.textContent = `${eps.length} Episode${eps.length === 1 ? "" : "s"}`;
+        }
         const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)];
         if (target && target.title && player.epTitle !== target.title) {
           player.epTitle = target.title;
@@ -3392,6 +3409,19 @@
     const empty = $("[data-party-no-results]"); if (empty) empty.hidden = shown > 0;
   });
   document.addEventListener("change", ev => {
+    if (ev.target.id === "mobSeasonSelect" && player.id !== null) {
+      const px = byId(player.id);
+      if (px) {
+        currentSeason = Math.max(1, Number(ev.target.value || 1));
+        const cnt = seasonEpisodeCount(px, currentSeason);
+        epShown = Math.min(60, Math.max(12, cnt));
+        const mobHost = $("#mobPlayerEpsHost");
+        if (mobHost) mobHost.innerHTML = renderEpisodeRows(px);
+        const cntEl = $("#mobEpsCount");
+        if (cntEl) cntEl.textContent = `${cnt} Episode${cnt === 1 ? "" : "s"}`;
+      }
+      return;
+    }
     if (ev.target.id !== "readerChSelect" || reader.id === null) return;
     const x = byId(reader.id);
     reader.chIdx = Number(ev.target.value || 0);
