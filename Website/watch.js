@@ -1009,8 +1009,8 @@
           + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance")));
     } else if (state.section === "Comics & Manga") {
       rows = rowSection("Trending Manga & Comics", "Popular reads right now", mixBySub(trending.length ? trending : top, rowLimit))
-        + rowSection("Popular Manga", "Read directly inside Donut Watch via WeebCentral", bySub("Manga"))
-        + rowSection("Classic & Modern Comics", "Marvel, DC, Image & Dark Horse via ReadComicsOnline", bySub("Comics"))
+        + rowSection("Popular Manga", "Read directly inside Donut Watch", bySub("Manga"))
+        + rowSection("Classic & Modern Comics", "Marvel, DC, Image & Dark Horse on Donut Watch", bySub("Comics"))
         + rowSection("Top Rated", "Highest scored manga and comics", top)
         + rowSection("Action & Superheroes", "Iconic battles and heroes", genreRow("Action").length ? genreRow("Action") : genreRow("Superheroes"))
         + (tvMode ? "" :
@@ -1067,7 +1067,7 @@
     const spot = state.section === "Anime"
       ? { h: "Every Anime.<br>One Clean Screen.", p: `Anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.`, img: "watch-hero-frieren.jpg", alt: "Frieren: Beyond Journey's End artwork" }
       : state.section === "Comics & Manga"
-        ? { h: "Manga &amp; Comics.<br>One Clean Screen.", p: `Read popular manga inline via WeebCentral and explore Marvel, DC, Image &amp; Dark Horse comics via ReadComicsOnline.`, img: "watch-hero-comics.jpg?v=1", alt: "Comics and Manga spotlight artwork" }
+        ? { h: "Manga &amp; Comics.<br>One Clean Screen.", p: `Read popular manga and explore Marvel, DC, Image &amp; Dark Horse comics right from Donut Watch.`, img: "watch-hero-comics.jpg?v=1", alt: "Comics and Manga spotlight artwork" }
         : state.section === "Cartoons"
         ? { h: "Every Cartoon.<br>One Clean Screen.", p: `Classic animated series and cartoon movies — ready to stream in HD across Desktop, Mobile, and Smart TV.`, img: "watch-hero-cartoons.jpg", alt: "Cartoons spotlight artwork" }
         : state.section === "Sports"
@@ -1363,13 +1363,13 @@
   /* ================= DETAIL SHEET ================= */
   function renderEpisodeRows(x) {
     if (x.isComic) {
-      const srcLabel = x.comicSource === "weebcentral" ? "WeebCentral" : "ReadComicsOnline";
+
       const actionNote = x.embed
         ? "Opens the full manga series & chapters directly inside Donut Watch."
-        : "Opens on ReadComicsOnline in a new tab (that host blocks in-page frames).";
+        : "Opens in a dedicated reader tab for full-page reading.";
       return `<div class="ep-loading" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">`
         + `<span>${esc(actionNote)}</span>`
-        + `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open on ${esc(srcLabel)} ↗</a>`
+        + `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open in New Tab ↗</a>`
         + `</div>`;
     }
     if (x.isSport && Array.isArray(x.sportServers)) {
@@ -1494,7 +1494,7 @@
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 170)}px">${esc(x.gl)}</div></div>`;
     const watchHead = x.isComic ? "Read" : (x.isSport ? (x.isHighlight ? "Watch" : "Streams") : (x.type === "Movie" ? "Watch" : "Episodes"));
     const watchSub = x.isComic
-      ? esc(x.comicSource === "weebcentral" ? "WeebCentral" : "ReadComicsOnline")
+      ? "Donut Watch"
       : x.isSport
         ? (x.isHighlight ? esc(x.e) : esc(x.isLive ? "LIVE NOW" : x.statusLabel))
         : (x.aid
@@ -1509,7 +1509,7 @@
     const statusLine = x.isSport
       ? ""
       : x.isComic
-        ? (x.embed ? "Read chapters on Donut Watch via WeebCentral" : "Opens cleanly on ReadComicsOnline in a new tab")
+        ? (x.embed ? "Read chapters directly inside Donut Watch" : "Opens in a dedicated reader tab")
         : (cw
           ? `Continue from ${x.type === "Movie" ? fmtTime(cw.t) : `Season ${cw.season} · Episode ${cw.ep} (${fmtTime(cw.t)})`}`
           : (x.aid ? "Available in Sub & Dub · Ready to Watch" : "Stream in HD · Instant Playback on Donut Watch"));
@@ -1854,7 +1854,7 @@
       if (!x.embed) {
         saveProgress(id, 1, 1, 10, 3600, 360, false);
         window.open(x.readUrl, "_blank", "noopener");
-        toast(`Opening ${x.t} on ReadComicsOnline ↗`);
+        toast(`Opening ${x.t} ↗`);
         return;
       }
       currentDetail = null;
@@ -1863,7 +1863,7 @@
       player.season = 1;
       player.dur = 3600;
       player.t = 0;
-      player.servers = [{ type: "MANGA", name: "WeebCentral", url: x.readUrl, lang: "EN" }];
+      player.servers = [{ type: "MANGA", name: "Donut Watch", url: x.readUrl, lang: "EN" }];
       player.activeServerIdx = 0;
       player.embedUrl = x.readUrl;
       clearInterval(player.timer);
@@ -1872,7 +1872,7 @@
       clearInterval(state.heroTimer);
       showOverlay(false);
       saveProgress(id, 1, 1, 15, 3600, 540, false);
-      renderPlayerShell(x, { title: "WeebCentral Reader", body: "" });
+      renderPlayerShell(x, { title: "Donut Watch Reader", body: "" });
       return;
     }
     const saved = getSavedProgress(id);
