@@ -2966,7 +2966,14 @@
       try { const u = new URL(location.href); u.searchParams.delete("resume"); u.searchParams.delete("se"); u.searchParams.delete("ep"); u.searchParams.delete("t"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {}
       return true;
     };
+    const applyHashSection = () => {
+      const h = (location.hash || "").replace(/^#/, "").trim().toLowerCase();
+      const map = { home: "Home", anime: "Anime", comics: "Comics & Manga", "comics-manga": "Comics & Manga", manga: "Comics & Manga", cinema: "Cinema", cartoons: "Cartoons", sports: "Sports" };
+      if (map[h] && map[h] !== state.section) setSection(map[h]);
+    };
     const resumedNow = tryAutoResume();
+    if (!resumedNow) applyHashSection();
+    window.addEventListener("hashchange", applyHashSection);
     const refreshLiveSports = () => Promise.all([
       fetchLiveSports(),
       fetchOpenF1Sessions(f1Sessions),
