@@ -1004,8 +1004,8 @@ body .player-sheet.has-stream .screen{
 body .player-sheet.has-stream .player-bar{
   position:absolute;top:max(12px,env(safe-area-inset-top,0px));left:50%;right:auto;z-index:4;display:grid;
   width:min(1500px,calc(100vw - 32px));transform:translateX(-50%);
-  grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "servers servers";
-  align-items:center;justify-content:stretch;gap:12px 20px;
+  grid-template-columns:minmax(230px,1fr) auto max-content;grid-template-areas:"title servers actions";
+  align-items:center;justify-content:stretch;gap:12px;
   padding:14px clamp(14px,2vw,28px) 16px;
   border:1px solid rgba(255,255,255,.16);border-radius:24px;
   background:rgba(24,26,32,.68);-webkit-backdrop-filter:blur(28px) saturate(175%);backdrop-filter:blur(28px) saturate(175%);
@@ -1016,9 +1016,14 @@ html.dw-streaming body{position:fixed!important;inset:0;width:100%!important;hei
 html.dw-streaming .overlay,body.dw-streaming .overlay{overflow:hidden!important;padding:0!important}
 /* Keep the player heading actions clear of the separate collapse and party buttons. */
 body .player-sheet.has-stream .player-bar{padding-right:124px;transition:opacity .2s ease,transform .24s ease,visibility .2s ease}
-body .player-sheet.has-stream .player-bar-title{grid-area:title;min-width:0;flex:none}
-body .player-sheet.has-stream .player-servers{grid-area:servers;min-width:0;max-width:100%;width:100%;flex-wrap:wrap;overflow:visible;justify-content:flex-start}
-body .player-sheet.has-stream .player-bar-actions{grid-area:actions;min-width:0;max-width:100%;justify-content:flex-end;flex-wrap:wrap}
+body .player-sheet.has-stream .player-bar-title{grid-area:title;display:block;min-width:0;flex:none;padding:0}
+body .player-sheet.has-stream .player-heading-copy{display:grid;min-width:0;gap:4px}
+body .player-sheet.has-stream .player-heading-line{display:flex;align-items:center;gap:10px;min-width:0}
+body .player-sheet.has-stream .player-heading-line h3{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body .player-sheet.has-stream .player-bar-subtitle{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(235,238,248,.68);font-size:12px;line-height:1.25}
+body .player-sheet.has-stream .player-servers{grid-area:servers;min-width:0;max-width:100%;width:auto;flex-wrap:nowrap;overflow:visible;justify-content:center;white-space:nowrap}
+body .player-sheet.has-stream .player-servers::before{content:"Servers:";flex:none;margin-right:5px;color:rgba(235,238,248,.68);font-size:12px}
+body .player-sheet.has-stream .player-bar-actions{grid-area:actions;min-width:0;max-width:100%;justify-content:flex-end;flex-wrap:nowrap;white-space:nowrap}
 body .player-sheet.has-stream .player-loading{background:rgba(6,7,12,.36)}
 body .player-sheet.has-stream .player-heading-toggle{position:absolute;top:max(18px,env(safe-area-inset-top,0px));right:70px;z-index:6;display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.14);color:#fff;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 22px rgba(0,0,0,.24)}
 body .player-sheet.has-stream .player-friends-toggle{position:absolute;top:max(18px,env(safe-area-inset-top,0px));right:18px;z-index:6;display:grid;place-items:center;width:42px;height:42px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(255,255,255,.14);color:#fff;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 8px 22px rgba(0,0,0,.24);transition:background .18s ease,transform .18s ease}
@@ -1030,11 +1035,11 @@ body .player-sheet.has-stream.heading-collapsed .player-heading-toggle svg{trans
 body .player-sheet.has-stream .player-heading-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
 body .player-sheet.has-stream .player-fullscreen-btn{white-space:nowrap}
 body .player-sheet.has-stream .player-fullscreen-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-@media(max-width:760px){
+@media(max-width:1100px){
   body .player-sheet.has-stream .player-bar{width:calc(100vw - 20px);grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "servers" "actions";align-items:stretch;padding:12px 12px 14px;border-radius:20px;gap:10px}
   body .player-sheet.has-stream .player-bar-title{padding-right:100px}
-  body .player-sheet.has-stream .player-servers{width:100%;flex-wrap:wrap;overflow:visible}
-  body .player-sheet.has-stream .player-bar-actions{width:100%;justify-content:flex-start}
+  body .player-sheet.has-stream .player-servers{width:100%;flex-wrap:wrap;overflow:visible;justify-content:flex-start;white-space:normal}
+  body .player-sheet.has-stream .player-bar-actions{width:100%;justify-content:flex-end;flex-wrap:wrap;white-space:normal}
 }
 body.dw-streaming #donut-ai-root{display:none!important}
 

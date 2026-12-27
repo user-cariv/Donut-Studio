@@ -1890,6 +1890,13 @@
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
     const epTag = x.isComic ? (x.isManga ? "MANGA" : "COMICS") : (x.isSport ? (x.isHighlight ? "HIGHLIGHTS" : (x.isLive ? "LIVE" : "HD")) : epLabel);
+    const playerSubtitle = () => player.epTitle || (x.isSport
+      ? (x.isLive ? "Live event" : (x.isHighlight ? "Match highlights" : x.section))
+      : x.type === "Movie"
+        ? [x.sub, x.y].filter(Boolean).join(" · ") || x.section
+        : x.isComic
+          ? x.section
+          : (x.tmdbType === "tv" ? `Season ${player.season} · Episode ${player.ep}` : `Episode ${player.ep}`));
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
     document.body.classList.toggle("dw-streaming", hasEmbed);
     document.documentElement.classList.toggle("dw-streaming", hasEmbed);
@@ -1942,7 +1949,7 @@
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
       + `</div>`
       + `<div class="player-bar">`
-      + `<div class="player-bar-title"><h3>${esc(x.t)}</h3><span class="player-ep-tag${x.isSport && x.isLive ? " is-live" : ""}">${esc(epTag)}</span></div>`
+      + `<div class="player-bar-title"><div class="player-heading-copy"><div class="player-heading-line"><h3>${esc(x.t)}</h3><span class="player-ep-tag${x.isSport && x.isLive ? " is-live" : ""}">${esc(epTag)}</span></div><p class="player-bar-subtitle" data-player-subtitle>${esc(playerSubtitle())}</p></div></div>`
       + `${srvChips}`
       + `<div class="player-bar-actions">`
       + (prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : "")
@@ -2297,8 +2304,8 @@
         const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)];
         if (target && target.title && player.epTitle !== target.title) {
           player.epTitle = target.title;
-          const h3 = document.querySelector("#playerSheet .player-bar-title h3");
-          if (h3 && h3.firstChild) h3.firstChild.textContent = x.t;
+          const subtitle = document.querySelector("#playerSheet [data-player-subtitle]");
+          if (subtitle) subtitle.textContent = target.title;
         }
         if (target?.id) {
           try {
@@ -2346,6 +2353,8 @@
       player.ep = target.num;
       player.epId = target.id;
       player.epTitle = target.title;
+      const subtitle = document.querySelector("#playerSheet [data-player-subtitle]");
+      if (subtitle) subtitle.textContent = target.title || `Season ${player.season} · Episode ${player.ep}`;
 
       // Resolve AniList ID dynamically if catalog didn't have one
       if (!x.al) {
