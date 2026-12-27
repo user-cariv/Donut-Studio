@@ -142,7 +142,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none;box-sh
 @media (max-width:680px){.soon-card{grid-template-columns:1fr;text-align:left}}
 
 /* ---------- SECTIONS / ROWS ---------- */
-main{position:relative;z-index:2;flex:1 0 auto;width:100%;margin-top:-56px}
+main{position:relative;z-index:2;flex:1 0 auto;width:100%;margin-top:0;padding-top:8px}
 section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) + 18px)}
 #main>section:not(.watch-home){content-visibility:auto;contain-intrinsic-size:0 360px}
 #browseSec{scroll-margin-top:calc(var(--nav-top) + var(--nav-h) + 18px)}
@@ -642,7 +642,7 @@ body>header.nav,body>header.nav.is-scrolled,body>header.nav.scrolled{
 @media (max-width: 900px) {
   .hero { min-height: min(72svh, 650px); }
   .hero.hero-soon { min-height: min(56svh, 500px); }
-  .hero-inner { padding-top: calc(var(--nav-top) + var(--nav-h) + 20px); padding-bottom: 78px; }
+  .hero-inner { padding-top: calc(var(--nav-top) + var(--nav-h) + 20px); padding-bottom: 68px; }
   .hero-kicker { gap: 8px; margin-bottom: 11px; }
   .hero-kicker .rank { font-size: 10px; letter-spacing: .14em; }
   .hero h1 { font-size: clamp(30px, 8vw, 42px); line-height: 1.02; }
@@ -653,7 +653,7 @@ body>header.nav,body>header.nav.is-scrolled,body>header.nav.scrolled{
   .hero-cta > * { height: 44px; font-size: 13px; }
   .hero-dots { bottom: 15px; }
   section { padding-top: 17px; }
-  .sec-head { gap: 8px; margin-bottom: 7px; }
+  .sec-head { gap: 4px 10px; margin-bottom: 10px; }
   .sec-head h2 { font-size: 19px; }
   .sec-head .sub { font-size: 11px; }
   .row { gap: 10px; padding-top: 5px; padding-bottom: 16px; }
