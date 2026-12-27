@@ -994,14 +994,21 @@ body .player-sheet.has-stream{
   margin:0;border:0;border-radius:0;box-shadow:none;background:#000;overflow:hidden
 }
 body .player-sheet.has-stream .screen{
-  position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;background:#000
+  position:absolute;inset:0;z-index:1;width:100%;height:100%;min-height:0;aspect-ratio:auto;background:#000
 }
 body .player-sheet.has-stream .player-bar{
-  position:absolute;left:0;right:0;bottom:0;z-index:4;justify-content:space-between;align-items:flex-end;
-  padding:68px clamp(16px,4vw,56px) max(18px,env(safe-area-inset-bottom,0px));
-  border:0;background:linear-gradient(180deg,transparent,rgba(0,0,0,.82))
+  position:absolute;left:0;right:0;top:0;z-index:4;display:grid;
+  grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"title actions" "servers servers";
+  align-items:center;justify-content:stretch;gap:12px 20px;
+  padding:max(18px,env(safe-area-inset-top,0px)) clamp(16px,4vw,56px) 64px;
+  border:0;background:linear-gradient(180deg,rgba(0,0,0,.86),transparent)
 }
+body .player-sheet.has-stream .player-bar-title{grid-area:title;min-width:0;flex:none}
+body .player-sheet.has-stream .player-servers{grid-area:servers;min-width:0;max-width:100%;width:100%;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
+body .player-sheet.has-stream .player-bar-actions{grid-area:actions;min-width:0;max-width:100%;justify-content:flex-end;flex-wrap:wrap}
 body .player-sheet.has-stream .player-loading{background:rgba(6,7,12,.36)}
-@media(max-width:680px){
-  body .player-sheet.has-stream .player-bar{padding:56px 14px max(16px,env(safe-area-inset-bottom,0px));gap:10px}
+@media(max-width:760px){
+  body .player-sheet.has-stream .player-bar{grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "servers" "actions";align-items:stretch;padding:max(14px,env(safe-area-inset-top,0px)) 14px 56px;gap:10px}
+  body .player-sheet.has-stream .player-servers{width:100%;flex-wrap:wrap;overflow:visible}
+  body .player-sheet.has-stream .player-bar-actions{width:100%;justify-content:flex-start}
 }
