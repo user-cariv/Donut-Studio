@@ -503,3 +503,7 @@ body.tv-mode>header.nav .account-trigger-avatar{width:28px!important;height:28px
 body.tv-mode .sub-main{width:min(1440px,calc(100% - 96px));padding:118px 0 64px}
 body.tv-mode .sub-hero h1{font-size:58px}
 body.tv-mode .sub-subtitle{font-size:18px}
+
+/* App-like lock: prevent accidental pinch, double-tap & iOS input-focus zoom */
+html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px}

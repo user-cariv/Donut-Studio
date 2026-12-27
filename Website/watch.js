@@ -1674,6 +1674,16 @@
     }, true);
   }
   installPopupShield();
+  (function lockAppZoom() {
+    if (window.__dwZoomLocked) return;
+    window.__dwZoomLocked = true;
+    const stop = ev => { if (ev.cancelable) ev.preventDefault(); };
+    document.addEventListener("gesturestart", stop, { passive: false });
+    document.addEventListener("gesturechange", stop, { passive: false });
+    document.addEventListener("gestureend", stop, { passive: false });
+    document.addEventListener("touchmove", ev => { if (ev.touches && ev.touches.length > 1) stop(ev); }, { passive: false });
+    window.addEventListener("wheel", ev => { if (ev.ctrlKey || ev.metaKey) stop(ev); }, { passive: false });
+  })();
 
   function normalizeEmbedUrl(rawUrl) {
     return String(rawUrl || "");

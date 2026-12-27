@@ -300,3 +300,7 @@ body.tv-mode .cw-meta span{font-size:13px}
 body.tv-mode :focus,body.tv-mode :focus-visible{outline:0!important;box-shadow:0 0 0 3px #fff!important}
 body.tv-mode .cw-thumb:focus,body.tv-mode .cw-thumb:focus-visible{border-radius:18px!important;border-color:#fff!important}
 body.tv-mode button:focus:not(:focus-visible),body.tv-mode a:focus:not(:focus-visible){outline:0!important;box-shadow:none!important}
+
+/* App-like lock: prevent accidental pinch, double-tap & iOS input-focus zoom */
+html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none;-webkit-text-size-adjust:100%}
+input,select,textarea{font-size:16px}
