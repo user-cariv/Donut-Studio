@@ -4,7 +4,7 @@
   const STORE_PREFIX = "donut_watch_u_v3";
   const SECTIONS = ["Anime", "Comics & Manga", "Cinema", "Cartoons", "Sports"];
   const secId = sec => sec === "Comics & Manga" ? "comics" : sec.toLowerCase();
-  const PLAY_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  const PLAY_SVG = '<svg width="15" height="17" viewBox="7 4.5 13 15" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   const LEFT_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>';
   const RIGHT_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>';
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

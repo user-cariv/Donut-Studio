@@ -105,9 +105,10 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none;box-sh
 .hero-cta>*{min-width:0;padding-left:16px;padding-right:16px;white-space:nowrap}
 .spot .hero-cta{display:flex;flex-wrap:wrap;gap:10px;width:100%;max-width:720px}
 .spot .hero-cta>*{flex:0 0 auto;width:auto;min-width:0;padding:0 22px;white-space:nowrap}
-.btn-play{display:inline-flex;align-items:center;justify-content:center;gap:11px;height:56px;padding:0 34px;border-radius:99px;background:#fff;color:#0a0c14;font-size:16.5px;font-weight:800;transition:.25s;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.btn-play{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:56px;padding:0 34px;border-radius:99px;background:#fff;color:#0a0c14;font-size:16.5px;font-weight:800;line-height:1;transition:.25s;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.btn-play svg,.btn-glass svg{display:block;flex:0 0 auto}
 .btn-play:hover{transform:translateY(-2px) scale(1.02)}
-.btn-glass{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:56px;padding:0 28px;border-radius:99px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(14px);font-size:15.5px;font-weight:700;transition:.25s}
+.btn-glass{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:56px;padding:0 28px;border-radius:99px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(14px);font-size:15.5px;font-weight:700;line-height:1;transition:.25s}
 .btn-glass:hover{background:rgba(255,255,255,.22)}
 .btn-glass.in-list{background:var(--grad);border-color:transparent}
 .hero-fade{animation:rise .7s cubic-bezier(.2,.8,.25,1)}
@@ -213,6 +214,7 @@ section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) 
 .cw-thumb .glyph{position:absolute;inset:0;display:grid;place-items:center;font-family:"Noto Serif JP",serif;font-weight:900;font-size:74px;color:rgba(255,255,255,.88);text-shadow:0 10px 34px rgba(0,0,0,.5)}
 .cw-thumb .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(4,5,10,.82),transparent 62%)}
 .cw-thumb .play-chip{position:absolute;left:14px;bottom:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.94);color:#0a0c14;display:grid;place-items:center}
+.cw-thumb .play-chip svg,.hover-play span svg,.big-toggle svg{display:block;transform:translateX(1px)}
 .cw-thumb .left{position:absolute;right:12px;bottom:14px;font-size:12px;font-weight:700;background:rgba(6,7,12,.84);padding:3px 9px;border-radius:99px}
 .cw-bar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.25)}
 .cw-bar i{display:block;height:100%;background:var(--grad);border-radius:99px}

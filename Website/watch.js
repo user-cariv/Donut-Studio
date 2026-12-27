@@ -43,9 +43,9 @@
   ];
 
   const LOGO_SVG = '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
-  const PLAY = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
-  const PLUS = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
-  const CHECK = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg>';
+  const PLAY = '<svg width="14" height="16" viewBox="7 4.5 13 15" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  const PLUS = '<svg width="14" height="14" viewBox="4 4 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const CHECK = '<svg width="15" height="12" viewBox="2 5 20 14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 12.5 5 5L20 6.5"/></svg>';
   const HEART = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.3 5c3.4 0 5.3 3.6 3.7 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>';
   const THUMBUP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
   const SHAREICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>';
@@ -1846,7 +1846,7 @@
       + `<div class="screen" id="playerScreen">${art}<div class="vig"></div>`
       + `<div class="now"><small>${esc(x.section)} · ${esc(epLabel)}</small><h3>${esc(x.t)}</h3></div>`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
-      + `<button type="button" class="big-toggle" id="bigToggle" data-local-toggle="1" aria-label="Play">${PLAY.replace('width="20" height="20"', 'width="34" height="34"')}</button>`
+      + `<button type="button" class="big-toggle" id="bigToggle" data-local-toggle="1" aria-label="Play">${PLAY.replace('width="14" height="16"', 'width="24" height="28"')}</button>`
       + `<div class="controls"><div class="seek" id="seekBar"><div class="track"><div class="fill" id="seekFill"></div><div class="knob" id="seekKnob"></div></div></div>`
       + `<div class="ctl-row"><button type="button" class="ctl-btn" id="ctlPlay" data-local-toggle="1" aria-label="Play or pause">${PLAY}</button>`
       + `<button type="button" class="ctl-btn" data-local-skip="-10" aria-label="Back 10 seconds"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 5 12l6 7M19 5l-6 7 6 7"/></svg></button>`
