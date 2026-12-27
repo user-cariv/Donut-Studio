@@ -191,7 +191,7 @@
     const width = Math.min(360, innerWidth - 24);
     layer.style.left = `${Math.max(12, Math.min(innerWidth - width - 12, rect.right - width))}px`;
     layer.style.right = "auto";
-    layer.style.top = `${rect.bottom + 8}px`;
+    layer.style.top = `${rect.bottom + 16}px`;
   }
   function partyOpen() { partyRender(); $("#partyLayer").hidden = false; partyPlace(); $("#partyFab")?.setAttribute("aria-expanded", "true"); }
   function partySync(event) {
