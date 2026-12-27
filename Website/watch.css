@@ -154,24 +154,24 @@ section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) 
 .arrow{width:40px;height:40px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line);display:grid;place-items:center;transition:.25s}
 .arrow:hover{background:rgba(255,255,255,.16)}
 .row-wrap{position:relative}
-.row-arrow{position:absolute;top:157px;transform:translateY(-50%);z-index:6;width:46px;height:46px;min-height:46px;border-radius:99px;display:grid;place-items:center;color:#fff;background:rgba(10,12,21,.72);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18);transition:background .25s ease,color .25s ease,opacity .25s ease,transform .25s ease}
+.row-arrow{position:absolute;top:var(--row-arrow-top,157px);transform:translateY(-50%);z-index:6;width:46px;height:46px;min-height:46px;border-radius:99px;display:grid;place-items:center;color:#fff;background:rgba(10,12,21,.72);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18);transition:background .25s ease,color .25s ease,opacity .25s ease,transform .25s ease}
 .row-arrow.left{left:max(6px,calc(var(--pad) - 52px))}
 .row-arrow.right{right:max(6px,calc(var(--pad) - 52px))}
 .row-arrow:hover{background:rgba(255,255,255,.94);color:#0a0c14;transform:translateY(-50%) scale(1.06)}
 .row-arrow:active{transform:translateY(-50%) scale(.97)}
 .row-wrap.at-start .row-arrow.left,.row-wrap.at-end .row-arrow.right{opacity:.3;pointer-events:none}
 .row-wrap.no-overflow .row-arrow{display:none}
-.row-wrap.cw .row-arrow{top:100px}
-.row-wrap.is-sport-row .row-arrow,.row-wrap:has(.sport-card) .row-arrow{top:94px}
-.similar .row-arrow{top:155px}
+.row-wrap.cw .row-arrow{top:var(--row-arrow-top,100px)}
+.row-wrap.is-sport-row .row-arrow,.row-wrap:has(.sport-card) .row-arrow{top:var(--row-arrow-top,97.5px)}
+.similar .row-arrow{top:var(--row-arrow-top,157px)}
 .similar .row-arrow.left{left:6px}
 .similar .row-arrow.right{right:6px}
 @media (max-width:900px){
-  .row-arrow{top:129px;width:42px;height:42px;min-height:42px}
+  .row-arrow{top:var(--row-arrow-top,108.5px);width:42px;height:42px;min-height:42px}
   .row-arrow.left{left:6px}
   .row-arrow.right{right:6px}
-  .row-wrap.cw .row-arrow{top:87px}
-  .row-wrap.is-sport-row .row-arrow,.row-wrap:has(.sport-card) .row-arrow{top:80px}
+  .row-wrap.cw .row-arrow{top:var(--row-arrow-top,69px)}
+  .row-wrap.is-sport-row .row-arrow,.row-wrap:has(.sport-card) .row-arrow{top:var(--row-arrow-top,77px)}
 }
 .row{display:flex;gap:16px;overflow-x:auto;padding:10px var(--pad) 24px;scroll-snap-type:x proximity;scroll-padding-inline:var(--pad);scrollbar-width:none;-webkit-overflow-scrolling:touch;contain:layout style}
 .row::-webkit-scrollbar{display:none}

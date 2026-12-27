@@ -1237,6 +1237,17 @@
   function syncRowArrows(wrap) {
     const row = wrap.querySelector(".row");
     if (!row) return;
+    if (!tvMode) {
+      const thumb = row.querySelector(".poster, .cw-thumb");
+      if (thumb) {
+        const wr = wrap.getBoundingClientRect();
+        const tr = thumb.getBoundingClientRect();
+        if (tr.height > 20) {
+          const mid = Math.round((tr.top - wr.top + tr.height / 2) * 10) / 10;
+          wrap.style.setProperty("--row-arrow-top", `${mid}px`);
+        }
+      }
+    }
     const max = row.scrollWidth - row.clientWidth;
     wrap.classList.toggle("no-overflow", max < 16);
     wrap.classList.toggle("at-start", row.scrollLeft <= 12);
@@ -3681,7 +3692,7 @@
 
   $("#hero")?.addEventListener("mouseenter", () => clearInterval(state.heroTimer));
   $("#hero")?.addEventListener("mouseleave", restartHeroTimer);
-  window.addEventListener("resize", () => { movePills(); if (!$("#partyLayer")?.hidden) partyPlace(); });
+  window.addEventListener("resize", () => { movePills(); if (!tvMode) document.querySelectorAll(".row-wrap").forEach(syncRowArrows); if (!$("#partyLayer")?.hidden) partyPlace(); });
   window.addEventListener("load", movePills);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePills);
 
