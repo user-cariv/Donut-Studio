@@ -1749,12 +1749,14 @@
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
     document.body.classList.toggle("dw-streaming", hasEmbed);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
+    const popupSafeEmbed = hasEmbed && /(?:^|\.)vidnest\.fun$/i.test(new URL(player.embedUrl).hostname);
+    const sandboxAttr = popupSafeEmbed ? ` sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"` : "";
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
@@ -1804,6 +1806,7 @@
       + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
       + (x.isComic ? `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open Tab ↗</a>` : "")
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.isComic || x.isSport || x.type === "Movie" ? "Details" : "Episodes"}</button>`
+      + (hasEmbed ? `<button type="button" class="player-tool-btn player-fullscreen-btn" data-player-fullscreen aria-label="Toggle full screen" title="Toggle full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/></svg><span>Full screen</span></button>` : "")
       + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button>`
       + `</div></div>`
       + (hasEmbed ? `<button type="button" class="player-heading-toggle" data-toggle-player-heading aria-expanded="true" aria-label="Hide player heading" title="Hide player heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>` : "")
@@ -2448,6 +2451,17 @@
         headingToggle.setAttribute("aria-label", collapsed ? "Show player heading" : "Hide player heading");
         headingToggle.title = collapsed ? "Show player heading" : "Hide player heading";
       }
+      return;
+    }
+
+    const fullscreenBtn = t.closest("[data-player-fullscreen]");
+    if (fullscreenBtn) {
+      const sheet = fullscreenBtn.closest(".player-sheet.has-stream");
+      if (!sheet) return;
+      const alreadyFullscreen = document.fullscreenElement && sheet.contains(document.fullscreenElement);
+      const action = alreadyFullscreen ? document.exitFullscreen?.() : sheet.requestFullscreen?.();
+      if (!action) toast("Full screen is unavailable in this browser");
+      else action.catch?.(() => toast("The browser could not enter full screen"));
       return;
     }
 

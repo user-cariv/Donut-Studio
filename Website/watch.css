@@ -1021,6 +1021,8 @@ body .player-sheet.has-stream .player-heading-toggle svg{width:19px;height:19px;
 body .player-sheet.has-stream.heading-collapsed .player-bar{opacity:0;visibility:hidden;pointer-events:none;transform:translate(-50%,-18px)}
 body .player-sheet.has-stream.heading-collapsed .player-heading-toggle svg{transform:none}
 body .player-sheet.has-stream .player-heading-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
+body .player-sheet.has-stream .player-fullscreen-btn{white-space:nowrap}
+body .player-sheet.has-stream .player-fullscreen-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:760px){
   body .player-sheet.has-stream .player-bar{width:calc(100vw - 20px);grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "servers" "actions";align-items:stretch;padding:12px 62px 14px 12px;border-radius:20px;gap:10px}
   body .player-sheet.has-stream .player-servers{width:100%;flex-wrap:wrap;overflow:visible}
