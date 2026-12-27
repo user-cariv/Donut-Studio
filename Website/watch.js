@@ -1783,7 +1783,7 @@
       }
     }
 
-    $("#sheetHost").innerHTML = `<div class="sheet player-sheet" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${hasEmbed ? " has-stream" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
       + `<div class="screen${hasEmbed ? " is-live" : ""}" id="playerScreen">${screenContent}`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
       + `</div>`
