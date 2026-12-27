@@ -327,6 +327,14 @@
     }
   }
 
+  function videoQualityRank(source) {
+    const label = `${source?.name || ""} ${source?.type || ""} ${source?.quality || ""} ${source?.resolution || ""}`.toLowerCase();
+    if (/\b(4k|2160p|uhd)\b/.test(label)) return 0;
+    if (/\b(1440p|2k|1080p|fhd|full hd)\b/.test(label)) return 1;
+    if (/\b(720p|hd)\b/.test(label)) return 2;
+    if (/\b(sd|480p|360p|low)\b/.test(label)) return 4;
+    return 3;
+  }
   function normalizeSportItem(raw, idx, base) {
     if (!raw || !raw.title) return null;
     const sources = Array.isArray(raw.sources)
@@ -345,7 +353,7 @@
     const poster = fullImg(raw.poster || raw.league_logo || raw.league?.logo || "");
     const title = String(raw.title).trim();
     const venue = raw.venue?.name ? `${raw.venue.name}${raw.venue.city ? `, ${raw.venue.city}` : ""}` : "";
-    const sportServers = sources.map((s, i) => ({
+    const sportServers = [...sources].sort((a, b) => videoQualityRank(a) - videoQualityRank(b)).map((s, i) => ({
       type: s.name && /\bsd\b/i.test(s.name) ? "SD" : (isLive ? "LIVE" : "HD"),
       name: s.name || `Stream ${i + 1}`,
       url: s.embedUrl,
@@ -503,7 +511,7 @@
     const active = findActiveF1Session(f1Sessions);
     const items = [];
     if (active && f1LiveStreams.length) {
-      const servers = f1LiveStreams.map((s, i) => ({
+      const servers = [...f1LiveStreams].sort((a, b) => videoQualityRank(a) - videoQualityRank(b)).map((s, i) => ({
         type: /4k|uhd/i.test(s.name) ? "4K" : (/hd/i.test(s.name) ? "HD" : "LIVE"),
         name: s.name || `Stream ${i + 1}`,
         url: s.url,
