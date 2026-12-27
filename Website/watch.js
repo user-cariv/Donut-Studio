@@ -1739,6 +1739,7 @@
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
     const epTag = x.isComic ? (x.isManga ? "MANGA" : "COMICS") : (x.isSport ? (x.isHighlight ? "HIGHLIGHTS" : (x.isLive ? "LIVE" : "HD")) : epLabel);
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
+    document.body.classList.toggle("dw-streaming", hasEmbed);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
@@ -2260,6 +2261,7 @@
     const o = $("#overlay");
     if (o) o.classList.remove("open");
     document.body.classList.remove("dw-playing");
+    document.body.classList.remove("dw-streaming");
     document.body.style.overflow = "";
     const host = $("#sheetHost");
     if (host) host.innerHTML = "";

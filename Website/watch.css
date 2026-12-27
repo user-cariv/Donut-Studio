@@ -1012,3 +1012,4 @@ body .player-sheet.has-stream .player-loading{background:rgba(6,7,12,.36)}
   body .player-sheet.has-stream .player-servers{width:100%;flex-wrap:wrap;overflow:visible}
   body .player-sheet.has-stream .player-bar-actions{width:100%;justify-content:flex-start}
 }
+body.dw-streaming #donut-ai-root{display:none!important}
