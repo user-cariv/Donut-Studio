@@ -23,7 +23,7 @@ drop policy if exists "watch_comics_public_read" on storage.objects;
 create policy "watch_comics_public_read"
   on storage.objects
   for select
-  to anon, authenticated
+  to anon, authenticated, service_role
   using (bucket_id = 'watch-comics');
 
 drop policy if exists "watch_comics_service_insert" on storage.objects;
