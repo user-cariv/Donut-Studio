@@ -349,15 +349,15 @@ body.dw-playing .hero-bg img.on{animation-play-state:paused!important}
 body.dw-playing .overlay{background:#000!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 
 /* Netflix-style opening splash (TV & standalone app launch) */
-.dw-splash{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:#06070c;color:#fff;transition:opacity .4s ease,transform .4s ease}
+.dw-splash{position:fixed;inset:0;width:100vw;height:100dvh;min-height:100dvh;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:0 24px 9vh;box-sizing:border-box;text-align:center;background:#06070c;color:#fff;transition:opacity .4s ease,transform .4s ease}
 .dw-splash.is-out{opacity:0;transform:scale(1.03);pointer-events:none}
 .dw-splash-mark{width:140px;height:140px;display:grid;place-items:center;border-radius:36px;background:radial-gradient(circle,rgba(249,115,22,.34),transparent 72%);animation:dwSplashPop .65s cubic-bezier(.2,.85,.25,1) both}
 .dw-splash-mark svg{width:120px;height:120px;display:block}
-.dw-splash-word{font-size:clamp(42px,6vw,72px);font-weight:800;letter-spacing:-.035em;line-height:1;animation:dwSplashPop .7s .06s cubic-bezier(.2,.85,.25,1) both}
+.dw-splash-word{font-size:clamp(42px,6vw,72px);font-weight:800;letter-spacing:-.035em;line-height:1;margin:0;text-align:center;animation:dwSplashPop .7s .06s cubic-bezier(.2,.85,.25,1) both}
 .dw-splash-word em{font-style:normal;color:#ff8a3d}
-.dw-splash-bar{width:240px;height:5px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden}
+.dw-splash-bar{width:min(240px,70vw);height:5px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;margin:2px auto 0}
 .dw-splash-bar i{display:block;width:45%;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffb25e,#f97316);animation:dwSplashBar 1s ease-in-out infinite}
-body.tv-mode .dw-splash{gap:38px}
+body.tv-mode .dw-splash{gap:32px;padding-bottom:8vh}
 body.tv-mode .dw-splash-mark{width:280px;height:280px;border-radius:64px}
 body.tv-mode .dw-splash-mark svg{width:244px;height:244px}
 body.tv-mode .dw-splash-word{font-size:108px}
