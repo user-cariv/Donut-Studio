@@ -1571,7 +1571,7 @@
         + `<div class="hero-kicker"><span class="type-badge t-live" style="font-size:11px;padding:5px 11px">LIVE SPORTS</span><span class="rank">Donut Watch Sports</span></div>`
         + `<h1>Live Sports,<br>One Clean Screen.</h1>`
         + `<div class="hero-meta"><span>NBA</span><span>·</span><span>NFL</span><span>·</span><span>Football</span><span>·</span><span>UFC</span><span>·</span><span>Cricket</span></div>`
-        + `<p>Loading today’s live matches and HD streams from Sportsurge…</p></div>`;
+        + `<p>Loading today’s live matches and HD streams…</p></div>`;
       $("#heroDots").innerHTML = "";
       $("#heroThumbs").innerHTML = "";
       return;
@@ -1638,7 +1638,7 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|adcash\.com|profitableratecpm\.com|highperformanceformat\.com)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com)$/i;
   let shieldBlockedCount = 0;
 
   function isBlockedEmbed(rawUrl) {
@@ -1691,13 +1691,21 @@
 
   function withResumeTime(url, resumeSec) {
     const sec = Math.floor(Number(resumeSec || 0));
-    if (!url || sec < 5) return url;
-    const sep = url.includes("?") ? "&" : "?";
-    if (/megaplay\.buzz\/stream\//i.test(url)) return `${url}${sep}time=${sec}`;
-    if (/vidgold\.net\//i.test(url)) return `${url}${sep}startAt=${sec}`;
-    if (/vidly\.pro\//i.test(url)) return `${url}${sep}t=${sec}`;
-    if (/vidlink\.pro\//i.test(url)) return `${url}${sep}startAt=${sec}`;
-    return url;
+    if (!url || !Number.isFinite(sec) || sec < 5) return url;
+    try {
+      const u = new URL(url);
+      if (/(?:^|\.)(?:vidnest\.fun|vidlink\.pro)$/i.test(u.hostname)) {
+        if (!u.searchParams.has("startAt")) u.searchParams.set("startAt", String(sec));
+        return u.toString();
+      }
+      if (/(?:^|\.)(?:youtube\.com|youtube-nocookie\.com)$/i.test(u.hostname) && u.pathname.startsWith("/embed/")) {
+        if (!u.searchParams.has("start")) u.searchParams.set("start", String(sec));
+        return u.toString();
+      }
+      return url;
+    } catch {
+      return url;
+    }
   }
 
   const INDIAN_CINEMA_LANGS = new Set(["hi", "ta", "te", "ml", "kn", "pa", "mr", "bn", "gu", "or"]);
@@ -1720,18 +1728,22 @@
     const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
     const epArg = tt === "movie" ? 1 : epNum;
 
-    // Verified ad-free, sandbox-safe servers ONLY (megaplay.buzz injects nekostream.site ads + blocks sandbox).
+    const preferHindi = INDIAN_CINEMA_LANGS.has(String(x.lang || "").toLowerCase());
+    const langQs = preferHindi ? "?lang=hi" : "";
+    const langAmp = preferHindi ? "&lang=hi" : "";
+
+    // Verified clean streaming servers (megaplay.buzz & 1anime.site stay blocked for ad injection).
     if (al) {
-      list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: true });
-      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
+      list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub` });
+      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub` });
       if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
-        list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: true });
+        list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub` });
       }
     }
     // Always add TMDB-backed fallbacks so if an AniList route stalls, S4/S5 play immediately.
     if (tmdb) {
-      list.push({ type: "FAST HD", name: `S${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
-      list.push({ type: "1080p", name: `S${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true });
+      list.push({ type: "FAST HD", name: `S${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}${langQs}` });
+      list.push({ type: "1080p", name: `S${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false${langAmp}` });
     }
 
     return list;
@@ -1743,9 +1755,10 @@
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
-    // Clean sandbox-safe servers only (player.autoembed.me ships popunder/tracker scripts; vidly.pro is dead; vidgold.net serves heavy ads).
-    const vidlink = { type: "1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
-    const vidnest = { type: "FAST HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
+    const preferHindi = INDIAN_CINEMA_LANGS.has(String(x.lang || "").toLowerCase());
+    // Clean servers only (player.autoembed.me ships popunder/tracker scripts; vidly.pro is dead; vidgold.net serves heavy ads).
+    const vidlink = { type: "1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false${preferHindi ? "&lang=hi" : ""}` };
+    const vidnest = { type: "FAST HD", name: "Server", url: `https://vidnest.fun/${seg}${preferHindi ? "?lang=hi" : ""}` };
     const ordered = [vidnest, vidlink];
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
@@ -1780,18 +1793,13 @@
         list.push({
           type: (el.dataset.type || "sub").toUpperCase(),
           name: (el.dataset.serverName || "Server").trim(),
-          url,
-          sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(url)
+          url
         });
       }
     }
     const cleanList = list.filter(s => !isBlockedEmbed(s.url));
-    const filteredList = cleanList.some(s => /megaplay\.buzz/i.test(s.url))
-      ? cleanList.filter(s => !/1anime\.site/i.test(s.url))
-      : cleanList;
-    filteredList.sort((a, b) => (/megaplay\.buzz/i.test(b.url) ? 1 : 0) - (/megaplay\.buzz/i.test(a.url) ? 1 : 0));
-    srvCache.set(epId, filteredList);
-    return filteredList;
+    srvCache.set(epId, cleanList);
+    return cleanList;
   }
 
   /* ================= DETAIL SHEET ================= */
@@ -1814,8 +1822,8 @@
         return `<div class="ep-loading">Checking Donut Watch chapters…</div>`;
       }
       const actionNote = x.embed
-        ? "Opens directly inside Donut Watch. Upload chapters to your watch-comics bucket for the zero-branding Donut Watch Reader."
-        : "Upload chapters to your watch-comics bucket to read directly inside Donut Watch.";
+        ? "Opens directly inside Donut Watch."
+        : "Chapters are being added to Donut Watch Reader.";
       return `<div class="ep-loading" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">`
         + `<span>${esc(actionNote)}</span>`
         + `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open in New Tab ↗</a>`
@@ -2181,13 +2189,13 @@
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
     document.body.classList.toggle("dw-streaming", hasEmbed);
     document.documentElement.classList.toggle("dw-streaming", hasEmbed);
-    const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
+    const liveUrl = hasEmbed ? ((x.isSport || x.isComic) ? player.embedUrl : withResumeTime(player.embedUrl, player.t)) : "";
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
@@ -2503,7 +2511,7 @@
       player.season = 1;
       player.dur = 3600;
       player.t = 0;
-      player.servers = [{ type: "MANGA", name: "Donut Watch", url: x.readUrl, lang: "EN", sandboxSafe: true }];
+      player.servers = [{ type: "MANGA", name: "Donut Watch", url: x.readUrl, lang: "EN" }];
       player.activeServerIdx = 0;
       player.embedUrl = x.readUrl;
       clearInterval(player.timer);
@@ -2547,7 +2555,7 @@
         return;
       }
       if (x.tmdb) {
-        player.dur = x.type === "Movie" ? 7200 : 2880;
+        player.dur = x.type === "Movie" ? (Number(x.mins) > 0 ? Number(x.mins) * 60 : 7200) : (x.section === "Cartoons" ? 1320 : 2880);
         player.t = startSec > 0 ? startSec : Math.round((player.dur * (Number(pct) || 0)) / 100);
         const servers = buildCinemaServers(x, player.season, player.ep);
         player.servers = servers;
@@ -2578,8 +2586,34 @@
       renderPlayerShell(x, { title: "Ready", body: "" });
       startStreamProgressTracker(id);
 
-      // Enrich episode title and append exact live Aniwatch MegaPlay servers for every anime episode
+      // Enrich episode title and append any additional clean live servers for this anime episode
       const reqEp = player.ep;
+      if (!x.al) {
+        fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({
+            query: "query($s:String){Page(perPage:1){media(search:$s,type:ANIME,sort:SEARCH_MATCH){id}}}",
+            variables: { s: x.t }
+          })
+        }).then(r => r.ok ? r.json() : null).then(alData => {
+          const alId = Number(alData?.data?.Page?.media?.[0]?.id || 0);
+          if (!alId || player.id !== id || player.ep !== reqEp) return;
+          x.al = alId;
+          const seen = new Set(player.servers.map(s => s.url));
+          const extra = buildAnimeServers(x, reqEp).filter(s => s.url && !seen.has(s.url));
+          if (extra.length) {
+            const baseLen = player.servers.length;
+            player.servers.push(...extra.map((s, idx) => ({ ...s, name: `S${baseLen + idx + 1}` })));
+            const bar = document.querySelector("#playerSheet .player-servers");
+            if (bar) {
+              bar.innerHTML = player.servers.map((srv, idx) =>
+                `<button type="button" class="srv-chip${idx === player.activeServerIdx ? " on" : ""}" data-select-server="${idx}">${esc(`${srv.name} · ${srv.type}`)}</button>`
+              ).join("");
+            }
+          }
+        }).catch(() => {});
+      }
       fetchEpisodes(x.aid).then(async eps => {
         if (player.id !== id || player.ep !== reqEp || !eps.length) return;
         const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)];
@@ -2598,8 +2632,7 @@
               .map(s => ({
                 type: s.type || "SUB",
                 name: `S${player.servers.length + 1}`,
-                url: s.url,
-                sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(s.url)
+                url: s.url
               }));
             if (added.length) {
               const baseLen = player.servers.length;
@@ -2662,7 +2695,7 @@
         const seen = new Set(servers.map(s => s.url));
         for (const s of liveSrvs) {
           if (s.url && !seen.has(s.url)) {
-            servers.unshift({ type: `${s.type || "SUB"} · LIVE`, name: "Server", url: s.url, sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(s.url) });
+            servers.push({ type: `${s.type || "SUB"} · LIVE`, name: "Server", url: s.url });
             seen.add(s.url);
           }
         }
@@ -3121,9 +3154,14 @@
       const srv = player.servers[idx];
       const x = byId(player.id);
       if (srv && x) {
+        if (isBlockedEmbed(srv.url)) {
+          toast("That server is blocked for ads — try another server");
+          return;
+        }
         player.activeServerIdx = idx;
         player.embedUrl = srv.url;
         renderPlayerShell(x, { title: "Loading", body: "" });
+        if (!x.isSport && !x.isComic) startStreamProgressTracker(x.id);
         if (tvMode) {
           requestAnimationFrame(() => document.querySelector(`#playerSheet [data-select-server="${idx}"]`)?.focus({ preventScroll: true }));
         }
@@ -3561,6 +3599,8 @@
 
   window.addEventListener("message", ev => {
     if (player.id === null) return;
+    const curItem = byId(player.id);
+    if (!curItem || curItem.isComic || (curItem.isSport && curItem.isLive)) return;
     let payload = ev.data;
     if (typeof payload === "string") {
       try { payload = JSON.parse(payload); } catch { return; }
@@ -3569,9 +3609,9 @@
     const d = payload.data && typeof payload.data === "object" ? payload.data : payload;
     const dur = Number(d.duration || payload.duration || 0);
     const cur = Number(d.currentTime ?? d.time ?? payload.currentTime ?? payload.time ?? 0);
-    if (cur > 3) {
+    if (Number.isFinite(cur) && cur > 3 && cur < 43200) {
       player.t = Math.floor(cur);
-      if (dur > 30) player.dur = Math.floor(dur);
+      if (Number.isFinite(dur) && dur > 30 && dur < 43200) player.dur = Math.floor(dur);
       const pct = player.dur ? Math.round((player.t / player.dur) * 100) : 1;
       if (Math.abs(pct - (getSavedProgress(player.id)?.pct || 0)) >= 2) {
         saveProgress(player.id, player.ep, player.season, pct, player.dur, player.t, false);
