@@ -396,6 +396,7 @@
   const panels = [...layer.querySelectorAll("[role=tabpanel]")];
   const displayName = (user) => user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email?.split("@")[0] || "Donut Studio member";
   const AVATAR_PRESETS = ["🧑🏻‍💻", "😎", "🦊", "🐼", "🦁", "🚀", "🎮", "🎬", "🍩"];
+  const AVATAR_IMAGE_PRESETS = [{ id: "male", label: "Male avatar", src: "account-avatar-male.png?v=1" }, { id: "female", label: "Female avatar", src: "account-avatar-female.png?v=1" }];
   const getDefaultAvatarUrl = () => new URL("default-avatar.png?v=1", document.baseURI).href;
   const escAvatarHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const isSafeImageUrl = (v) => {
@@ -414,13 +415,19 @@
     if (!raw || raw === "default") {
       return { kind: "memoji", isDefault: true, src: getDefaultAvatarUrl(), emoji: "", raw: "" };
     }
+    if (raw.startsWith("preset:")) {
+      const preset = AVATAR_IMAGE_PRESETS.find((item) => item.id === raw.slice(7));
+      if (preset) return { kind: "image", isDefault: false, src: new URL(preset.src, document.baseURI).href, emoji: "", raw: `preset:${preset.id}`, presetId: preset.id };
+      return { kind: "memoji", isDefault: true, src: getDefaultAvatarUrl(), emoji: "", raw: "" };
+    }
     if (raw.startsWith("emoji:")) {
       const emoji = raw.slice(6).trim().slice(0, 16);
       if (emoji) return { kind: "emoji", isDefault: false, src: "", emoji, raw: `emoji:${emoji}` };
       return { kind: "memoji", isDefault: true, src: getDefaultAvatarUrl(), emoji: "", raw: "" };
     }
     if (isSafeImageUrl(raw)) {
-      return { kind: "image", isDefault: false, src: raw, emoji: "", raw };
+      const preset = AVATAR_IMAGE_PRESETS.find((item) => new URL(item.src, document.baseURI).href === raw);
+      return { kind: "image", isDefault: false, src: raw, emoji: "", raw, presetId: preset?.id || "" };
     }
     if (!/^https?:/i.test(raw) && !raw.startsWith("data:")) {
       const emoji = raw.slice(0, 16);
@@ -713,15 +720,20 @@
     renderAvatarInto(logoPreviewEl, info);
     if (logoPreviewNameEl) logoPreviewNameEl.textContent = signedUser.username || signedUser.name || "Account";
     if (logoInput) {
-      logoInput.value = info.kind === "emoji" ? info.emoji : (info.isDefault ? "" : info.raw);
+      logoInput.value = info.kind === "emoji" ? info.emoji : ((info.isDefault || info.presetId) ? "" : info.raw);
     }
     if (logoPresetsEl) {
       const mBtn = `<button type="button" class="account-logo-preset${info.isDefault ? " is-active" : ""}" data-logo-preset="default" title="Default Apple Memoji" aria-label="Default Apple Memoji"><img src="${escAvatarHtml(getDefaultAvatarUrl())}" alt=""></button>`;
+      const imageBtns = AVATAR_IMAGE_PRESETS.map((preset) => {
+        const active = info.presetId === preset.id;
+        const src = new URL(preset.src, document.baseURI).href;
+        return `<button type="button" class="account-logo-preset${active ? " is-active" : ""}" data-logo-preset="preset:${preset.id}" title="${preset.label}" aria-label="${preset.label}"><img src="${escAvatarHtml(src)}" alt=""></button>`;
+      }).join("");
       const eBtns = AVATAR_PRESETS.map((em) => {
         const active = info.kind === "emoji" && info.emoji === em;
         return `<button type="button" class="account-logo-preset${active ? " is-active" : ""}" data-logo-preset="${escAvatarHtml(`emoji:${em}`)}" title="Use ${escAvatarHtml(em)}">${escAvatarHtml(em)}</button>`;
       }).join("");
-      logoPresetsEl.innerHTML = mBtn + eBtns;
+      logoPresetsEl.innerHTML = mBtn + imageBtns + eBtns;
     }
   };
 
@@ -886,6 +898,10 @@
     } else if (trimmed.startsWith("emoji:")) {
       const em = trimmed.slice(6).trim().slice(0, 16);
       storedValue = em ? `emoji:${em}` : "";
+    } else if (trimmed.startsWith("preset:")) {
+      const preset = AVATAR_IMAGE_PRESETS.find((item) => item.id === trimmed.slice(7));
+      if (!preset) return { ok: false, message: "Choose an available account logo." };
+      storedValue = `preset:${preset.id}`;
     } else if (/^data:image\//i.test(trimmed)) {
       if (!isSafeImageUrl(trimmed)) {
         return { ok: false, message: "Choose a PNG, JPG, or WebP image small enough to sync." };
@@ -1223,6 +1239,7 @@
     renderAvatarInto,
     compressAvatarFile,
     AVATAR_PRESETS,
+    AVATAR_IMAGE_PRESETS,
     updateLauncherSources,
     signOut,
     sync: () => syncRemoteUser(true),

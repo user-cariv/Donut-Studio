@@ -96,12 +96,18 @@
     api.renderAvatarInto?.(avatarPreview, info);
     if (avatarName) avatarName.textContent = user.username || user.name || "Account";
     if (avatarInput && document.activeElement !== avatarInput) {
-      avatarInput.value = info.kind === "emoji" ? info.emoji : (info.isDefault ? "" : info.raw);
+      avatarInput.value = info.kind === "emoji" ? info.emoji : ((info.isDefault || info.presetId) ? "" : info.raw);
     }
     if (avatarPresets) {
       const defSrc = new URL("default-avatar.png?v=1", document.baseURI).href;
       const presets = Array.isArray(api.AVATAR_PRESETS) ? api.AVATAR_PRESETS : [];
+      const imagePresets = Array.isArray(api.AVATAR_IMAGE_PRESETS) ? api.AVATAR_IMAGE_PRESETS : [];
       const btns = [`<button type="button" class="account-logo-preset${info.isDefault ? " is-active" : ""}" data-logo-preset="default" title="Default Apple Memoji" aria-label="Default Apple Memoji"><img src="${defSrc}" alt=""></button>`];
+      for (const preset of imagePresets) {
+        const active = info.presetId === preset.id;
+        const src = new URL(preset.src, document.baseURI).href;
+        btns.push(`<button type="button" class="account-logo-preset${active ? " is-active" : ""}" data-logo-preset="preset:${preset.id}" title="${preset.label}" aria-label="${preset.label}"><img src="${src}" alt=""></button>`);
+      }
       for (const em of presets) {
         const active = info.kind === "emoji" && info.emoji === em;
         btns.push(`<button type="button" class="account-logo-preset${active ? " is-active" : ""}" data-logo-preset="emoji:${em}" title="Use ${em}">${em}</button>`);
