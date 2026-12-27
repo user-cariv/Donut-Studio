@@ -156,50 +156,82 @@ async function enrichComicCover(comic) {
   }
 }
 
+const WATCH_HTML_PATH = path.join(REPO_ROOT, "Website", "watch.html");
+const WATCH_JS_PATH = path.join(REPO_ROOT, "Website", "watch.js");
+
+function bumpComicsVersion() {
+  const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
+  const rx = /comics-manga-catalog\.json\?v=[^"'\s)]+/g;
+  for (const fp of [WATCH_HTML_PATH, WATCH_JS_PATH]) {
+    if (!fs.existsSync(fp)) continue;
+    const src = fs.readFileSync(fp, "utf8");
+    const next = src.replace(rx, `comics-manga-catalog.json?v=${stamp}`);
+    if (next !== src) fs.writeFileSync(fp, next, "utf8");
+  }
+}
+
 async function main() {
   console.log("Fetching WeebCentral manga + AniList metadata...");
-  const [wcManga, alMap] = await Promise.all([
-    fetchWeebCentralManga(56),
-    fetchAniListMangaMap()
-  ]);
+  const prev = fs.existsSync(OUT_PATH)
+    ? (() => { try { return JSON.parse(fs.readFileSync(OUT_PATH, "utf8")); } catch { return { items: [] }; } })()
+    : { items: [] };
+  const prevItems = Array.isArray(prev.items) ? prev.items : [];
+  const prevManga = prevItems.filter(x => x?.sub === "Manga");
+  const prevComicById = new Map(prevItems.filter(x => x?.sub === "Comics").map(x => [x.cmId, x]));
+
+  let wcManga = [];
+  try {
+    wcManga = await fetchWeebCentralManga(56);
+  } catch (e) {
+    console.warn("[WeebCentral]", e.message);
+  }
+  const alMap = await fetchAniListMangaMap();
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-  const manga = wcManga.map((m, i) => {
-    const al = alMap.get(norm(m.t));
-    const chapters = al?.chapters ? `${al.chapters} Chapters` : "Ongoing Series";
-    const score = al?.averageScore ? Number((al.averageScore / 10).toFixed(1)) : Number((8.8 - (i % 10) * 0.1).toFixed(1));
-    const poster = al?.coverImage?.extraLarge || al?.coverImage?.large || m.p;
-    return {
-      cmId: `wc-${m.wcId}`,
-      al: al?.id || 0,
-      t: m.t,
-      y: al?.startDate?.year || 2024,
-      sub: "Manga",
-      type: "Manga",
-      e: chapters,
-      n: al?.chapters || 0,
-      s: score,
-      a: "13+",
-      g: Array.isArray(al?.genres) && al.genres.length ? al.genres.slice(0, 4) : ["Manga", "Action"],
-      p: poster,
-      art: al?.bannerImage || poster,
-      d: al?.description ? cleanDesc(al.description) : `Read ${m.t} chapters directly on Donut Watch via WeebCentral.`,
-      url: m.url,
-      source: "weebcentral",
-      embed: true,
-      tag: i < 12 ? "trending" : ""
-    };
-  });
+  const manga = wcManga.length >= 15
+    ? wcManga.map((m, i) => {
+        const al = alMap.get(norm(m.t));
+        const chapters = al?.chapters ? `${al.chapters} Chapters` : "Ongoing Series";
+        const score = al?.averageScore ? Number((al.averageScore / 10).toFixed(1)) : Number((8.8 - (i % 10) * 0.1).toFixed(1));
+        const poster = al?.coverImage?.extraLarge || al?.coverImage?.large || m.p;
+        return {
+          cmId: `wc-${m.wcId}`,
+          al: al?.id || 0,
+          t: m.t,
+          y: al?.startDate?.year || 2024,
+          sub: "Manga",
+          type: "Manga",
+          e: chapters,
+          n: al?.chapters || 0,
+          s: score,
+          a: "13+",
+          g: Array.isArray(al?.genres) && al.genres.length ? al.genres.slice(0, 4) : ["Manga", "Action"],
+          p: poster,
+          art: al?.bannerImage || poster,
+          d: al?.description ? cleanDesc(al.description) : `Read ${m.t} chapters directly on Donut Watch via WeebCentral.`,
+          url: m.url,
+          source: "weebcentral",
+          embed: true,
+          tag: i < 12 ? "trending" : ""
+        };
+      })
+    : prevManga;
 
   console.log(`Built ${manga.length} manga (${manga.filter(x => x.al).length} AniList-enriched). Fetching comic covers...`);
 
   const comics = [];
   for (let i = 0; i < FLAGSHIP_COMICS.length; i += 6) {
     const batch = FLAGSHIP_COMICS.slice(i, i + 6);
-    const covers = await Promise.all(batch.map(enrichComicCover));
+    const covers = await Promise.all(batch.map(c => {
+      const existing = prevComicById.get(`rco-${c.slug}`)?.p || "";
+      return existing ? Promise.resolve(existing) : enrichComicCover(c);
+    }));
     batch.forEach((c, j) => {
+      const cmId = `rco-${c.slug}`;
+      const existingCover = prevComicById.get(cmId)?.p || "";
+      const cover = covers[j] || existingCover || "";
       comics.push({
-        cmId: `rco-${c.slug}`,
+        cmId,
         t: c.t,
         y: c.y,
         sub: "Comics",
@@ -210,8 +242,8 @@ async function main() {
         s: c.s,
         a: "13+",
         g: [c.pub, ...c.g],
-        p: covers[j] || "",
-        art: covers[j] || "",
+        p: cover,
+        art: cover,
         d: c.d,
         url: `https://readcomicsonline.ru/comic/${c.slug}`,
         source: "readcomicsonline",
@@ -223,13 +255,21 @@ async function main() {
 
   console.log(`Built ${comics.length} comics (${comics.filter(x => x.p).length} with Open Library covers).`);
 
+  const items = [...manga, ...comics];
+  const sig = arr => JSON.stringify(arr.map(x => [x.cmId, x.t, x.e, x.p, x.s, x.tag]));
+  if (fs.existsSync(OUT_PATH) && sig(prevItems) === sig(items)) {
+    console.log("comics-manga-catalog.json unchanged.");
+    return;
+  }
+
   const out = {
     updatedAt: new Date().toISOString(),
     mangaSource: "https://weebcentral.com/",
     comicsSource: "https://readcomicsonline.ru/",
-    items: [...manga, ...comics]
+    items
   };
   fs.writeFileSync(OUT_PATH, JSON.stringify(out), "utf8");
+  bumpComicsVersion();
   console.log(`Wrote ${OUT_PATH} (${(fs.statSync(OUT_PATH).size / 1024).toFixed(1)} KB, ${out.items.length} items).`);
 }
 
