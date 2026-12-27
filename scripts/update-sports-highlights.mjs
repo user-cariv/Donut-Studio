@@ -17,6 +17,7 @@ const WATCH_HTML_PATH = path.join(WEBSITE_DIR, "watch.html");
 const WATCH_JS_PATH = path.join(WEBSITE_DIR, "watch.js");
 const F1_SOURCE_URL = "https://f1net1.dpdns.org/source.txt";
 const F1_CHANNEL_ID = "UCB_qr75-ydFVKSF9Dmo6izg";
+const DEAD_F1_HOSTS_RX = /(?:^|\.)(?:taifood-blog\.asia|videocdn-4726\.website|westreamf1\.(?:com|st))$/i;
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_ITEMS = 36;
@@ -157,7 +158,13 @@ async function refreshF1Data() {
         const parts = line.split("|").map(s => s.trim());
         if (parts.length < 3) continue;
         const [name, slug, url] = parts;
-        if (/^https?:\/\//i.test(url)) liveStreams.push({ name: name || slug, url });
+        if (!/^https?:\/\//i.test(url)) continue;
+        try {
+          if (DEAD_F1_HOSTS_RX.test(new URL(url).hostname)) continue;
+        } catch {
+          continue;
+        }
+        liveStreams.push({ name: name || slug, url });
       }
     }
   } catch (e) {
@@ -239,16 +246,26 @@ async function main() {
     }
   }
   items.sort((a, b) => b.ts - a.ts);
-  const finalList = items.slice(0, MAX_ITEMS);
+  const prevList = fs.existsSync(OUT_PATH)
+    ? (() => { try { const p = JSON.parse(fs.readFileSync(OUT_PATH, "utf8")); return Array.isArray(p) ? p : []; } catch { return []; } })()
+    : [];
+  const mergedSeen = new Set();
+  const mergedList = [];
+  for (const it of [...items, ...prevList]) {
+    if (!it?.id || mergedSeen.has(it.id)) continue;
+    if (it.ts && now - Number(it.ts) > MAX_AGE_MS) continue;
+    mergedSeen.add(it.id);
+    mergedList.push(it);
+  }
+  mergedList.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const finalList = mergedList.slice(0, MAX_ITEMS);
 
   if (!finalList.length) {
     console.warn("No fresh highlights returned; leaving existing file unchanged.");
     return;
   }
 
-  const prevIds = fs.existsSync(OUT_PATH)
-    ? JSON.parse(fs.readFileSync(OUT_PATH, "utf8")).map(x => x.id).join(",")
-    : "";
+  const prevIds = prevList.map(x => x.id).join(",");
   const nextIds = finalList.map(x => x.id).join(",");
 
   fs.writeFileSync(OUT_PATH, JSON.stringify(finalList), "utf8");

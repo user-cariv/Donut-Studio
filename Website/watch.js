@@ -62,8 +62,9 @@
   const CINEMA_GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Series", "Thriller"];
   const CARTOON_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Family", "Fantasy", "Kids", "Mystery", "Sci-Fi", "Superhero", "Supernatural"];
   const SPORTS_GENRES = ["All", "Live", "F1", "Highlights", "Upcoming", "NBA", "NFL", "Premier League", "UFC", "WWE", "Cricket", "Football", "Basketball", "Darts"];
-  const SPORTS_API_BASES = ["https://reedstreams.pk", "https://reedstreams.st"];
+  const SPORTS_API_BASES = ["https://reedstreams.pk"];
   const F1_SOURCE_URL = "https://f1net1.dpdns.org/source.txt";
+  const DEAD_F1_HOSTS_RX = /(?:^|\.)(?:taifood-blog\.asia|videocdn-4726\.website|westreamf1\.(?:com|st))$/i;
   const F1_LIVE_BUFFER_MS = 20 * 60 * 1000;
   const SPORT_CAT_NAMES = {
     "american-football": "American Football",
@@ -371,7 +372,13 @@
       const parts = line.split("|").map(s => s.trim());
       if (parts.length < 3) continue;
       const [name, slug, url] = parts;
-      if (/^https?:\/\//i.test(url)) out.push({ name: name || slug, url });
+      if (!/^https?:\/\//i.test(url)) continue;
+      try {
+        if (DEAD_F1_HOSTS_RX.test(new URL(url).hostname)) continue;
+      } catch {
+        continue;
+      }
+      out.push({ name: name || slug, url });
     }
     return out;
   }
@@ -1099,7 +1106,14 @@
     const list = [];
 
     const tt = (x.k === "Movie" || x.tt === "movie") ? "movie" : "tv";
-    const se = Number(x.tmdbSe || 1);
+    let se = Number(x.tmdbSe || 0);
+    if (!se && tt === "tv") {
+      const titleStr = String(x.t || "");
+      const mSe = titleStr.match(/\bseason\s*(\d{1,2})\b/i) || titleStr.match(/\b(\d{1,2})(?:st|nd|rd|th)\s+season\b/i);
+      se = mSe ? Math.max(1, Number(mSe[1])) : 1;
+    } else if (!se) {
+      se = 1;
+    }
     const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
     const epArg = tt === "movie" ? 1 : epNum;
 
@@ -1525,7 +1539,7 @@
       : "";
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="no-referrer" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
@@ -1720,18 +1734,19 @@
       startStreamProgressTracker(id);
 
       // Enrich episode title and append exact live Aniwatch MegaPlay servers for every anime episode
+      const reqEp = player.ep;
       fetchEpisodes(x.aid).then(async eps => {
-        if (player.id !== id || !eps.length) return;
-        const target = eps.find(e => e.num === player.ep) || eps[Math.max(0, player.ep - 1)];
+        if (player.id !== id || player.ep !== reqEp || !eps.length) return;
+        const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)];
         if (target && target.title && player.epTitle !== target.title) {
           player.epTitle = target.title;
-          const h3 = document.querySelector("#playerSheet .player-body-top h3");
-          if (h3 && h3.firstChild) h3.firstChild.textContent = `${x.t}${x.type === "Movie" ? "" : ` — Episode ${player.ep}`}`;
+          const h3 = document.querySelector("#playerSheet .player-bar-title h3");
+          if (h3 && h3.firstChild) h3.firstChild.textContent = x.t;
         }
         if (target?.id) {
           try {
             const liveSrvs = await fetchServers(target.id);
-            if (player.id !== id || !liveSrvs.length) return;
+            if (player.id !== id || player.ep !== reqEp || !liveSrvs.length) return;
             const seen = new Set(player.servers.map(s => s.url));
             const added = liveSrvs
               .filter(s => s.url && !seen.has(s.url))
@@ -1763,9 +1778,10 @@
     });
 
     try {
+      const reqEp = player.ep;
       const eps = await fetchEpisodes(x.aid);
-      if (player.id !== id) return;
-      const target = eps.find(e => e.num === player.ep) || eps[Math.max(0, player.ep - 1)] || eps[0];
+      if (player.id !== id || player.ep !== reqEp) return;
+      const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)] || eps[0];
       if (!target) {
         renderPlayerShell(x, { title: "No Episodes Available", body: "No playable episodes were returned for this title yet." });
         return;
@@ -1805,7 +1821,7 @@
         }
       } catch {}
       servers.forEach((s, i) => { s.name = `Server ${i + 1}`; });
-      if (player.id !== id) return;
+      if (player.id !== id || player.ep !== target.num) return;
       player.servers = servers;
       player.activeServerIdx = 0;
       player.embedUrl = servers[0]?.url || "";
@@ -2633,8 +2649,8 @@
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=202612270018").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("sports-highlights.json?v=202612260754").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("f1-data.json?v=202612251715").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("sports-highlights.json?v=202612270530").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("f1-data.json?v=202612270530").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     let f1Sessions = Array.isArray(f1Raw?.sessions) ? f1Raw.sessions : [];
     let f1LiveStreams = Array.isArray(f1Raw?.liveStreams) ? f1Raw.liveStreams : [];

@@ -689,7 +689,7 @@ jobs:
         if: contains(github.event.head_commit.message, '[mac-apps]')
         run: node .github/scripts/mac-downloads.cjs
       - name: Publish verified existing downloads
-        if: "!contains(github.event.head_commit.message, '[site-only]')"
+        if: "!(github.event_name == 'workflow_dispatch' && inputs.site_only) && !contains(github.event.head_commit.message, '[site-only]')"
         run: node .github/scripts/publish-prebuilt-boost.cjs
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
