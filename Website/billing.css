@@ -240,7 +240,7 @@ body>header.nav .account-trigger[data-signed-in="true"]{min-width:90px!important
 /* Footer */
 footer{margin-top:auto;padding:24px clamp(18px,4.5vw,64px) 22px;border-top:1px solid rgba(255,255,255,.09);color:#9aa3b8;position:relative;z-index:2}
 .foot-row{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;width:100%}
-.foot-row .logo{font-size:17px}
+.foot-row .logo{display:inline-flex;align-items:center;gap:9px;font-size:17px;white-space:nowrap}
 .foot-row .logo .mark,.foot-row .logo .mark svg{width:30px;height:30px}
 .foot-item{color:#9aa3b8;font-size:13.5px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
 .foot-link{color:#d7ddef;font-size:13.5px;font-weight:600;white-space:nowrap;transition:.25s;display:inline-flex;align-items:center;gap:8px;min-height:44px}

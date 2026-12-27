@@ -244,7 +244,7 @@ section{padding:28px 0 4px;scroll-margin-top:calc(var(--nav-top) + var(--nav-h) 
 /* footer — one single row, like Donut Studio */
 footer{flex:none;margin-top:auto;border-top:1px solid var(--line);padding:22px var(--pad) calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:linear-gradient(180deg,transparent,rgba(249,115,22,.045))}
 .foot-row{display:flex;align-items:center;justify-content:space-between;gap:10px 34px;flex-wrap:wrap}
-footer .logo{font-size:19px;gap:9px;min-height:44px}
+footer .logo{display:inline-flex;align-items:center;font-size:19px;gap:9px;min-height:44px;white-space:nowrap}
 footer .logo .mark{width:34px;height:34px}
 footer .logo .mark svg{width:34px;height:34px}
 .foot-item{color:var(--muted);font-size:13.5px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;min-height:44px}
