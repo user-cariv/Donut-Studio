@@ -268,11 +268,12 @@
       return;
     }
     const rect = trigger.getBoundingClientRect();
+    const sheetFs = $("#playerSheet")?.classList.contains("is-mobile-fs");
     const accTrigger = !$("#playerFriendsToggle") ? $(".nav .account-trigger") : null;
     const topRect = accTrigger ? accTrigger.getBoundingClientRect() : rect;
     const width = layer.getBoundingClientRect().width || Math.min(320, innerWidth - 24);
     const right = Math.max(12, Math.min(innerWidth - width - 12, innerWidth - rect.right));
-    const top = Math.round(Math.max(12, topRect.bottom + 16));
+    const top = Math.round(Math.max(12, topRect.bottom + (sheetFs || $("#playerFriendsToggle") ? 10 : 16)));
     const maxHeight = document.body.classList.contains("tv-mode") ? 760 : 500;
     layer.style.left = "auto";
     layer.style.right = `${right}px`;
@@ -2048,13 +2049,14 @@
   function bindEpJumpInput(x) {
     const inp = $("#epJumpInput");
     if (!inp) return;
+    const host = $("#detailEpsHost") || $("#mobPlayerEpsHost");
+    const hostObj = currentDetail !== null ? byId(currentDetail) : (player.id !== null ? byId(player.id) : null);
     inp.addEventListener("input", () => {
       epFilter = inp.value;
       epRangeStart = 0;
-      const host = $("#detailEpsHost");
-      if (host) {
-        host.innerHTML = renderEpisodeRows(x);
-        bindEpJumpInput(x);
+      if (host && hostObj) {
+        host.innerHTML = renderEpisodeRows(hostObj);
+        bindEpJumpInput(hostObj);
         const reFocus = $("#epJumpInput");
         if (reFocus) {
           reFocus.focus();
@@ -2246,7 +2248,44 @@
       }
     }
 
-    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${hasEmbed ? " has-stream" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
+    const mobInList = !!state.watchlist[x.id];
+    const mobWatchHead = x.isComic ? "Read" : (x.isSport ? (x.isHighlight ? "Watch" : "Streams") : (x.type === "Movie" ? "Watch" : "Episodes"));
+    const mobWatchSub = x.isComic
+      ? "Donut Watch"
+      : x.isSport
+        ? (x.isHighlight ? esc(x.e) : esc(x.isLive ? "LIVE NOW" : x.statusLabel))
+        : (x.aid ? esc(x.e) : esc(x.e));
+    const mobSubLine = x.isSport
+      ? [x.isLive ? "LIVE NOW" : x.statusLabel, x.league].filter(Boolean).join(" · ")
+      : x.type === "Movie"
+        ? [x.y, x.sub, ...(x.g || []).slice(0, 2)].filter(Boolean).join(" · ")
+        : (x.tmdbType === "tv"
+          ? `Season ${player.season} · Episode ${player.ep}${player.epTitle ? ` · ${player.epTitle}` : ""}`
+          : `Episode ${player.ep}${player.epTitle ? ` · ${player.epTitle}` : ""}`);
+    const mobSimilar = hasEmbed ? CATALOG.filter(y => y.id !== x.id && y.section === x.section).slice(0, 10) : [];
+    const wasMobFs = $("#playerSheet")?.classList.contains("is-mobile-fs") || document.fullscreenElement === $("#overlay");
+    if (hasEmbed) currentSeason = player.season || currentSeason;
+    const mobPanel = hasEmbed
+      ? `<div class="mob-player-panel">`
+        + `<div class="mob-player-head">`
+        + `<div class="mob-player-copy"><h3>${esc(x.t)}</h3><p data-player-subtitle>${esc(mobSubLine)}</p></div>`
+        + `<div class="mob-player-icons">`
+        + `<button type="button" class="mob-icon-btn${mobInList ? " in-list" : ""}" data-toggle-wl="${x.id}" aria-label="${mobInList ? "Remove from My List" : "Add to My List"}" title="${mobInList ? "In My List" : "My List"}">${mobInList ? CHECK : PLUS}</button>`
+        + `<button type="button" class="mob-icon-btn" data-player-fullscreen aria-label="Full screen" title="Full screen"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/></svg></button>`
+        + `<button type="button" class="mob-icon-btn" data-close-overlay="1" aria-label="Close player" title="Close">${XICON}</button>`
+        + `</div></div>`
+        + (srvChips ? `<div class="mob-player-servers">${srvChips}</div>` : "")
+        + ((prevTarget || nextTarget) ? `<div class="mob-player-epnav">${prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : ""}${nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : ""}</div>` : "")
+        + (x.d ? `<p class="mob-player-desc">${esc(x.d)}</p>` : "")
+        + `<div class="mob-player-eps">`
+        + `<div class="eps-head"><h3>${mobWatchHead}</h3><span>${mobWatchSub}</span></div>`
+        + `<div id="mobPlayerEpsHost">${renderEpisodeRows(x)}</div>`
+        + `</div>`
+        + (mobSimilar.length ? `<div class="mob-player-more"><h3>More Like This</h3><div class="row">${mobSimilar.map(y => cardHTML(y, 0)).join("")}</div></div>` : "")
+        + `</div>`
+      : "";
+
+    $("#sheetHost").innerHTML = `<div class="sheet player-sheet${hasEmbed ? " has-stream" : ""}${wasMobFs && hasEmbed ? " is-mobile-fs" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
       + `<div class="screen${hasEmbed ? " is-live" : ""}" id="playerScreen">${screenContent}`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
       + `</div>`
@@ -2258,11 +2297,13 @@
       + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
       + (x.isComic ? `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open Tab ↗</a>` : "")
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.isComic || x.isSport || x.type === "Movie" ? "Details" : "Episodes"}</button>`
-      + (hasEmbed ? `<button type="button" class="player-tool-btn player-fullscreen-btn" data-player-fullscreen aria-label="Toggle full screen" title="Toggle full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/></svg><span>Full screen</span></button>` : "")
+      + (hasEmbed ? `<button type="button" class="player-tool-btn player-fullscreen-btn" data-player-fullscreen aria-label="Toggle full screen" title="Toggle full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/></svg><span>${wasMobFs ? "Exit" : "Full screen"}</span></button>` : "")
       + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button>`
       + `</div></div>`
+      + mobPanel
       + (hasEmbed ? `<button type="button" class="player-heading-toggle" data-toggle-player-heading aria-expanded="true" aria-label="Hide player heading" title="Hide player heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="player-friends-toggle" id="playerFriendsToggle" data-player-party-toggle aria-expanded="false" aria-controls="partyLayer" aria-label="Friends and Watch Party" title="Friends and Watch Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>` : "")
       + `</div>`;
+    if (hasEmbed) bindEpJumpInput(x);
 
     if (hasEmbed) {
       const frame = $("#watchFrame");
@@ -2629,11 +2670,16 @@
       }
       fetchEpisodes(x.aid).then(async eps => {
         if (player.id !== id || player.ep !== reqEp || !eps.length) return;
+        const mobHost = $("#mobPlayerEpsHost");
+        if (mobHost) { mobHost.innerHTML = renderEpisodeRows(x); bindEpJumpInput(x); }
         const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)];
         if (target && target.title && player.epTitle !== target.title) {
           player.epTitle = target.title;
-          const subtitle = document.querySelector("#playerSheet [data-player-subtitle]");
-          if (subtitle) subtitle.textContent = target.title;
+          document.querySelectorAll("#playerSheet [data-player-subtitle]").forEach(el => {
+            el.textContent = el.closest(".mob-player-head")
+              ? `Episode ${player.ep} · ${target.title}`
+              : target.title;
+          });
         }
         if (target?.id) {
           try {
@@ -2754,7 +2800,10 @@
     if (o) o.classList.remove("open");
     document.body.classList.remove("dw-playing");
     document.body.classList.remove("dw-streaming");
-      document.documentElement.classList.remove("dw-streaming");
+    document.documentElement.classList.remove("dw-streaming");
+    document.body.classList.remove("dw-player-fs");
+    const pLayerClose = $("#partyLayer");
+    if (pLayerClose && pLayerClose.parentElement === $("#overlay")) document.body.appendChild(pLayerClose);
     document.body.style.overflow = "";
     const host = $("#sheetHost");
     if (host) host.innerHTML = "";
@@ -2942,11 +2991,26 @@
       const sheet = fullscreenBtn.closest(".player-sheet.has-stream");
       if (!sheet) return;
       const overlay = $("#overlay"), layer = $("#partyLayer");
-      const alreadyFullscreen = document.fullscreenElement === overlay || (document.fullscreenElement && sheet.contains(document.fullscreenElement));
-      if (!alreadyFullscreen && layer && layer.parentElement !== overlay) overlay.appendChild(layer);
-      const action = alreadyFullscreen ? document.exitFullscreen?.() : overlay.requestFullscreen?.();
-      if (!action) toast("Full screen is unavailable in this browser");
-      else action.catch?.(() => toast("The browser could not enter full screen"));
+      const isNativeFs = document.fullscreenElement === overlay || (document.fullscreenElement && sheet.contains(document.fullscreenElement));
+      const isMobFs = sheet.classList.contains("is-mobile-fs");
+      const alreadyFullscreen = isNativeFs || isMobFs;
+      const entering = !alreadyFullscreen;
+      sheet.classList.toggle("is-mobile-fs", entering);
+      document.body.classList.toggle("dw-player-fs", entering);
+      sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = entering ? "Exit" : "Full screen"; });
+      if (entering) {
+        if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+        if (overlay.requestFullscreen) {
+          overlay.requestFullscreen().catch(() => {});
+        }
+      } else {
+        if (isNativeFs && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+        if (layer && layer.parentElement === overlay) document.body.appendChild(layer);
+        if (layer && !layer.hidden) partyPlace();
+      }
+      if (layer && !layer.hidden) requestAnimationFrame(partyPlace);
       return;
     }
 
@@ -3057,7 +3121,13 @@
       else if (player.id === id) {
         const inL = !!state.watchlist[id];
         wlEl.classList.toggle("in-list", inL);
-        wlEl.innerHTML = inL ? CHECK + " In Watchlist" : PLUS + " Watchlist";
+        wlEl.innerHTML = wlEl.classList.contains("mob-icon-btn")
+          ? (inL ? CHECK : PLUS)
+          : (inL ? CHECK + " In Watchlist" : PLUS + " Watchlist");
+        if (wlEl.classList.contains("mob-icon-btn")) {
+          wlEl.setAttribute("aria-label", inL ? "Remove from My List" : "Add to My List");
+          wlEl.title = inL ? "In My List" : "My List";
+        }
       }
       return;
     }
@@ -3108,10 +3178,10 @@
     }
 
     const rangeBtn = t.closest("[data-ep-range]");
-    if (rangeBtn && currentDetail !== null) {
+    if (rangeBtn && (currentDetail !== null || player.id !== null)) {
       epRangeStart = Number(rangeBtn.dataset.epRange || 0);
-      const host = $("#detailEpsHost");
-      const x = byId(currentDetail);
+      const host = $("#detailEpsHost") || $("#mobPlayerEpsHost");
+      const x = currentDetail !== null ? byId(currentDetail) : byId(player.id);
       if (host && x) {
         host.innerHTML = renderEpisodeRows(x);
         bindEpJumpInput(x);
@@ -3183,16 +3253,28 @@
     }
 
     const seasonBtn = t.closest("[data-select-season]");
-    if (seasonBtn && currentDetail !== null) {
+    if (seasonBtn && (currentDetail !== null || player.id !== null)) {
       currentSeason = Number(seasonBtn.dataset.selectSeason || 1);
       epShown = 12;
-      openDetail(currentDetail, true);
+      if (currentDetail !== null) {
+        openDetail(currentDetail, true);
+      } else {
+        const mobHost = $("#mobPlayerEpsHost");
+        const px = byId(player.id);
+        if (mobHost && px) mobHost.innerHTML = renderEpisodeRows(px);
+      }
       return;
     }
 
-    if (t.closest("[data-more-eps]") && currentDetail !== null) {
+    if (t.closest("[data-more-eps]") && (currentDetail !== null || player.id !== null)) {
       epShown += 12;
-      openDetail(currentDetail, true);
+      if (currentDetail !== null) {
+        openDetail(currentDetail, true);
+      } else {
+        const mobHost = $("#mobPlayerEpsHost");
+        const px = byId(player.id);
+        if (mobHost && px) mobHost.innerHTML = renderEpisodeRows(px);
+      }
       return;
     }
 
@@ -3289,8 +3371,16 @@
   });
 
   document.addEventListener("fullscreenchange", () => {
-    const overlay = $("#overlay"), layer = $("#partyLayer");
+    const overlay = $("#overlay"), layer = $("#partyLayer"), sheet = $("#playerSheet");
     const active = document.fullscreenElement === overlay;
+    if (sheet && !active && sheet.classList.contains("is-mobile-fs") && innerWidth > 900) {
+      sheet.classList.remove("is-mobile-fs");
+      document.body.classList.remove("dw-player-fs");
+    }
+    if (sheet) {
+      const isFs = active || sheet.classList.contains("is-mobile-fs");
+      sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = isFs ? "Exit" : "Full screen"; });
+    }
     layer?.classList.toggle("party-fullscreen", active);
     if (active && layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
     if (!active && layer && layer.parentElement === overlay) { document.body.appendChild(layer); if (!layer.hidden) partyPlace(); }
