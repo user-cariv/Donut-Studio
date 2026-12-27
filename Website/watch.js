@@ -54,11 +54,13 @@
   const ANIME_HERO_AIDS = [6920, 6066, 5148, 42];
   const SUBS = {
     Anime: ["All", "Anime Series", "Anime Movies"],
+    "Comics & Manga": ["All", "Manga", "Comics"],
     Cinema: ["All", "Hollywood", "Bollywood", "Web Series"],
     Cartoons: ["All", "Cartoon Series", "Cartoon Movies"],
     Sports: ["All", "Live", "F1", "Highlights", "Upcoming", "Basketball", "American Football", "Football", "Fight", "Cricket", "Darts", "Other"]
   };
   const ANIME_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Mystery", "Romance", "School", "Sci-Fi", "Shounen", "Slice of Life", "Sports", "Supernatural", "Psychological"];
+  const COMICS_GENRES = ["All", "Manga", "Comics", "Action", "Adventure", "Superheroes", "Fantasy", "Sci-Fi", "Drama", "Comedy", "Horror", "Mystery", "Crime", "Marvel", "DC", "Image"];
   const CINEMA_GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Series", "Thriller"];
   const CARTOON_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Family", "Fantasy", "Kids", "Mystery", "Sci-Fi", "Superhero", "Supernatural"];
   const SPORTS_GENRES = ["All", "Live", "F1", "Highlights", "Upcoming", "NBA", "NFL", "Premier League", "UFC", "WWE", "Cricket", "Football", "Basketball", "Darts"];
@@ -88,8 +90,8 @@
     ["#052e16", "#16a34a"], ["#450a0a", "#ef4444"], ["#713f12", "#f59e0b"],
     ["#0f172a", "#0ea5e9"], ["#134e4a", "#14b8a6"], ["#292524", "#d97706"]
   ];
-  const NAV_FOR_SECTION = { Home: "home", Anime: "anime", Cinema: "cinema", Cartoons: "cartoons", Sports: "sports" };
-  const SECTION_ORDER = ["Home", "Anime", "Cinema", "Cartoons", "Sports"];
+  const NAV_FOR_SECTION = { Home: "home", Anime: "anime", "Comics & Manga": "comics", Cinema: "cinema", Cartoons: "cartoons", Sports: "sports" };
+  const SECTION_ORDER = ["Home", "Anime", "Comics & Manga", "Cinema", "Cartoons", "Sports"];
 
   let CATALOG = [];
   const epCache = new Map();
@@ -142,10 +144,12 @@
   const glSize = (x, base) => x.gl.length > 1 ? Math.round(base * 0.62) : base;
   const badgeLabel = x => x.section === "Sports"
     ? (x.isHighlight ? "HIGHLIGHTS" : x.isLive ? "LIVE" : String(x.league || x.sub || "SPORTS").toUpperCase())
-    : ({ "Anime Series": "ANIME", "Anime Movies": "ANIME MOVIE", Hollywood: "HOLLYWOOD", Bollywood: "BOLLYWOOD", "Web Series": "WEB SERIES", "Cartoon Series": "CARTOON", "Cartoon Movies": "CARTOON MOVIE" }[x.sub] || x.section.toUpperCase());
+    : x.isComic
+      ? (x.isManga ? "MANGA" : "COMICS")
+      : ({ "Anime Series": "ANIME", "Anime Movies": "ANIME MOVIE", Hollywood: "HOLLYWOOD", Bollywood: "BOLLYWOOD", "Web Series": "WEB SERIES", "Cartoon Series": "CARTOON", "Cartoon Movies": "CARTOON MOVIE" }[x.sub] || x.section.toUpperCase());
   const typeClass = x => x.section === "Sports"
     ? (x.isHighlight ? "t-cartoon" : x.isLive ? "t-live" : "t-movie")
-    : x.section === "Cartoons" ? "t-cartoon" : x.section === "Cinema" ? (x.sub === "Web Series" ? "t-series" : "t-movie") : "t-anime";
+    : x.isComic ? (x.isManga ? "t-manga" : "t-comic") : x.section === "Cartoons" ? "t-cartoon" : x.section === "Cinema" ? (x.sub === "Web Series" ? "t-series" : "t-movie") : "t-anime";
   const seasonsOf = x => x.type === "Movie" ? 0 : (Array.isArray(x.seasonsList) && x.seasonsList.length ? x.seasonsList.length : (x.seasons || Math.max(1, Math.min(8, Math.ceil((x.n || 1) / 24)))));
   const seasonEpisodeCount = (x, se) => {
     if (Array.isArray(x.seasonsList) && x.seasonsList.length) {
@@ -173,6 +177,7 @@
 
   function itemKey(x) {
     if (x.aid) return `aid:${x.aid}`;
+    if (x.cmId) return `cm:${x.cmId}`;
     if (x.sportId) return `sp:${x.sportId}`;
     if (x.tmdb) return `tmdb:${x.tmdbType || "movie"}:${x.tmdb}`;
     return `t:${x.section}:${x.t}`;
@@ -183,6 +188,10 @@
     if (key.startsWith("aid:")) {
       const aid = Number(key.slice(4));
       return CATALOG.find(x => x.aid === aid) || null;
+    }
+    if (key.startsWith("cm:")) {
+      const cid = key.slice(3);
+      return CATALOG.find(x => x.cmId === cid) || null;
     }
     if (key.startsWith("sp:")) {
       const sid = key.slice(3);
@@ -531,7 +540,41 @@
     return [];
   }
 
-  function buildCatalog(animeItems, cinemaItems, cartoonItems, sportItems) {
+  function normalizeComicItem(raw, idx) {
+    if (!raw?.cmId || !raw?.t || !raw?.url) return null;
+    const isManga = raw.sub === "Manga";
+    const title = String(raw.t).trim();
+    const words = title.replace(/[^a-z0-9\s]/gi, " ").trim().split(/\s+/).filter(Boolean);
+    const gl = words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : title.slice(0, 2).toUpperCase();
+    return {
+      cmId: raw.cmId,
+      isComic: true,
+      isManga,
+      readUrl: raw.url,
+      comicSource: raw.source || (isManga ? "weebcentral" : "readcomicsonline"),
+      embed: raw.embed !== false,
+      pub: raw.pub || "",
+      t: title,
+      y: Number(raw.y || 2024),
+      k: "Movie",
+      type: isManga ? "Manga" : "Comics",
+      section: "Comics & Manga",
+      sub: isManga ? "Manga" : "Comics",
+      e: raw.e || (isManga ? "Manga Series" : "Comics"),
+      n: Number(raw.n || 0),
+      s: Number(raw.s || 8.5),
+      a: raw.a || "13+",
+      g: Array.isArray(raw.g) && raw.g.length ? raw.g : [isManga ? "Manga" : "Comics"],
+      poster: raw.p || "",
+      art: raw.art || raw.p || "watch-hero-comics.jpg",
+      d: raw.d || "",
+      c: CINEMA_PALETTES[idx % CINEMA_PALETTES.length],
+      gl,
+      tag: raw.tag || ""
+    };
+  }
+
+  function buildCatalog(animeItems, cinemaItems, cartoonItems, sportItems, comicItems) {
     const anime = (animeItems && animeItems.length ? animeItems : FALLBACK_ANIME).map(x => ({
       ...x,
       type: x.k === "Movie" ? "Movie" : "Anime",
@@ -544,7 +587,8 @@
       ? cartoonItems.map((x, i) => normalizeCinemaItem(x, i, "Cartoons")).filter(Boolean)
       : [];
     const sports = Array.isArray(sportItems) ? sportItems : [];
-    CATALOG = anime.concat(cinema, cartoons, sports);
+    const comics = Array.isArray(comicItems) ? comicItems.map((x, i) => normalizeComicItem(x, i)).filter(Boolean) : [];
+    CATALOG = anime.concat(comics, cinema, cartoons, sports);
     CATALOG.forEach((x, i) => { x.id = i; });
     window.DonutWatchAPI = {
       getCatalog: () => CATALOG,
@@ -839,12 +883,12 @@
       const shown = hits.slice(0, state.browseLimit);
       const rem = Math.max(0, hits.length - shown.length);
       main.innerHTML = `<section id="browseSec" style="padding-top:calc(var(--nav-top) + var(--nav-h) + 30px)"><div class="sec-head"><h2>Results for “${esc(state.query)}”</h2>`
-        + `<span class="sub">Anime, Cinema, Cartoons &amp; Sports</span>`
+        + `<span class="sub">Anime, Comics &amp; Manga, Cinema, Cartoons &amp; Sports</span>`
         + `<div class="arrows"><button type="button" class="chip" data-clear-search="1">Clear search</button></div></div>`
         + (shown.length
           ? `<div class="grid${state.section === "Sports" ? " sports-grid" : ""}">${shown.map(x => cardHTML(x, 0)).join("")}</div>`
             + (rem ? `<div class="load-more-wrap"><button type="button" class="load-more-btn" data-load-more="1">Show more</button></div>` : "")
-          : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>No matches found</h3><p>No title in Anime, Cinema, Cartoons, or Sports matches that search.</p></div>`)
+          : `<div class="empty"><div class="big">${LOGO_SVG}</div><h3>No matches found</h3><p>No title in Anime, Comics &amp; Manga, Cinema, Cartoons, or Sports matches that search.</p></div>`)
         + `</section>`;
       return;
     }
@@ -868,6 +912,14 @@
             rowSection("Currently Airing & New", "Fresh this season", mixBySub(fresh.length ? fresh : top, rowLimit))
           + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
           + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance")));
+    } else if (state.section === "Comics & Manga") {
+      rows = rowSection("Trending Manga & Comics", "Popular reads right now", mixBySub(trending.length ? trending : top, rowLimit))
+        + rowSection("Popular Manga", "Read directly inside Donut Watch via WeebCentral", bySub("Manga"))
+        + rowSection("Classic & Modern Comics", "Marvel, DC, Image & Dark Horse via ReadComicsOnline", bySub("Comics"))
+        + rowSection("Top Rated", "Highest scored manga and comics", top)
+        + rowSection("Action & Superheroes", "Iconic battles and heroes", genreRow("Action").length ? genreRow("Action") : genreRow("Superheroes"))
+        + (tvMode ? "" :
+            rowSection("Fantasy & Sci-Fi", "Other worlds, magic & cosmic sagas", mixBySub(P.filter(x => (x.g || []).some(g => g === "Fantasy" || g === "Sci-Fi")), rowLimit)));
     } else if (state.section === "Cartoons") {
       rows = rowSection("Trending Cartoons", "Popular cartoons on Donut Watch", mixBySub(trending.length ? trending : top, rowLimit))
         + rowSection("Cartoon Series", "Full seasons ready to stream", bySub("Cartoon Series"))
@@ -908,7 +960,7 @@
     const list = filteredCatalog();
     const shown = list.slice(0, state.browseLimit);
     const rem = Math.max(0, list.length - shown.length);
-    const genres = state.section === "Anime" ? ANIME_GENRES : state.section === "Cartoons" ? CARTOON_GENRES : state.section === "Sports" ? SPORTS_GENRES : CINEMA_GENRES;
+    const genres = state.section === "Anime" ? ANIME_GENRES : state.section === "Comics & Manga" ? COMICS_GENRES : state.section === "Cartoons" ? CARTOON_GENRES : state.section === "Sports" ? SPORTS_GENRES : CINEMA_GENRES;
     const browseTitle = state.genre === "All"
       ? `Browse ${state.sub === "All" ? state.section : state.sub}`
       : `${state.genre} · ${state.sub === "All" ? state.section : state.sub}`;
@@ -919,7 +971,9 @@
 
     const spot = state.section === "Anime"
       ? { h: "Every Anime.<br>One Clean Screen.", p: `Anime series and movies with live episodes, Sub & Dub servers, and distraction-free playback.`, img: "watch-hero-frieren.jpg", alt: "Frieren: Beyond Journey's End artwork" }
-      : state.section === "Cartoons"
+      : state.section === "Comics & Manga"
+        ? { h: "Manga &amp; Comics.<br>One Clean Screen.", p: `Read popular manga inline via WeebCentral and explore Marvel, DC, Image &amp; Dark Horse comics via ReadComicsOnline.`, img: "watch-hero-comics.jpg?v=1", alt: "Comics and Manga spotlight artwork" }
+        : state.section === "Cartoons"
         ? { h: "Every Cartoon.<br>One Clean Screen.", p: `Classic animated series and cartoon movies — ready to stream in HD across Desktop, Mobile, and Smart TV.`, img: "watch-hero-cartoons.jpg", alt: "Cartoons spotlight artwork" }
         : state.section === "Sports"
           ? { h: "Live Sports.<br>One Clean Screen.", p: `NBA, NFL, Football, UFC, Cricket and more — live schedules and HD streams right inside Donut Watch.`, img: "watch-hero-sports.jpg", alt: "Live sports spotlight artwork" }
@@ -952,6 +1006,12 @@
         .map(t => findIdByTitle(t)).filter(i => i >= 0).slice(0, 5);
       if (picks.length >= 3) return picks;
       return CATALOG.filter(x => x.section === "Cinema" && x.art).slice(0, 5).map(x => x.id);
+    }
+    if (state.section === "Comics & Manga") {
+      const picks = ["One Piece", "Berserk", "Jujutsu Kaisen", "Watchmen", "Invincible", "Vagabond"]
+        .map(t => CATALOG.find(x => x.isComic && x.t === t && x.art)).filter(Boolean).slice(0, 5);
+      if (picks.length >= 3) return picks.map(x => x.id);
+      return CATALOG.filter(x => x.isComic && x.art).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 5).map(x => x.id);
     }
     if (state.section === "Cartoons") {
       const picks = ["Avatar: The Last Airbender", "Arcane", "Gravity Falls", "Ben 10: Classic", "The SpongeBob SquarePants Movie"]
@@ -1003,9 +1063,11 @@
 
     const inList = !!state.watchlist[x.id];
     const cw = getSavedProgress(x.id);
-    const playLabel = cw
-      ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : (x.tmdbType === "tv" ? `Resume S${cw.season || 1} E${cw.ep}` : `Resume Ep ${cw.ep}`))
-      : "Play";
+    const playLabel = x.isComic
+      ? (x.embed ? "Read" : "Read ↗")
+      : cw
+        ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : (x.tmdbType === "tv" ? `Resume S${cw.season || 1} E${cw.ep}` : `Resume Ep ${cw.ep}`))
+        : "Play";
 
     $("#heroInner").innerHTML = `<div class="hero-fade">`
       + `<div class="hero-kicker"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${badgeLabel(x)}</span>${x.isSport ? "" : `<span class="rank"><b>#${state.heroIdx + 1}</b> in ${esc(state.section)} Today</span>`}</div>`
@@ -1205,6 +1267,16 @@
 
   /* ================= DETAIL SHEET ================= */
   function renderEpisodeRows(x) {
+    if (x.isComic) {
+      const srcLabel = x.comicSource === "weebcentral" ? "WeebCentral" : "ReadComicsOnline";
+      const actionNote = x.embed
+        ? "Opens the full manga series & chapters directly inside Donut Watch."
+        : "Opens on ReadComicsOnline in a new tab (that host blocks in-page frames).";
+      return `<div class="ep-loading" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">`
+        + `<span>${esc(actionNote)}</span>`
+        + `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open on ${esc(srcLabel)} ↗</a>`
+        + `</div>`;
+    }
     if (x.isSport && Array.isArray(x.sportServers)) {
       const thumbImg = x.art || x.poster || "watch-hero-sports.jpg";
       return x.sportServers.map((s, i) => `<button type="button" class="ep" data-play-id="${x.id}" data-play-ep="${i + 1}" data-play-pct="0" data-play-time="0" data-play-season="1">`
@@ -1325,21 +1397,27 @@
     const heroArt = heroBgImg
       ? `<img src="${esc(heroBgImg)}" alt="Artwork for ${esc(x.t)}" decoding="async">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 170)}px">${esc(x.gl)}</div></div>`;
-    const watchHead = x.isSport ? (x.isHighlight ? "Watch" : "Streams") : (x.type === "Movie" ? "Watch" : "Episodes");
-    const watchSub = x.isSport
-      ? (x.isHighlight ? esc(x.e) : esc(x.isLive ? "LIVE NOW" : x.statusLabel))
-      : (x.aid
-        ? `${esc(x.e)}${x.subEp ? ` · ${x.subEp} Sub` : ""}${x.dubEp ? ` · ${x.dubEp} Dub` : ""}`
-        : esc(x.e));
+    const watchHead = x.isComic ? "Read" : (x.isSport ? (x.isHighlight ? "Watch" : "Streams") : (x.type === "Movie" ? "Watch" : "Episodes"));
+    const watchSub = x.isComic
+      ? esc(x.comicSource === "weebcentral" ? "WeebCentral" : "ReadComicsOnline")
+      : x.isSport
+        ? (x.isHighlight ? esc(x.e) : esc(x.isLive ? "LIVE NOW" : x.statusLabel))
+        : (x.aid
+          ? `${esc(x.e)}${x.subEp ? ` · ${x.subEp} Sub` : ""}${x.dubEp ? ` · ${x.dubEp} Dub` : ""}`
+          : esc(x.e));
     const cw = getSavedProgress(id);
-    const primaryLabel = cw
-      ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : `Resume S${cw.season} E${cw.ep}`)
-      : "Play";
+    const primaryLabel = x.isComic
+      ? (x.embed ? "Read" : "Read ↗")
+      : cw
+        ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : `Resume S${cw.season} E${cw.ep}`)
+        : "Play";
     const statusLine = x.isSport
       ? ""
-      : (cw
-        ? `Continue from ${x.type === "Movie" ? fmtTime(cw.t) : `Season ${cw.season} · Episode ${cw.ep} (${fmtTime(cw.t)})`}`
-        : (x.aid ? "Available in Sub & Dub · Ready to Watch" : "Stream in HD · Instant Playback on Donut Watch"));
+      : x.isComic
+        ? (x.embed ? "Read chapters on Donut Watch via WeebCentral" : "Opens cleanly on ReadComicsOnline in a new tab")
+        : (cw
+          ? `Continue from ${x.type === "Movie" ? fmtTime(cw.t) : `Season ${cw.season} · Episode ${cw.ep} (${fmtTime(cw.t)})`}`
+          : (x.aid ? "Available in Sub & Dub · Ready to Watch" : "Stream in HD · Instant Playback on Donut Watch"));
 
     $("#sheetHost").innerHTML = `<div class="sheet detail-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
       + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
@@ -1531,7 +1609,7 @@
       ? `<img src="${esc(bgImg)}" alt="">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 190)}px">${esc(x.gl)}</div></div>`;
     const epLabel = x.type === "Movie" ? "Movie" : (x.tmdbType === "tv" ? `S${player.season} E${player.ep}` : `Episode ${player.ep}`);
-    const epTag = x.isSport ? (x.isHighlight ? "HIGHLIGHTS" : (x.isLive ? "LIVE" : "HD")) : epLabel;
+    const epTag = x.isComic ? (x.isManga ? "MANGA" : "COMICS") : (x.isSport ? (x.isHighlight ? "HIGHLIGHTS" : (x.isLive ? "LIVE" : "HD")) : epLabel);
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
     const retryBtn = statusMsg?.canRetry
@@ -1587,7 +1665,8 @@
       + `<div class="player-bar-actions">`
       + (prevTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${prevTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${prevTarget.se}">${esc(prevTarget.label)}</button>` : "")
       + (nextTarget ? `<button type="button" class="player-tool-btn" data-play-id="${x.id}" data-play-ep="${nextTarget.ep}" data-play-pct="0" data-play-time="0" data-play-season="${nextTarget.se}">${esc(nextTarget.label)}</button>` : "")
-      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.isSport || x.type === "Movie" ? "Details" : "Episodes"}</button>`
+      + (x.isComic ? `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open Tab ↗</a>` : "")
+      + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.isComic || x.isSport || x.type === "Movie" ? "Details" : "Episodes"}</button>`
       + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button>`
       + `</div></div></div>`;
 
@@ -1670,6 +1749,31 @@
     }
     pendingPlay = null;
     trackWatchActive();
+    if (x.isComic) {
+      if (!x.embed) {
+        saveProgress(id, 1, 1, 10, 3600, 360, false);
+        window.open(x.readUrl, "_blank", "noopener");
+        toast(`Opening ${x.t} on ReadComicsOnline ↗`);
+        return;
+      }
+      currentDetail = null;
+      player.id = id;
+      player.ep = 1;
+      player.season = 1;
+      player.dur = 3600;
+      player.t = 0;
+      player.servers = [{ type: "MANGA", name: "WeebCentral", url: x.readUrl, lang: "EN" }];
+      player.activeServerIdx = 0;
+      player.embedUrl = x.readUrl;
+      clearInterval(player.timer);
+      clearInterval(player.streamTimer);
+      document.body.classList.add("dw-playing");
+      clearInterval(state.heroTimer);
+      showOverlay(false);
+      saveProgress(id, 1, 1, 15, 3600, 540, false);
+      renderPlayerShell(x, { title: "WeebCentral Reader", body: "" });
+      return;
+    }
     const saved = getSavedProgress(id);
     const useSaved = saved && (!ep || Number(ep) === saved.ep) && (!season || Number(season) === saved.season);
     const startSec = Number(resumeSec ?? (useSaved ? saved.t : 0)) || 0;
@@ -1946,7 +2050,7 @@
   }
 
   function navGo(key) {
-    const sec = key === "home" ? "Home" : key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : key === "sports" ? "Sports" : "Anime";
+    const sec = key === "home" ? "Home" : key === "comics" ? "Comics & Manga" : key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : key === "sports" ? "Sports" : "Anime";
     setSection(sec);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -2280,7 +2384,7 @@
         return `<button type="button" data-pick-suggest="${x.id}"><span class="mini" style="background:${grad(x)};font-size:${glSize(x, 17)}px">${img}</span>`
           + `<span class="grow"><b>${esc(x.t)}</b><span>${meta}</span></span>`
           + `<span class="type-badge ${typeClass(x)}">${badgeLabel(x)}</span></button>`;
-      }).join("") : `<div class="none">Nothing found for “${esc(searchInput.value)}” in Anime, Cinema, Cartoons or Sports</div>`;
+      }).join("") : `<div class="none">Nothing found for “${esc(searchInput.value)}” in Anime, Comics &amp; Manga, Cinema, Cartoons or Sports</div>`;
       suggest.classList.add("open");
     });
 
@@ -2645,13 +2749,15 @@
     }
     renderMain();
     requestAnimationFrame(movePills);
-    const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw] = await Promise.all([
+    const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=202612270018").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("f1-data.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("f1-data.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("comics-manga-catalog.json?v=202612271400").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
+    const comicItems = Array.isArray(comicRaw?.items) ? comicRaw.items : [];
     let f1Sessions = Array.isArray(f1Raw?.sessions) ? f1Raw.sessions : [];
     let f1LiveStreams = Array.isArray(f1Raw?.liveStreams) ? f1Raw.liveStreams : [];
     const f1Replays = Array.isArray(f1Raw?.replays) ? f1Raw.replays : [];
@@ -2659,7 +2765,7 @@
     const highlightItems = (Array.isArray(highlightRaw) ? highlightRaw.map(normalizeHighlightItem).filter(Boolean) : [])
       .filter(h => !f1ReplayIds.has(h.sportId));
     const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
-    buildCatalog(animeItems, cinemaItems, cartoonItems, initialF1.concat(highlightItems));
+    buildCatalog(animeItems, cinemaItems, cartoonItems, initialF1.concat(highlightItems), comicItems);
     trackWatchActive();
     loadState();
     renderHero();
@@ -2691,7 +2797,7 @@
       const f1Items = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
       const mergedSports = (sportItems.length ? sportItems : CATALOG.filter(x => x.isSport && !x.isHighlight && !x.isF1))
         .concat(f1Items, highlightItems);
-      buildCatalog(animeItems, cinemaItems, cartoonItems, mergedSports);
+      buildCatalog(animeItems, cinemaItems, cartoonItems, mergedSports, comicItems);
       if (!resumedNow && resumeKey && resumeKey.startsWith("sp:")) tryAutoResume();
       if (state.section === "Sports" || state.query.trim()) {
         renderHero();
