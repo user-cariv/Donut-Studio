@@ -174,7 +174,7 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
-  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", members: [], peers: new Map(), remoteStreams: new Map(), pendingIce: new Map(), iceRetries: new Map(), localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0 };
+  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), iceRetries: new Map(), iceTimers: new Map(), localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0 };
   const PARTY_ICE_CONFIG = {
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
@@ -198,7 +198,7 @@
     const selectedItem = byId(selected) || items[0];
     layer.innerHTML = `<section class="party-card" role="dialog" aria-modal="false" aria-label="Watch party">${!party.id ? `<header class="party-head"><div><h2>Watch Party</h2><p>Pick something to watch with friends.</p></div>${getSignedInUserId() ? "" : `<button type="button" class="party-signin" data-watch-auth="signin">Sign In</button>`}</header>` : ""}`
       + (!party.id ? `<label class="party-label" for="partySearch">Choose what to watch</label><div class="party-picker"><button type="button" class="party-picker-trigger" data-party-picker-toggle aria-expanded="false"><span><b>${esc(selectedItem?.t || "Choose a title")}</b><small>${esc(selectedItem?.section || "Donut Watch")}</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="party-picker-menu" id="partyPickerMenu" hidden><label class="party-picker-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="partySearch" type="search" placeholder="Search titles" autocomplete="off"></label><div class="party-picker-options">${items.map(x => `<button type="button" class="party-picker-option${x.id === selected ? " is-selected" : ""}" data-party-select="${x.id}" data-search-text="${esc(`${x.t} ${x.section}`.toLowerCase())}"><span>${esc(x.t)}</span><small>${esc(x.section)}</small></button>`).join("")}<div class="party-picker-empty" data-party-no-results hidden>No titles found.</div></div></div></div><button type="button" class="party-primary party-start-button" data-party-create><span aria-hidden="true">✦</span> Start Party</button><div class="party-divider"></div><label class="party-label" for="partyJoinUrl">Join with Link</label><div class="party-join-row"><input class="party-input" id="partyJoinUrl" placeholder="Paste party link…"><button type="button" class="party-join-button" data-party-join aria-label="Join party" title="Join party"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></section>`
-      : `<header class="party-live-head"><div><h2>Watch Party</h2><p>Pick something to watch with friends.</p></div><span class="party-live-badge"><i></i> LIVE</span></header><button class="party-invite-button" data-party-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.72M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.72"/></svg> Invite Friends (Copy Link)</button><div class="party-status ${party.channel ? "is-connected" : ""}"><i></i>${party.channel ? `Connected · ${Math.max(1, party.members.length)} people watching` : "Connecting to party…"}</div><div class="party-call-grid" id="partyCallGrid"><div class="party-call-tile" data-party-self><video autoplay playsinline muted></video><div class="party-avatar-fallback">${esc((partyName().trim()[0] || "Y").toUpperCase())}</div><span>${esc(partyName())} (You)</span></div>${party.members.filter(m => m.id !== party.selfId).map(m => `<div class="party-call-tile" data-party-peer="${esc(m.id)}"><video autoplay playsinline></video><div class="party-avatar-fallback">${esc((m.name?.trim()[0] || "F").toUpperCase())}</div><span>${esc(m.name || "Friend")}${m.host ? " · Host" : ""}</span></div>`).join("")}</div><div class="party-call-controls"><button class="party-call-button${party.media.audio ? " is-on" : ""}" data-party-media="audio" aria-label="${party.media.audio ? "Mute microphone" : "Turn microphone on"}"><span>${party.media.audio ? "◖" : "◗"}</span><small>${party.media.audio ? "Mute" : "Mic"}</small></button><button class="party-call-button${party.media.video ? " is-on" : ""}" data-party-media="video" aria-label="${party.media.video ? "Turn camera off" : "Turn camera on"}"><span>▣</span><small>Camera</small></button><button class="party-call-button" data-party-sync aria-label="Sync to host"><span>⟳</span><small>Sync</small></button><button class="party-call-button is-end" data-party-leave aria-label="End party"><span>⇥</span><small>End</small></button></div>${party.mediaStatus ? `<div class="party-media-status" role="status">${esc(party.mediaStatus)}</div>` : ""}<div class="party-chat-head"><span>CHAT</span><span>● ${party.messages.length}</span></div><div class="party-chat" id="partyChat">${party.messages.map(m => `<div class="party-msg${m.sender === party.selfId ? " is-mine" : ""}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`).join("") || `<div class="party-note">Say hi while you watch.</div>`}</div><form class="party-compose" id="partyForm"><input class="party-input" id="partyMessage" maxlength="240" placeholder="Type a message…" autocomplete="off"><button class="party-send-button" aria-label="Send message">↑</button></form></section>`);
+      : `<header class="party-live-head"><div><h2>Watch Party</h2><p>Pick something to watch with friends.</p></div><span class="party-live-badge"><i></i> LIVE</span></header><button class="party-invite-button" data-party-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.72M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.72"/></svg> Invite Friends (Copy Link)</button><div class="party-status ${party.channelStatus === "SUBSCRIBED" ? "is-connected" : ""}"><i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${Math.max(1, party.members.length)} people watching` : "Connecting to party…"}</div><div class="party-call-grid" id="partyCallGrid"><div class="party-call-tile" data-party-self><video autoplay playsinline muted></video><div class="party-avatar-fallback">${esc((partyName().trim()[0] || "Y").toUpperCase())}</div><span>${esc(partyName())} (You)</span></div>${party.members.filter(m => m.id !== party.selfId).map(m => `<div class="party-call-tile" data-party-peer="${esc(m.id)}"><video autoplay playsinline></video><div class="party-avatar-fallback">${esc((m.name?.trim()[0] || "F").toUpperCase())}</div><span>${esc(m.name || "Friend")}${m.host ? " · Host" : ""}</span></div>`).join("")}</div><div class="party-call-controls"><button class="party-call-button${party.media.audio ? " is-on" : ""}" data-party-media="audio" aria-label="${party.media.audio ? "Mute microphone" : "Turn microphone on"}"><span>${party.media.audio ? "◖" : "◗"}</span><small>${party.media.audio ? "Mute" : "Mic"}</small></button><button class="party-call-button${party.media.video ? " is-on" : ""}" data-party-media="video" aria-label="${party.media.video ? "Turn camera off" : "Turn camera on"}"><span>▣</span><small>Camera</small></button><button class="party-call-button" data-party-sync aria-label="Sync to host"><span>⟳</span><small>Sync</small></button><button class="party-call-button is-end" data-party-leave aria-label="End party"><span>⇥</span><small>End</small></button></div>${party.mediaStatus ? `<div class="party-media-status" role="status">${esc(party.mediaStatus)}</div>` : ""}<div class="party-chat-head"><span>CHAT</span><span>● ${party.messages.length}</span></div><div class="party-chat" id="partyChat">${party.messages.map(m => `<div class="party-msg${m.sender === party.selfId ? " is-mine" : ""}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`).join("") || `<div class="party-note">Say hi while you watch.</div>`}</div><form class="party-compose" id="partyForm"><input class="party-input" id="partyMessage" maxlength="240" placeholder="Type a message…" autocomplete="off"><button class="party-send-button" aria-label="Send message">↑</button></form></section>`);
     partyDecorate();
     partyAttachMedia();
     if (restoreMsg?.focused) {
@@ -237,9 +237,9 @@
     if (controls) {
       const buttons = [...controls.querySelectorAll("button")];
       const specs = [
-        ["Mic", party.media.audio ? "Mute" : "Mic", '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"'],
-        ["Camera", "Camera", '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"'],
-        ["Sync", "Sync", '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"']
+        ["Mic", party.media.audio ? "Mute" : "Mic", party.media.audio ? '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>' : '<line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>'],
+        ["Camera", "Camera", '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>'],
+        ["Sync", "Sync", '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>']
       ];
       buttons.forEach((button, index) => { const spec = specs[index]; if (!spec) return; button.className = `party-call-button${index === 0 && party.media.audio || index === 1 && party.media.video ? " is-on" : ""}`; button.setAttribute("aria-label", index === 0 ? (party.media.audio ? "Mute microphone" : "Turn microphone on") : spec[0]); button.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${spec[2]}</svg></span><small>${index === 0 ? spec[1] : spec[0]}</small>`; });
       if (end) { end.className = "party-call-button is-end"; end.setAttribute("aria-label", "End party"); end.innerHTML = '<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 3v18"/></svg></span><small>End</small>'; controls.appendChild(end); }
@@ -337,7 +337,8 @@
       const video = tile.querySelector("video"), stream = party.remoteStreams.get(tile.dataset.partyPeer);
       if (video && stream) {
         if (video.srcObject !== stream) video.srcObject = stream;
-        const hasLiveVid = stream.getVideoTracks().some(track => track.enabled && !track.muted && track.readyState === "live");
+        const peerState = party.peerMedia.get(tile.dataset.partyPeer);
+        const hasLiveVid = stream.getVideoTracks().some(track => track.enabled && !track.muted && track.readyState === "live") && (peerState ? peerState.video !== false : true);
         tile.classList.toggle("has-video", hasLiveVid);
         if (video.paused) void video.play().catch(() => {});
       }
@@ -370,21 +371,28 @@
     pc.onconnectionstatechange = () => {
       const st = pc.connectionState;
       if (st === "connected") {
+        if (party.iceTimers.has(member.id)) { clearTimeout(party.iceTimers.get(member.id)); party.iceTimers.delete(member.id); }
         party.iceRetries.delete(member.id);
-        party.mediaStatus = "HD voice & video connected";
+        party.mediaStatus = (party.media.audio || party.media.video) ? "HD voice & video connected" : "Call connected";
         void applyPartySenderQuality(pc);
       } else if (st === "failed" || st === "disconnected") {
         const tries = party.iceRetries.get(member.id) || 0;
-        if (tries < 2 && party.selfId.localeCompare(member.id) < 0 && pc.signalingState === "stable") {
-          party.iceRetries.set(member.id, tries + 1);
-          party.mediaStatus = "Reconnecting call…";
-          pc.createOffer({ iceRestart: true }).then(async offer => {
-            const tuned = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
-            await pc.setLocalDescription(tuned);
-            partySignal(member.id, { type: "offer", sdp: tuned });
-          }).catch(() => {});
-        } else {
-          party.mediaStatus = "Call network interrupted. Some strict mobile/NAT firewalls may require a TURN server.";
+        if (tries < 2 && party.selfId.localeCompare(member.id) < 0 && !party.iceTimers.has(member.id)) {
+          const waitMs = st === "failed" ? 200 : 2500;
+          const tid = setTimeout(() => {
+            party.iceTimers.delete(member.id);
+            if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.signalingState !== "stable") return;
+            party.iceRetries.set(member.id, tries + 1);
+            party.mediaStatus = "Reconnecting call…";
+            pc.createOffer({ iceRestart: true }).then(async offer => {
+              const tuned = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
+              await pc.setLocalDescription(tuned);
+              partySignal(member.id, { type: "offer", sdp: tuned });
+            }).catch(() => {});
+          }, waitMs);
+          party.iceTimers.set(member.id, tid);
+        } else if (tries >= 2) {
+          party.mediaStatus = "Call network interrupted. Strict mobile/NAT firewalls may require a TURN server.";
         }
       }
       const statusEl = $("#partyLayer .party-media-status");
@@ -407,7 +415,10 @@
     const data = payload.data;
     try {
       if (data.type === "offer") {
-        if (pc.signalingState !== "stable" && party.selfId.localeCompare(payload.from) < 0) return;
+        if (pc.signalingState !== "stable") {
+          if (party.selfId.localeCompare(payload.from) < 0) return;
+          try { await pc.setLocalDescription({ type: "rollback" }); } catch {}
+        }
         await pc.setRemoteDescription(data.sdp);
         const queued = party.pendingIce.get(payload.from) || []; party.pendingIce.delete(payload.from);
         for (const candidate of queued) await pc.addIceCandidate(candidate);
@@ -431,20 +442,34 @@
     const members = Object.values(state).flat().map(entry => entry?.meta || entry).filter(entry => entry?.id);
     party.members = [...new Map(members.map(member => [member.id, member])).values()];
     party.members.forEach(member => { void partyPeer(member).catch(error => { console.warn("Watch party peer setup failed", error); party.mediaStatus = "Could not start the call connection in this browser."; if (!$("#partyLayer")?.hidden) partyRender(); }); });
-    [...party.peers.keys()].forEach(id => { if (!party.members.some(member => member.id === id)) { party.peers.get(id)?.close(); party.peers.delete(id); party.remoteStreams.delete(id); } });
+    [...party.peers.keys()].forEach(id => { if (!party.members.some(member => member.id === id)) { if (party.iceTimers.has(id)) { clearTimeout(party.iceTimers.get(id)); party.iceTimers.delete(id); } party.iceRetries.delete(id); party.pendingIce.delete(id); party.peerMedia.delete(id); party.peers.get(id)?.close(); party.peers.delete(id); party.remoteStreams.delete(id); } });
     if (!$("#partyLayer")?.hidden && party.id) partyRender();
   }
   async function partyToggleMedia(kind) {
     if (!party.channel || party.channelStatus !== "SUBSCRIBED") { party.mediaStatus = "Party connection is still starting. Try again in a moment."; partyRender(); return; }
     if (!navigator.mediaDevices?.getUserMedia) { party.mediaStatus = "This browser cannot access the microphone or camera."; partyRender(); return; }
     try {
-      const wantConstraints = kind === "video" ? PARTY_VIDEO_CONSTRAINTS : PARTY_AUDIO_CONSTRAINTS;
-      if (!party.localStream) party.localStream = await navigator.mediaDevices.getUserMedia(kind === "video" ? { video: wantConstraints, audio: false } : { audio: wantConstraints, video: false });
-      else if (!party.localStream.getTracks().some(track => track.kind === kind)) {
-        const extra = await navigator.mediaDevices.getUserMedia({ [kind]: wantConstraints });
-        extra.getTracks().forEach(track => party.localStream.addTrack(track));
+      const acquireTrack = async k => {
+        const tiers = k === "video"
+          ? [PARTY_VIDEO_CONSTRAINTS, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: "user" }, true]
+          : [PARTY_AUDIO_CONSTRAINTS, { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, true];
+        let lastErr = null;
+        for (const c of tiers) {
+          try { return await navigator.mediaDevices.getUserMedia({ [k]: c }); }
+          catch (err) {
+            lastErr = err;
+            if (err?.name !== "OverconstrainedError" && err?.name !== "TypeError") throw err;
+          }
+        }
+        throw lastErr;
+      };
+      if (!party.localStream) party.localStream = new MediaStream();
+      party.localStream.getTracks().filter(tr => tr.kind === kind && tr.readyState === "ended").forEach(tr => party.localStream.removeTrack(tr));
+      if (!party.localStream.getTracks().some(tr => tr.kind === kind && tr.readyState === "live")) {
+        const extra = await acquireTrack(kind);
+        extra.getTracks().forEach(tr => party.localStream.addTrack(tr));
       }
-      const track = party.localStream.getTracks().find(item => item.kind === kind);
+      const track = party.localStream.getTracks().find(item => item.kind === kind && item.readyState === "live");
       if (track) {
         try { track.contentHint = kind === "video" ? "motion" : "speech"; } catch {}
         track.enabled = !party.media[kind];
@@ -453,6 +478,7 @@
           const transceiver = pc.getTransceivers().find(item => item.receiver?.track?.kind === track.kind);
           if (transceiver) void transceiver.sender.replaceTrack(track).then(() => applyPartySenderQuality(pc)).catch(() => {});
         });
+        partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
       }
       party.mediaStatus = party.members.length > 1 && ![...party.peers.values()].some(pc => pc.connectionState === "connected") ? "Device ready · waiting for your friend’s call connection" : "";
       partyRender();
@@ -477,7 +503,8 @@
       if (!targetId) return;
       const mismatch = targetId !== player.id || targetEp !== Number(player.ep || 1) || targetSe !== Number(player.season || 1);
       if (mismatch) {
-        openPlayer(targetId, targetEp, 0, targetSe, targetTime);
+        if (event.type === "play" && getSignedInUserId()) openPlayer(targetId, targetEp, 0, targetSe, targetTime);
+        else if (event.type === "sync" && player.id === null && getSignedInUserId() && !party.host && !party.autoOpenedOnce) { party.autoOpenedOnce = true; openPlayer(targetId, targetEp, 0, targetSe, targetTime); }
       } else {
         const drift = Math.abs(targetTime - Math.floor(player.t || 0));
         if (drift > 8 || event.type === "play") {
@@ -510,6 +537,7 @@
         party.selfId = `${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
         party.channel.on("broadcast", { event: "party" }, ({ payload }) => {
           if (payload?.type === "chat") { party.messages.push(payload); partyAppendChat(payload); }
+          else if (payload?.type === "media-state" && payload.id) { party.peerMedia.set(payload.id, { audio: Boolean(payload.audio), video: Boolean(payload.video) }); partyAttachMedia(); }
           else if (payload?.type === "request-sync" && party.host) partyBroadcastState("play");
           else partyApply(payload);
         });
@@ -2774,7 +2802,7 @@
       partyJoinRoom(id, false, null); return;
     }
     if (t.closest("[data-party-copy]")) { navigator.clipboard?.writeText(partyRoomUrl()).then(() => toast("Party invite copied")); return; }
-    if (t.closest("[data-party-leave]")) { if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.remoteStreams.clear(); party.pendingIce.clear(); party.iceRetries.clear(); party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
+    if (t.closest("[data-party-leave]")) { if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.remoteStreams.clear(); party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.iceRetries.clear(); party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
 
     const headingToggle = t.closest("[data-toggle-player-heading]");
     if (headingToggle) {
