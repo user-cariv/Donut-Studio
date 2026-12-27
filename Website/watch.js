@@ -1575,7 +1575,7 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|adcash\.com|profitableratecpm\.com|highperformanceformat\.com)$/i;
   let shieldBlockedCount = 0;
 
   function isBlockedEmbed(rawUrl) {
@@ -1600,15 +1600,20 @@
       }
       return nativeOpen ? nativeOpen(url, target, features) : null;
     };
+    document.addEventListener("click", ev => {
+      if (player.id === null) return;
+      const a = ev.target?.closest?.("#playerScreen a[target]");
+      if (a && String(a.getAttribute("target") || "").toLowerCase() === "_blank") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        shieldBlockedCount++;
+      }
+    }, true);
   }
   installPopupShield();
 
   function normalizeEmbedUrl(rawUrl) {
-    const s = String(rawUrl || "");
-    // Strip 1anime popup-ad wrapper to load the clean megaplay player directly
-    const mp = s.match(/^https:\/\/1anime\.site\/megaplay\/stream\/(.+)$/i);
-    if (mp) return `https://megaplay.buzz/stream/${mp[1]}`;
-    return s;
+    return String(rawUrl || "");
   }
 
   function withResumeTime(url, resumeSec) {
@@ -1642,21 +1647,18 @@
     const tmdbSeg = tt === "movie" ? `movie/${tmdb}` : `tv/${tmdb}/${se}/${epNum}`;
     const epArg = tt === "movie" ? 1 : epNum;
 
-    // Prefer the HD source first, with exact AniList SUB/DUB sources kept as fallbacks.
+    // Verified ad-free, sandbox-safe servers ONLY (megaplay.buzz injects nekostream.site ads + blocks sandbox).
     if (al) {
-      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
       list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: true });
+      list.push({ type: "SUB HD", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: true });
       if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
         list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: true });
       }
     }
-    // Secondary TMDB-backed clean servers — skip heavy ad-script vidgold on Smart TVs
+    // Always add TMDB-backed fallbacks so if an AniList route stalls, S4/S5 play immediately.
     if (tmdb) {
+      list.push({ type: "FAST HD", name: `S${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
       list.push({ type: "1080p", name: `S${list.length + 1}`, url: `https://vidlink.pro/${tmdbSeg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true });
-      if (!al) {
-        list.push({ type: "FAST HD", name: `S${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
-      }
-      // Only clean sandbox-safe servers are enabled (vidly.pro is dead; vidgold.net serves heavy popup ads).
     }
 
     return list;
@@ -1671,7 +1673,7 @@
     // Clean sandbox-safe servers only (player.autoembed.me ships popunder/tracker scripts; vidly.pro is dead; vidgold.net serves heavy ads).
     const vidlink = { type: "1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
     const vidnest = { type: "FAST HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
-    const ordered = [vidlink, vidnest];
+    const ordered = [vidnest, vidlink];
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
@@ -1706,7 +1708,7 @@
           type: (el.dataset.type || "sub").toUpperCase(),
           name: (el.dataset.serverName || "Server").trim(),
           url,
-          sandboxSafe: /vidlink\.pro|vidnest\.fun|megaplay\.buzz/i.test(url)
+          sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(url)
         });
       }
     }
@@ -2112,7 +2114,7 @@
       : "";
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
