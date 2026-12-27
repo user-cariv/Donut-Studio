@@ -656,7 +656,7 @@ jobs:
           cp Website/ad-blocker/index.html _site/ad-blocker/
           cp Website/attendance.{html,css,js} Website/attendance-sw.js _site/
           cp Website/attendance/index.html _site/attendance/
-          cp Website/account-settings.{html,css,js} Website/account.css Website/account.js Website/default-avatar.png _site/
+          cp Website/account-settings.{html,css,js} Website/account.css Website/account.js Website/default-avatar.png Website/account-avatar-male.png Website/account-avatar-female.png _site/
           cp Website/account-settings/index.html _site/account-settings/
           cp Website/subscription.{html,css,js} _site/
           cp Website/subscription/index.html _site/subscription/
