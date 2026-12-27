@@ -595,7 +595,7 @@
       navigate({ view: 'games', cat: '', plat: '', q: '', page: 1 });
     });
     document.querySelectorAll('#pager a[data-page]').forEach(a => {
-      a.onclick = e => { e.preventDefault(); state.page = Number(a.dataset.page) || 1; render(); scrollTo({ top: 0, behavior: 'smooth' }); };
+      a.onclick = e => { e.preventDefault(); state.page = Number(a.dataset.page) || 1; render(); scrollTo({ top: 0, behavior: document.body.classList.contains('tv-mode') ? 'auto' : 'smooth' }); };
     });
   }
 
@@ -1205,7 +1205,7 @@
     gameSessionActive = false;
     state.view = 'home'; state.cat = ''; state.plat = ''; state.game = ''; state.q = ''; state.sort = 'played'; state.page = 1;
     state.f = { phone: false, mp: false, own: false, pad: false, newOnly: false };
-    pushUrlState(); render(); scrollTo({ top: 0, behavior: 'smooth' });
+    pushUrlState(); render(); scrollTo({ top: 0, behavior: document.body.classList.contains('tv-mode') ? 'auto' : 'smooth' });
   }
 
   function navigate(patch) {
@@ -1214,7 +1214,7 @@
     }
     Object.assign(state, patch);
     if (patch.view && patch.view !== 'games') state.f.newOnly = false;
-    pushUrlState(); render(); scrollTo({ top: 0, behavior: 'smooth' });
+    pushUrlState(); render(); scrollTo({ top: 0, behavior: document.body.classList.contains('tv-mode') ? 'auto' : 'smooth' });
   }
 
   const getSignedInUser = () => window.DonutAccount?.getUser?.() || null;
@@ -1325,7 +1325,7 @@
       toTopBtn.hidden = false;
       const syncTop = () => toTopBtn.classList.toggle('on', scrollY > innerHeight * 0.6);
       addEventListener('scroll', syncTop, { passive: true }); syncTop();
-      toTopBtn.onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+      toTopBtn.onclick = () => scrollTo({ top: 0, behavior: document.body.classList.contains('tv-mode') ? 'auto' : 'smooth' });
     }
     addEventListener('resize', () => syncNavPill(true), { passive: true });
     addEventListener('popstate', () => {
@@ -1357,8 +1357,9 @@
     });
 
     /* ---- Smart TV / Remote D-Pad Navigation ---- */
+    const FORCE_TV_PARAM = /[?&]app=tv(?:&|$)/i.test(location.search);
     const TV_UA_RX = /Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i;
-    let tvMode = TV_UA_RX.test(navigator.userAgent || '');
+    let tvMode = TV_UA_RX.test(navigator.userAgent || '') || FORCE_TV_PARAM;
     if (tvMode) {
       document.documentElement.classList.add('tv-mode');
       document.body.classList.add('tv-mode');
@@ -1432,11 +1433,33 @@
     };
 
     addEventListener('pointerdown', () => {
-      if (!TV_UA_RX.test(navigator.userAgent || '') && tvMode) {
+      if (!FORCE_TV_PARAM && !TV_UA_RX.test(navigator.userAgent || '') && tvMode) {
         tvMode = false;
+        document.documentElement.classList.remove('tv-mode');
         document.body.classList.remove('tv-mode');
       }
     }, { passive: true });
+
+    // rAF-coalesced Smart TV remote scroll wheel support across Donut Games
+    let dgWheelRaf = 0;
+    let dgWheelPending = 0;
+    window.addEventListener('wheel', e => {
+      if (!tvMode) return;
+      const raw = e.deltaY || 0;
+      if (!raw) return;
+      const px = e.deltaMode === 1 ? raw * 36 : e.deltaMode === 2 ? raw * window.innerHeight * 0.8 : raw;
+      const dy = Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.45;
+      if (e.target?.closest?.('.player iframe')) return;
+      dgWheelPending += dy;
+      if (!dgWheelRaf) {
+        dgWheelRaf = requestAnimationFrame(() => {
+          const y = dgWheelPending;
+          dgWheelPending = 0;
+          dgWheelRaf = 0;
+          window.scrollBy(0, y);
+        });
+      }
+    }, { passive: true, capture: true });
 
     addEventListener('keydown', e => {
       const ae = document.activeElement;

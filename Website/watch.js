@@ -889,7 +889,7 @@
         const atLbl = (x.isComic || x.isSport) ? "" : (c.t > 5 ? ` · At ${fmtTime(c.t)}` : "");
         const thumbImg = tvImg(x.art || x.poster, true);
         const thumbBg = thumbImg
-          ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="${tvMode ? "eager" : "lazy"}" decoding="async">`
+          ? `<img class="poster-img" src="${esc(thumbImg)}" alt="" loading="lazy" decoding="async">`
           : `<div class="glyph" style="font-size:${glSize(x, 74)}px">${esc(x.gl)}</div>`;
         const thumbStyle = (tvMode && thumbImg) ? "" : ` style="background:${grad(x)}"`;
         return `<div class="cw-card"><div class="cw-thumb" tabindex="0" role="button" aria-label="Resume ${esc(x.t)}"${thumbStyle} data-play-id="${x.id}" data-play-ep="${c.ep}" data-play-pct="${c.pct}" data-play-time="${c.t || 0}" data-play-season="${c.season || 1}">`
@@ -2081,7 +2081,7 @@
 
   function scrollToBrowse() {
     const el = document.getElementById("browseSec");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (el) el.scrollIntoView({ behavior: tvMode ? "auto" : "smooth", block: "start" });
   }
 
   function setSection(sec) {
@@ -2105,7 +2105,7 @@
   function navGo(key) {
     const sec = key === "home" ? "Home" : key === "comics" ? "Comics & Manga" : key === "cinema" ? "Cinema" : key === "cartoons" ? "Cartoons" : key === "sports" ? "Sports" : "Anime";
     setSection(sec);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: tvMode ? "auto" : "smooth" });
   }
 
   function openWatchlist() {
@@ -2124,7 +2124,7 @@
       if (first) setSection(first.section);
     }
     const el = document.getElementById("watchlistSec");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (el) el.scrollIntoView({ behavior: tvMode ? "auto" : "smooth", block: "start" });
   }
 
   function openSearch() {
@@ -2386,14 +2386,14 @@
     const rowBtn = t.closest("[data-row-arrow]");
     if (rowBtn) {
       const row = rowBtn.parentElement?.querySelector(".row");
-      if (row) row.scrollBy({ left: Number(rowBtn.dataset.rowArrow) * row.clientWidth * 0.8, behavior: "smooth" });
+      if (row) row.scrollBy({ left: Number(rowBtn.dataset.rowArrow) * row.clientWidth * 0.8, behavior: tvMode ? "auto" : "smooth" });
       return;
     }
 
     const headArrow = t.closest("[data-scroll-row]");
     if (headArrow) {
       const row = document.getElementById(headArrow.dataset.scrollRow);
-      if (row) row.scrollBy({ left: Number(headArrow.dataset.dir) * row.clientWidth * 0.8, behavior: "smooth" });
+      if (row) row.scrollBy({ left: Number(headArrow.dataset.dir) * row.clientWidth * 0.8, behavior: tvMode ? "auto" : "smooth" });
       return;
     }
 
@@ -2578,8 +2578,9 @@
     return false;
   }
 
+  const FORCE_TV_PARAM = /[?&]app=tv(?:&|$)/i.test(location.search);
   document.addEventListener("pointerdown", () => {
-    if (!TV_UA_RX.test(navigator.userAgent || "") && tvMode) {
+    if (!FORCE_TV_PARAM && !TV_UA_RX.test(navigator.userAgent || "") && tvMode) {
       tvMode = false;
       document.documentElement.classList.remove("tv-mode");
       document.body.classList.remove("tv-mode");
@@ -2587,12 +2588,15 @@
     }
   }, { passive: true });
 
-  // LG webOS Magic Remote scroll wheel support across ALL tabs, overlays & search (passive, zero compositor stall)
+  // LG webOS Magic Remote scroll wheel support — rAF-coalesced, zero forced reflows, works on ALL pages & overlays
   function tvWheelDelta(val, mode) {
     if (!val) return 0;
     const px = mode === 1 ? val * 36 : mode === 2 ? val * window.innerHeight * 0.8 : val;
-    return Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.4;
+    return Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.45;
   }
+  let tvWheelRaf = 0;
+  let tvWheelPendingY = 0;
+  let tvWheelPendingTarget = null;
   window.addEventListener("wheel", ev => {
     if (!tvMode) return;
     const rawY = ev.deltaY || 0;
@@ -2603,7 +2607,7 @@
 
     // 1. Search suggestion list
     const sug = tgt?.closest?.("#suggest");
-    if (sug && sug.scrollHeight > sug.clientHeight + 4 && dy) {
+    if (sug && dy) {
       sug.scrollTop += dy;
       return;
     }
@@ -2613,28 +2617,45 @@
     if (overlay && overlay.classList.contains("open")) {
       if (tgt?.closest?.(".screen")) return;
       const oRow = tgt?.closest?.(".row");
-      if (oRow && oRow.scrollWidth > oRow.clientWidth + 4 && (Math.abs(rawX) > Math.abs(rawY) || (ev.shiftKey && rawY))) {
+      if (oRow && (Math.abs(rawX) > Math.abs(rawY) || (ev.shiftKey && rawY))) {
         oRow.scrollLeft += Math.abs(rawX) > Math.abs(rawY) ? dx : dy;
         return;
       }
-      if (dy && overlay.scrollHeight > overlay.clientHeight + 4) {
-        overlay.scrollTop += dy;
+      if (dy) {
+        tvWheelPendingTarget = overlay;
+        tvWheelPendingY += dy;
+        if (!tvWheelRaf) {
+          tvWheelRaf = requestAnimationFrame(() => {
+            const y = tvWheelPendingY;
+            const target = tvWheelPendingTarget;
+            tvWheelPendingY = 0;
+            tvWheelRaf = 0;
+            if (target && target !== window) target.scrollTop += y;
+            else window.scrollBy(0, y);
+          });
+        }
       }
       return;
     }
 
-    // 3. Main tabs: Home, Anime, Cinema, Cartoons & Sports
+    // 3. Horizontal shelves (horizontal wheel or Shift+wheel)
     const row = tgt?.closest?.(".row");
-    if (row && row.scrollWidth > row.clientWidth + 4 && (Math.abs(rawX) > Math.abs(rawY) || (ev.shiftKey && rawY))) {
+    if (row && (Math.abs(rawX) > Math.abs(rawY) || (ev.shiftKey && rawY))) {
       row.scrollLeft += Math.abs(rawX) > Math.abs(rawY) ? dx : dy;
       return;
     }
+
+    // 4. Main vertical scroll across Home, Anime, Comics & Manga, Cinema, Cartoons & Sports
     if (dy) {
-      const prev = window.pageYOffset || document.documentElement.scrollTop || 0;
-      window.scrollBy(0, dy);
-      if ((window.pageYOffset || document.documentElement.scrollTop || 0) === prev && document.documentElement.scrollHeight > window.innerHeight + 4) {
-        document.documentElement.scrollTop += dy;
-        document.body.scrollTop += dy;
+      tvWheelPendingTarget = window;
+      tvWheelPendingY += dy;
+      if (!tvWheelRaf) {
+        tvWheelRaf = requestAnimationFrame(() => {
+          const y = tvWheelPendingY;
+          tvWheelPendingY = 0;
+          tvWheelRaf = 0;
+          window.scrollBy(0, y);
+        });
       }
     }
   }, { passive: true, capture: true });
@@ -2742,7 +2763,7 @@
         const first = byId(state.continueWatching[0].id);
         if (first) setSection(first.section);
       }
-      document.getElementById("cwSec")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("cwSec")?.scrollIntoView({ behavior: tvMode ? "auto" : "smooth", block: "start" });
     }
   });
 

@@ -216,7 +216,7 @@
       wrap.querySelectorAll(".cw-arrow").forEach(btn => {
         btn.addEventListener("click", () => {
           const dir = Number(btn.dataset.dir || 1);
-          row.scrollBy({ left: dir * Math.max(300, row.clientWidth * 0.8), behavior: "smooth" });
+          row.scrollBy({ left: dir * Math.max(300, row.clientWidth * 0.8), behavior: document.body.classList.contains("tv-mode") ? "auto" : "smooth" });
         });
       });
       requestAnimationFrame(sync);
@@ -304,11 +304,21 @@
     if (/Web0S|webOS|NetCast|Tizen|SMART-TV|SmartTV|Android.*TV|BRAVIA|AFT[A-Z0-9]|MIBOX|SHIELD|GoogleTV|Hisense|VIDAA|Viera|Opera TV|HbbTV|AppleTV|Xbox|PlayStation/i.test(navigator.userAgent || "") || /[?&]app=tv(?:&|$)/i.test(location.search)) {
       document.documentElement.classList.add("tv-mode");
       document.body.classList.add("tv-mode");
+      let cwWheelRaf = 0;
+      let cwWheelPending = 0;
       window.addEventListener("wheel", ev => {
         const raw = ev.deltaY || 0;
         if (!raw) return;
         const px = ev.deltaMode === 1 ? raw * 36 : ev.deltaMode === 2 ? raw * window.innerHeight * 0.8 : raw;
-        window.scrollBy(0, Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.4);
+        cwWheelPending += Math.abs(px) < 48 ? Math.sign(px) * 140 : px * 1.45;
+        if (!cwWheelRaf) {
+          cwWheelRaf = requestAnimationFrame(() => {
+            const y = cwWheelPending;
+            cwWheelPending = 0;
+            cwWheelRaf = 0;
+            window.scrollBy(0, y);
+          });
+        }
       }, { passive: true, capture: true });
     }
     document.addEventListener("keydown", ev => {
