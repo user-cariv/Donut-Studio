@@ -1805,7 +1805,9 @@
       + (x.isComic ? `<a class="player-tool-btn" href="${esc(x.readUrl)}" target="_blank" rel="noopener" style="text-decoration:none">Open Tab ↗</a>` : "")
       + `<button type="button" class="player-tool-btn" data-open-detail="${x.id}">${x.isComic || x.isSport || x.type === "Movie" ? "Details" : "Episodes"}</button>`
       + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button>`
-      + `</div></div></div>`;
+      + `</div></div>`
+      + (hasEmbed ? `<button type="button" class="player-heading-toggle" data-toggle-player-heading aria-expanded="true" aria-label="Hide player heading" title="Hide player heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>` : "")
+      + `</div>`;
 
     if (hasEmbed) {
       const frame = $("#watchFrame");
@@ -2436,6 +2438,18 @@
     }
     if (t.closest("[data-party-copy]")) { navigator.clipboard?.writeText(partyRoomUrl()).then(() => toast("Party invite copied")); return; }
     if (t.closest("[data-party-leave]")) { party.channel?.unsubscribe?.(); party.channel = null; party.id = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; $("#partyFab")?.setAttribute("aria-expanded", "false"); return; }
+
+    const headingToggle = t.closest("[data-toggle-player-heading]");
+    if (headingToggle) {
+      const sheet = headingToggle.closest(".player-sheet.has-stream");
+      if (sheet) {
+        const collapsed = sheet.classList.toggle("heading-collapsed");
+        headingToggle.setAttribute("aria-expanded", String(!collapsed));
+        headingToggle.setAttribute("aria-label", collapsed ? "Show player heading" : "Hide player heading");
+        headingToggle.title = collapsed ? "Show player heading" : "Hide player heading";
+      }
+      return;
+    }
 
     const closeBtn = t.closest("[data-close-overlay]");
     if (closeBtn || t === $("#overlay")) {
