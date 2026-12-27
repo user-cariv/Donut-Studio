@@ -2755,7 +2755,7 @@
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("f1-data.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("comics-manga-catalog.json?v=202612271400").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("comics-manga-catalog.json?v=202612270852").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     const comicItems = Array.isArray(comicRaw?.items) ? comicRaw.items : [];
     let f1Sessions = Array.isArray(f1Raw?.sessions) ? f1Raw.sessions : [];

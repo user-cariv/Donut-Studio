@@ -62,8 +62,8 @@ function cleanDesc(s) {
   return decodeHtml(s).slice(0, 320);
 }
 
-async function fetchWeebCentralManga(limit = 56) {
-  const url = "https://weebcentral.com/search/data?sort=Popularity&order=Descending&display_mode=Full+Display";
+async function fetchWeebCentralManga(limit = 32, sort = "Popularity") {
+  const url = `https://weebcentral.com/search/data?sort=${encodeURIComponent(sort)}&order=Descending&display_mode=Full+Display`;
   const r = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36" },
     signal: AbortSignal.timeout(15000)
@@ -179,45 +179,72 @@ async function main() {
   const prevManga = prevItems.filter(x => x?.sub === "Manga");
   const prevComicById = new Map(prevItems.filter(x => x?.sub === "Comics").map(x => [x.cmId, x]));
 
-  let wcManga = [];
-  try {
-    wcManga = await fetchWeebCentralManga(56);
-  } catch (e) {
-    console.warn("[WeebCentral]", e.message);
-  }
-  const alMap = await fetchAniListMangaMap();
+  const [popRes, latestRes, recentRes, alMap] = await Promise.all([
+    fetchWeebCentralManga(32, "Popularity").catch(e => { console.warn("[WeebCentral Popularity]", e.message); return []; }),
+    fetchWeebCentralManga(32, "Latest Updates").catch(e => { console.warn("[WeebCentral Latest]", e.message); return []; }),
+    fetchWeebCentralManga(32, "Recently Added").catch(e => { console.warn("[WeebCentral Recent]", e.message); return []; }),
+    fetchAniListMangaMap()
+  ]);
   const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-  const manga = wcManga.length >= 15
-    ? wcManga.map((m, i) => {
-        const al = alMap.get(norm(m.t));
-        const chapters = al?.chapters ? `${al.chapters} Chapters` : "Ongoing Series";
-        const score = al?.averageScore ? Number((al.averageScore / 10).toFixed(1)) : Number((8.8 - (i % 10) * 0.1).toFixed(1));
-        const poster = al?.coverImage?.extraLarge || al?.coverImage?.large || m.p;
-        return {
-          cmId: `wc-${m.wcId}`,
-          al: al?.id || 0,
-          t: m.t,
-          y: al?.startDate?.year || 2024,
-          sub: "Manga",
-          type: "Manga",
-          e: chapters,
-          n: al?.chapters || 0,
-          s: score,
-          a: "13+",
-          g: Array.isArray(al?.genres) && al.genres.length ? al.genres.slice(0, 4) : ["Manga", "Action"],
-          p: poster,
-          art: al?.bannerImage || poster,
-          d: al?.description ? cleanDesc(al.description) : `Read ${m.t} chapters directly on Donut Watch via WeebCentral.`,
-          url: m.url,
-          source: "weebcentral",
-          embed: true,
-          tag: i < 12 ? "trending" : ""
-        };
-      })
-    : prevManga;
+  // Additive merge: keep all existing manga in place, update chapter counts when higher,
+  // and append newly added / newly updated manga without removing existing series or breaking UI order.
+  const mangaById = new Map(prevManga.map(x => [x.cmId, { ...x }]));
+  const manga = [...mangaById.values()];
+  const MAX_MANGA = 240;
+  let addedCount = 0;
+  let updatedChapters = 0;
 
-  console.log(`Built ${manga.length} manga (${manga.filter(x => x.al).length} AniList-enriched). Fetching comic covers...`);
+  const incoming = [...popRes, ...latestRes, ...recentRes];
+  for (let i = 0; i < incoming.length; i++) {
+    const m = incoming[i];
+    const cmId = `wc-${m.wcId}`;
+    const al = alMap.get(norm(m.t));
+    const existing = mangaById.get(cmId);
+
+    if (existing) {
+      if (al?.chapters && Number(al.chapters) > Number(existing.n || 0)) {
+        existing.n = Number(al.chapters);
+        existing.e = `${al.chapters} Chapters`;
+        updatedChapters++;
+      }
+      if (!existing.al && al?.id) {
+        existing.al = al.id;
+        if (al.bannerImage && existing.art === existing.p) existing.art = al.bannerImage;
+      }
+      continue;
+    }
+
+    if (manga.length >= MAX_MANGA) continue;
+    const chapters = al?.chapters ? `${al.chapters} Chapters` : "Ongoing Series";
+    const score = al?.averageScore ? Number((al.averageScore / 10).toFixed(1)) : Number((8.5 - (i % 8) * 0.1).toFixed(1));
+    const poster = al?.coverImage?.extraLarge || al?.coverImage?.large || m.p;
+    const entry = {
+      cmId,
+      al: al?.id || 0,
+      t: m.t,
+      y: al?.startDate?.year || new Date().getUTCFullYear(),
+      sub: "Manga",
+      type: "Manga",
+      e: chapters,
+      n: al?.chapters || 0,
+      s: score,
+      a: "13+",
+      g: Array.isArray(al?.genres) && al.genres.length ? al.genres.slice(0, 4) : ["Manga", "Action"],
+      p: poster,
+      art: al?.bannerImage || poster,
+      d: al?.description ? cleanDesc(al.description) : `Read ${m.t} chapters directly on Donut Watch via WeebCentral.`,
+      url: m.url,
+      source: "weebcentral",
+      embed: true,
+      tag: ""
+    };
+    mangaById.set(cmId, entry);
+    manga.push(entry);
+    addedCount++;
+  }
+
+  console.log(`Merged manga: total=${manga.length} (added=${addedCount}, chapterUpdates=${updatedChapters}). Fetching comic covers...`);
 
   const comics = [];
   for (let i = 0; i < FLAGSHIP_COMICS.length; i += 6) {
