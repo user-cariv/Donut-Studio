@@ -1010,7 +1010,9 @@ body .player-sheet.has-stream .player-bar{
   background:rgba(24,26,32,.68);-webkit-backdrop-filter:blur(28px) saturate(175%);backdrop-filter:blur(28px) saturate(175%);
   box-shadow:0 24px 64px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.18)
 }
-body.dw-streaming .overlay{overflow:hidden!important;padding:0!important}
+html.dw-streaming{height:100%!important;overflow:hidden!important;overscroll-behavior:none!important}
+html.dw-streaming body{position:fixed!important;inset:0;width:100%!important;height:100dvh!important;overflow:hidden!important;overscroll-behavior:none!important}
+html.dw-streaming .overlay,body.dw-streaming .overlay{overflow:hidden!important;padding:0!important}
 body .player-sheet.has-stream .player-bar{padding-right:72px;transition:opacity .2s ease,transform .24s ease,visibility .2s ease}
 body .player-sheet.has-stream .player-bar-title{grid-area:title;min-width:0;flex:none}
 body .player-sheet.has-stream .player-servers{grid-area:servers;min-width:0;max-width:100%;width:100%;flex-wrap:wrap;overflow:visible;justify-content:flex-start}

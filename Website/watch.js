@@ -1748,15 +1748,14 @@
     const epTag = x.isComic ? (x.isManga ? "MANGA" : "COMICS") : (x.isSport ? (x.isHighlight ? "HIGHLIGHTS" : (x.isLive ? "LIVE" : "HD")) : epLabel);
     const hasEmbed = Boolean(player.embedUrl) && !isBlockedEmbed(player.embedUrl);
     document.body.classList.toggle("dw-streaming", hasEmbed);
+    document.documentElement.classList.toggle("dw-streaming", hasEmbed);
     const liveUrl = hasEmbed ? withResumeTime(player.embedUrl, player.t) : "";
-    const popupSafeEmbed = hasEmbed && /(?:^|\.)vidnest\.fun$/i.test(new URL(player.embedUrl).hostname);
-    const sandboxAttr = popupSafeEmbed ? ` sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"` : "";
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
@@ -2275,6 +2274,7 @@
     if (o) o.classList.remove("open");
     document.body.classList.remove("dw-playing");
     document.body.classList.remove("dw-streaming");
+      document.documentElement.classList.remove("dw-streaming");
     document.body.style.overflow = "";
     const host = $("#sheetHost");
     if (host) host.innerHTML = "";
