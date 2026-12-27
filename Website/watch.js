@@ -1206,7 +1206,7 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|gussiessmutchy\.com|wpnxiswpuyrfn\.icu)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com)$/i;
   let shieldBlockedCount = 0;
 
   function isBlockedEmbed(rawUrl) {
@@ -1239,11 +1239,6 @@
     // Strip 1anime popup-ad wrapper to load the clean megaplay player directly
     const mp = s.match(/^https:\/\/1anime\.site\/megaplay\/stream\/(.+)$/i);
     if (mp) return `https://megaplay.buzz/stream/${mp[1]}`;
-    // Strip autoembed.co popunder wrapper (gussiessmutchy.com) to load player.autoembed.me directly
-    const aeM = s.match(/^https?:\/\/(?:www\.)?autoembed\.co\/movie\/tmdb\/(\d+)/i);
-    if (aeM) return `https://player.autoembed.me/embed/movie/${aeM[1]}`;
-    const aeT = s.match(/^https?:\/\/(?:www\.)?autoembed\.co\/tv\/tmdb\/(\d+)-(\d+)-(\d+)/i);
-    if (aeT) return `https://player.autoembed.me/embed/tv/${aeT[1]}/${aeT[2]}/${aeT[3]}`;
     return s;
   }
 
@@ -1293,10 +1288,7 @@
       if (!al) {
         list.push({ type: "FAST HD", name: `S${list.length + 1}`, url: `https://vidnest.fun/${tmdbSeg}?lang=hi`, sandboxSafe: true });
       }
-      if (!tvMode) {
-        list.push({ type: "HINDI 4K", name: `S${list.length + 1}`, url: `https://vidly.pro/${tmdbSeg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false });
-        list.push({ type: "BACKUP", name: `S${list.length + 1}`, url: `https://player.vidgold.net/embed/${tmdbSeg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false });
-      }
+      // Only clean sandbox-safe servers are enabled (vidly.pro is dead; vidgold.net serves heavy popup ads).
     }
 
     return list;
@@ -1308,15 +1300,10 @@
     const se = Math.max(1, Number(season || 1));
     const epNum = Math.max(1, Number(ep || 1));
     const seg = x.tmdbType === "tv" ? `tv/${tmdb}/${se}/${epNum}` : `movie/${tmdb}`;
-    // Bypass autoembed.co popunder wrapper by calling player.autoembed.me directly (zero ad scripts, fast on webOS TV).
-    const autoembed = { type: "TV HD", name: "Server", url: `https://player.autoembed.me/embed/${seg}`, sandboxSafe: false };
+    // Clean sandbox-safe servers only (player.autoembed.me ships popunder/tracker scripts; vidly.pro is dead; vidgold.net serves heavy ads).
     const vidlink = { type: "1080p", name: "Server", url: `https://vidlink.pro/${seg}?primaryColor=ff7a18&secondaryColor=1a1d24&iconColor=ffffff&autoplay=true&title=false&poster=false&lang=hi`, sandboxSafe: true };
     const vidnest = { type: "FAST HD", name: "Server", url: `https://vidnest.fun/${seg}?lang=hi`, sandboxSafe: true };
-    const vidly = { type: "HINDI 4K", name: "Server", url: `https://vidly.pro/${seg}?color=ff7a18&autoplay=1&audioPicker=1&lang=hi&audio=hi&defaultAudio=hi&server=zephyr&logo=0&branding=0`, sandboxSafe: false };
-    const gold = { type: "BACKUP", name: "Server", url: `https://player.vidgold.net/embed/${seg}?primaryColor=ff7a18&autoplay=true&ads=ihateads&lang=hi`, sandboxSafe: false };
-    const ordered = tvMode
-      ? [autoembed, vidnest, vidlink]
-      : [vidlink, vidnest, autoembed, vidly, gold];
+    const ordered = tvMode ? [vidnest, vidlink] : [vidlink, vidnest];
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
@@ -1351,7 +1338,7 @@
           type: (el.dataset.type || "sub").toUpperCase(),
           name: (el.dataset.serverName || "Server").trim(),
           url,
-          sandboxSafe: /vidlink\.pro|vidnest\.fun/i.test(url)
+          sandboxSafe: /vidlink\.pro|vidnest\.fun|megaplay\.buzz/i.test(url)
         });
       }
     }
@@ -1744,9 +1731,11 @@
     const retryBtn = statusMsg?.canRetry
       ? `<button type="button" class="screen-retry-btn" data-play-id="${x.id}" data-play-ep="${player.ep}" data-play-time="${player.t || 0}" data-play-season="${player.season || 1}">Retry</button>`
       : "";
+    const activeSrv = player.servers[player.activeServerIdx] || null;
+    const sandboxAttr = activeSrv?.sandboxSafe ? ` sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"` : "";
     const screenContent = hasEmbed
       ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
-        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
+        + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
     const srvChips = player.servers.length > 1
@@ -2059,7 +2048,7 @@
       player.season = 1;
       player.dur = 3600;
       player.t = 0;
-      player.servers = [{ type: "MANGA", name: "Donut Watch", url: x.readUrl, lang: "EN" }];
+      player.servers = [{ type: "MANGA", name: "Donut Watch", url: x.readUrl, lang: "EN", sandboxSafe: true }];
       player.activeServerIdx = 0;
       player.embedUrl = x.readUrl;
       clearInterval(player.timer);
