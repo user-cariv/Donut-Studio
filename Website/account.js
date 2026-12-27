@@ -641,7 +641,7 @@
     const centeredLeft = rect.left + (rect.width / 2) - (dw / 2);
     const left = Math.max(12, Math.min(window.innerWidth - dw - 12, centeredLeft));
     const maxTop = Math.max(12, window.innerHeight - dropdown.offsetHeight - 12);
-    const top = Math.min(maxTop, rect.bottom + 10);
+    const top = Math.min(maxTop, rect.bottom + 16);
     dropdown.style.top = `${Math.round(top)}px`;
     dropdown.style.left = `${Math.round(left)}px`;
     dropdown.style.right = "auto";
