@@ -779,7 +779,8 @@ body.tv-mode .nav .logo{font-size:23px!important;gap:10px!important;flex:0 0 aut
 body.tv-mode .nav .logo .mark,body.tv-mode .nav .logo .mark svg{width:38px!important;height:38px!important}
 body.tv-mode .nav .nav-center{display:flex!important;align-items:center!important;justify-content:center!important;flex:1 1 auto!important;min-width:0!important}
 body.tv-mode .nav .nav-links{display:inline-flex!important;align-items:center!important;flex-wrap:nowrap!important;padding:4px!important;gap:2px!important;max-width:100%!important;border-radius:999px!important}
-body.tv-mode .nav .nav-links button{height:46px!important;min-height:46px!important;padding:0 clamp(16px,1.8vw,26px)!important;font-size:clamp(15px,1.35vw,18px)!important;font-weight:700!important;white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important}
+body.tv-mode .nav .nav-links button{height:46px!important;min-height:46px!important;padding:0 clamp(12px,1.35vw,22px)!important;font-size:clamp(14px,1.2vw,17px)!important;font-weight:700!important;white-space:nowrap!important;flex:0 0 auto!important;border-radius:999px!important}
+body.tv-mode .watch-choices{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:14px!important}
 body.tv-mode .sec-head h2{font-size:28px!important;letter-spacing:-.025em!important}
 body.tv-mode .sec-head .sub{font-size:15px!important}
 body.tv-mode .chips,body.tv-mode #chips,body.tv-mode .chips.type-chips{display:flex!important;flex-wrap:wrap!important;gap:10px!important;max-width:none!important;grid-template-columns:none!important}

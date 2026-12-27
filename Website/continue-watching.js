@@ -2,7 +2,8 @@
   "use strict";
 
   const STORE_PREFIX = "donut_watch_u_v3";
-  const SECTIONS = ["Anime", "Cinema", "Cartoons", "Sports"];
+  const SECTIONS = ["Anime", "Comics & Manga", "Cinema", "Cartoons", "Sports"];
+  const secId = sec => sec === "Comics & Manga" ? "comics" : sec.toLowerCase();
   const PLAY_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
   const LEFT_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg>';
   const RIGHT_SVG = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg>';
@@ -33,16 +34,32 @@
     try { return JSON.parse(localStorage.getItem(`${STORE_PREFIX}_${uid}`) || "null"); } catch { return null; }
   }
 
-  function mergeEntries(a, b) {
+  function mergeEntries(a, b, deletedMap) {
+    const del = deletedMap || {};
     const map = new Map();
     for (const it of [...(a || []), ...(b || [])]) {
       if (!it) continue;
       const key = it.k || (it.id !== undefined ? `id:${it.id}` : "");
       if (!key) continue;
+      const ts = Number(it.at || 0);
+      if (del[key] && Number(del[key]) >= ts) continue;
       const prev = map.get(key);
-      if (!prev || Number(it.at || 0) >= Number(prev.at || 0)) map.set(key, it);
+      if (!prev || ts >= Number(prev.at || 0)) map.set(key, it);
     }
     return [...map.values()].sort((x, y) => Number(y.at || 0) - Number(x.at || 0));
+  }
+
+  function readDeletedMap(uid) {
+    const local = readLocalStore(uid);
+    const lDel = (local && typeof local.cwDeleted === "object" && local.cwDeleted) ? local.cwDeleted : {};
+    const rDel = (window.DonutAccount?.getPreferences?.()?.watchCwDeleted && typeof window.DonutAccount.getPreferences().watchCwDeleted === "object")
+      ? window.DonutAccount.getPreferences().watchCwDeleted
+      : {};
+    const out = { ...lDel };
+    for (const [k, v] of Object.entries(rDel)) {
+      if (Number(v || 0) > Number(out[k] || 0)) out[k] = Number(v || 0);
+    }
+    return out;
   }
 
   function loadAllEntries() {
@@ -53,26 +70,39 @@
     const remoteList = Array.isArray(window.DonutAccount?.getPreferences?.()?.watchContinueWatching)
       ? window.DonutAccount.getPreferences().watchContinueWatching
       : [];
-    return mergeEntries(localList, remoteList);
+    return mergeEntries(localList, remoteList, readDeletedMap(uid));
   }
 
   function removeEntry(key) {
     const uid = getUid();
     if (!uid || !key) return;
+    const now = Date.now();
     const local = readLocalStore(uid) || {};
     local.continueWatching = (Array.isArray(local.continueWatching) ? local.continueWatching : [])
       .filter(it => (it.k || `id:${it.id}`) !== key);
+    local.cwDeleted = { ...(local.cwDeleted || {}), [key]: now };
     try { localStorage.setItem(`${STORE_PREFIX}_${uid}`, JSON.stringify(local)); } catch {}
     const remotePrefs = window.DonutAccount?.getPreferences?.() || {};
     const nextRemote = (Array.isArray(remotePrefs.watchContinueWatching) ? remotePrefs.watchContinueWatching : [])
       .filter(it => (it.k || `id:${it.id}`) !== key);
-    window.DonutAccount?.savePreferences?.({ ...remotePrefs, watchContinueWatching: nextRemote });
+    const nextDel = { ...(remotePrefs.watchCwDeleted || {}), [key]: now };
+    window.DonutAccount?.savePreferences?.({ ...remotePrefs, watchContinueWatching: nextRemote, watchCwDeleted: nextDel });
     rawEntries = rawEntries.filter(it => (it.k || `id:${it.id}`) !== key);
     render();
   }
 
-  function indexCatalogs(anime, cinema, cartoons, highlights, f1Data) {
+  function indexCatalogs(anime, cinema, cartoons, highlights, f1Data, comicsData) {
     const map = new Map();
+    for (const x of (comicsData?.items || [])) {
+      if (x?.cmId) map.set(`cm:${x.cmId}`, {
+        section: "Comics & Manga",
+        t: x.t || "Comics & Manga",
+        p: x.p || x.art || "",
+        badge: x.sub === "Manga" ? "MANGA" : "COMICS",
+        isMovie: true,
+        isComic: true
+      });
+    }
     for (const x of (anime || [])) {
       if (x?.aid) map.set(`aid:${x.aid}`, {
         section: "Anime",
@@ -165,7 +195,7 @@
     base.searchParams.set("se", String(it.season));
     base.searchParams.set("ep", String(it.ep));
     if (it.tSec > 0) base.searchParams.set("t", String(Math.floor(it.tSec)));
-    base.hash = it.section.toLowerCase();
+    base.hash = secId(it.section);
     return base.href;
   }
 
@@ -198,17 +228,17 @@
     const host = document.getElementById("cw-content");
     if (!host) return;
     const uid = getUid();
-    const counts = { Anime: 0, Cinema: 0, Cartoons: 0, Sports: 0 };
+    const counts = { Anime: 0, "Comics & Manga": 0, Cinema: 0, Cartoons: 0, Sports: 0 };
 
     if (!uid) {
       updateCounts(counts);
-      host.innerHTML = `<div class="cw-empty"><h2>Sign in to see Continue Watching</h2><p>Your Anime, Cinema, Cartoons, and Sports progress syncs automatically across Phone, Desktop, and Smart TV.</p><button type="button" class="cw-btn" id="cw-signin-btn">Sign In →</button></div>`;
+      host.innerHTML = `<div class="cw-empty"><h2>Sign in to see Continue Watching</h2><p>Your Anime, Comics &amp; Manga, Cinema, Cartoons, and Sports progress syncs automatically across Phone, Desktop, and Smart TV.</p><button type="button" class="cw-btn" id="cw-signin-btn">Sign In →</button></div>`;
       document.getElementById("cw-signin-btn")?.addEventListener("click", () => window.DonutAccount?.open?.("signin"));
       return;
     }
 
     const hydrated = rawEntries.map(resolveEntry).filter(Boolean);
-    const bySection = { Anime: [], Cinema: [], Cartoons: [], Sports: [] };
+    const bySection = { Anime: [], "Comics & Manga": [], Cinema: [], Cartoons: [], Sports: [] };
     for (const it of hydrated) {
       if (bySection[it.section]) bySection[it.section].push(it);
     }
@@ -218,20 +248,24 @@
     host.innerHTML = SECTIONS.map(sec => {
       const list = bySection[sec];
       const isSport = sec === "Sports";
+      const isComic = sec === "Comics & Manga";
+      const sid = secId(sec);
       const exploreUrl = new URL("watch/", document.baseURI);
-      exploreUrl.hash = sec.toLowerCase();
+      exploreUrl.hash = sid;
       const head = `<div class="cw-sec-head"><div class="cw-sec-title"><h2>${sec}</h2><span class="cw-sec-sub">${list.length ? `${list.length} title${list.length > 1 ? "s" : ""} · Pick up where you left off` : "Nothing started yet"}</span></div><a class="cw-sec-link" href="${esc(exploreUrl.href)}">Explore ${sec} →</a></div>`;
 
       if (!list.length) {
-        return `<section class="cw-section" id="sec-${sec.toLowerCase()}">${head}<div class="cw-empty-row"><div><strong>No ${sec} in Continue Watching yet</strong>${loadedCatalogs ? "" : " — loading synced history…"}</div><a class="cw-btn" href="${esc(exploreUrl.href)}">Browse ${sec}</a></div></section>`;
+        return `<section class="cw-section" id="sec-${sid}">${head}<div class="cw-empty-row"><div><strong>No ${sec} in Continue Watching yet</strong>${loadedCatalogs ? "" : " — loading synced history…"}</div><a class="cw-btn" href="${esc(exploreUrl.href)}">Browse ${sec}</a></div></section>`;
       }
 
       const cards = list.map(it => {
         const sub = isSport
           ? `Sports · ${it.left}`
-          : (it.isMovie ? `Movie${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}` : `S${it.season} · E${it.ep}${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}`);
+          : isComic
+            ? `${it.badge || "READ"}`
+            : (it.isMovie ? `Movie${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}` : `S${it.season} · E${it.ep}${it.tSec > 5 ? ` · At ${fmtTime(it.tSec)}` : ""}`);
         const img = it.p ? `<img src="${esc(it.p)}" alt="${esc(it.t)}" loading="lazy" decoding="async">` : "";
-        const bCls = `is-${sec.toLowerCase()}`;
+        const bCls = `is-${sid}`;
         return `<article class="cw-item${isSport ? " is-sport" : ""}">`
           + `<button type="button" class="cw-remove" data-remove="${esc(it.k)}" aria-label="Remove ${esc(it.t)}">×</button>`
           + `<a class="cw-thumb" href="${esc(watchResumeUrl(it))}" aria-label="Resume ${esc(it.t)}">`
@@ -245,7 +279,7 @@
           + `</article>`;
       }).join("");
 
-      return `<section class="cw-section" id="sec-${sec.toLowerCase()}">${head}<div class="cw-row-wrap${isSport ? " is-sport" : ""}"><button type="button" class="cw-arrow left" data-dir="-1" aria-label="Scroll ${sec} left">${LEFT_SVG}</button><div class="cw-row">${cards}</div><button type="button" class="cw-arrow right" data-dir="1" aria-label="Scroll ${sec} right">${RIGHT_SVG}</button></div></section>`;
+      return `<section class="cw-section" id="sec-${sid}">${head}<div class="cw-row-wrap${isSport ? " is-sport" : ""}"><button type="button" class="cw-arrow left" data-dir="-1" aria-label="Scroll ${sec} left">${LEFT_SVG}</button><div class="cw-row">${cards}</div><button type="button" class="cw-arrow right" data-dir="1" aria-label="Scroll ${sec} right">${RIGHT_SVG}</button></div></section>`;
     }).join("");
 
     host.querySelectorAll("[data-remove]").forEach(btn => {
@@ -288,14 +322,15 @@
     rawEntries = loadAllEntries();
     render();
 
-    const [anime, cinema, cartoons, highlights, f1Data] = await Promise.all([
+    const [anime, cinema, cartoons, highlights, f1Data, comicsData] = await Promise.all([
       fetch("aniwatch-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("cinema-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("cartoon-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("sports-highlights.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []),
-      fetch("f1-data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("f1-data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("comics-manga-catalog.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
-    indexCatalogs(anime, cinema, cartoons, highlights, f1Data);
+    indexCatalogs(anime, cinema, cartoons, highlights, f1Data, comicsData);
     loadedCatalogs = true;
     rawEntries = loadAllEntries();
     render();

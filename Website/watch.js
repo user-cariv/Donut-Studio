@@ -107,7 +107,9 @@
     heroIdx: 0,
     heroTimer: null,
     browseLimit: BROWSE_STEP,
-    continueWatching: []
+    continueWatching: [],
+    cwDeleted: {},
+    unloadedCW: []
   };
 
   const player = {
@@ -658,9 +660,13 @@
     return out;
   }
 
-  function mergeCWLists(localList, remoteList) {
+  function mergeCWLists(localList, remoteList, deletedMap) {
+    const del = deletedMap || {};
     const byItem = new Map();
     for (const c of [...(localList || []), ...(remoteList || [])]) {
+      const x = byId(c.id);
+      const key = x ? itemKey(x) : "";
+      if (key && del[key] && Number(del[key]) >= Number(c.at || 0)) continue;
       const prev = byItem.get(c.id);
       if (!prev || Number(c.at || 0) >= Number(prev.at || 0)) {
         byItem.set(c.id, c);
@@ -680,19 +686,26 @@
   function saveState(immediate = false) {
     const uid = getSignedInUserId();
     if (!uid) return;
-    const cwSerialized = serializeCW(state.continueWatching);
+    const cwLive = serializeCW(state.continueWatching);
+    const liveKeys = new Set(cwLive.map(c => c.k));
+    const keptUnloaded = (state.unloadedCW || []).filter(r => r?.k && !liveKeys.has(r.k) && !(state.cwDeleted[r.k] && Number(state.cwDeleted[r.k]) >= Number(r.at || 0)));
+    const cwSerialized = [...cwLive, ...keptUnloaded].sort((a, b) => Number(b.at || 0) - Number(a.at || 0)).slice(0, 20);
     const wlSerialized = serializeWatchlist(state.watchlist);
+    const likedSerialized = serializeWatchlist(state.liked);
     try {
       localStorage.setItem(`${STORE_PREFIX}_${uid}`, JSON.stringify({
         watchlist: state.watchlist,
         liked: state.liked,
-        continueWatching: cwSerialized
+        continueWatching: cwSerialized,
+        cwDeleted: state.cwDeleted
       }));
     } catch {}
     const pushCloud = () => {
       window.DonutAccount?.savePreferences?.({
         watchContinueWatching: cwSerialized,
-        watchWatchlist: wlSerialized
+        watchWatchlist: wlSerialized,
+        watchLiked: likedSerialized,
+        watchCwDeleted: state.cwDeleted
       }).catch?.(() => {});
     };
     clearTimeout(syncPrefTimer);
@@ -705,24 +718,53 @@
     state.watchlist = {};
     state.liked = {};
     state.continueWatching = [];
+    state.cwDeleted = {};
+    state.unloadedCW = [];
     if (!uid) return;
+    let localRawCW = [];
     try {
       const raw = localStorage.getItem(`${STORE_PREFIX}_${uid}`);
       if (raw) {
         const d = JSON.parse(raw);
         if (d.watchlist) state.watchlist = d.watchlist;
         if (d.liked) state.liked = d.liked;
-        state.continueWatching = hydrateCW(d.continueWatching);
+        if (d.cwDeleted && typeof d.cwDeleted === "object") state.cwDeleted = { ...d.cwDeleted };
+        if (Array.isArray(d.continueWatching)) {
+          localRawCW = d.continueWatching;
+          state.continueWatching = hydrateCW(d.continueWatching);
+        }
       }
     } catch {}
     const prefs = window.DonutAccount?.getPreferences?.() || {};
-    if (Array.isArray(prefs.watchContinueWatching) && prefs.watchContinueWatching.length) {
-      state.continueWatching = mergeCWLists(state.continueWatching, hydrateCW(prefs.watchContinueWatching));
+    if (prefs.watchCwDeleted && typeof prefs.watchCwDeleted === "object") {
+      for (const [k, v] of Object.entries(prefs.watchCwDeleted)) {
+        if (Number(v || 0) > Number(state.cwDeleted[k] || 0)) state.cwDeleted[k] = Number(v || 0);
+      }
+    }
+    const remoteRawCW = Array.isArray(prefs.watchContinueWatching) ? prefs.watchContinueWatching : [];
+    if (remoteRawCW.length) {
+      state.continueWatching = mergeCWLists(state.continueWatching, hydrateCW(remoteRawCW), state.cwDeleted);
+    } else {
+      state.continueWatching = mergeCWLists(state.continueWatching, [], state.cwDeleted);
+    }
+    // Preserve sp: Sports/F1 items not yet present in CATALOG before refreshLiveSports() finishes.
+    const seenUnloaded = new Set();
+    for (const r of [...localRawCW, ...remoteRawCW]) {
+      if (!r?.k || !String(r.k).startsWith("sp:") || findCatalogByItemKey(r.k) || seenUnloaded.has(r.k)) continue;
+      if (state.cwDeleted[r.k] && Number(state.cwDeleted[r.k]) >= Number(r.at || 0)) continue;
+      seenUnloaded.add(r.k);
+      state.unloadedCW.push(r);
     }
     if (Array.isArray(prefs.watchWatchlist)) {
       for (const k of prefs.watchWatchlist) {
         const x = findCatalogByItemKey(k);
         if (x) state.watchlist[x.id] = true;
+      }
+    }
+    if (Array.isArray(prefs.watchLiked)) {
+      for (const k of prefs.watchLiked) {
+        const x = findCatalogByItemKey(k);
+        if (x) state.liked[x.id] = true;
       }
     }
   }
@@ -1550,6 +1592,11 @@
       left: leftMin >= 60 ? `${Math.floor(leftMin / 60)}h ${leftMin % 60}m left` : `${leftMin}m left`,
       at: Date.now()
     };
+    const savedObj = byId(id);
+    if (savedObj) {
+      const sk = itemKey(savedObj);
+      if (state.cwDeleted[sk]) delete state.cwDeleted[sk];
+    }
     state.continueWatching = state.continueWatching.filter(c => c.id !== id);
     state.continueWatching.unshift(entry);
     saveState(true);
@@ -2123,6 +2170,8 @@
     if (rmCw) {
       ev.stopPropagation();
       const id = Number(rmCw.dataset.removeCw);
+      const rmItem = byId(id);
+      if (rmItem) state.cwDeleted[itemKey(rmItem)] = Date.now();
       state.continueWatching = state.continueWatching.filter(c => c.id !== id);
       saveState(true);
       renderMain();
