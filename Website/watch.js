@@ -2649,8 +2649,8 @@
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=202612270018").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("sports-highlights.json?v=202612270530").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("f1-data.json?v=202612270530").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("sports-highlights.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("f1-data.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     let f1Sessions = Array.isArray(f1Raw?.sessions) ? f1Raw.sessions : [];
     let f1LiveStreams = Array.isArray(f1Raw?.liveStreams) ? f1Raw.liveStreams : [];
