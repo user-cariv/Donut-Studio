@@ -1078,10 +1078,10 @@ body.dw-streaming #donut-ai-root{display:none!important}
 /* Compact Watch Party overlay while a stream is playing. */
 .party-layer{width:min(320px,calc(100vw - 24px));max-height:min(500px,calc(100dvh - 90px));overflow-y:auto;border-radius:18px;background:rgba(25,27,33,.84)}
 .party-card{padding:14px}
-.party-live-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.party-live-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}
 .party-live-head h2{margin:0;font-size:16px;line-height:1.25}
 .party-live-head p{margin:4px 0 0;color:rgba(235,238,248,.62);font-size:11px}
-.party-live-right{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.party-live-right{display:inline-flex;flex-direction:column-reverse;align-items:flex-end;gap:6px;flex-shrink:0;margin-top:-2px}
 .party-live-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:rgba(52,199,89,.16);color:#7beba0;font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1}
 .party-dock-btn{display:grid;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(255,255,255,.08);color:#eef1f8;cursor:pointer;line-height:0;transition:background .15s ease,transform .15s ease}
 .party-dock-btn:hover,.party-dock-btn:focus-visible{background:rgba(255,255,255,.18);transform:scale(1.06);outline:none}
