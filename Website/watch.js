@@ -1073,6 +1073,9 @@
       tmdb: raw.tmdb,
       tmdbType,
       ...(raw.imdb ? { imdb: raw.imdb } : {}),
+      ...(raw.isCam ? { isCam: true } : {}),
+      ...(raw.camUrl ? { camUrl: raw.camUrl } : {}),
+      ...(raw.camLabel ? { camLabel: raw.camLabel } : {}),
       t: title,
       y: Number(raw.y || 2024),
       k: tmdbType === "tv" ? "Series" : "Movie",
@@ -2142,9 +2145,9 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:hdplay4u\.net|hdhub4u\.[a-z]+|hdhub\.[a-z]+|d7oc8z3lu6svo\.cloudfront\.net|moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:hdhub4u\.[a-z]+|hdhub\.[a-z]+|d7oc8z3lu6svo\.cloudfront\.net|moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
   const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
-  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
+  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|hdplay4u\.net|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
   function shouldSandboxEmbed(rawUrl) {
     try {
       const h = new URL(rawUrl).hostname.toLowerCase();
@@ -2159,7 +2162,10 @@
 
   function isBlockedEmbed(rawUrl) {
     try {
-      const h = new URL(rawUrl).hostname.toLowerCase();
+      const u = new URL(rawUrl);
+      const h = u.hostname.toLowerCase();
+      // Allow hdplay4u.net ONLY in clean player-only ?embed=1 mode (no ad script, no header, no sidebar).
+      if (/(?:^|\.)hdplay4u\.net$/i.test(h)) return u.searchParams.get("embed") !== "1";
       return BLOCKED_EMBED_HOSTS_RX.test(h);
     } catch {
       return true;
@@ -2304,7 +2310,14 @@
           { type: "HD", name: "Server", url: csUrl, sandboxSafe: true },
           { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
         ];
-    // Clean native video players ONLY (no third-party site chrome / HDHub branding / ad-heavy watch pages).
+    // For theatrical CAM-only titles, use clean player-only ?embed=1 route (zero HDPlay4u chrome, zero ad scripts).
+    if (x.isCam && x.camUrl && x.tmdbType !== "tv") {
+      try {
+        const cu = new URL(x.camUrl);
+        if (/(?:^|\.)hdplay4u\.net$/i.test(cu.hostname)) cu.searchParams.set("embed", "1");
+        ordered.unshift({ type: x.camLabel || "HDCAM", name: "Server", url: cu.toString(), sandboxSafe: true });
+      } catch {}
+    }
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
@@ -4497,7 +4510,7 @@
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cinema-catalog.json?v=202612281948").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cinema-catalog.json?v=202612281952").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202612272235").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("f1-data.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
