@@ -387,10 +387,10 @@
   const PARTY_CAM_OFF_SVG = '<line x1="2" y1="2" x2="22" y2="22"/><path d="M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L21 8v8"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/>';
   const PARTY_EXPAND_SVG = '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>';
   const PARTY_MINIMIZE_SVG = '<line x1="6" y1="12" x2="18" y2="12"/>';
-  const PARTY_END_SVG = '<line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/>';
-  const PARTY_SYNC_SVG = '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>';
+  const PARTY_END_SVG = '<path d="M18 6 6 18M6 6l12 12"/>';
+  const PARTY_SYNC_SVG = '<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>';
   const PARTY_EMOJI_SVG = '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/>';
-  const PARTY_SEND_SVG = '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>';
+  const PARTY_SEND_SVG = '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>';
   const PARTY_EMOJIS = ["😀", "😂", "😍", "🔥", "👏", "😭", "😱", "🤯", "👍", "❤️", "🎉", "🍿", "😎", "🙌", "🤝", "💯", "👀", "🥺", "😅", "🤔"];
   function partySetDocked(docked) {
     party.docked = Boolean(docked && party.id);
