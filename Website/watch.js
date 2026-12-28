@@ -2281,6 +2281,10 @@
       if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
         list.push({ type: "DUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/dub`, sandboxSafe: false });
       }
+      list.push({ type: "SUB ALT", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/sub`, sandboxSafe: false });
+      if (tt === "movie" || !x.dubEp || Number(x.dubEp) >= epNum) {
+        list.push({ type: "DUB ALT", name: `S${list.length + 1}`, url: `https://vidlink.pro/anime/${al}/${epArg}/dub`, sandboxSafe: false });
+      }
     }
 
     return list;
@@ -2891,7 +2895,7 @@
       let done = false;
       const hintTimer = switchHint ? setTimeout(() => {
         if (!done && player.id === x.id && switchHint) switchHint.hidden = false;
-      }, 5000) : 0;
+      }, 3500) : 0;
       const tryFallbackServer = () => {
         if (player.id !== x.id || player.servers.length <= 1) return;
         if (!player.failedServers) player.failedServers = new Set();
@@ -4509,7 +4513,7 @@
     renderMain();
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw] = await Promise.all([
-      fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("aniwatch-catalog.json?v=202612281956").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=202612281952").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202612272235").then(r => r.ok ? r.json() : null).catch(() => null),

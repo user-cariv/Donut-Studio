@@ -335,7 +335,7 @@
     render();
 
     const [anime, cinema, cartoons, highlights, f1Data, comicsData] = await Promise.all([
-      fetch("aniwatch-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch("aniwatch-catalog.json?v=202612281956").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("cinema-catalog.json?v=202612281952").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("cartoon-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("sports-highlights.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []),
