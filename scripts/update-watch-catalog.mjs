@@ -928,7 +928,7 @@ async function syncHdplay4u(cinemaList, existingCartoons, existingAnime, netmirr
       delete item.isCam;
       delete item.camUrl;
       delete item.camLabel;
-      if (tt && !item.altEmbed) item.altEmbed = `https://hdplay4u.net/watch/${tt}`;
+      delete item.altEmbed;
       updated++;
     }
   }
@@ -985,10 +985,7 @@ async function syncHdplay4u(cinemaList, existingCartoons, existingAnime, netmirr
       p: poster,
       backdrop,
       ...(logo ? { logo } : {}),
-      d: String(meta.description || `${title} (${year}) on Donut Watch.`).trim().slice(0, 420),
-      ...(isCam
-        ? { isCam: true, camUrl: `https://hdplay4u.net/watch/${entry.tt}`, camLabel: "HDCAM" }
-        : { altEmbed: `https://hdplay4u.net/watch/${entry.tt}` })
+      d: String(meta.description || `${title} (${year}) on Donut Watch.`).trim().slice(0, 420)
     };
   });
 

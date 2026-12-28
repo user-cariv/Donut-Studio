@@ -1073,10 +1073,6 @@
       tmdb: raw.tmdb,
       tmdbType,
       ...(raw.imdb ? { imdb: raw.imdb } : {}),
-      ...(raw.isCam ? { isCam: true } : {}),
-      ...(raw.camUrl ? { camUrl: raw.camUrl } : {}),
-      ...(raw.camLabel ? { camLabel: raw.camLabel } : {}),
-      ...(raw.altEmbed ? { altEmbed: raw.altEmbed } : {}),
       t: title,
       y: Number(raw.y || 2024),
       k: tmdbType === "tv" ? "Series" : "Movie",
@@ -1747,8 +1743,8 @@
     }
     scored.sort((a, b) => {
       if (a.rank !== b.rank) return a.rank - b.rank;
-      const ac = a.x.isCam ? 0 : 1;
-      const bc = b.x.isCam ? 0 : 1;
+      const ac = Number(a.x.tmdb) === 1145110 ? 0 : 1;
+      const bc = Number(b.x.tmdb) === 1145110 ? 0 : 1;
       if (ac !== bc && a.rank <= 2) return ac - bc;
       const yd = Number(b.x.y || 0) - Number(a.x.y || 0);
       if (yd !== 0) return yd;
@@ -1928,8 +1924,8 @@
     const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
     const bySub = sub => P.filter(x => x.sub === sub).sort((a, b) => {
       if (sub === "Bollywood") {
-        const ac = a.isCam ? 0 : (Number(a.y || 0) >= 2026 ? 1 : 2);
-        const bc = b.isCam ? 0 : (Number(b.y || 0) >= 2026 ? 1 : 2);
+        const ac = Number(a.tmdb) === 1145110 ? 0 : (Number(a.y || 0) >= 2026 ? 1 : 2);
+        const bc = Number(b.tmdb) === 1145110 ? 0 : (Number(b.y || 0) >= 2026 ? 1 : 2);
         if (ac !== bc) return ac - bc;
       }
       return (b.s || 0) - (a.s || 0);
@@ -1982,10 +1978,10 @@
         + (tvMode ? "" :
             rowSection("Cricket & More", "", P.filter(x => !x.isHighlight && !x.isF1 && !["Basketball", "American Football", "Football", "Fight"].includes(x.sub)).slice(0, rowLimit)));
     } else {
-      const latest2026 = P.filter(x => x.isCam || Number(x.y || 0) >= 2026)
-        .sort((a, b) => (b.isCam ? 1 : 0) - (a.isCam ? 1 : 0) || (Number(b.y || 0) - Number(a.y || 0)) || (Number(b.s || 0) - Number(a.s || 0)))
+      const latest2026 = P.filter(x => Number(x.tmdb) === 1145110 || Number(x.y || 0) >= 2026)
+        .sort((a, b) => (Number(b.tmdb) === 1145110 ? 1 : 0) - (Number(a.tmdb) === 1145110 ? 1 : 0) || (Number(b.y || 0) - Number(a.y || 0)) || (Number(b.s || 0) - Number(a.s || 0)))
         .slice(0, rowLimit);
-      rows = (latest2026.length ? rowSection("New & In Theatres (2026)", "Fresh releases & HDCam", latest2026) : "")
+      rows = (latest2026.length ? rowSection("New & In Theatres (2026)", "Fresh releases", latest2026) : "")
         + rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
         + rowSection("Bollywood Hits", "Dil se, for every mood", bySub("Bollywood"))
@@ -2146,9 +2142,9 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:hdplay4u\.net|hdhub4u\.[a-z]+|hdhub\.[a-z]+|d7oc8z3lu6svo\.cloudfront\.net|moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
   const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
-  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|hdplay4u\.net|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
+  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
   function shouldSandboxEmbed(rawUrl) {
     try {
       const h = new URL(rawUrl).hostname.toLowerCase();
@@ -2308,11 +2304,7 @@
           { type: "HD", name: "Server", url: csUrl, sandboxSafe: true },
           { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
         ];
-    if (x.isCam && x.camUrl && x.tmdbType !== "tv") {
-      ordered.unshift({ type: x.camLabel || "HDCAM", name: "Server", url: x.camUrl, sandboxSafe: true });
-    } else if (x.altEmbed && x.tmdbType !== "tv") {
-      ordered.push({ type: "ALT HD", name: "Server", url: x.altEmbed, sandboxSafe: true });
-    }
+    // Clean native video players ONLY (no third-party site chrome / HDHub branding / ad-heavy watch pages).
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
@@ -4505,7 +4497,7 @@
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cinema-catalog.json?v=202612281920").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cinema-catalog.json?v=202612281948").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202612272235").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("f1-data.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
