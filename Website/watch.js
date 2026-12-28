@@ -2089,7 +2089,7 @@
 
   const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com)$/i;
   const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
-  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
+  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|hdplay4u\.net|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
   function shouldSandboxEmbed(rawUrl) {
     try {
       const h = new URL(rawUrl).hostname.toLowerCase();
@@ -2248,6 +2248,9 @@
           { type: "HD", name: "Server", url: csUrl, sandboxSafe: true },
           { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
         ];
+    if (tmdb === 1145110 && x.tmdbType !== "tv") {
+      ordered.unshift({ type: "HDCAM", name: "Server", url: "https://hdplay4u.net/watch/tt28228084", sandboxSafe: true });
+    }
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
