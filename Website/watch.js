@@ -1736,8 +1736,10 @@
       const allTokensHit = tokens.every(tok => hay.includes(tok) || hayCompact.includes(tok));
       if (!allTokensHit && !tCompact.includes(qCompact) && !hayCompact.includes(qCompact)) continue;
       let rank = 5;
-      if (tNorm === qNorm || tCompact === qCompact) rank = 0;
-      else if (tNorm.startsWith(qNorm) || tCompact.startsWith(qCompact)) rank = 1;
+      const nonYear = tokens.filter(tok => !/^(?:19|20)\d{2}$/.test(tok)).join(" ");
+      const yearHit = tokens.some(tok => /^(?:19|20)\d{2}$/.test(tok) && tok === String(x.y || ""));
+      if (tNorm === qNorm || tCompact === qCompact || (nonYear && yearHit && tNorm === nonYear)) rank = 0;
+      else if (tNorm.startsWith(qNorm) || tCompact.startsWith(qCompact) || (nonYear && yearHit && tNorm.startsWith(nonYear))) rank = 1;
       else if (wordRx.test(tNorm)) rank = 2;
       else if (tNorm.includes(qNorm) || tCompact.includes(qCompact)) rank = 3;
       else if (tokens.every(tok => tNorm.includes(tok) || String(x.y || "") === tok)) rank = 4;
