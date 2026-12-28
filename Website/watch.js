@@ -2145,9 +2145,9 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:hdhub4u\.[a-z]+|hdhub\.[a-z]+|d7oc8z3lu6svo\.cloudfront\.net|moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
-  const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
-  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|hdplay4u\.net|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:hdhub4u\.[a-z]+|hdhub\.[a-z]+|d7oc8z3lu6svo\.cloudfront\.net|umommy\.cyou|moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
+  const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:hdplay4u\.net|vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
+  const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
   function shouldSandboxEmbed(rawUrl) {
     try {
       const h = new URL(rawUrl).hostname.toLowerCase();
@@ -2315,11 +2315,12 @@
           { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
         ];
     // For theatrical CAM-only titles, use clean player-only ?embed=1 route (zero HDPlay4u chrome, zero ad scripts).
+    // Omit sandbox on hdplay4u.net because its embed-guard.js blocks sandboxed iframes while ?embed=1 already removes ads.
     if (x.isCam && x.camUrl && x.tmdbType !== "tv") {
       try {
         const cu = new URL(x.camUrl);
         if (/(?:^|\.)hdplay4u\.net$/i.test(cu.hostname)) cu.searchParams.set("embed", "1");
-        ordered.unshift({ type: x.camLabel || "HDCAM", name: "Server", url: cu.toString(), sandboxSafe: true });
+        ordered.unshift({ type: x.camLabel || "HDCAM", name: "Server", url: cu.toString(), sandboxSafe: !/(?:^|\.)hdplay4u\.net$/i.test(cu.hostname) });
       } catch {}
     }
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
