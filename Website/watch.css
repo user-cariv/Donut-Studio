@@ -1057,6 +1057,18 @@ body .player-sheet.has-stream .player-fullscreen-btn svg{width:16px;height:16px;
   body .player-sheet.has-stream .player-bar-actions{width:100%;justify-content:flex-end;flex-wrap:wrap;white-space:normal}
 }
 body.dw-streaming #donut-ai-root{display:none!important}
+/* Desktop Donut Watch Fullscreen: keep Friends & > cleanly to the left of CineSrc's two top-right icons */
+@media(min-width:901px){
+  body.dw-player-fs:not(.party-docked):not(.tv-mode) .player-sheet.has-stream .player-friends-toggle{
+    top:calc(max(12px,env(safe-area-inset-top,0px)) + 10px)!important;right:118px!important
+  }
+  body.dw-player-fs:not(.party-docked):not(.tv-mode) .player-sheet.has-stream .player-heading-toggle{
+    top:calc(max(12px,env(safe-area-inset-top,0px)) + 10px)!important;right:164px!important
+  }
+  body.dw-player-fs:not(.party-docked):not(.tv-mode) .player-sheet.has-stream .player-bar{
+    padding-right:216px!important
+  }
+}
 
 /* Compact Watch Party overlay while a stream is playing. */
 .party-layer{width:min(320px,calc(100vw - 24px));max-height:min(500px,calc(100dvh - 90px));overflow-y:auto;border-radius:18px;background:rgba(25,27,33,.84)}
