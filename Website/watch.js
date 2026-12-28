@@ -565,7 +565,7 @@
     const width = layer.getBoundingClientRect().width || Math.min(320, innerWidth - 24);
     const right = Math.max(12, Math.min(innerWidth - width - 12, innerWidth - rect.right));
     const top = Math.round(Math.max(12, topRect.bottom + (sheetFs || playerBtn ? 10 : 16)));
-    const maxHeight = document.body.classList.contains("tv-mode") ? 760 : 500;
+    const maxHeight = document.body.classList.contains("tv-mode") ? 760 : 680;
     layer.style.left = "auto";
     layer.style.right = `${right}px`;
     layer.style.top = `${top}px`;
