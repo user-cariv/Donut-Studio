@@ -1160,9 +1160,13 @@ html,body{touch-action:pan-x pan-y;overscroll-behavior-x:none;-webkit-text-size-
 input,select,textarea{font-size:16px}
 
 /* ================= MOBILE APPLE TV INLINE PLAYER + FULLSCREEN ================= */
-.mob-player-panel{display:none}
+.mob-player-panel,.mob-video-topbar{display:none}
+@media (max-width:900px), (pointer:coarse){
+  html,body,body *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+  input,textarea,select,[contenteditable="true"]{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
+}
 @media (max-width:900px), (max-height:520px) and (pointer:coarse){
-  /* Inline (non-fullscreen) mobile player: sticky 16:9 video, Friends icon top-right on video, Apple TV panel below */
+  /* Inline (non-fullscreen) mobile player: sticky Back/Friends bar + unobstructed video stage + Apple TV panel */
   body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs){
     position:fixed;inset:0;width:100vw;height:100dvh;min-height:100dvh;max-width:none;max-height:none;
     display:flex;flex-direction:column;background:#000;
@@ -1170,21 +1174,31 @@ input,select,textarea{font-size:16px}
     overscroll-behavior-y:contain;touch-action:pan-y;
     padding-top:env(safe-area-inset-top,0px);padding-bottom:max(28px,env(safe-area-inset-bottom,0px))
   }
+  body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .mob-video-topbar{
+    position:sticky;top:0;z-index:25;flex:0 0 auto;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    height:48px;padding:0 12px;background:#000;border-bottom:1px solid rgba(255,255,255,.08)
+  }
+  .mob-topbar-btn{
+    width:36px;height:36px;min-height:36px;flex:none;border-radius:50%;
+    display:grid;place-items:center;color:#fff;padding:0;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);
+    transition:background .16s ease,transform .16s ease
+  }
+  .mob-topbar-btn:active{transform:scale(.94);background:rgba(255,255,255,.2)}
+  .mob-topbar-title{
+    min-width:0;flex:1;text-align:center;font-size:13.5px;font-weight:700;color:rgba(255,255,255,.9);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
   body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .screen{
-    position:sticky;top:0;inset:auto;z-index:20;flex:0 0 auto;
-    width:100%;height:auto;min-height:0;aspect-ratio:16/9;background:#000
+    position:sticky;top:48px;inset:auto;z-index:20;flex:0 0 auto;
+    width:100%;height:clamp(250px,66vw,310px);min-height:250px;aspect-ratio:auto;background:#000
   }
   body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-bar,
-  body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-heading-toggle{
+  body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-heading-toggle,
+  body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-friends-toggle{
     display:none!important
   }
-  body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-friends-toggle{
-    position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;right:max(10px,env(safe-area-inset-right,0px))!important;
-    z-index:30!important;width:36px;height:36px;
-    background:rgba(12,14,22,.68);border:1px solid rgba(255,255,255,.26);
-    -webkit-backdrop-filter:blur(16px) saturate(165%);backdrop-filter:blur(16px) saturate(165%)
-  }
-  body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-friends-toggle svg{width:17px;height:17px}
   body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .mob-player-panel{
     display:block!important;flex:1 0 auto;padding:14px 16px 36px;background:#000;color:#f5f7ff
   }
@@ -1258,6 +1272,7 @@ input,select,textarea{font-size:16px}
   body:not(.tv-mode) .player-sheet.has-stream.is-mobile-fs .screen{
     position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;background:#000
   }
+  body:not(.tv-mode) .player-sheet.has-stream.is-mobile-fs .mob-video-topbar,
   body:not(.tv-mode) .player-sheet.has-stream.is-mobile-fs .mob-player-panel{display:none!important}
   body:not(.tv-mode) .player-sheet.has-stream.is-mobile-fs .player-bar{
     display:grid!important;position:absolute;

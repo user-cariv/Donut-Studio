@@ -257,8 +257,18 @@
     if (send) { send.className = "party-send-button"; send.setAttribute("aria-label", "Send message"); send.textContent = "↑"; }
     if (party.mediaStatus) { let note = card?.querySelector(".party-media-status"); if (!note && controls) { note = document.createElement("div"); note.className = "party-media-status"; note.setAttribute("role", "status"); controls.after(note); } if (note) note.textContent = party.mediaStatus; }
   }
+  function activePartyTrigger() {
+    return [...document.querySelectorAll("[data-player-party-toggle]")].find(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    }) || $("#playerFriendsToggle") || $("#partyFab");
+  }
   function partyPlace() {
-    const trigger = $("#playerFriendsToggle") || $("#partyFab"), layer = $("#partyLayer");
+    const playerBtn = [...document.querySelectorAll("[data-player-party-toggle]")].find(el => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+    const trigger = playerBtn || $("#partyFab"), layer = $("#partyLayer");
     if (!trigger || !layer) return;
     if (document.fullscreenElement === $("#overlay")) {
       layer.style.left = "";
@@ -269,18 +279,18 @@
     }
     const rect = trigger.getBoundingClientRect();
     const sheetFs = $("#playerSheet")?.classList.contains("is-mobile-fs");
-    const accTrigger = !$("#playerFriendsToggle") ? $(".nav .account-trigger") : null;
+    const accTrigger = !playerBtn ? $(".nav .account-trigger") : null;
     const topRect = accTrigger ? accTrigger.getBoundingClientRect() : rect;
     const width = layer.getBoundingClientRect().width || Math.min(320, innerWidth - 24);
     const right = Math.max(12, Math.min(innerWidth - width - 12, innerWidth - rect.right));
-    const top = Math.round(Math.max(12, topRect.bottom + (sheetFs || $("#playerFriendsToggle") ? 10 : 16)));
+    const top = Math.round(Math.max(12, topRect.bottom + (sheetFs || playerBtn ? 10 : 16)));
     const maxHeight = document.body.classList.contains("tv-mode") ? 760 : 500;
     layer.style.left = "auto";
     layer.style.right = `${right}px`;
     layer.style.top = `${top}px`;
     layer.style.maxHeight = `${Math.max(160, Math.min(maxHeight, innerHeight - top - 12))}px`;
   }
-  function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); $("#playerFriendsToggle")?.setAttribute("aria-expanded", String(open)); }
+  function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); document.querySelectorAll("[data-player-party-toggle]").forEach(el => el.setAttribute("aria-expanded", String(open))); }
   function partyOpen() { partyRender(); $("#partyLayer").hidden = false; partyPlace(); partySetExpanded(true); }
   function partySync(event) {
     if (party.channel) void party.channel.send({ type: "broadcast", event: "party", payload: event }).then(status => { if (status !== "ok") { party.mediaStatus = "Party messages could not reach the room. Reconnect and try again."; if (!$("#partyLayer")?.hidden) partyRender(); } }).catch(() => {});
@@ -1712,6 +1722,10 @@
     document.addEventListener("gestureend", stop, { passive: false });
     document.addEventListener("touchmove", ev => { if (ev.touches && ev.touches.length > 1) stop(ev); }, { passive: false });
     window.addEventListener("wheel", ev => { if (ev.ctrlKey || ev.metaKey) stop(ev); }, { passive: false });
+    const isEditable = t => Boolean(t?.closest?.("input, textarea, select, [contenteditable='true']"));
+    const isTouchMob = () => window.matchMedia("(pointer: coarse)").matches || innerWidth <= 900;
+    document.addEventListener("selectstart", ev => { if (isTouchMob() && !isEditable(ev.target)) ev.preventDefault(); });
+    document.addEventListener("contextmenu", ev => { if (isTouchMob() && !isEditable(ev.target)) ev.preventDefault(); });
   })();
 
   function normalizeEmbedUrl(rawUrl) {
@@ -2326,7 +2340,15 @@
         + `</div>`
       : "";
 
+    const mobVideoTopbar = hasEmbed
+      ? `<div class="mob-video-topbar">`
+        + `<button type="button" class="mob-topbar-btn" data-close-overlay="1" aria-label="Back" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>`
+        + `<span class="mob-topbar-title">${esc(x.t)}</span>`
+        + `<button type="button" class="mob-topbar-btn" id="mobPlayerFriendsBtn" data-player-party-toggle aria-expanded="false" aria-controls="partyLayer" aria-label="Friends and Watch Party" title="Friends and Watch Party"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>`
+        + `</div>`
+      : "";
     $("#sheetHost").innerHTML = `<div class="sheet player-sheet${hasEmbed ? " has-stream" : ""}${wasMobFs && hasEmbed ? " is-mobile-fs" : ""}" id="playerSheet" role="dialog" aria-modal="true" aria-label="Donut Watch Player">`
+      + mobVideoTopbar
       + `<div class="screen${hasEmbed ? " is-live" : ""}" id="playerScreen">${screenContent}`
       + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close player">${XICON}</button>`
       + `</div>`
@@ -2988,8 +3010,8 @@
     const t = ev.target;
 
     const partyLayer = $("#partyLayer");
-    if (!partyLayer.hidden && !t.closest("#partyLayer") && !t.closest("#partyFab") && !t.closest("#playerFriendsToggle")) { partyLayer.hidden = true; partySetExpanded(false); }
-    if (t.closest("#partyFab") || t.closest("#playerFriendsToggle")) { if (partyLayer.hidden) partyOpen(); else { partyLayer.hidden = true; partySetExpanded(false); } return; }
+    if (!partyLayer.hidden && !t.closest("#partyLayer") && !t.closest("#partyFab") && !t.closest("[data-player-party-toggle]")) { partyLayer.hidden = true; partySetExpanded(false); }
+    if (t.closest("#partyFab") || t.closest("[data-player-party-toggle]")) { if (partyLayer.hidden) partyOpen(); else { partyLayer.hidden = true; partySetExpanded(false); } return; }
     const mediaToggle = t.closest("[data-party-media]");
     if (mediaToggle) { void partyToggleMedia(mediaToggle.dataset.partyMedia); return; }
     if (t.closest("[data-party-sync]")) { if (party.host) { partyBroadcastState("play"); toast("Synced everyone to your timestamp"); } else { partySync({ type: "request-sync" }); toast("Syncing to party host…"); } return; }
