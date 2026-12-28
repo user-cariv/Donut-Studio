@@ -1083,23 +1083,21 @@ body.dw-streaming #donut-ai-root{display:none!important}
 .party-avatar-fallback{position:absolute;inset:0;display:grid;place-items:center;color:#f4f5f9;font-size:30px;font-weight:700;background:radial-gradient(circle at 50% 35%,#746b88,#39343f 45%,#1c1d24 100%)}
 .party-call-tile.has-video .party-avatar-fallback{opacity:0}
 .party-call-tile span{z-index:2;left:6px;bottom:6px;padding:4px 7px;border-radius:999px;font-size:9px}
-.party-call-controls{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:2px 0 8px}
-.party-call-button{display:flex;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;padding:3px;border:0;border-radius:12px;background:transparent;color:#e8eaf0}
-.party-call-button:hover{background:rgba(255,255,255,.09)}
-.party-call-button>span{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.08);transition:background .16s ease,border-color .16s ease,color .16s ease}
-.party-call-button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.party-call-button small{font-size:9px;color:rgba(235,238,248,.78)}
-.party-call-button.is-on{color:#53d77c}.party-call-button.is-on>span{background:rgba(52,199,89,.2);border-color:rgba(83,215,124,.42);color:#5ee289}
-.party-call-button.is-on small{color:#87eaa2}
-.party-call-button.is-off{color:#ff6b61}.party-call-button.is-off>span{background:rgba(255,78,68,.18);border-color:rgba(255,100,90,.36);color:#ff786f}
-.party-call-button.is-off small{color:#ff9b95}
-.party-call-button.is-end{color:#ff786f}.party-call-button.is-end>span{background:rgba(255,78,68,.18);border-color:rgba(255,100,90,.28)}
+.party-call-controls{display:flex;align-items:center;justify-content:center;gap:10px;width:max-content;max-width:100%;margin:4px auto 10px;padding:6px 10px;border:1px solid rgba(255,255,255,.09);border-radius:999px;background:rgba(255,255,255,.05)}
+.party-call-button{display:grid;place-items:center;width:40px;height:40px;min-width:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:transparent;color:#e8eaf0;cursor:pointer;transition:transform .14s ease,background .14s ease}
+.party-call-button:hover{background:rgba(255,255,255,.06);transform:scale(1.06)}
+.party-call-button>span{display:grid;place-items:center;width:38px;height:38px;border:1px solid rgba(255,255,255,.14);border-radius:50%;background:rgba(255,255,255,.1);transition:background .16s ease,border-color .16s ease,color .16s ease}
+.party-call-button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.party-call-button.is-on{color:#53d77c}.party-call-button.is-on>span{background:rgba(52,199,89,.22);border-color:rgba(83,215,124,.48);color:#60e48b}
+.party-call-button.is-off{color:#ff6b61}.party-call-button.is-off>span{background:rgba(255,78,68,.2);border-color:rgba(255,100,90,.42);color:#ff786f}
+.party-call-button.is-end{color:#fff}.party-call-button.is-end>span{background:#e53935;border-color:rgba(255,120,110,.5);color:#fff}
+.party-call-button.is-end:hover>span{background:#f04440}
 /* Docked side-by-side Watch Party split view */
 body.party-docked #partyLayer{position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:340px!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border-top:0;border-right:0;border-bottom:0;border-left:1px solid rgba(255,255,255,.12);background:rgba(15,17,23,.97)!important;z-index:1600!important;overflow:hidden!important}
 body.party-docked #partyLayer .party-card{display:flex;flex-direction:column;height:100%;padding:16px;box-sizing:border-box;overflow:hidden}
 body.party-docked #partyLayer .party-call-grid{max-height:none;flex-shrink:0}
 body.party-docked #partyLayer .party-chat{flex:1 1 auto;min-height:100px;max-height:none!important;overflow-y:auto}
-body.party-docked #partyLayer .party-compose{flex-shrink:0;margin-top:auto}
+body.party-docked #partyLayer .party-compose-wrap{flex-shrink:0;margin-top:auto}
 body.party-docked.dw-playing #overlay{right:340px!important;width:calc(100vw - 340px)!important}
 body.party-docked.dw-playing .player-sheet.has-stream{width:100%!important;max-width:100%!important}
 body.party-docked.dw-playing .player-sheet.has-stream .player-bar{width:calc(100% - 24px)!important;max-width:calc(100vw - 364px)!important}
@@ -1117,8 +1115,18 @@ body.party-docked.tv-mode.dw-playing .player-sheet.has-stream .player-bar{max-wi
 .party-chat{gap:5px;max-height:112px;margin:0 0 8px;scrollbar-width:thin}
 .party-msg{display:grid;gap:2px;width:max-content;max-width:88%;padding:6px 9px;border-radius:12px;background:rgba(255,255,255,.11);font-size:10.5px;line-height:1.3}
 .party-msg b{margin:0;color:rgba(235,238,248,.58);font-size:9px}.party-msg.is-mine{justify-self:end;background:#1684e8;color:#fff}.party-msg.is-mine b{color:rgba(255,255,255,.72)}
-.party-compose{position:relative;gap:6px}.party-compose .party-input{height:36px;padding:0 42px 0 11px;border-radius:999px;background:rgba(255,255,255,.07);font-size:11px}
-.party-send-button{position:absolute;right:3px;top:3px;display:grid;place-items:center;width:30px;height:30px;min-height:30px;padding:0;border:0;border-radius:50%;background:#1684e8;color:#fff;font-size:18px;line-height:1}
+.party-compose-wrap{position:relative}
+.party-emoji-menu{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(24,27,34,.98);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.party-emoji-menu[hidden]{display:none}
+.party-emoji-item{display:grid;place-items:center;height:34px;border:0;border-radius:9px;background:transparent;font-size:18px;cursor:pointer;transition:background .12s ease,transform .12s ease}
+.party-emoji-item:hover,.party-emoji-item:focus-visible{background:rgba(255,255,255,.14);transform:scale(1.12);outline:none}
+.party-compose{position:relative;gap:6px}.party-compose .party-input{height:38px;padding:0 42px 0 38px;border-radius:999px;background:rgba(255,255,255,.07);font-size:11.5px}
+.party-emoji-btn{position:absolute;left:5px;top:4px;z-index:2;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:rgba(235,238,248,.68);cursor:pointer;transition:color .14s ease,background .14s ease}
+.party-emoji-btn:hover,.party-emoji-btn:focus-visible{color:#fff;background:rgba(255,255,255,.1);outline:none}
+.party-emoji-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.party-send-button{position:absolute;right:4px;top:4px;display:grid;place-items:center;width:30px;height:30px;min-height:30px;padding:0;border:0;border-radius:50%;background:#1684e8;color:#fff;cursor:pointer;transition:background .14s ease,transform .14s ease}
+.party-send-button:hover{background:#2693f5;transform:scale(1.05)}
+.party-send-button svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .party-fullscreen{top:max(72px,calc(env(safe-area-inset-top,0px) + 58px));right:16px;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 88px)}
 .party-fullscreen .party-card{padding:14px}
 @media(max-width:700px){.party-layer{width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 90px)}.party-fullscreen{right:10px;max-height:calc(100dvh - 84px)}}
@@ -1137,8 +1145,8 @@ body.tv-mode .party-card{padding:20px}
 body.tv-mode .party-live-head h2{font-size:20px}
 body.tv-mode .party-call-grid{max-height:360px}
 body.tv-mode .party-call-tile{aspect-ratio:1.45}
-body.tv-mode .party-call-button{min-height:62px}
-body.tv-mode .party-call-button small{font-size:11px}
+body.tv-mode .party-call-button{width:48px;height:48px;min-width:48px;min-height:48px}
+body.tv-mode .party-call-button>span{width:44px;height:44px}
 body.tv-mode .party-chat{max-height:180px}
 body.tv-mode .party-msg{font-size:12px}
 body.tv-mode .party-compose .party-input{height:42px;font-size:13px}

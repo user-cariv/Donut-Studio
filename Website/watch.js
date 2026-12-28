@@ -225,7 +225,7 @@
     if (status) {
       status.classList.toggle("is-connected", party.channelStatus === "SUBSCRIBED");
       const count = Math.max(1, party.members.length);
-      status.innerHTML = `<i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${count} ${count === 1 ? "person" : "people"} watching` : party.channelStatus === "unavailable" ? "Chat and calls need a live connection" : "Connecting to party…"}`;
+      status.innerHTML = `<i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${count} watching` : party.channelStatus === "unavailable" ? "Chat and calls need a live connection" : "Connecting to party…"}`;
     }
     const grid = $("#partyCallGrid");
     if (!grid) return;
@@ -361,7 +361,12 @@
   const PARTY_CAM_ON_SVG = '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>';
   const PARTY_CAM_OFF_SVG = '<line x1="2" y1="2" x2="22" y2="22"/><path d="M10.66 6H14a2 2 0 0 1 2 2v2.34l1 1L21 8v8"/><path d="M16 16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2"/>';
   const PARTY_EXPAND_SVG = '<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>';
-  const PARTY_MINIMIZE_SVG = '<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>';
+  const PARTY_MINIMIZE_SVG = '<line x1="6" y1="12" x2="18" y2="12"/>';
+  const PARTY_END_SVG = '<line x1="7" y1="7" x2="17" y2="17"/><line x1="17" y1="7" x2="7" y2="17"/>';
+  const PARTY_SYNC_SVG = '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>';
+  const PARTY_EMOJI_SVG = '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><line x1="9" y1="9.5" x2="9.01" y2="9.5"/><line x1="15" y1="9.5" x2="15.01" y2="9.5"/>';
+  const PARTY_SEND_SVG = '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>';
+  const PARTY_EMOJIS = ["😀", "😂", "😍", "🔥", "👏", "😭", "😱", "🤯", "👍", "❤️", "🎉", "🍿", "😎", "🙌", "🤝", "💯", "👀", "🥺", "😅", "🤔"];
   function partySetDocked(docked) {
     party.docked = Boolean(docked && party.id);
     document.body.classList.toggle("party-docked", party.docked);
@@ -391,16 +396,17 @@
     if (!controls) return;
     const buttons = [...controls.querySelectorAll("button")];
     const specs = [
-      ["Mic", party.media.audio ? "Mute" : "Mic", party.media.audio ? PARTY_MIC_ON_SVG : PARTY_MIC_OFF_SVG, party.media.audio ? "is-on" : "is-off"],
-      ["Camera", "Camera", party.media.video ? PARTY_CAM_ON_SVG : PARTY_CAM_OFF_SVG, party.media.video ? "is-on" : "is-off"],
-      ["Sync", "Sync", '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>', ""]
+      ["Mic", party.media.audio ? "Mute microphone" : "Turn microphone on", party.media.audio ? PARTY_MIC_ON_SVG : PARTY_MIC_OFF_SVG, party.media.audio ? "is-on" : "is-off"],
+      ["Camera", party.media.video ? "Turn camera off" : "Turn camera on", party.media.video ? PARTY_CAM_ON_SVG : PARTY_CAM_OFF_SVG, party.media.video ? "is-on" : "is-off"],
+      ["Sync", "Sync to host", PARTY_SYNC_SVG, ""]
     ];
     buttons.forEach((button, index) => {
       const spec = specs[index];
       if (!spec) return;
       button.className = `party-call-button${spec[3] ? ` ${spec[3]}` : ""}`;
-      button.setAttribute("aria-label", index === 0 ? (party.media.audio ? "Mute microphone" : "Turn microphone on") : index === 1 ? (party.media.video ? "Turn camera off" : "Turn camera on") : spec[0]);
-      button.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${spec[2]}</svg></span><small>${index === 0 ? spec[1] : spec[0]}</small>`;
+      button.setAttribute("aria-label", spec[1]);
+      button.title = spec[1];
+      button.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${spec[2]}</svg></span>`;
     });
   }
   function partyUnlockRemoteAudio() {
@@ -425,7 +431,7 @@
     const selectedItem = byId(selected) || items[0];
     layer.innerHTML = `<section class="party-card" role="dialog" aria-modal="false" aria-label="Watch party">${!party.id ? `<header class="party-head"><div><h2>Watch Party</h2><p>Pick something to watch with friends.</p></div>${getSignedInUserId() ? "" : `<button type="button" class="party-signin" data-watch-auth="signin">Sign In</button>`}</header>` : ""}`
       + (!party.id ? `<label class="party-label" for="partySearch">Choose what to watch</label><div class="party-picker"><button type="button" class="party-picker-trigger" data-party-picker-toggle aria-expanded="false"><span><b>${esc(selectedItem?.t || "Choose a title")}</b><small>${esc(selectedItem?.section || "Donut Watch")}</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button><div class="party-picker-menu" id="partyPickerMenu" hidden><label class="party-picker-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="partySearch" type="search" placeholder="Search titles" autocomplete="off"></label><div class="party-picker-options">${items.map(x => `<button type="button" class="party-picker-option${x.id === selected ? " is-selected" : ""}" data-party-select="${x.id}" data-search-text="${esc(`${x.t} ${x.section}`.toLowerCase())}"><span>${esc(x.t)}</span><small>${esc(x.section)}</small></button>`).join("")}<div class="party-picker-empty" data-party-no-results hidden>No titles found.</div></div></div></div><button type="button" class="party-primary party-start-button" data-party-create><span aria-hidden="true">✦</span> Start Party</button><div class="party-divider"></div><label class="party-label" for="partyJoinUrl">Join with Link</label><div class="party-join-row"><input class="party-input" id="partyJoinUrl" placeholder="Paste party link…"><button type="button" class="party-join-button" data-party-join aria-label="Join party" title="Join party"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div></section>`
-      : `<header class="party-live-head"><div><h2>Watch Party</h2><p>Pick something to watch with friends.</p></div><div class="party-live-right"><span class="party-live-badge"><i></i> LIVE</span><button type="button" class="party-dock-btn" data-party-dock aria-label="${party.docked ? "Minimize Watch Party to dropdown" : "Open Watch Party side by side"}" aria-pressed="${party.docked}" title="${party.docked ? "Minimize Watch Party to dropdown" : "Open Watch Party side by side"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.docked ? PARTY_MINIMIZE_SVG : PARTY_EXPAND_SVG}</svg></button></div></header><button class="party-invite-button" data-party-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.72M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.72"/></svg> Invite Friends (Copy Link)</button><div class="party-status ${party.channelStatus === "SUBSCRIBED" ? "is-connected" : ""}"><i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${Math.max(1, party.members.length)} ${Math.max(1, party.members.length) === 1 ? "person" : "people"} watching` : "Connecting to party…"}</div><div class="party-call-grid" id="partyCallGrid" data-count="${Math.max(1, party.members.length)}"><div class="party-call-tile${!party.media.audio ? " is-muted" : ""}" data-party-self><video autoplay playsinline muted></video><div class="party-avatar-fallback">${esc((partyName().trim()[0] || "Y").toUpperCase())}</div><i class="party-mic-badge" aria-hidden="true"></i><span>${esc(partyName())} (You)${partyIsHost() ? " · Host" : ""}</span></div>${party.members.filter(m => m.id !== party.selfId).map(m => `<div class="party-call-tile${party.peerMedia.get(m.id)?.audio === false ? " is-muted" : ""}" data-party-peer="${esc(m.id)}"><video autoplay playsinline></video><div class="party-avatar-fallback">${esc((m.name?.trim()[0] || "F").toUpperCase())}</div><i class="party-mic-badge" aria-hidden="true"></i><span>${esc(m.name || "Friend")}${m.host ? " · Host" : ""}</span></div>`).join("")}</div><div class="party-call-controls"><button class="party-call-button ${party.media.audio ? "is-on" : "is-off"}" data-party-media="audio" aria-label="${party.media.audio ? "Mute microphone" : "Turn microphone on"}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${party.media.audio ? PARTY_MIC_ON_SVG : PARTY_MIC_OFF_SVG}</svg></span><small>${party.media.audio ? "Mute" : "Mic"}</small></button><button class="party-call-button ${party.media.video ? "is-on" : "is-off"}" data-party-media="video" aria-label="${party.media.video ? "Turn camera off" : "Turn camera on"}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${party.media.video ? PARTY_CAM_ON_SVG : PARTY_CAM_OFF_SVG}</svg></span><small>Camera</small></button><button class="party-call-button" data-party-sync aria-label="Sync to host"><span>⟳</span><small>Sync</small></button><button class="party-call-button is-end" data-party-leave aria-label="End party"><span>⇥</span><small>End</small></button></div>${party.mediaStatus ? `<div class="party-media-status" role="status">${esc(party.mediaStatus)}</div>` : ""}<div class="party-chat-head"><span>CHAT</span><span>● ${party.messages.length}</span></div><div class="party-chat" id="partyChat">${party.messages.map(m => `<div class="party-msg${m.sender === party.selfId ? " is-mine" : ""}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`).join("") || `<div class="party-note">Say hi while you watch.</div>`}</div><form class="party-compose" id="partyForm"><input class="party-input" id="partyMessage" maxlength="240" placeholder="Type a message…" autocomplete="off"><button class="party-send-button" aria-label="Send message">↑</button></form></section>`);
+      : `<header class="party-live-head"><div><h2>Watch Party</h2><p>Pick something to watch with friends.</p></div><div class="party-live-right"><span class="party-live-badge"><i></i> LIVE</span><button type="button" class="party-dock-btn" data-party-dock aria-label="${party.docked ? "Minimize Watch Party to dropdown" : "Open Watch Party side by side"}" aria-pressed="${party.docked}" title="${party.docked ? "Minimize Watch Party to dropdown" : "Open Watch Party side by side"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.docked ? PARTY_MINIMIZE_SVG : PARTY_EXPAND_SVG}</svg></button></div></header><button class="party-invite-button" data-party-copy><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.72M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.72"/></svg> Invite Friends</button><div class="party-status ${party.channelStatus === "SUBSCRIBED" ? "is-connected" : ""}"><i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${Math.max(1, party.members.length)} watching` : "Connecting to party…"}</div><div class="party-call-grid" id="partyCallGrid" data-count="${Math.max(1, party.members.length)}"><div class="party-call-tile${!party.media.audio ? " is-muted" : ""}" data-party-self><video autoplay playsinline muted></video><div class="party-avatar-fallback">${esc((partyName().trim()[0] || "Y").toUpperCase())}</div><i class="party-mic-badge" aria-hidden="true"></i><span>${esc(partyName())} (You)${partyIsHost() ? " · Host" : ""}</span></div>${party.members.filter(m => m.id !== party.selfId).map(m => `<div class="party-call-tile${party.peerMedia.get(m.id)?.audio === false ? " is-muted" : ""}" data-party-peer="${esc(m.id)}"><video autoplay playsinline></video><div class="party-avatar-fallback">${esc((m.name?.trim()[0] || "F").toUpperCase())}</div><i class="party-mic-badge" aria-hidden="true"></i><span>${esc(m.name || "Friend")}${m.host ? " · Host" : ""}</span></div>`).join("")}</div><div class="party-call-controls"><button class="party-call-button ${party.media.audio ? "is-on" : "is-off"}" data-party-media="audio" aria-label="${party.media.audio ? "Mute microphone" : "Turn microphone on"}" title="${party.media.audio ? "Mute microphone" : "Turn microphone on"}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${party.media.audio ? PARTY_MIC_ON_SVG : PARTY_MIC_OFF_SVG}</svg></span></button><button class="party-call-button ${party.media.video ? "is-on" : "is-off"}" data-party-media="video" aria-label="${party.media.video ? "Turn camera off" : "Turn camera on"}" title="${party.media.video ? "Turn camera off" : "Turn camera on"}"><span><svg viewBox="0 0 24 24" aria-hidden="true">${party.media.video ? PARTY_CAM_ON_SVG : PARTY_CAM_OFF_SVG}</svg></span></button><button class="party-call-button" data-party-sync aria-label="Sync to host" title="Sync to host"><span><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_SYNC_SVG}</svg></span></button><button class="party-call-button is-end" data-party-leave aria-label="End party" title="End party"><span><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_END_SVG}</svg></span></button></div>${party.mediaStatus ? `<div class="party-media-status" role="status">${esc(party.mediaStatus)}</div>` : ""}<div class="party-chat-head"><span>CHAT</span><span>● ${party.messages.length}</span></div><div class="party-chat" id="partyChat">${party.messages.map(m => `<div class="party-msg${m.sender === party.selfId ? " is-mine" : ""}"><b>${esc(m.name)}</b><span>${esc(m.text)}</span></div>`).join("") || `<div class="party-note">No messages yet. Say hi while you watch!</div>`}</div><div class="party-compose-wrap"><div class="party-emoji-menu" id="partyEmojiMenu" hidden>${PARTY_EMOJIS.map(em => `<button type="button" class="party-emoji-item" data-party-emoji-pick="${em}" aria-label="${em}">${em}</button>`).join("")}</div><form class="party-compose" id="partyForm"><button type="button" class="party-emoji-btn" data-party-emoji aria-label="Insert emoji" title="Emoji"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EMOJI_SVG}</svg></button><input class="party-input" id="partyMessage" maxlength="240" placeholder="Type a message…" autocomplete="off"><button class="party-send-button" aria-label="Send message" title="Send"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_SEND_SVG}</svg></button></form></div></section>`);
     partyDecorate();
     partyAttachMedia();
     partyStartSpeakerMonitor();
@@ -457,7 +463,7 @@
       invite.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.07 0l3-3A5 5 0 0 0 13 2.93l-1.72 1.72M14 11a5 5 0 0 0-7.07 0l-3 3A5 5 0 0 0 11 21.07l1.72-1.72"/></svg> Invite Friends (Copy Link)';
     }
     const status = card?.querySelector(".party-status");
-    if (status) { const cnt = Math.max(1, party.members.length); status.classList.toggle("is-connected", party.channelStatus === "SUBSCRIBED"); status.innerHTML = `<i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${cnt} ${cnt === 1 ? "person" : "people"} watching` : party.channelStatus === "unavailable" ? "Chat and calls need a live connection" : "Connecting to party…"}`; }
+    if (status) { const cnt = Math.max(1, party.members.length); status.classList.toggle("is-connected", party.channelStatus === "SUBSCRIBED"); status.innerHTML = `<i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${cnt} watching` : party.channelStatus === "unavailable" ? "Chat and calls need a live connection" : "Connecting to party…"}`; }
     card?.querySelectorAll(".party-call-tile").forEach(tile => {
       if (!tile.querySelector(".party-avatar-fallback")) { const name = tile.querySelector("span")?.textContent || "Friend"; const fallback = document.createElement("div"); fallback.className = "party-avatar-fallback"; fallback.textContent = name.trim()[0]?.toUpperCase() || "F"; tile.insertBefore(fallback, tile.querySelector("span")); }
     });
@@ -465,12 +471,13 @@
     if (controls) {
       const buttons = [...controls.querySelectorAll("button")];
       const specs = [
-        ["Mic", party.media.audio ? "Mute" : "Mic", party.media.audio ? PARTY_MIC_ON_SVG : PARTY_MIC_OFF_SVG, party.media.audio ? "is-on" : "is-off"],
-        ["Camera", "Camera", party.media.video ? PARTY_CAM_ON_SVG : PARTY_CAM_OFF_SVG, party.media.video ? "is-on" : "is-off"],
-        ["Sync", "Sync", '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>', ""]
+        ["Mic", party.media.audio ? "Mute microphone" : "Turn microphone on", party.media.audio ? PARTY_MIC_ON_SVG : PARTY_MIC_OFF_SVG, party.media.audio ? "is-on" : "is-off"],
+        ["Camera", party.media.video ? "Turn camera off" : "Turn camera on", party.media.video ? PARTY_CAM_ON_SVG : PARTY_CAM_OFF_SVG, party.media.video ? "is-on" : "is-off"],
+        ["Sync", "Sync to host", PARTY_SYNC_SVG, ""]
       ];
-      buttons.forEach((button, index) => { const spec = specs[index]; if (!spec) return; button.className = `party-call-button${spec[3] ? ` ${spec[3]}` : ""}`; button.setAttribute("aria-label", index === 0 ? (party.media.audio ? "Mute microphone" : "Turn microphone on") : index === 1 ? (party.media.video ? "Turn camera off" : "Turn camera on") : spec[0]); button.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${spec[2]}</svg></span><small>${index === 0 ? spec[1] : spec[0]}</small>`; });
-      if (end) { end.className = "party-call-button is-end"; end.setAttribute("aria-label", "End party"); end.innerHTML = '<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3M21 3v18"/></svg></span><small>End</small>'; controls.appendChild(end); }
+      buttons.forEach((button, index) => { const spec = specs[index]; if (!spec) return; button.className = `party-call-button${spec[3] ? ` ${spec[3]}` : ""}`; button.setAttribute("aria-label", spec[1]); button.title = spec[1]; button.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${spec[2]}</svg></span>`; });
+      const endBtn = end || controls.querySelector("[data-party-leave]");
+      if (endBtn) { endBtn.className = "party-call-button is-end"; endBtn.setAttribute("aria-label", "End party"); endBtn.title = "End party"; endBtn.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_END_SVG}</svg></span>`; if (end) controls.appendChild(end); }
       if (actions) actions.remove();
     }
     let chatHead = card?.querySelector(".party-chat-head");
@@ -481,8 +488,8 @@
       chat.querySelectorAll(".party-msg").forEach((message, index) => message.classList.toggle("is-mine", party.messages[index]?.sender === party.selfId));
     }
     const form = card?.querySelector(".party-compose");
-    const send = form?.querySelector("button");
-    if (send) { send.className = "party-send-button"; send.setAttribute("aria-label", "Send message"); send.textContent = "↑"; }
+    const send = form?.querySelector("button.party-send-button") || form?.querySelector("button:last-child");
+    if (send) { send.className = "party-send-button"; send.setAttribute("aria-label", "Send message"); send.title = "Send"; send.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_SEND_SVG}</svg>`; }
     if (party.mediaStatus) { let note = card?.querySelector(".party-media-status"); if (!note && controls) { note = document.createElement("div"); note.className = "party-media-status"; note.setAttribute("role", "status"); controls.after(note); } if (note) note.textContent = party.mediaStatus; }
   }
   function activePartyTrigger() {
@@ -3606,6 +3613,30 @@
     const partyLayer = $("#partyLayer");
     if (!partyLayer.hidden && !party.docked && !t.closest("#partyLayer") && !t.closest("#partyFab") && !t.closest("[data-player-party-toggle]")) { partyLayer.hidden = true; partySetExpanded(false); }
     if (t.closest("[data-party-dock]")) { partySetDocked(!party.docked); return; }
+    if (t.closest("[data-party-emoji]")) {
+      const emMenu = $("#partyEmojiMenu");
+      if (emMenu) emMenu.hidden = !emMenu.hidden;
+      return;
+    }
+    const emPick = t.closest("[data-party-emoji-pick]");
+    if (emPick) {
+      const input = $("#partyMessage");
+      const em = emPick.dataset.partyEmojiPick || "";
+      if (input && em) {
+        const s = input.selectionStart ?? input.value.length;
+        const e = input.selectionEnd ?? input.value.length;
+        input.value = input.value.slice(0, s) + em + input.value.slice(e);
+        input.focus({ preventScroll: true });
+        try { input.setSelectionRange(s + em.length, s + em.length); } catch {}
+      }
+      const emMenu = $("#partyEmojiMenu");
+      if (emMenu) emMenu.hidden = true;
+      return;
+    }
+    if (!t.closest(".party-compose-wrap")) {
+      const emMenu = $("#partyEmojiMenu");
+      if (emMenu && !emMenu.hidden) emMenu.hidden = true;
+    }
     if (t.closest("#partyFab") || t.closest("[data-player-party-toggle]")) { if (partyLayer.hidden) partyOpen(); else { if (party.docked) partySetDocked(false); partyLayer.hidden = true; partySetExpanded(false); } return; }
     const mediaToggle = t.closest("[data-party-media]");
     if (mediaToggle) { void partyToggleMedia(mediaToggle.dataset.partyMedia); return; }
