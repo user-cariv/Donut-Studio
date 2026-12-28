@@ -1192,7 +1192,7 @@ input,select,textarea{font-size:16px}
   }
   body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .screen{
     position:sticky;top:48px;inset:auto;z-index:20;flex:0 0 auto;
-    width:100%;height:clamp(250px,66vw,310px);min-height:250px;aspect-ratio:auto;background:#000
+    width:100%;height:clamp(284px,74vw,330px);min-height:284px;aspect-ratio:auto;background:#000
   }
   body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-bar,
   body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-heading-toggle,

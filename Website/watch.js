@@ -1784,8 +1784,14 @@
       const vzUrl = tt === "movie"
         ? `https://player.vidzee.wtf/embed/movie/${tmdb}`
         : `https://player.vidzee.wtf/embed/tv/${tmdb}/${se}/${epNum}`;
-      list.push({ type: "HD", name: `S${list.length + 1}`, url: csUrl, sandboxSafe: true });
-      list.push({ type: "ALT HD", name: `S${list.length + 1}`, url: vzUrl, sandboxSafe: true });
+      const isMobView = innerWidth <= 900 && !tvMode;
+      if (isMobView) {
+        list.push({ type: "HD", name: `S${list.length + 1}`, url: vzUrl, sandboxSafe: true });
+        list.push({ type: "ALT HD", name: `S${list.length + 1}`, url: csUrl, sandboxSafe: true });
+      } else {
+        list.push({ type: "HD", name: `S${list.length + 1}`, url: csUrl, sandboxSafe: true });
+        list.push({ type: "ALT HD", name: `S${list.length + 1}`, url: vzUrl, sandboxSafe: true });
+      }
     } else if (al) {
       // Fallback ONLY for anime titles without a TMDB ID (rendered unsandboxed so no sandbox error appears).
       list.push({ type: "SUB", name: `S${list.length + 1}`, url: `https://vidnest.fun/anime/${al}/${epArg}/sub`, sandboxSafe: false });
@@ -1809,11 +1815,18 @@
     const vzUrl = x.tmdbType === "tv"
       ? `https://player.vidzee.wtf/embed/tv/${tmdb}/${se}/${epNum}`
       : `https://player.vidzee.wtf/embed/movie/${tmdb}`;
-    // Both cinesrc.st & player.vidzee.wtf have ZERO sandbox-blocker scripts, so strict sandbox kills all popups/ads!
-    const ordered = [
-      { type: "HD", name: "Server", url: csUrl, sandboxSafe: true },
-      { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
-    ];
+    const isMobView = innerWidth <= 900 && !tvMode;
+    // Both player.vidzee.wtf & cinesrc.st have ZERO sandbox-blocker scripts, so strict sandbox kills all popups/ads!
+    // On narrow mobile portrait viewports, put vidzee.wtf first because its compact mobile controls never overlap.
+    const ordered = isMobView
+      ? [
+          { type: "HD", name: "Server", url: vzUrl, sandboxSafe: true },
+          { type: "ALT HD", name: "Server", url: csUrl, sandboxSafe: true }
+        ]
+      : [
+          { type: "HD", name: "Server", url: csUrl, sandboxSafe: true },
+          { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
+        ];
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
