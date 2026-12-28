@@ -174,7 +174,7 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
-  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), iceRetries: new Map(), iceTimers: new Map(), localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0 };
+  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), readyPeers: new Set(), peerLoading: new Map(), syncWaitTimer: 0, audioBlocked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0 };
   const PARTY_ICE_CONFIG = {
     iceServers: [
       { urls: "stun:stun.l.google.com:19302" },
@@ -187,7 +187,58 @@
   const PARTY_AUDIO_CONSTRAINTS = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 }, sampleSize: 16 };
   const PARTY_VIDEO_CONSTRAINTS = { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 60, max: 60 }, facingMode: "user" };
   const partyName = () => window.DonutAccount?.getUser?.()?.name || window.DonutAccount?.getUser?.()?.username || "Guest";
-  function partyRoomUrl() { const u = new URL(location.href); u.searchParams.set("party", party.id); if (party.itemId) u.searchParams.set("partyItem", party.itemId); return u.toString(); }
+  function partyRoomUrl() {
+    const u = new URL(location.href);
+    u.searchParams.set("party", party.id);
+    if (party.itemId) u.searchParams.set("partyItem", party.itemId);
+    const x = party.itemId ? byId(party.itemId) : (player.id !== null ? byId(player.id) : null);
+    if (x) u.searchParams.set("partyKey", itemKey(x));
+    return u.toString();
+  }
+  function partySetStatusText(msg) {
+    party.mediaStatus = msg || "";
+    const card = $("#partyLayer .party-card");
+    if (!card) return;
+    let note = card.querySelector(".party-media-status");
+    if (!party.mediaStatus) { note?.remove(); return; }
+    if (!note) {
+      const controls = card.querySelector(".party-call-controls");
+      if (!controls) return;
+      note = document.createElement("div");
+      note.className = "party-media-status";
+      note.setAttribute("role", "status");
+      controls.after(note);
+    }
+    note.textContent = party.mediaStatus;
+  }
+  function partySyncCallControls() {
+    const controls = $("#partyLayer .party-call-controls");
+    if (!controls) return;
+    const buttons = [...controls.querySelectorAll("button")];
+    const specs = [
+      ["Mic", party.media.audio ? "Mute" : "Mic", party.media.audio ? '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/>' : '<line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M12 19v3"/>'],
+      ["Camera", "Camera", '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3"/>'],
+      ["Sync", "Sync", '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.6 9A7 7 0 0 1 18 6l2 6M4 12l2 6a7 7 0 0 0 12.4-3"/>']
+    ];
+    buttons.forEach((button, index) => {
+      const spec = specs[index];
+      if (!spec) return;
+      button.className = `party-call-button${(index === 0 && party.media.audio) || (index === 1 && party.media.video) ? " is-on" : ""}`;
+      button.setAttribute("aria-label", index === 0 ? (party.media.audio ? "Mute microphone" : "Turn microphone on") : spec[0]);
+      button.innerHTML = `<span><svg viewBox="0 0 24 24" aria-hidden="true">${spec[2]}</svg></span><small>${index === 0 ? spec[1] : spec[0]}</small>`;
+    });
+  }
+  function partyUnlockRemoteAudio() {
+    party.audioBlocked = false;
+    document.querySelectorAll("[data-party-peer] video").forEach(v => {
+      try {
+        v.muted = false;
+        v.volume = 1;
+        if (v.srcObject && v.paused) void v.play().catch(() => {});
+      } catch {}
+    });
+    if (/tap.*hear audio/i.test(party.mediaStatus || "")) partySetStatusText("");
+  }
   function partyRender() {
     const layer = $("#partyLayer"); if (!layer) return;
     const prevMsg = $("#partyMessage");
@@ -341,6 +392,8 @@
   function partyAttachMedia() {
     const selfVideo = $("[data-party-self] video");
     if (selfVideo) {
+      selfVideo.muted = true;
+      selfVideo.playsInline = true;
       if (party.localStream && selfVideo.srcObject !== party.localStream) selfVideo.srcObject = party.localStream;
       const localVideo = party.localStream?.getVideoTracks().some(track => track.enabled && track.readyState === "live");
       selfVideo.closest(".party-call-tile")?.classList.toggle("has-video", Boolean(localVideo));
@@ -349,25 +402,86 @@
     document.querySelectorAll("[data-party-peer]").forEach(tile => {
       const video = tile.querySelector("video"), stream = party.remoteStreams.get(tile.dataset.partyPeer);
       if (video && stream) {
-        if (video.srcObject !== stream) video.srcObject = stream;
+        video.muted = false;
+        video.volume = 1;
+        video.playsInline = true;
+        if (video.srcObject !== stream) {
+          video.srcObject = stream;
+          video.onloadedmetadata = () => { void video.play().catch(() => {}); };
+        }
         const peerState = party.peerMedia.get(tile.dataset.partyPeer);
-        const hasLiveVid = stream.getVideoTracks().some(track => track.enabled && !track.muted && track.readyState === "live") && (peerState ? peerState.video !== false : true);
+        const hasLiveVid = stream.getVideoTracks().some(track => track.enabled && track.readyState === "live") && (peerState ? peerState.video !== false : true);
         tile.classList.toggle("has-video", hasLiveVid);
-        if (video.paused) void video.play().catch(() => {});
+        if (video.paused) {
+          void video.play().catch(err => {
+            if (err?.name === "NotAllowedError") {
+              party.audioBlocked = true;
+              partySetStatusText("Tap anywhere in Watch Party to hear your friend’s audio");
+            }
+          });
+        }
       }
     });
   }
-  function partySignal(to, data) { if (party.channel) void party.channel.send({ type: "broadcast", event: "signal", payload: { from: party.selfId, to, data } }).then(status => { if (status !== "ok") { party.mediaStatus = "Call setup could not send a connection signal."; if (!$("#partyLayer")?.hidden) partyRender(); } }).catch(() => {}); }
+  function partyFindTransceiver(pc, kind) {
+    const list = pc?.getTransceivers?.() || [];
+    return list.find(tr => tr.mid !== null && (tr.receiver?.track?.kind === kind || tr.sender?.track?.kind === kind))
+      || list.find(tr => tr.receiver?.track?.kind === kind || tr.sender?.track?.kind === kind)
+      || null;
+  }
+  async function partyAttachLocalTracks(pc, renegotiate = false) {
+    if (!pc) return;
+    let needsOffer = false;
+    for (const kind of ["audio", "video"]) {
+      const track = party.localStream?.getTracks?.().find(tr => tr.kind === kind && tr.readyState === "live") || null;
+      let transceiver = partyFindTransceiver(pc, kind);
+      if (!transceiver && renegotiate) {
+        try { transceiver = pc.addTransceiver(kind, { direction: "sendrecv" }); needsOffer = true; } catch {}
+      }
+      if (!transceiver) continue;
+      try {
+        if (transceiver.direction !== "sendrecv" && transceiver.direction !== "sendonly") {
+          transceiver.direction = "sendrecv";
+          needsOffer = true;
+        }
+      } catch {}
+      if (track) {
+        try {
+          await transceiver.sender.replaceTrack(track);
+          if (transceiver.currentDirection && transceiver.currentDirection !== "sendrecv" && transceiver.currentDirection !== "sendonly") {
+            needsOffer = true;
+          }
+        } catch {}
+      }
+    }
+    await applyPartySenderQuality(pc);
+    return needsOffer;
+  }
+  function partySignal(to, data) { if (party.channel) void party.channel.send({ type: "broadcast", event: "signal", payload: { from: party.selfId, to, data } }).then(status => { if (status !== "ok") partySetStatusText("Call setup could not send a connection signal."); }).catch(() => {}); }
+  async function partySendOffer(peerId, pc, iceRestart = false) {
+    if (!pc || party.makingOffer.has(peerId) || pc.signalingState !== "stable") return;
+    party.makingOffer.add(peerId);
+    try {
+      const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
+      if (pc.signalingState !== "stable") return;
+      const tuned = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
+      await pc.setLocalDescription(tuned);
+      partySignal(peerId, { type: "offer", sdp: tuned });
+    } catch {} finally {
+      party.makingOffer.delete(peerId);
+    }
+  }
   async function partyPeer(member, makeOffer = true) {
     if (!member?.id || member.id === party.selfId || party.peers.has(member.id)) return;
     const pc = new RTCPeerConnection(PARTY_ICE_CONFIG);
     party.peers.set(member.id, pc);
-    pc.addTransceiver("audio", { direction: "sendrecv" });
-    pc.addTransceiver("video", { direction: "sendrecv" });
-    (party.localStream?.getTracks() || []).forEach(track => {
-      const transceiver = pc.getTransceivers().find(item => item.receiver?.track?.kind === track.kind);
-      if (transceiver) void transceiver.sender.replaceTrack(track).then(() => applyPartySenderQuality(pc)).catch(() => {});
-    });
+    // ONLY the offerer adds transceivers up front. Answerer binds to remote offer's m-lines
+    // inside partySignalReceive() so BOTH sides share the exact same sendrecv transceivers!
+    if (makeOffer && party.selfId.localeCompare(member.id) < 0) {
+      pc.addTransceiver("audio", { direction: "sendrecv" });
+      pc.addTransceiver("video", { direction: "sendrecv" });
+      await partyAttachLocalTracks(pc, false);
+    }
     pc.ontrack = event => {
       const stream = party.remoteStreams.get(member.id) || new MediaStream();
       const incoming = event.streams[0]?.getTracks?.() || [];
@@ -377,47 +491,37 @@
       event.track.onmute = () => partyAttachMedia();
       event.track.onended = () => partyAttachMedia();
       party.remoteStreams.set(member.id, stream);
-      party.mediaStatus = "";
       partyAttachMedia();
-      if (!$("#partyLayer")?.hidden && !$( `[data-party-peer="${member.id}"]` )) partyRender();
+      if (!$("#partyLayer")?.hidden && !$(`[data-party-peer="${member.id}"]`)) partyRender();
     };
     pc.onconnectionstatechange = () => {
       const st = pc.connectionState;
       if (st === "connected") {
         if (party.iceTimers.has(member.id)) { clearTimeout(party.iceTimers.get(member.id)); party.iceTimers.delete(member.id); }
         party.iceRetries.delete(member.id);
-        party.mediaStatus = (party.media.audio || party.media.video) ? "HD voice & video connected" : "Call connected";
-        void applyPartySenderQuality(pc);
+        partySetStatusText((party.media.audio || party.media.video) ? "HD voice & video connected" : "Call connected");
+        void partyAttachLocalTracks(pc, false);
+        partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
       } else if (st === "failed" || st === "disconnected") {
         const tries = party.iceRetries.get(member.id) || 0;
         if (tries < 2 && party.selfId.localeCompare(member.id) < 0 && !party.iceTimers.has(member.id)) {
-          const waitMs = st === "failed" ? 200 : 2500;
+          const waitMs = st === "failed" ? 250 : 2500;
           const tid = setTimeout(() => {
             party.iceTimers.delete(member.id);
-            if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.signalingState !== "stable") return;
+            if (!party.peers.has(member.id) || pc.connectionState === "connected") return;
             party.iceRetries.set(member.id, tries + 1);
-            party.mediaStatus = "Reconnecting call…";
-            pc.createOffer({ iceRestart: true }).then(async offer => {
-              const tuned = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
-              await pc.setLocalDescription(tuned);
-              partySignal(member.id, { type: "offer", sdp: tuned });
-            }).catch(() => {});
+            partySetStatusText("Reconnecting call…");
+            void partySendOffer(member.id, pc, true);
           }, waitMs);
           party.iceTimers.set(member.id, tid);
         } else if (tries >= 2) {
-          party.mediaStatus = "Call network interrupted. Strict mobile/NAT firewalls may require a TURN server.";
+          partySetStatusText("Call network interrupted. Strict mobile/NAT firewalls may require a TURN server.");
         }
       }
-      const statusEl = $("#partyLayer .party-media-status");
-      if (statusEl && party.mediaStatus) statusEl.textContent = party.mediaStatus;
-      else if (!$("#partyLayer")?.hidden && party.id) partyRender();
     };
     pc.onicecandidate = event => { if (event.candidate) partySignal(member.id, { type: "ice", candidate: event.candidate.toJSON?.() || event.candidate }); };
     if (makeOffer && party.selfId.localeCompare(member.id) < 0) {
-      const offer = await pc.createOffer();
-      const tuned = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
-      await pc.setLocalDescription(tuned);
-      partySignal(member.id, { type: "offer", sdp: tuned });
+      await partySendOffer(member.id, pc, false);
     }
   }
   async function partySignalReceive(payload) {
@@ -428,24 +532,30 @@
     const data = payload.data;
     try {
       if (data.type === "offer") {
-        if (pc.signalingState !== "stable") {
-          if (party.selfId.localeCompare(payload.from) < 0) return;
+        const polite = party.selfId.localeCompare(payload.from) > 0;
+        const collision = party.makingOffer.has(payload.from) || pc.signalingState !== "stable";
+        if (collision) {
+          if (!polite) return;
           try { await pc.setLocalDescription({ type: "rollback" }); } catch {}
         }
         await pc.setRemoteDescription(data.sdp);
+        // Bind answerer's live local tracks directly onto the negotiated remote m-lines (sendrecv)
+        await partyAttachLocalTracks(pc, false);
         const queued = party.pendingIce.get(payload.from) || []; party.pendingIce.delete(payload.from);
-        for (const candidate of queued) await pc.addIceCandidate(candidate);
+        for (const candidate of queued) { try { await pc.addIceCandidate(candidate); } catch {} }
         const answer = await pc.createAnswer();
         const tuned = { type: answer.type, sdp: preferHighQualityOpus(answer.sdp) };
         await pc.setLocalDescription(tuned);
         partySignal(payload.from, { type: "answer", sdp: tuned });
+        partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
       } else if (data.type === "answer") {
         if (pc.signalingState !== "have-local-offer") return;
         await pc.setRemoteDescription(data.sdp);
         const queued = party.pendingIce.get(payload.from) || []; party.pendingIce.delete(payload.from);
-        for (const candidate of queued) await pc.addIceCandidate(candidate);
+        for (const candidate of queued) { try { await pc.addIceCandidate(candidate); } catch {} }
+        await applyPartySenderQuality(pc);
       } else if (data.type === "ice" && data.candidate) {
-        if (pc.remoteDescription) await pc.addIceCandidate(data.candidate);
+        if (pc.remoteDescription) { try { await pc.addIceCandidate(data.candidate); } catch {} }
         else party.pendingIce.set(payload.from, [...(party.pendingIce.get(payload.from) || []), data.candidate]);
       }
     } catch (error) { console.warn("Watch party media signal failed", error); }
@@ -453,14 +563,36 @@
   function partyPresenceSync() {
     const state = party.channel?.presenceState?.() || {};
     const members = Object.values(state).flat().map(entry => entry?.meta || entry).filter(entry => entry?.id);
+    const prevIds = party.members.map(m => m.id).sort().join(",");
     party.members = [...new Map(members.map(member => [member.id, member])).values()];
-    party.members.forEach(member => { void partyPeer(member).catch(error => { console.warn("Watch party peer setup failed", error); party.mediaStatus = "Could not start the call connection in this browser."; if (!$("#partyLayer")?.hidden) partyRender(); }); });
-    [...party.peers.keys()].forEach(id => { if (!party.members.some(member => member.id === id)) { if (party.iceTimers.has(id)) { clearTimeout(party.iceTimers.get(id)); party.iceTimers.delete(id); } party.iceRetries.delete(id); party.pendingIce.delete(id); party.peerMedia.delete(id); party.peers.get(id)?.close(); party.peers.delete(id); party.remoteStreams.delete(id); } });
-    if (!$("#partyLayer")?.hidden && party.id) partyRender();
+    const nextIds = party.members.map(m => m.id).sort().join(",");
+    party.members.forEach(member => { void partyPeer(member).catch(error => { console.warn("Watch party peer setup failed", error); partySetStatusText("Could not start the call connection in this browser."); }); });
+    [...party.peers.keys()].forEach(id => {
+      if (!party.members.some(member => member.id === id)) {
+        if (party.iceTimers.has(id)) { clearTimeout(party.iceTimers.get(id)); party.iceTimers.delete(id); }
+        party.iceRetries.delete(id);
+        party.pendingIce.delete(id);
+        party.peerMedia.delete(id);
+        party.makingOffer.delete(id);
+        party.readyPeers.delete(id);
+        party.peerLoading.delete(id);
+        party.peers.get(id)?.close();
+        party.peers.delete(id);
+        party.remoteStreams.delete(id);
+      }
+    });
+    if (!$("#partyLayer")?.hidden && party.id) {
+      if (prevIds !== nextIds || !$("#partyCallGrid")) partyRender();
+      else {
+        const status = $("#partyLayer .party-status");
+        if (status) status.innerHTML = `<i></i>${party.channelStatus === "SUBSCRIBED" ? `Connected · ${Math.max(1, party.members.length)} people watching` : "Connecting to party…"}`;
+      }
+    }
   }
   async function partyToggleMedia(kind) {
-    if (!party.channel || party.channelStatus !== "SUBSCRIBED") { party.mediaStatus = "Party connection is still starting. Try again in a moment."; partyRender(); return; }
-    if (!navigator.mediaDevices?.getUserMedia) { party.mediaStatus = "This browser cannot access the microphone or camera."; partyRender(); return; }
+    if (!party.channel || party.channelStatus !== "SUBSCRIBED") { partySetStatusText("Party connection is still starting. Try again in a moment."); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { partySetStatusText("This browser cannot access the microphone or camera."); return; }
+    partyUnlockRemoteAudio();
     try {
       const acquireTrack = async k => {
         const tiers = k === "video"
@@ -487,47 +619,107 @@
         try { track.contentHint = kind === "video" ? "motion" : "speech"; } catch {}
         track.enabled = !party.media[kind];
         party.media[kind] = track.enabled;
-        party.peers.forEach(pc => {
-          const transceiver = pc.getTransceivers().find(item => item.receiver?.track?.kind === track.kind);
-          if (transceiver) void transceiver.sender.replaceTrack(track).then(() => applyPartySenderQuality(pc)).catch(() => {});
-        });
+        for (const [peerId, pc] of party.peers.entries()) {
+          const needsOffer = await partyAttachLocalTracks(pc, Boolean(pc.remoteDescription));
+          if (needsOffer && pc.signalingState === "stable") {
+            void partySendOffer(peerId, pc, false);
+          }
+        }
         partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
       }
-      party.mediaStatus = party.members.length > 1 && ![...party.peers.values()].some(pc => pc.connectionState === "connected") ? "Device ready · waiting for your friend’s call connection" : "";
-      partyRender();
+      const anyConnected = [...party.peers.values()].some(pc => pc.connectionState === "connected");
+      partySetStatusText(party.members.length > 1 && !anyConnected ? "Device ready · connecting call with friend…" : ((party.media.audio || party.media.video) && anyConnected ? "HD voice & video connected" : ""));
+      // Update controls & tiles IN PLACE without destroying live remote <video> elements
+      partySyncCallControls();
+      partyAttachMedia();
     } catch (error) {
-      party.mediaStatus = error?.name === "NotAllowedError" ? "Permission blocked. Allow camera and microphone for Donut Watch in browser settings." : error?.name === "NotFoundError" ? "No camera or microphone was found on this device." : error?.name === "NotReadableError" ? "Camera or microphone is already in use by another app." : `Could not start ${kind === "audio" ? "microphone" : "camera"}: ${error?.name || "browser error"}.`;
-      partyRender();
+      partySetStatusText(error?.name === "NotAllowedError" ? "Permission blocked. Allow camera and microphone for Donut Watch in browser settings." : error?.name === "NotFoundError" ? "No camera or microphone was found on this device." : error?.name === "NotReadableError" ? "Camera or microphone is already in use by another app." : `Could not start ${kind === "audio" ? "microphone" : "camera"}: ${error?.name || "browser error"}.`);
     }
   }
-  function partyBroadcastState(type = "sync") {
+  function partyResolveItem(event) {
+    if (event?.key) {
+      const byK = findCatalogByItemKey(event.key);
+      if (byK) return byK;
+    }
+    const numId = Number(event?.id || 0);
+    return numId >= 0 ? byId(numId) : null;
+  }
+  function partyBroadcastState(type = "sync", forceReload = false) {
     if (!party.id || !party.channel || party.channelStatus !== "SUBSCRIBED") return;
     const activeId = player.id !== null ? player.id : (party.itemId || 0);
-    if (!activeId) return;
-    partySync({ type, id: activeId, ep: player.ep || 1, season: player.season || 1, serverIdx: player.activeServerIdx || 0, time: Math.floor(player.t || 0), playing: !party.playbackPaused && player.playing !== false });
+    const x = byId(activeId);
+    if (!x) return;
+    partySync({
+      type,
+      id: activeId,
+      key: itemKey(x),
+      ep: player.ep || 1,
+      season: player.season || 1,
+      serverIdx: player.activeServerIdx || 0,
+      time: Math.floor(player.t || 0),
+      at: Date.now(),
+      forceReload: Boolean(forceReload),
+      playing: !party.playbackPaused && player.playing !== false
+    });
   }
   function partyApply(event) {
     if (!event || !event.type) return;
-    const targetId = Number(event.id || 0);
+    const targetItem = partyResolveItem(event);
+    const targetId = targetItem ? targetItem.id : Number(event.id || 0);
     const targetEp = Math.max(1, Number(event.ep || 1));
     const targetSe = Math.max(1, Number(event.season || 1));
-    const targetTime = Math.max(0, Math.floor(Number(event.time || 0)));
+    const rawTime = Math.max(0, Math.floor(Number(event.time || 0)));
+    const sentAt = Number(event.at || 0);
+    const transitLag = (sentAt > 0 && event.playing !== false) ? Math.max(0, Math.min(8, Math.round((Date.now() - sentAt) / 1000))) : 0;
+    const targetTime = rawTime + transitLag;
+    const targetSrvIdx = Number.isInteger(event.serverIdx) ? Math.max(0, Number(event.serverIdx)) : null;
+
+    if (event.type === "loading" && event.from) {
+      party.peerLoading.set(event.from, true);
+      party.readyPeers.delete(event.from);
+      if (party.host && !player.loading) partySetStatusText("Waiting for friend to finish loading…");
+      return;
+    }
+    if (event.type === "ready" && event.from) {
+      party.peerLoading.set(event.from, false);
+      party.readyPeers.add(event.from);
+      if (party.host) {
+        const others = party.members.filter(m => m.id !== party.selfId);
+        const allReady = others.length > 0 && others.every(m => party.readyPeers.has(m.id));
+        if (allReady && !player.loading) {
+          if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; }
+          partyBroadcastState("play", false);
+          partySetStatusText("All friends synced · watching together");
+          setTimeout(() => { if (party.mediaStatus === "All friends synced · watching together") partySetStatusText((party.media.audio || party.media.video) ? "HD voice & video connected" : ""); }, 2600);
+        }
+      }
+      return;
+    }
     if (event.type === "play" || event.type === "sync") {
-      if (!targetId) return;
+      if (!targetItem) return;
       const mismatch = targetId !== player.id || targetEp !== Number(player.ep || 1) || targetSe !== Number(player.season || 1);
       if (mismatch) {
-        if (event.type === "play" && getSignedInUserId()) openPlayer(targetId, targetEp, 0, targetSe, targetTime);
-        else if (event.type === "sync" && player.id === null && getSignedInUserId() && !party.host && !party.autoOpenedOnce) { party.autoOpenedOnce = true; openPlayer(targetId, targetEp, 0, targetSe, targetTime); }
+        if ((event.type === "play" || event.forceReload) && getSignedInUserId()) {
+          void openPlayer(targetId, targetEp, 0, targetSe, targetTime, targetSrvIdx);
+        } else if (event.type === "sync" && player.id === null && getSignedInUserId() && !party.host && !party.autoOpenedOnce) {
+          party.autoOpenedOnce = true;
+          void openPlayer(targetId, targetEp, 0, targetSe, targetTime, targetSrvIdx);
+        }
       } else {
         const drift = Math.abs(targetTime - Math.floor(player.t || 0));
-        if (drift > 8 || event.type === "play") {
+        if (event.forceReload || (!player.loading && drift > 25)) {
           player.t = targetTime;
+          if (targetSrvIdx !== null && targetSrvIdx < player.servers.length) {
+            player.activeServerIdx = targetSrvIdx;
+            player.embedUrl = player.servers[targetSrvIdx]?.url || player.embedUrl;
+          }
           if (typeof event.playing === "boolean") player.playing = event.playing;
           updateLocalPlayerUI();
-          if (event.type === "play" && drift > 15 && player.embedUrl) {
-            const x = byId(targetId);
-            if (x) renderPlayerShell(x, { title: "Synced", body: "" });
-          }
+          if (player.embedUrl) renderPlayerShell(targetItem, { title: "Synced", body: "" });
+        } else if (drift > 6 && !player.loading) {
+          // Gently align our tracked timestamp without destroying an active iframe
+          player.t = targetTime;
+          updateLocalPlayerUI();
         }
       }
     } else if (event.type === "seek" && targetId === player.id) {
@@ -541,8 +733,16 @@
       if (!player.playing) { player.playing = true; clearInterval(player.timer); player.timer = setInterval(() => { player.t += 1; updateLocalPlayerUI(); }, 1000); }
     }
   }
-  function partyJoinRoom(id, host, itemId) {
-    party.id = id; party.host = host; party.itemId = Number(itemId || new URLSearchParams(location.search).get("partyItem") || 0); history.replaceState({}, "", partyRoomUrl());
+  function partyJoinRoom(id, host, itemId, itemKeyHint = "") {
+    party.id = id;
+    party.host = host;
+    const resolvedHint = itemKeyHint ? findCatalogByItemKey(itemKeyHint) : null;
+    party.itemKey = itemKeyHint || "";
+    party.itemId = resolvedHint ? resolvedHint.id : Number(itemId || new URLSearchParams(location.search).get("partyItem") || 0);
+    if (!party.itemKey && party.itemId && byId(party.itemId)) party.itemKey = itemKey(byId(party.itemId));
+    party.readyPeers.clear();
+    party.peerLoading.clear();
+    history.replaceState({}, "", partyRoomUrl());
     try {
       const client = window.DonutAccount?.getClient?.();
       if (client?.channel) {
@@ -551,7 +751,7 @@
         party.channel.on("broadcast", { event: "party" }, ({ payload }) => {
           if (payload?.type === "chat") { party.messages.push(payload); partyAppendChat(payload); }
           else if (payload?.type === "media-state" && payload.id) { party.peerMedia.set(payload.id, { audio: Boolean(payload.audio), video: Boolean(payload.video) }); partyAttachMedia(); }
-          else if (payload?.type === "request-sync" && party.host) partyBroadcastState("play");
+          else if (payload?.type === "request-sync" && party.host) partyBroadcastState("play", false);
           else partyApply(payload);
         });
         party.channel.on("broadcast", { event: "signal" }, ({ payload }) => { void partySignalReceive(payload); });
@@ -563,18 +763,24 @@
             partyPresenceSync();
             if (party.stateTimer) clearInterval(party.stateTimer);
             if (party.host) {
-              party.stateTimer = setInterval(() => { if (party.host && player.id !== null) partyBroadcastState("sync"); }, 5000);
+              party.stateTimer = setInterval(() => { if (party.host && player.id !== null && !player.loading) partyBroadcastState("sync", false); }, 5000);
             } else {
               partySync({ type: "request-sync" });
             }
           }
-          else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) { party.channelStatus = "unavailable"; party.mediaStatus = `Realtime channel ${status.toLowerCase().replaceAll("_", " ")}.`; if (!$("#partyLayer")?.hidden) partyRender(); }
+          else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) { party.channelStatus = "unavailable"; partySetStatusText(`Realtime channel ${status.toLowerCase().replaceAll("_", " ")}.`); }
         });
       }
     } catch { party.channel = null; party.channelStatus = "unavailable"; }
     if (!party.channel) party.channelStatus = "unavailable";
     partyRender(); $("#partyLayer").hidden = false; partyPlace(); partySetExpanded(true);
-    if (party.itemId) { openPlayer(party.itemId, 1, 0, 1, 0); if (host) partySync({ type: "play", id: party.itemId, ep: 1, season: 1, time: 0 }); }
+    if (party.itemId || resolvedHint) {
+      const target = resolvedHint || byId(party.itemId);
+      if (target) {
+        void openPlayer(target.id, 1, 0, 1, 0);
+        if (host) partyBroadcastState("play", false);
+      }
+    }
   }
 
   function trackWatchActive() {
@@ -2234,6 +2440,8 @@
         clearInterval(player.streamTimer);
         return;
       }
+      // Do NOT advance the playback clock while the stream iframe is still loading
+      if (player.loading) return;
       player.t += 5;
       if (player.t > player.dur) player.dur = player.t + 120;
       saveProgress(player.id, player.ep, player.season, Math.round((player.t / player.dur) * 100), player.dur, player.t, false);
@@ -2382,13 +2590,35 @@
     if (hasEmbed) bindEpJumpInput(x);
 
     if (hasEmbed) {
+      player.loading = true;
+      if (party.id) {
+        partySync({ type: "loading", from: party.selfId, id: x.id, key: itemKey(x), ep: player.ep, season: player.season });
+      }
       const frame = $("#watchFrame");
       const loader = $("#playerLoading");
-      if (loader) {
-        const hideLoader = () => { loader.classList.add("is-hidden"); };
-        frame?.addEventListener("load", hideLoader, { once: true });
-        setTimeout(hideLoader, 7500);
-      }
+      let done = false;
+      const markReady = () => {
+        if (done) return;
+        done = true;
+        player.loading = false;
+        loader?.classList.add("is-hidden");
+        if (party.id) {
+          partySync({ type: "ready", from: party.selfId, id: x.id, key: itemKey(x), ep: player.ep, season: player.season, serverIdx: player.activeServerIdx, time: player.t });
+          const others = party.members.filter(m => m.id !== party.selfId);
+          if (party.host && others.some(m => party.peerLoading.get(m.id))) {
+            partySetStatusText("Waiting for friend to finish loading…");
+            if (party.syncWaitTimer) clearTimeout(party.syncWaitTimer);
+            party.syncWaitTimer = setTimeout(() => {
+              party.syncWaitTimer = 0;
+              if (party.host && player.id === x.id) partyBroadcastState("play", false);
+            }, 9000);
+          }
+        }
+      };
+      frame?.addEventListener("load", markReady, { once: true });
+      setTimeout(markReady, 7500);
+    } else {
+      player.loading = false;
     }
   }
 
@@ -2583,7 +2813,7 @@
     if (tvMode) requestAnimationFrame(() => $("#readerSheet .reader-select")?.focus({ preventScroll: true }));
   }
 
-  async function openPlayer(id, ep, pct, season, resumeSec) {
+  async function openPlayer(id, ep, pct, season, resumeSec, forceServerIdx = null) {
     const x = byId(id);
     if (!x) return;
     if (!getSignedInUserId()) {
@@ -2674,7 +2904,9 @@
 
     if (!x.aid) {
       if (x.isSport && x.sportServers?.length) {
-        const sIdx = Math.max(0, Math.min(x.sportServers.length - 1, (Number(ep) || 1) - 1));
+        const sIdx = forceServerIdx !== null
+          ? Math.max(0, Math.min(x.sportServers.length - 1, Number(forceServerIdx)))
+          : Math.max(0, Math.min(x.sportServers.length - 1, (Number(ep) || 1) - 1));
         player.dur = 10800;
         player.t = 0;
         player.servers = x.sportServers;
@@ -2689,8 +2921,8 @@
         player.t = startSec > 0 ? startSec : Math.round((player.dur * (Number(pct) || 0)) / 100);
         const servers = buildCinemaServers(x, player.season, player.ep);
         player.servers = servers;
-        player.activeServerIdx = 0;
-        player.embedUrl = servers[0]?.url || "";
+        player.activeServerIdx = (forceServerIdx !== null && forceServerIdx < servers.length) ? Math.max(0, Number(forceServerIdx)) : 0;
+        player.embedUrl = servers[player.activeServerIdx]?.url || "";
         saveProgress(id, player.ep, player.season, Math.max(1, Math.round((player.t / player.dur) * 100)), player.dur, player.t, false);
         renderPlayerShell(x, { title: "Ready", body: "" });
         if (servers.length) startStreamProgressTracker(id);
@@ -2710,8 +2942,8 @@
     const directAnimeServers = buildAnimeServers(x, player.ep);
     if (directAnimeServers.length) {
       player.servers = directAnimeServers;
-      player.activeServerIdx = 0;
-      player.embedUrl = directAnimeServers[0]?.url || "";
+      player.activeServerIdx = (forceServerIdx !== null && forceServerIdx < directAnimeServers.length) ? Math.max(0, Number(forceServerIdx)) : 0;
+      player.embedUrl = directAnimeServers[player.activeServerIdx]?.url || "";
       saveProgress(id, player.ep, player.season, Math.max(1, Math.round((player.t / player.dur) * 100)), player.dur, player.t, false);
       renderPlayerShell(x, { title: "Ready", body: "" });
       startStreamProgressTracker(id);
@@ -3027,7 +3259,8 @@
     if (t.closest("#partyFab") || t.closest("[data-player-party-toggle]")) { if (partyLayer.hidden) partyOpen(); else { partyLayer.hidden = true; partySetExpanded(false); } return; }
     const mediaToggle = t.closest("[data-party-media]");
     if (mediaToggle) { void partyToggleMedia(mediaToggle.dataset.partyMedia); return; }
-    if (t.closest("[data-party-sync]")) { if (party.host) { partyBroadcastState("play"); toast("Synced everyone to your timestamp"); } else { partySync({ type: "request-sync" }); toast("Syncing to party host…"); } return; }
+    if (t.closest("#partyLayer")) partyUnlockRemoteAudio();
+    if (t.closest("[data-party-sync]")) { if (party.host) { partyBroadcastState("play", true); toast("Synced everyone to your timestamp & server"); } else { partySync({ type: "request-sync" }); toast("Syncing to party host…"); } return; }
     if (t.closest("[data-party-close]")) { partyLayer.hidden = true; partySetExpanded(false); return; }
     if (t.closest("[data-party-picker-toggle]")) {
       const menu = $("#partyPickerMenu"); const isOpen = menu?.hidden;
@@ -3050,10 +3283,10 @@
     if (t.closest("[data-party-join]")) {
       let url; try { url = new URL($("#partyJoinUrl")?.value || "", location.href); } catch {}
       const id = url?.searchParams.get("party"); if (!id) { toast("Paste a valid party invite link"); return; }
-      partyJoinRoom(id, false, null); return;
+      partyJoinRoom(id, false, url?.searchParams.get("partyItem") || null, url?.searchParams.get("partyKey") || ""); return;
     }
     if (t.closest("[data-party-copy]")) { navigator.clipboard?.writeText(partyRoomUrl()).then(() => toast("Party invite copied")); return; }
-    if (t.closest("[data-party-leave]")) { if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.remoteStreams.clear(); party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.iceRetries.clear(); party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
+    if (t.closest("[data-party-leave]")) { if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.remoteStreams.clear(); party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerLoading.clear(); party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
 
     const headingToggle = t.closest("[data-toggle-player-heading]");
     if (headingToggle) {
@@ -3925,7 +4158,7 @@
     const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
     buildCatalog(animeItems, cinemaItems, cartoonItems, initialF1.concat(highlightItems), comicItems);
     const initialPartyId = new URLSearchParams(location.search).get("party");
-    if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"));
+    if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"), new URLSearchParams(location.search).get("partyKey") || "");
     else if (new URLSearchParams(location.search).get("openParty") === "1") { try { const u = new URL(location.href); u.searchParams.delete("openParty"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {} setTimeout(() => partyOpen(), 80); }
     trackWatchActive();
     loadState();
