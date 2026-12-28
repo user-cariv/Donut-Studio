@@ -1710,9 +1710,54 @@
   /* ================= FILTERS & ROWS ================= */
   function pool() { return CATALOG.filter(x => x.section === state.section); }
 
+  function normSearch(str) {
+    return String(str || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  function searchCatalog(rawQuery, sourceList = CATALOG) {
+    const qNorm = normSearch(rawQuery);
+    if (!qNorm) return [];
+    const qCompact = qNorm.replace(/\s+/g, "");
+    const tokens = qNorm.split(" ").filter(Boolean);
+    const wordRx = new RegExp(`(?:^| )${qNorm.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?: |$)`);
+    const scored = [];
+    for (const x of sourceList) {
+      if (!x) continue;
+      const tNorm = normSearch(x.t);
+      const tCompact = tNorm.replace(/\s+/g, "");
+      const metaNorm = normSearch(`${(x.g || []).join(" ")} ${x.league || ""} ${x.section || ""} ${x.sub || ""} ${x.y || ""} ${x.imdb || ""}`);
+      const hay = `${tNorm} ${metaNorm}`;
+      const hayCompact = `${tCompact}${metaNorm.replace(/\s+/g, "")}`;
+      const allTokensHit = tokens.every(tok => hay.includes(tok) || hayCompact.includes(tok));
+      if (!allTokensHit && !tCompact.includes(qCompact) && !hayCompact.includes(qCompact)) continue;
+      let rank = 5;
+      if (tNorm === qNorm || tCompact === qCompact) rank = 0;
+      else if (tNorm.startsWith(qNorm) || tCompact.startsWith(qCompact)) rank = 1;
+      else if (wordRx.test(tNorm)) rank = 2;
+      else if (tNorm.includes(qNorm) || tCompact.includes(qCompact)) rank = 3;
+      else if (tokens.every(tok => tNorm.includes(tok) || String(x.y || "") === tok)) rank = 4;
+      scored.push({ x, rank });
+    }
+    scored.sort((a, b) => {
+      if (a.rank !== b.rank) return a.rank - b.rank;
+      const ac = a.x.isCam ? 0 : 1;
+      const bc = b.x.isCam ? 0 : 1;
+      if (ac !== bc && a.rank <= 2) return ac - bc;
+      const yd = Number(b.x.y || 0) - Number(a.x.y || 0);
+      if (yd !== 0) return yd;
+      return Number(b.x.s || 0) - Number(a.x.s || 0);
+    });
+    return scored.map(e => e.x);
+  }
+
   function filteredCatalog() {
-    const q = state.query.trim().toLowerCase();
-    return pool().filter(x => {
+    const q = state.query.trim();
+    const base = pool().filter(x => {
       const okSub = state.sub === "All"
         || (x.isSport && state.sub === "Live" && x.isLive)
         || (x.isSport && state.sub === "F1" && x.isF1 && (x.isLive || x.sub === "F1"))
@@ -1720,9 +1765,9 @@
         || (x.isSport && state.sub === "Upcoming" && x.sportStatus === "upcoming")
         || x.sub === state.sub;
       const okGen = state.genre === "All" || (x.g || []).includes(state.genre);
-      const okQ = !q || x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q) || (x.league || "").toLowerCase().includes(q);
-      return okSub && okGen && okQ;
+      return okSub && okGen;
     });
+    return q ? searchCatalog(q, base) : base;
   }
 
   function mixBySub(list, limit) {
@@ -1860,16 +1905,7 @@
     }
 
     if (state.query.trim()) {
-      const q = state.query.trim().toLowerCase();
-      const hits = CATALOG.filter(x =>
-        x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q) ||
-        x.section.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)
-      ).sort((a, b) => {
-        const ae = a.t.toLowerCase() === q ? 0 : (a.t.toLowerCase().startsWith(q) ? 1 : 2);
-        const be = b.t.toLowerCase() === q ? 0 : (b.t.toLowerCase().startsWith(q) ? 1 : 2);
-        if (ae !== be) return ae - be;
-        return (Number(b.y || 0) - Number(a.y || 0)) || (Number(b.s || 0) - Number(a.s || 0));
-      });
+      const hits = searchCatalog(state.query.trim(), CATALOG);
       const shown = hits.slice(0, state.browseLimit);
       const rem = Math.max(0, hits.length - shown.length);
       main.innerHTML = `<section id="browseSec" style="padding-top:calc(var(--nav-top) + var(--nav-h) + 30px)"><div class="sec-head"><h2>Results for “${esc(state.query)}”</h2>`
@@ -4008,14 +4044,10 @@
   const searchInput = $("#searchInput");
   const suggest = $("#suggest");
   if (searchInput && suggest) {
-    searchInput.addEventListener("input", () => {
-      const q = searchInput.value.trim().toLowerCase();
+    const runSearchInput = () => {
+      const q = searchInput.value.trim();
       if (!q) { suggest.classList.remove("open"); return; }
-      const hits = CATALOG.filter(x =>
-        x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q) ||
-        (x.league || "").toLowerCase().includes(q) ||
-        x.section.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)
-      ).slice(0, 8);
+      const hits = searchCatalog(q, CATALOG).slice(0, 12);
       suggest.innerHTML = hits.length ? hits.map(x => {
         const img = x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy">` : esc(x.gl);
         const meta = x.isSport
@@ -4026,34 +4058,41 @@
           + `<span class="type-badge ${typeClass(x)}">${badgeLabel(x)}</span></button>`;
       }).join("") : `<div class="none">Nothing found for “${esc(searchInput.value)}” in Anime, Comics &amp; Manga, Cinema, Cartoons or Sports</div>`;
       suggest.classList.add("open");
-    });
-
-    searchInput.addEventListener("keydown", ev => {
-      if (ev.key === "Enter") {
-        const qText = searchInput.value.trim();
-        const qLow = qText.toLowerCase();
-        if (qLow) {
-          const allHits = CATALOG.filter(x =>
-            x.t.toLowerCase().includes(qLow) || (x.g || []).join(" ").toLowerCase().includes(qLow) ||
-            (x.league || "").toLowerCase().includes(qLow) ||
-            x.section.toLowerCase().includes(qLow) || x.sub.toLowerCase().includes(qLow)
-          );
-          const curHasHits = state.section !== "Home" && allHits.some(x => x.section === state.section);
-          if (state.section === "Home" || !curHasHits) {
-            setSection(allHits[0]?.section || "Cinema");
-            if (searchInput) searchInput.value = qText;
-          }
+    };
+    const commitSearch = () => {
+      const qText = searchInput.value.trim();
+      if (qText) {
+        const allHits = searchCatalog(qText, CATALOG);
+        const curHasHits = state.section !== "Home" && allHits.some(x => x.section === state.section);
+        if (state.section === "Home" || !curHasHits) {
+          setSection(allHits[0]?.section || "Cinema");
+          if (searchInput) searchInput.value = qText;
         }
-        state.query = qText;
-        state.browseLimit = BROWSE_STEP;
+      }
+      state.query = qText;
+      state.browseLimit = BROWSE_STEP;
+      renderMain();
+      closeSuggest();
+      scrollToBrowse();
+    };
+    searchInput.addEventListener("input", runSearchInput);
+    searchInput.addEventListener("search", () => {
+      if (!searchInput.value.trim()) {
+        state.query = "";
+        suggest.classList.remove("open");
         renderMain();
-        closeSuggest();
-        scrollToBrowse();
+      } else {
+        commitSearch();
       }
     });
-
+    searchInput.addEventListener("keydown", ev => {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        commitSearch();
+      }
+    });
     searchInput.addEventListener("focus", () => {
-      if (searchInput.value.trim()) searchInput.dispatchEvent(new Event("input"));
+      if (searchInput.value.trim()) runSearchInput();
     });
   }
 
