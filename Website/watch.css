@@ -1335,9 +1335,16 @@ body.smartwatch-mode .player-sheet.has-stream .player-heading-toggle{display:non
 .party-msg{display:flex;flex-direction:column;gap:2px;width:fit-content;max-width:85%;height:auto;flex:0 0 auto;padding:7px 11px;border-radius:14px;background:rgba(255,255,255,.11);font-size:11.5px;line-height:1.35;overflow-wrap:anywhere}
 .party-msg b{margin:0;color:rgba(235,238,248,.62);font-size:9.5px;line-height:1.2}.party-msg.is-mine{align-self:flex-end;background:#1684e8;color:#fff}.party-msg.is-mine b{color:rgba(255,255,255,.78)}
 .party-compose-wrap{position:relative}
-.party-emoji-menu{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:8px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(24,27,34,.98);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.party-emoji-menu{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;max-height:240px;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:rgba(20,23,30,.98);box-shadow:0 12px 30px rgba(0,0,0,.55);overflow:hidden}
 .party-emoji-menu[hidden]{display:none}
-.party-emoji-item{display:grid;place-items:center;height:34px;min-height:34px;border:0;border-radius:9px;background:transparent;font-size:18px;cursor:pointer;transition:background .12s ease,transform .12s ease}
+.party-emoji-tabs{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:0 0 6px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,.09);flex:0 0 auto}
+.party-emoji-tab{display:grid;place-items:center;height:28px;min-height:28px;padding:0;border:0;border-radius:8px;background:transparent;font-size:15px;line-height:1;cursor:pointer;opacity:.62;transition:background .12s ease,opacity .12s ease}
+.party-emoji-tab:hover,.party-emoji-tab.is-active{background:rgba(255,255,255,.13);opacity:1}
+.party-emoji-grid{position:relative;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}
+.party-emoji-sec{margin-bottom:8px}
+.party-emoji-sec>span{display:block;padding:2px 4px 4px;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(235,238,248,.52)}
+.party-emoji-sec>div{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.party-emoji-item{display:grid;place-items:center;height:32px;min-height:32px;padding:0;border:0;border-radius:8px;background:transparent;font-size:18px;line-height:1;cursor:pointer;transition:background .12s ease,transform .12s ease}
 .party-emoji-item:hover,.party-emoji-item:focus-visible{background:rgba(255,255,255,.14);transform:scale(1.12);outline:none}
 .party-compose{position:relative;display:flex;align-items:center;gap:0}.party-compose .party-input{width:100%;height:38px;padding:0 42px 0 40px;border-radius:999px;background:rgba(255,255,255,.07);font-size:11.5px;box-sizing:border-box}
 .party-emoji-btn{position:absolute;left:5px;top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:rgba(235,238,248,.68);line-height:0;cursor:pointer;transition:color .14s ease,background .14s ease}
