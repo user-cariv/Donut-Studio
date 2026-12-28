@@ -4316,18 +4316,55 @@
     }
   });
 
+  function persistLocalStateOnly() {
+    const uid = getSignedInUserId();
+    if (!uid) return;
+    const cwLive = serializeCW(state.continueWatching);
+    const liveKeys = new Set(cwLive.map(c => c.k));
+    const keptUnloaded = (state.unloadedCW || []).filter(r => r?.k && !liveKeys.has(r.k) && !(state.cwDeleted[r.k] && Number(state.cwDeleted[r.k]) >= Number(r.at || 0)));
+    const cwSerialized = [...cwLive, ...keptUnloaded].sort((a, b) => Number(b.at || 0) - Number(a.at || 0)).slice(0, 20);
+    try {
+      localStorage.setItem(`${STORE_PREFIX}_${uid}`, JSON.stringify({
+        watchlist: state.watchlist,
+        liked: state.liked,
+        continueWatching: cwSerialized,
+        cwDeleted: state.cwDeleted
+      }));
+    } catch {}
+    return cwSerialized;
+  }
   window.addEventListener("donut-preferences-change", () => {
-    if (getSignedInUserId() && player.id === null) {
-      const prefs = window.DonutAccount?.getPreferences?.() || {};
-      if (Array.isArray(prefs.watchContinueWatching)) {
-        state.continueWatching = mergeCWLists(state.continueWatching, hydrateCW(prefs.watchContinueWatching));
+    if (!getSignedInUserId()) return;
+    const prefs = window.DonutAccount?.getPreferences?.() || {};
+    if (prefs.watchCwDeleted && typeof prefs.watchCwDeleted === "object") {
+      for (const [k, v] of Object.entries(prefs.watchCwDeleted)) {
+        if (Number(v || 0) > Number(state.cwDeleted[k] || 0)) state.cwDeleted[k] = Number(v || 0);
       }
-      if (Array.isArray(prefs.watchWatchlist)) {
-        for (const k of prefs.watchWatchlist) {
-          const x = findCatalogByItemKey(k);
-          if (x) state.watchlist[x.id] = true;
-        }
+    }
+    if (Array.isArray(prefs.watchContinueWatching)) {
+      state.continueWatching = mergeCWLists(state.continueWatching, hydrateCW(prefs.watchContinueWatching), state.cwDeleted);
+    } else {
+      state.continueWatching = mergeCWLists(state.continueWatching, [], state.cwDeleted);
+    }
+    state.unloadedCW = (state.unloadedCW || []).filter(r => !(r?.k && state.cwDeleted[r.k] && Number(state.cwDeleted[r.k]) >= Number(r.at || 0)));
+    if (Array.isArray(prefs.watchWatchlist)) {
+      const nextWl = {};
+      for (const k of prefs.watchWatchlist) {
+        const x = findCatalogByItemKey(k);
+        if (x) nextWl[x.id] = true;
       }
+      state.watchlist = nextWl;
+    }
+    if (Array.isArray(prefs.watchLiked)) {
+      const nextLiked = {};
+      for (const k of prefs.watchLiked) {
+        const x = findCatalogByItemKey(k);
+        if (x) nextLiked[x.id] = true;
+      }
+      state.liked = nextLiked;
+    }
+    persistLocalStateOnly();
+    if (player.id === null) {
       renderHero();
       renderMain();
     }

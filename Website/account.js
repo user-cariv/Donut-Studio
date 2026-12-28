@@ -832,6 +832,7 @@
       authUser = data.user;
       updateTriggers();
       notifyAttendanceSession();
+      broadcastSyncUpdate(authUser.id);
     }
     return { ok: true, message: "Name updated.", user: readAccount() };
   };
@@ -886,6 +887,7 @@
       authUser = data.user;
       updateTriggers();
       notifyAttendanceSession();
+      broadcastSyncUpdate(authUser.id);
     }
     return { ok: true, message: "Username updated." };
   };
@@ -923,6 +925,7 @@
     } else {
       authUser = { ...authUser, user_metadata: { ...(authUser.user_metadata || {}), donut_avatar: storedValue } };
     }
+    broadcastSyncUpdate(authUser.id);
     updateTriggers();
     renderLogoModalState();
     notifyAttendanceSession();
@@ -947,7 +950,55 @@
     const raw = authUser?.user_metadata?.donut_sync;
     return raw && typeof raw === "object" ? raw : {};
   };
-  const SYNC_PREF_KEYS = ["watchContinueWatching", "watchWatchlist", "gamesRecent", "gamesSaved"];
+  const SYNC_PREF_KEYS = ["watchContinueWatching", "watchWatchlist", "watchLiked", "watchCwDeleted", "gamesRecent", "gamesSaved"];
+  const syncTabId = `${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
+  const syncBroadcast = typeof BroadcastChannel === "function" ? new BroadcastChannel("donut-sync") : null;
+  let syncChannel = null;
+  const mergeCwDeletedMap = (base, incoming) => {
+    const out = {};
+    for (const srcMap of [base, incoming]) {
+      if (!srcMap || typeof srcMap !== "object") continue;
+      for (const [k, v] of Object.entries(srcMap)) {
+        const ts = Number(v || 0);
+        if (k && ts > Number(out[k] || 0)) out[k] = ts;
+      }
+    }
+    const entries = Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 80);
+    return Object.fromEntries(entries);
+  };
+  const mergeCwList = (base, incoming, delMap) => {
+    const del = delMap || {};
+    const map = new Map();
+    for (const item of [...(Array.isArray(base) ? base : []), ...(Array.isArray(incoming) ? incoming : [])]) {
+      if (!item || typeof item !== "object") continue;
+      const key = item.k || (item.id !== undefined ? `id:${item.id}` : "");
+      if (!key) continue;
+      const ts = Number(item.at || 0);
+      if (del[key] && Number(del[key]) >= ts) continue;
+      const prev = map.get(key);
+      if (!prev || ts > Number(prev.at || 0) || (ts === Number(prev.at || 0) && Number(item.t || 0) > Number(prev.t || 0))) {
+        map.set(key, item);
+      }
+    }
+    return [...map.values()].sort((a, b) => Number(b.at || 0) - Number(a.at || 0)).slice(0, 20);
+  };
+  const broadcastSyncUpdate = (userId) => {
+    if (!userId) return;
+    const msg = { type: "sync-updated", userId, sender: syncTabId, at: Date.now() };
+    try { syncBroadcast?.postMessage(msg); } catch {}
+    try {
+      if (syncChannel) {
+        void syncChannel.send({ type: "broadcast", event: "sync-updated", payload: msg }).catch(() => {});
+      }
+    } catch {}
+  };
+  if (syncBroadcast) {
+    syncBroadcast.addEventListener("message", (event) => {
+      const msg = event?.data;
+      if (!msg || msg.sender === syncTabId || !authUser?.id || msg.userId !== authUser.id) return;
+      void syncRemoteUser(true);
+    });
+  }
   let lastRemoteSyncAt = 0;
   let remoteSyncPromise = null;
   let refreshingSession = false;
@@ -1029,7 +1080,11 @@
     if (prefsChannel && supabaseClient) {
       try { supabaseClient.removeChannel(prefsChannel); } catch (_) {}
     }
+    if (syncChannel && supabaseClient) {
+      try { supabaseClient.removeChannel(syncChannel); } catch (_) {}
+    }
     prefsChannel = null;
+    syncChannel = null;
     prefsUserId = null;
   };
 
@@ -1082,6 +1137,17 @@
     } catch {
       prefsChannel = null;
     }
+    try {
+      syncChannel = supabaseClient
+        .channel(`donut-sync-${userId}`, { config: { broadcast: { self: false } } })
+        .on("broadcast", { event: "sync-updated" }, ({ payload }) => {
+          if (!authUser?.id || payload?.userId !== authUser.id || payload?.sender === syncTabId) return;
+          void syncRemoteUser(true);
+        })
+        .subscribe();
+    } catch {
+      syncChannel = null;
+    }
   };
 
   const syncAccountPreferences = (user) => {
@@ -1133,16 +1199,36 @@
     }
 
     if (syncPatch) {
-      const mergedSync = { ...getSyncData(), ...syncPatch };
-      if (JSON.stringify(mergedSync) !== JSON.stringify(getSyncData())) {
+      const currentSync = getSyncData();
+      const mergedSync = { ...currentSync, ...syncPatch };
+      if (syncPatch.watchCwDeleted !== undefined || currentSync.watchCwDeleted !== undefined) {
+        mergedSync.watchCwDeleted = mergeCwDeletedMap(currentSync.watchCwDeleted, syncPatch.watchCwDeleted);
+      }
+      if (syncPatch.watchContinueWatching !== undefined) {
+        mergedSync.watchContinueWatching = mergeCwList(currentSync.watchContinueWatching, syncPatch.watchContinueWatching, mergedSync.watchCwDeleted);
+      }
+      if (JSON.stringify(mergedSync) !== JSON.stringify(currentSync)) {
         authUser = {
           ...authUser,
           user_metadata: { ...(authUser.user_metadata || {}), donut_sync: mergedSync },
         };
+        const ownerId = authUser.id;
         const runWrite = async () => {
           try {
-            const { data, error } = await supabaseClient.auth.updateUser({ data: { donut_sync: mergedSync } });
-            if (!error && data?.user) authUser = data.user;
+            const latest = getSyncData();
+            const finalSync = { ...latest, ...syncPatch };
+            if (syncPatch.watchCwDeleted !== undefined || latest.watchCwDeleted !== undefined) {
+              finalSync.watchCwDeleted = mergeCwDeletedMap(latest.watchCwDeleted, syncPatch.watchCwDeleted);
+            }
+            if (syncPatch.watchContinueWatching !== undefined) {
+              finalSync.watchContinueWatching = mergeCwList(latest.watchContinueWatching, syncPatch.watchContinueWatching, finalSync.watchCwDeleted);
+            }
+            const { data, error } = await supabaseClient.auth.updateUser({ data: { donut_sync: finalSync } });
+            if (!error && data?.user) {
+              authUser = data.user;
+              window.dispatchEvent(new CustomEvent("donut-preferences-change", { detail: { ...accountPrefs, ...getSyncData() } }));
+              broadcastSyncUpdate(ownerId);
+            }
             return !error;
           } catch {
             return false;

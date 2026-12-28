@@ -86,7 +86,7 @@
     const nextRemote = (Array.isArray(remotePrefs.watchContinueWatching) ? remotePrefs.watchContinueWatching : [])
       .filter(it => (it.k || `id:${it.id}`) !== key);
     const nextDel = { ...(remotePrefs.watchCwDeleted || {}), [key]: now };
-    window.DonutAccount?.savePreferences?.({ ...remotePrefs, watchContinueWatching: nextRemote, watchCwDeleted: nextDel });
+    window.DonutAccount?.savePreferences?.({ watchContinueWatching: nextRemote, watchCwDeleted: nextDel });
     rawEntries = rawEntries.filter(it => (it.k || `id:${it.id}`) !== key);
     render();
   }
@@ -336,7 +336,7 @@
 
     const [anime, cinema, cartoons, highlights, f1Data, comicsData] = await Promise.all([
       fetch("aniwatch-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
-      fetch("cinema-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
+      fetch("cinema-catalog.json?v=202612281900").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("cartoon-catalog.json").then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("sports-highlights.json", { cache: "no-store" }).then(r => r.ok ? r.json() : []).catch(() => []),
       fetch("f1-data.json", { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null),
@@ -350,7 +350,10 @@
 
   window.addEventListener("donut-account-change", refreshEntries);
   window.addEventListener("donut-preferences-change", refreshEntries);
-  setTimeout(refreshEntries, 500);
+  window.addEventListener("storage", ev => {
+    if (!ev.key || ev.key.startsWith(STORE_PREFIX)) refreshEntries();
+  });
+  setTimeout(() => { void window.DonutAccount?.sync?.(); refreshEntries(); }, 400);
   setTimeout(refreshEntries, 1400);
   init();
 })();
