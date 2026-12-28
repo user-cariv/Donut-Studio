@@ -3666,7 +3666,6 @@
       if (emMenu) emMenu.hidden = !emMenu.hidden;
       return;
     }
-    const emPick = t.closest("[data-party-emoji-pick]");
     const emCat = t.closest("[data-party-emoji-cat]");
     if (emCat) {
       const id = emCat.dataset.partyEmojiCat;
