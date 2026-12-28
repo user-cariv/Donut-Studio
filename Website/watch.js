@@ -415,6 +415,16 @@
       btn.title = label;
       btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${party.docked ? PARTY_MINIMIZE_SVG : PARTY_EXPAND_SVG}</svg>`;
     }
+    const sheet = $(".player-sheet.has-stream");
+    const headingToggle = sheet?.querySelector("[data-toggle-player-heading]");
+    if (sheet) {
+      sheet.classList.toggle("heading-collapsed", party.docked);
+      if (headingToggle) {
+        headingToggle.setAttribute("aria-expanded", String(!party.docked));
+        headingToggle.setAttribute("aria-label", party.docked ? "Show player heading" : "Hide player heading");
+        headingToggle.title = party.docked ? "Show player heading" : "Hide player heading";
+      }
+    }
   }
   function partySyncCallControls() {
     const controls = $("#partyLayer .party-call-controls");
