@@ -649,6 +649,7 @@ async function syncNetmirror(existingList) {
     }
   }
 
+  const ottKeys = new Set(fetchedItems.map(i => `${i.tmdbType}:${i.tmdb}`));
   if (addedItems.length || bumpedIndices.size) {
     const bumped = [];
     const rest = [];
@@ -659,14 +660,16 @@ async function syncNetmirror(existingList) {
     return {
       list: addedItems.concat(bumped, rest),
       added: addedItems.length,
-      updated
+      updated,
+      ottKeys
     };
   }
 
   return {
     list: nextList,
     added: 0,
-    updated
+    updated,
+    ottKeys
   };
 }
 
@@ -853,7 +856,7 @@ async function syncCartoons(existingCartoons) {
 
 function bumpCatalogVersions(animeChanged, cinemaChanged, cartoonChanged) {
   const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 12);
-  for (const filePath of [WATCH_HTML_PATH, WATCH_JS_PATH]) {
+  for (const filePath of [WATCH_HTML_PATH, WATCH_JS_PATH, path.join(WEBSITE_DIR, "continue-watching.js")]) {
     if (!fs.existsSync(filePath)) continue;
     let src = fs.readFileSync(filePath, "utf8");
     const orig = src;
@@ -868,6 +871,140 @@ function bumpCatalogVersions(animeChanged, cinemaChanged, cartoonChanged) {
     }
     if (src !== orig) fs.writeFileSync(filePath, src, "utf8");
   }
+}
+
+/* ================= HDPLAY4U SYNC & CAM AUTO-CLEANUP ================= */
+const HDPLAY_CAM_RX = /\b(?:hd\s*cam|hdcamv\d*|cam\s*rip|hdts|hdtc|predvd|dvdscr|telesync|telecine|hq\s*cam|s[- ]?print|cam)\b/i;
+const HDPLAY_INDIAN_RX = /hindi|tamil|telugu|malayalam|kannada|punjabi|bengali|marathi|gujarati|bhojpuri|indian/i;
+const HDPLAY_LANG_MAP = {
+  hindi: "hi", tamil: "ta", telugu: "te", malayalam: "ml", kannada: "kn",
+  punjabi: "pa", bengali: "bn", marathi: "mr", english: "en", korean: "ko",
+  japanese: "ja", spanish: "es", french: "fr", german: "de", chinese: "zh",
+  italian: "it", russian: "ru", thai: "th", indonesian: "id", portuguese: "pt"
+};
+
+async function syncHdplay4u(cinemaList, existingCartoons, existingAnime, netmirrorKeys = new Set()) {
+  const nextList = cinemaList.map(x => ({ ...x }));
+  const cards = new Map();
+  let maxPage = 30;
+  for (let p = 1; p <= maxPage; p++) {
+    const url = p === 1 ? "https://hdplay4u.net/" : `https://hdplay4u.net/?page=${p}`;
+    const res = await fetchText(url, { timeoutMs: 15000 });
+    if (!res.ok) break;
+    const html = res.text;
+    if (p === 1) {
+      const nums = [...html.matchAll(/page=(\d+)/g)].map(m => Number(m[1]));
+      if (nums.length) maxPage = Math.min(60, Math.max(...nums));
+    }
+    const matches = [...html.matchAll(/<a[^>]+class=["']poster-link["'][^>]+href=["']\/watch\/(tt\d+)["'][^>]*aria-label=["']([^"']*)["'][\s\S]*?<img[^>]+src=["']([^"']+)["']/gi)];
+    if (!matches.length) break;
+    for (const m of matches) {
+      const tt = m[1];
+      if (!cards.has(tt)) cards.set(tt, { tt, rawTitle: decodeHtml(m[2]), img: decodeHtml(m[3]) });
+    }
+    await sleep(120);
+  }
+  const smRes = await fetchText("https://hdplay4u.net/sitemap.xml", { timeoutMs: 15000 });
+  if (smRes.ok) {
+    for (const m of smRes.text.matchAll(/\/watch\/(tt\d+)/g)) {
+      if (!cards.has(m[1])) cards.set(m[1], { tt: m[1], rawTitle: "", img: "" });
+    }
+  }
+  if (!cards.size) {
+    console.warn("[HDPlay4u] unreachable; keeping existing cinema catalog.");
+    return { list: nextList, added: 0, updated: 0 };
+  }
+
+  let updated = 0;
+  // 1. Auto-remove CAM print flag when official OTT/HD release arrives (either hdplay4u drops CAM tag or NetMirror indexes it)
+  for (const item of nextList) {
+    if (!item.isCam) continue;
+    const tt = item.imdb || (String(item.camUrl || "").match(/\/watch\/(tt\d+)/i)?.[1] || "");
+    const liveCard = tt ? cards.get(tt) : null;
+    const hdplayUpgraded = Boolean(liveCard && liveCard.rawTitle && !HDPLAY_CAM_RX.test(liveCard.rawTitle));
+    const nmHasOtt = netmirrorKeys.has(`${item.tmdbType || "movie"}:${item.tmdb}`);
+    if (hdplayUpgraded || nmHasOtt) {
+      console.log(`[HDPlay4u] Official OTT/HD detected for "${item.n}" — removing CAM print!`);
+      delete item.isCam;
+      delete item.camUrl;
+      delete item.camLabel;
+      if (tt && !item.altEmbed) item.altEmbed = `https://hdplay4u.net/watch/${tt}`;
+      updated++;
+    }
+  }
+
+  // 2. Deduplicate against ALL existing catalogs before adding missing movies
+  const existingImdb = new Set();
+  const existingTmdb = new Set();
+  const existingTY = new Set();
+  for (const list of [nextList, existingCartoons, existingAnime]) {
+    for (const x of list) {
+      if (x.imdb) existingImdb.add(String(x.imdb).toLowerCase());
+      if (x.tmdb) existingTmdb.add(`${x.tmdbType || "movie"}:${x.tmdb}`);
+      const tn = normKey(x.n || x.t || "");
+      if (tn && x.y) existingTY.add(`${tn}:${x.y}`);
+    }
+  }
+
+  const missingCandidates = [...cards.values()].filter(c => !existingImdb.has(c.tt.toLowerCase()));
+  const CM = "https://v3-cinemeta.strem.io";
+  const fetched = await runPool(missingCandidates, 8, async entry => {
+    const info = await getJsonSafe(`${CM}/meta/movie/${entry.tt}.json`, 1);
+    const meta = info?.meta;
+    if (!meta?.name || meta.type === "series") return null;
+    const tmdb = Number(meta.moviedb_id || 0);
+    if (!tmdb) return null;
+    const title = String(meta.name).trim();
+    const year = Number(String(meta.year || meta.releaseInfo || "").slice(0, 4)) || new Date().getUTCFullYear();
+    const key = `movie:${tmdb}`;
+    if (existingTmdb.has(key) || existingTY.has(`${normKey(title)}:${year}`)) return null;
+    const country = String(meta.country || "");
+    const langStr = String(meta.language || "").toLowerCase();
+    const firstLang = langStr.split(",")[0].trim();
+    let lang = HDPLAY_LANG_MAP[firstLang] || "en";
+    if (!HDPLAY_LANG_MAP[firstLang] && HDPLAY_INDIAN_RX.test(country + " " + langStr)) lang = "hi";
+    const isBolly = lang === "hi" || /india/i.test(country) || HDPLAY_INDIAN_RX.test(langStr);
+    const isCam = HDPLAY_CAM_RX.test(entry.rawTitle);
+    const poster = String(meta.poster || entry.img || "").replace(/\/w\d+\//, "/w500/");
+    const backdrop = String(meta.background || entry.img || poster || "").replace(/\/w\d+\//, "/w1280/");
+    const logo = String(meta.logo || "");
+    const score = Number(meta.imdbRating || 0);
+    return {
+      id: `${slugify(title)}-m-${tmdb}`,
+      tmdb,
+      tmdbType: "movie",
+      imdb: entry.tt,
+      n: title,
+      sub: isBolly ? "Bollywood" : "Hollywood",
+      type: "Movie",
+      y: year,
+      e: 1,
+      lang,
+      s: Number.isFinite(score) && score > 0 ? Number(score.toFixed(1)) : 6.8,
+      g: Array.isArray(meta.genres) && meta.genres.length ? meta.genres.slice(0, 4) : ["Drama"],
+      p: poster,
+      backdrop,
+      ...(logo ? { logo } : {}),
+      d: String(meta.description || `${title} (${year}) on Donut Watch.`).trim().slice(0, 420),
+      ...(isCam
+        ? { isCam: true, camUrl: `https://hdplay4u.net/watch/${entry.tt}`, camLabel: "HDCAM" }
+        : { altEmbed: `https://hdplay4u.net/watch/${entry.tt}` })
+    };
+  });
+
+  const addedItems = [];
+  for (const item of fetched.filter(Boolean)) {
+    const key = `movie:${item.tmdb}`;
+    if (existingTmdb.has(key) || existingTY.has(`${normKey(item.n)}:${item.y}`)) continue;
+    existingTmdb.add(key);
+    existingTY.add(`${normKey(item.n)}:${item.y}`);
+    addedItems.push(item);
+  }
+  return {
+    list: addedItems.length ? [...nextList.slice(0, 12), ...addedItems, ...nextList.slice(12)] : nextList,
+    added: addedItems.length,
+    updated
+  };
 }
 
 async function main() {
@@ -891,15 +1028,16 @@ async function main() {
     safe("ToonPlay Cartoons", () => syncCartoons(existingCartoons), existingCartoons)
   ]);
 
+  const hdResult = await safe("HDPlay4u", () => syncHdplay4u(nmResult.list, ctResult.list, awResult.list, nmResult.ottKeys || new Set()), nmResult.list);
   const animeChanged = awResult.added > 0 || awResult.updated > 0;
-  const cinemaChanged = nmResult.added > 0 || nmResult.updated > 0;
+  const cinemaChanged = nmResult.added > 0 || nmResult.updated > 0 || hdResult.added > 0 || hdResult.updated > 0;
   const cartoonChanged = ctResult.added > 0 || ctResult.updated > 0;
 
   if (animeChanged) {
     fs.writeFileSync(ANIWATCH_PATH, JSON.stringify(awResult.list), "utf8");
   }
   if (cinemaChanged) {
-    fs.writeFileSync(CINEMA_PATH, JSON.stringify(nmResult.list), "utf8");
+    fs.writeFileSync(CINEMA_PATH, JSON.stringify(hdResult.list), "utf8");
   }
   if (cartoonChanged) {
     fs.writeFileSync(CARTOON_PATH, JSON.stringify(ctResult.list), "utf8");
@@ -910,7 +1048,7 @@ async function main() {
 
   console.log(
     `Sync complete -> Anime: +${awResult.added} added, ${awResult.updated} updated (total=${awResult.list.length}) | ` +
-    `Cinema: +${nmResult.added} added, ${nmResult.updated} updated (total=${nmResult.list.length}) | ` +
+    `Cinema: +${nmResult.added + hdResult.added} added (${hdResult.added} hdplay4u), ${nmResult.updated + hdResult.updated} updated (total=${hdResult.list.length}) | ` +
     `Cartoons: +${ctResult.added} added, ${ctResult.updated} updated (total=${ctResult.list.length})`
   );
 }

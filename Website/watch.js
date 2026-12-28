@@ -1072,6 +1072,11 @@
     return {
       tmdb: raw.tmdb,
       tmdbType,
+      ...(raw.imdb ? { imdb: raw.imdb } : {}),
+      ...(raw.isCam ? { isCam: true } : {}),
+      ...(raw.camUrl ? { camUrl: raw.camUrl } : {}),
+      ...(raw.camLabel ? { camLabel: raw.camLabel } : {}),
+      ...(raw.altEmbed ? { altEmbed: raw.altEmbed } : {}),
       t: title,
       y: Number(raw.y || 2024),
       k: tmdbType === "tv" ? "Series" : "Movie",
@@ -2248,8 +2253,10 @@
           { type: "HD", name: "Server", url: csUrl, sandboxSafe: true },
           { type: "ALT HD", name: "Server", url: vzUrl, sandboxSafe: true }
         ];
-    if (tmdb === 1145110 && x.tmdbType !== "tv") {
-      ordered.unshift({ type: "HDCAM", name: "Server", url: "https://hdplay4u.net/watch/tt28228084", sandboxSafe: true });
+    if (x.isCam && x.camUrl && x.tmdbType !== "tv") {
+      ordered.unshift({ type: x.camLabel || "HDCAM", name: "Server", url: x.camUrl, sandboxSafe: true });
+    } else if (x.altEmbed && x.tmdbType !== "tv") {
+      ordered.push({ type: "ALT HD", name: "Server", url: x.altEmbed, sandboxSafe: true });
     }
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
@@ -4416,7 +4423,7 @@
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612250900").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cinema-catalog.json?v=202612281900").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cinema-catalog.json?v=202612281920").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202612272235").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("f1-data.json?v=202612270754").then(r => r.ok ? r.json() : null).catch(() => null),
