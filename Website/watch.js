@@ -2092,14 +2092,15 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
   const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
   const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|hdplay4u\.net|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
   function shouldSandboxEmbed(rawUrl) {
     try {
       const h = new URL(rawUrl).hostname.toLowerCase();
       if (SANDBOX_BLOCKER_HOSTS_RX.test(h)) return false;
-      return SANDBOX_SAFE_HOSTS_RX.test(h);
+      // Default to STRICT sandbox for all safe & unknown hosts so popups/redirects are blocked tightly.
+      return true;
     } catch {
       return true;
     }
@@ -2697,8 +2698,13 @@
     const sandboxAttr = hasEmbed && shouldSandboxEmbed(liveUrl)
       ? ' sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"'
       : "";
+    const nextSrvIdx = player.servers.length > 1 ? ((player.activeServerIdx + 1) % player.servers.length) : -1;
+    const nextSrvLabel = nextSrvIdx >= 0 ? (x.isSport ? `S${nextSrvIdx + 1}` : `${player.servers[nextSrvIdx].name} · ${player.servers[nextSrvIdx].type}`) : "";
+    const switchHintBtn = nextSrvIdx >= 0
+      ? `<button type="button" class="player-switch-hint" id="playerSwitchHint" data-select-server="${nextSrvIdx}" hidden>Try ${esc(nextSrvLabel)} →</button>`
+      : "";
     const screenContent = hasEmbed
-      ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span></div>`
+      ? `<div class="player-loading" id="playerLoading" aria-hidden="true"><span class="player-spinner"></span><span>Loading stream…</span>${switchHintBtn}</div>`
         + `<iframe class="embed-frame" id="watchFrame" src="${esc(liveUrl)}"${sandboxAttr} allow="fullscreen; autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="Donut Watch — ${esc(x.t)} ${esc(epTag)}"></iframe>`
       : `${backdrop}<div class="vig"></div><div class="screen-status"><div class="screen-status-box"><h4>${esc(statusMsg.title)}</h4><p>${esc(statusMsg.body)}</p>${retryBtn}</div></div>`;
 
@@ -2822,10 +2828,27 @@
       }
       const frame = $("#watchFrame");
       const loader = $("#playerLoading");
+      const switchHint = $("#playerSwitchHint");
       let done = false;
+      const hintTimer = switchHint ? setTimeout(() => {
+        if (!done && player.id === x.id && switchHint) switchHint.hidden = false;
+      }, 5000) : 0;
+      const tryFallbackServer = () => {
+        if (player.id !== x.id || player.servers.length <= 1) return;
+        if (!player.failedServers) player.failedServers = new Set();
+        player.failedServers.add(player.activeServerIdx);
+        const next = player.servers.findIndex((s, i) => !player.failedServers.has(i) && s?.url && !isBlockedEmbed(s.url));
+        if (next >= 0) {
+          player.activeServerIdx = next;
+          player.embedUrl = player.servers[next].url;
+          toast(`Switching to ${player.servers[next].name} backup server…`);
+          renderPlayerShell(x, { title: "Loading", body: "" });
+        }
+      };
       const markReady = () => {
         if (done) return;
         done = true;
+        if (hintTimer) clearTimeout(hintTimer);
         player.loading = false;
         player.tAnchorAt = Date.now();
         loader?.classList.add("is-hidden");
@@ -2844,6 +2867,7 @@
         }
       };
       frame?.addEventListener("load", markReady, { once: true });
+      frame?.addEventListener("error", () => { if (!done) { done = true; if (hintTimer) clearTimeout(hintTimer); tryFallbackServer(); } }, { once: true });
       setTimeout(markReady, 7500);
     } else {
       player.loading = false;
@@ -3123,6 +3147,7 @@
     player.epTitle = "";
     player.servers = [];
     player.activeServerIdx = 0;
+    player.failedServers = new Set();
     player.embedUrl = "";
     clearInterval(player.timer);
     clearInterval(player.streamTimer);
