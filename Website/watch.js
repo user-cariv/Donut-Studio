@@ -10,7 +10,32 @@
     document.documentElement.classList.add("tv-mode");
     document.body.classList.add("tv-mode");
   }
-  const BROWSE_STEP = tvMode ? 12 : 48;
+  const WATCH_UA_RX = /WatchOS|Apple Watch|Wear OS|Android.*Watch|SM-R\d|SM-L\d|Pixel Watch/i;
+  const FORCE_WATCH_PARAM = /[?&]app=watch(?:&|$)/i.test(location.search);
+  const isTinyWristViewport = () => {
+    const sw = Math.min(window.innerWidth || 9999, window.screen?.width || 9999);
+    const sh = Math.max(window.innerHeight || 9999, window.screen?.height || 9999);
+    return sw <= 290 && sh <= 360;
+  };
+  let smartwatchMode = !tvMode && (FORCE_WATCH_PARAM || WATCH_UA_RX.test(navigator.userAgent || "") || isTinyWristViewport());
+  if (smartwatchMode) {
+    document.documentElement.classList.add("smartwatch-mode");
+    document.body.classList.add("smartwatch-mode");
+    // Support Digital Crown / rotary bezel wheel events cleanly inside overlays and main page
+    window.addEventListener("wheel", ev => {
+      if (!smartwatchMode) return;
+      const dy = ev.deltaY || 0;
+      if (!dy || ev.target?.closest?.(".row")) return;
+      const ol = document.getElementById("overlay");
+      if (ol?.classList.contains("open")) {
+        const sc = ev.target?.closest?.(".player-sheet, .sheet") || ol;
+        sc.scrollTop += dy;
+      } else {
+        window.scrollBy(0, dy);
+      }
+    }, { passive: true });
+  }
+  const BROWSE_STEP = tvMode ? 12 : (smartwatchMode ? 16 : 48);
   function tvImg(url, isBackdrop = false) {
     if (!tvMode || !url) return url;
     if (isBackdrop) return url.replace("https://image.tmdb.org/t/p/w1280/", "https://image.tmdb.org/t/p/w780/");
@@ -2159,11 +2184,11 @@
 
   function restartHeroTimer() {
     clearInterval(state.heroTimer);
-    if (tvMode) return;
+    if (tvMode || smartwatchMode) return;
     const list = heroList();
     if (!list.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     state.heroTimer = setInterval(() => {
-      if (tvMode) { clearInterval(state.heroTimer); return; }
+      if (tvMode || smartwatchMode) { clearInterval(state.heroTimer); return; }
       state.heroIdx = (state.heroIdx + 1) % list.length;
       renderHero();
     }, 6500);
