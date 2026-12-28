@@ -424,6 +424,7 @@
         headingToggle.setAttribute("aria-label", party.docked ? "Show player heading" : "Hide player heading");
         headingToggle.title = party.docked ? "Show player heading" : "Hide player heading";
       }
+      wakePlayerControls();
     }
   }
   function partySyncCallControls() {
@@ -2952,9 +2953,9 @@
       + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button>`
       + `</div></div>`
       + mobPanel
-      + (hasEmbed ? `<button type="button" class="player-heading-toggle" data-toggle-player-heading aria-expanded="true" aria-label="Hide player heading" title="Hide player heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="player-friends-toggle" id="playerFriendsToggle" data-player-party-toggle aria-expanded="false" aria-controls="partyLayer" aria-label="Friends and Watch Party" title="Friends and Watch Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>` : "")
+      + (hasEmbed ? `<div class="player-wake-strip" aria-hidden="true"></div><button type="button" class="player-heading-toggle" data-toggle-player-heading aria-expanded="true" aria-label="Hide player heading" title="Hide player heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="player-friends-toggle" id="playerFriendsToggle" data-player-party-toggle aria-expanded="false" aria-controls="partyLayer" aria-label="Friends and Watch Party" title="Friends and Watch Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>` : "")
       + `</div>`;
-    if (hasEmbed) bindEpJumpInput(x);
+    if (hasEmbed) { bindEpJumpInput(x); wakePlayerControls(); }
 
     if (hasEmbed) {
       player.loading = true;
@@ -3497,6 +3498,8 @@
   }
 
   function closeOverlay() {
+    clearTimeout(playerIdleTimer);
+    playerIdleTimer = 0;
     const wasPlaying = player.id !== null;
     pendingPlay = null;
     const o = $("#overlay");
@@ -3712,6 +3715,7 @@
         headingToggle.setAttribute("aria-expanded", String(!collapsed));
         headingToggle.setAttribute("aria-label", collapsed ? "Show player heading" : "Hide player heading");
         headingToggle.title = collapsed ? "Show player heading" : "Hide player heading";
+        wakePlayerControls();
       }
       return;
     }
@@ -4127,6 +4131,28 @@
     reader.page = 1;
     if (x) renderNativeReader(x);
   });
+
+  let playerIdleTimer = 0;
+  function wakePlayerControls() {
+    const sheet = $("#playerSheet");
+    if (!sheet || !sheet.classList.contains("has-stream")) return;
+    sheet.classList.remove("player-controls-idle");
+    clearTimeout(playerIdleTimer);
+    playerIdleTimer = setTimeout(() => {
+      const cur = $("#playerSheet");
+      if (cur && cur.classList.contains("has-stream") && cur.classList.contains("heading-collapsed")) {
+        cur.classList.add("player-controls-idle");
+      }
+    }, 3000);
+  }
+  ["pointermove", "mousemove", "mousedown", "touchstart", "keydown"].forEach(evt => {
+    document.addEventListener(evt, () => {
+      if (document.body.classList.contains("dw-playing")) wakePlayerControls();
+    }, { passive: true });
+  });
+  document.addEventListener("pointerenter", ev => {
+    if (ev.target?.classList?.contains?.("player-wake-strip")) wakePlayerControls();
+  }, true);
 
   document.addEventListener("fullscreenchange", () => {
     const overlay = $("#overlay"), layer = $("#partyLayer"), sheet = $("#playerSheet");
