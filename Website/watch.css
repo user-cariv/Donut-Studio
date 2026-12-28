@@ -1109,11 +1109,11 @@ body.party-docked #partyLayer .party-chat{flex:1 1 auto;min-height:100px;max-hei
 body.party-docked #partyLayer .party-compose-wrap{flex-shrink:0;margin-top:auto}
 body.party-docked.dw-playing #overlay{right:340px!important;width:calc(100vw - 340px)!important}
 body.party-docked.dw-playing .player-sheet.has-stream{left:0!important;right:340px!important;width:calc(100vw - 340px)!important;max-width:calc(100vw - 340px)!important}
-body.party-docked.dw-playing .player-sheet.has-stream .player-bar{width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"title servers" "actions actions"!important;gap:8px 10px!important;padding:10px 104px 10px 16px!important;border-radius:18px!important;box-sizing:border-box!important}
+body.party-docked.dw-playing .player-sheet.has-stream .player-bar{width:calc(100% - 24px)!important;max-width:calc(100% - 24px)!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"title servers" "actions actions"!important;gap:8px 10px!important;padding:10px 210px 10px 16px!important;border-radius:18px!important;box-sizing:border-box!important}
 body.party-docked.dw-playing .player-sheet.has-stream .player-servers{justify-content:flex-end!important;flex-wrap:wrap!important}
 body.party-docked.dw-playing .player-sheet.has-stream .player-bar-actions{justify-content:flex-end!important;flex-wrap:wrap!important}
-body.party-docked.dw-playing .player-sheet.has-stream .player-heading-toggle{top:calc(max(12px,env(safe-area-inset-top,0px)) + 10px)!important;right:64px!important}
-body.party-docked.dw-playing .player-sheet.has-stream .player-friends-toggle{top:calc(max(12px,env(safe-area-inset-top,0px)) + 10px)!important;right:18px!important}
+body.party-docked.dw-playing .player-sheet.has-stream .player-heading-toggle{top:calc(max(12px,env(safe-area-inset-top,0px)) + 10px)!important;right:164px!important}
+body.party-docked.dw-playing .player-sheet.has-stream .player-friends-toggle{top:calc(max(12px,env(safe-area-inset-top,0px)) + 10px)!important;right:118px!important}
 body.party-docked.tv-mode #partyLayer{width:380px!important}
 body.party-docked.tv-mode.dw-playing #overlay{right:380px!important;width:calc(100vw - 380px)!important}
 body.party-docked.tv-mode.dw-playing .player-sheet.has-stream{left:0!important;right:380px!important;width:calc(100vw - 380px)!important;max-width:calc(100vw - 380px)!important}
