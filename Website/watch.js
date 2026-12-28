@@ -1864,7 +1864,12 @@
       const hits = CATALOG.filter(x =>
         x.t.toLowerCase().includes(q) || (x.g || []).join(" ").toLowerCase().includes(q) ||
         x.section.toLowerCase().includes(q) || x.sub.toLowerCase().includes(q)
-      );
+      ).sort((a, b) => {
+        const ae = a.t.toLowerCase() === q ? 0 : (a.t.toLowerCase().startsWith(q) ? 1 : 2);
+        const be = b.t.toLowerCase() === q ? 0 : (b.t.toLowerCase().startsWith(q) ? 1 : 2);
+        if (ae !== be) return ae - be;
+        return (Number(b.y || 0) - Number(a.y || 0)) || (Number(b.s || 0) - Number(a.s || 0));
+      });
       const shown = hits.slice(0, state.browseLimit);
       const rem = Math.max(0, hits.length - shown.length);
       main.innerHTML = `<section id="browseSec" style="padding-top:calc(var(--nav-top) + var(--nav-h) + 30px)"><div class="sec-head"><h2>Results for “${esc(state.query)}”</h2>`
@@ -1883,7 +1888,14 @@
     const trending = P.filter(x => x.tag === "trending");
     const fresh = P.filter(x => x.tag === "new" || x.y >= 2024);
     const top = P.slice().sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
-    const bySub = sub => P.filter(x => x.sub === sub).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, rowLimit);
+    const bySub = sub => P.filter(x => x.sub === sub).sort((a, b) => {
+      if (sub === "Bollywood") {
+        const ac = a.isCam ? 0 : (Number(a.y || 0) >= 2026 ? 1 : 2);
+        const bc = b.isCam ? 0 : (Number(b.y || 0) >= 2026 ? 1 : 2);
+        if (ac !== bc) return ac - bc;
+      }
+      return (b.s || 0) - (a.s || 0);
+    }).slice(0, rowLimit);
     const genreRow = g => mixBySub(P.filter(x => (x.g || []).includes(g)), rowLimit);
 
     let rows = "";
@@ -1932,7 +1944,11 @@
         + (tvMode ? "" :
             rowSection("Cricket & More", "", P.filter(x => !x.isHighlight && !x.isF1 && !["Basketball", "American Football", "Football", "Fight"].includes(x.sub)).slice(0, rowLimit)));
     } else {
-      rows = rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
+      const latest2026 = P.filter(x => x.isCam || Number(x.y || 0) >= 2026)
+        .sort((a, b) => (b.isCam ? 1 : 0) - (a.isCam ? 1 : 0) || (Number(b.y || 0) - Number(a.y || 0)) || (Number(b.s || 0) - Number(a.s || 0)))
+        .slice(0, rowLimit);
+      rows = (latest2026.length ? rowSection("New & In Theatres (2026)", "Fresh releases & HDCam", latest2026) : "")
+        + rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
         + rowSection("Bollywood Hits", "Dil se, for every mood", bySub("Bollywood"))
         + rowSection("Binge-Worthy Web Series", "One more episode. Always.", bySub("Web Series"))
