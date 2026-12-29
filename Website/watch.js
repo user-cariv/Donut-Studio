@@ -1104,7 +1104,7 @@
       stage.className = "party-screen-stage";
       stage.setAttribute("role", "dialog");
       stage.setAttribute("aria-label", `${sharer}'s screen share`);
-      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-chat aria-label="Toggle Watch Party chat" title="Chat &amp; Call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline webkit-playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div><button type="button" class="party-screen-audio-unlock" id="partyScreenAudioUnlock" hidden>Tap to turn on screen share audio</button></div>`;
+      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-chat aria-label="Watch Party" title="Watch Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline webkit-playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div><button type="button" class="party-screen-audio-unlock" id="partyScreenAudioUnlock" hidden>Tap to turn on screen share audio</button></div>`;
       hostParent.appendChild(stage);
     } else if (stage.parentElement !== hostParent) {
       hostParent.appendChild(stage);
@@ -1210,15 +1210,38 @@
         stageVid.setAttribute("playsinline", "");
         stageVid.setAttribute("webkit-playsinline", "");
         stageVid.disableRemotePlayback = true;
+        const syncWait = () => {
+          const w = document.getElementById("partyScreenStageWait");
+          if (!w) return;
+          const hasFrame = stageVid.videoWidth > 0 && stageVid.readyState >= 2;
+          w.hidden = hasFrame;
+          if (!hasFrame) {
+            const pc = party.peers.get(party.screenSharerId);
+            const st = pc?.connectionState || "";
+            const name = party.screenSharerName || "friend";
+            if (st === "failed" && !partyTurnConfigured) {
+              w.textContent = `Could not connect to ${name}’s screen — strict network needs a TURN server.`;
+            } else if (st === "failed" || st === "disconnected") {
+              w.textContent = `Reconnecting to ${name}’s screen…`;
+            } else {
+              w.textContent = `Connecting to ${name}’s screen…`;
+            }
+          }
+        };
+        stageVid.onloadeddata = syncWait;
+        stageVid.onplaying = syncWait;
+        stageVid.onresize = syncWait;
         const vidSig = vidTracks.map(t => t.id).join(",");
         if (stageVid.dataset.vidSig !== vidSig) {
           stageVid.dataset.vidSig = vidSig;
           stageVid.srcObject = vidTracks.length ? new MediaStream(vidTracks) : null;
-          stageVid.onloadedmetadata = () => { void stageVid.play().catch(() => {}); };
+          stageVid.onloadedmetadata = () => { syncWait(); void stageVid.play().catch(() => {}); };
         }
         if (vidTracks.length && stageVid.paused) void stageVid.play().catch(() => {});
+        syncWait();
+      } else if (waitEl) {
+        waitEl.hidden = false;
       }
-      if (waitEl) waitEl.hidden = vidTracks.length > 0;
     }
   }
   function partyStopScreenStats() {
