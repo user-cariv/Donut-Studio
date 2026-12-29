@@ -304,19 +304,28 @@ Deno.serve(async (request) => {
             name?: string;
             days?: number[];
             slots?: Record<string, string | string[]>;
+            records?: Record<string, string>;
           };
           if (!subject || typeof subject.name !== "string" || !Array.isArray(subject.days) ||
               !subject.days.includes(clock.weekday)) continue;
           const rawSlot = subject.slots?.[String(clock.weekday)];
-          const slots = Array.isArray(rawSlot) ? rawSlot : rawSlot ? [rawSlot] : [];
-          for (const slot of slots) {
-            const startMin = parseStartMinute(slot);
-            if (startMin === null) continue;
+          const rawSlots = Array.isArray(rawSlot) ? rawSlot : rawSlot ? [rawSlot] : [];
+          const records = subject.records && typeof subject.records === "object" ? subject.records : {};
+          const slots = rawSlots
+            .map((slot) => ({ slot, startMin: parseStartMinute(slot) }))
+            .filter((item): item is { slot: string; startMin: number } => item.startMin !== null)
+            .sort((a, b) => a.startMin - b.startMin);
+          for (let i = 0; i < slots.length; i++) {
+            const { slot, startMin } = slots[i];
+            if (i > 0 && slots[i - 1].startMin === startMin) continue;
             const delta = clock.minuteOfDay - startMin;
             // Allow delayed cron runs to catch up without duplicating an alert.
             if (delta < 0 || delta > 5) continue;
 
             const start = `${clock.ymd}T${pad2(Math.floor(startMin / 60))}:${pad2(startMin % 60)}`;
+            // Skip notifications for classes already cancelled ('c') before reminder time.
+            const recordKey = (i === 0 && records[clock.ymd] && !records[start]) ? clock.ymd : start;
+            if (records[start] === "c" || records[recordKey] === "c") continue;
             const deliveryKey = `${clock.ymd}#${subjectId}#${startMin}`;
             const payload = {
               title: `Time for ${subject.name}`,
