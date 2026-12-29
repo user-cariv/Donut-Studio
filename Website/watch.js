@@ -5673,9 +5673,10 @@
       return;
     }
 
-    // Directional D-pad navigation
+    // Directional D-pad navigation (Smart TVs / explicit TV mode only — never hijack desktop/laptop arrow keys)
     if (ev.key === "ArrowUp" || ev.key === "ArrowDown" || ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
       if (inInput && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) return;
+      if (!tvMode && !FORCE_TV_PARAM && !TV_UA_RX.test(navigator.userAgent || "")) return;
       if (moveTvFocus(ev.key)) ev.preventDefault();
       return;
     }
