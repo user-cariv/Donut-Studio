@@ -6936,11 +6936,11 @@
     el.className = "dw-adblock-notice";
     el.setAttribute("role", "status");
     el.setAttribute("aria-live", "polite");
-    el.innerHTML = `<button type="button" class="dw-adblock-close" data-adblock-dismiss aria-label="Dismiss tip" title="Dismiss">&times;</button><div class="dw-adblock-head"><span class="dw-adblock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><strong>Movie night tip: bring an ad blocker</strong></div><p>For the smoothest, drama-free stream, keep an ad blocker on. Otherwise, a few uninvited pop-ups might try to grab popcorn with you.</p><div class="dw-adblock-actions"><a class="dw-adblock-btn is-primary" href="ad-blocker/">Get Donut Blocker</a><button type="button" class="dw-adblock-btn" data-adblock-dismiss>Got it</button></div>`;
+    el.innerHTML = `<div class="dw-adblock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div><div class="dw-adblock-body"><div class="dw-adblock-meta"><span>DONUT WATCH</span><em>now</em><button type="button" class="dw-adblock-close" data-adblock-dismiss aria-label="Dismiss notification" title="Dismiss">&times;</button></div><strong>Movie night tip: bring an ad blocker</strong><p>Turn on any ad blocker for the smoothest, drama-free stream. Without one, a few uninvited pop-ups might try to grab popcorn with you.</p><div class="dw-adblock-actions"><button type="button" class="dw-adblock-btn" data-adblock-dismiss>Got it</button></div></div>`;
     const dismiss = () => {
       try { sessionStorage.setItem("dw_adblock_notice_dismissed", "1"); } catch {}
       el.classList.remove("is-open");
-      setTimeout(() => el.remove(), 260);
+      setTimeout(() => el.remove(), 280);
     };
     el.querySelectorAll("[data-adblock-dismiss]").forEach(btn => btn.addEventListener("click", dismiss));
     document.body.appendChild(el);
