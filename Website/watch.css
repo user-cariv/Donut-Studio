@@ -1721,8 +1721,9 @@ body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-fs-toggle
 .dw-adblock-meta{display:flex;align-items:center;gap:6px;margin-bottom:2px}
 .dw-adblock-meta span{font-size:10.5px;font-weight:700;letter-spacing:.04em;color:rgba(235,238,248,.66)}
 .dw-adblock-meta em{font-style:normal;font-size:10.5px;color:rgba(235,238,248,.5);margin-left:auto}
-.dw-adblock-close{display:grid;place-items:center;width:22px;height:22px;flex:none;margin-left:2px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:rgba(245,247,255,.82);font-size:15px;line-height:1;cursor:pointer;transition:background .15s ease,color .15s ease}
-.dw-adblock-close:hover{background:rgba(255,255,255,.24);color:#fff}
+.dw-adblock-close{display:grid;place-items:center;width:24px;height:24px;min-width:24px;max-width:24px;min-height:24px;max-height:24px;aspect-ratio:1/1;flex:0 0 24px;margin:0 0 0 4px;padding:0;border:1px solid rgba(255,255,255,.14);border-radius:50%;background:rgba(255,255,255,.12);color:rgba(245,247,255,.88);line-height:0;cursor:pointer;box-sizing:border-box;transition:background .15s ease,color .15s ease,transform .14s ease}
+.dw-adblock-close svg{width:11px;height:11px;display:block;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dw-adblock-close:hover{background:rgba(255,255,255,.24);color:#fff;transform:scale(1.06)}
 .dw-adblock-body strong{display:block;font-size:13.5px;font-weight:700;line-height:1.28;letter-spacing:-.01em;color:#fff;margin-bottom:3px}
 .dw-adblock-body p{margin:0 0 9px;font-size:12.4px;line-height:1.42;color:rgba(238,241,248,.84)}
 .dw-adblock-actions{display:flex;align-items:center;justify-content:flex-end}
