@@ -199,7 +199,7 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
-  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenCardCollapsed: false, screenDismissedKey: "", screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "" };
+  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), peerCreating: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenCardCollapsed: false, screenDismissedKey: "", screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "" };
   const PARTY_SCREEN_VIDEO_CONSTRAINTS = { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 60, max: 60 }, displaySurface: "browser" };
   const PARTY_SCREEN_AUDIO_CONSTRAINTS = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } };
   const PARTY_SCREEN_BUDGET_BPS = 24000000; // Match Donut Launcher 1080p 60fps budget (24 Mbps shared across viewers)
@@ -252,9 +252,9 @@
   const PARTY_VIDEO_CONSTRAINTS = { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: "user" };
   function partyVideoProfile(peerCount = Math.max(1, party.peers.size)) {
     if (peerCount <= 1) return { maxBitrate: 2500000, maxFramerate: 30, scaleDown: 1, audioBitrate: 128000 };
-    if (peerCount <= 3) return { maxBitrate: 1200000, maxFramerate: 30, scaleDown: peerCount >= 3 ? 1.5 : 1, audioBitrate: 96000 };
-    if (peerCount <= 5) return { maxBitrate: 700000, maxFramerate: 24, scaleDown: 2, audioBitrate: 64000 };
-    return { maxBitrate: 400000, maxFramerate: 20, scaleDown: 3, audioBitrate: 48000 };
+    if (peerCount <= 3) return { maxBitrate: 1800000, maxFramerate: 30, scaleDown: 1, audioBitrate: 96000 };
+    if (peerCount <= 5) return { maxBitrate: 900000, maxFramerate: 24, scaleDown: 1.5, audioBitrate: 64000 };
+    return { maxBitrate: 500000, maxFramerate: 20, scaleDown: 2, audioBitrate: 48000 };
   }
   function partyIsHost() {
     if (party.host) return true;
@@ -850,7 +850,7 @@
     const maxBps = partyScreenPerViewerBps();
     const maxKbps = Math.min(16000, Math.round(maxBps / 1000));
     const startKbps = Math.min(maxKbps, Math.max(3500, Math.round(maxKbps * 0.4)));
-    const minKbps = Math.min(startKbps, 2000);
+    const minKbps = Math.min(startKbps, 800);
     const targetMid = String(pc?._dwScreenVideoTransceiver?.mid ?? pc?._dwRemoteScreenVideoMid ?? "");
     const sections = sdp.split(/(?=m=)/);
     let videoCount = 0;
@@ -954,7 +954,7 @@
             params.encodings[0].networkPriority = "high";
           }
         } else if (kind === "video") {
-          params.degradationPreference = "maintain-framerate";
+          params.degradationPreference = "balanced";
           params.encodings[0].maxBitrate = prof.maxBitrate;
           params.encodings[0].maxFramerate = prof.maxFramerate;
           params.encodings[0].scaleResolutionDownBy = prof.scaleDown;
@@ -992,7 +992,9 @@
         video.playsInline = true;
         const vidTracks = stream.getVideoTracks().filter(track => track.readyState === "live");
         const peerState = party.peerMedia.get(tile.dataset.partyPeer);
-        const hasLiveVid = vidTracks.some(track => track.enabled) && (peerState ? peerState.video !== false : true);
+        const hasLiveVid = peerState
+          ? (Boolean(peerState.video) && vidTracks.some(track => track.enabled))
+          : vidTracks.some(track => track.enabled && !track.muted);
         const vidSig = vidTracks.map(t => t.id).join(",");
         if (video.dataset.vidSig !== vidSig) {
           video.dataset.vidSig = vidSig;
@@ -1123,6 +1125,8 @@
     if (vol && document.activeElement !== vol) vol.value = String(party.screenVolume);
     const chatBtn = stage.querySelector("[data-party-screen-chat]");
     if (chatBtn) chatBtn.classList.toggle("is-active", Boolean(party.docked));
+    const unlockBtn = stage.querySelector("#partyScreenAudioUnlock");
+    if (unlockBtn) unlockBtn.hidden = !(party.audioBlocked && party.screenRemoteStream?.getAudioTracks?.().some(t => t.readyState === "live"));
     document.body.classList.add("party-screen-expanded");
   }
   function partyRemoveScreenStage() {
@@ -1296,6 +1300,12 @@
           fps = Math.round(track?.getSettings?.()?.frameRate || 0);
         }
         text = w && h ? `${w}×${h}${fps ? ` · ${fps} FPS` : ""}` : "1080p · 60 FPS";
+        const stageVid = document.getElementById("partyScreenStageVideo");
+        const waitEl = document.getElementById("partyScreenStageWait");
+        if (stageVid && waitEl) {
+          const hasFrame = stageVid.videoWidth > 0 && stageVid.readyState >= 2;
+          waitEl.hidden = hasFrame;
+        }
       }
       if (text && text !== party.screenLiveMeta) {
         party.screenLiveMeta = text;
@@ -1711,128 +1721,142 @@
   }
   async function partyPeer(member, makeOffer = true) {
     if (!member?.id || member.id === party.selfId || party.peers.has(member.id)) return;
-    await partyLoadIceServers();
-    if (!party.id || party.peers.has(member.id)) return;
-    const pc = new RTCPeerConnection(PARTY_ICE_CONFIG);
-    party.peers.set(member.id, pc);
-    // ONLY the offerer adds transceivers up front. Answerer binds to remote offer's m-lines
-    // inside partySignalReceive() so BOTH sides share the exact same sendrecv transceivers!
-    if (makeOffer && party.selfId.localeCompare(member.id) < 0) {
-      pc._dwMicTransceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
-      pc._dwCamTransceiver = pc.addTransceiver("video", { direction: "sendrecv" });
-      await partyAttachLocalTracks(pc, false);
-      if (party.screenSharerId === party.selfId && party.screenLocalVideo) {
-        await partyAttachScreenTracks(pc);
-      }
+    if (party.peerCreating.has(member.id)) {
+      await party.peerCreating.get(member.id);
+      return;
     }
-    pc.ontrack = event => {
-      // Match Donut Launcher low jitter buffer target for smooth 60fps playback
-      try { if ("jitterBufferTarget" in event.receiver) event.receiver.jitterBufferTarget = event.track.kind === "audio" ? 60 : 35; } catch {}
-      const isScreenTrack = Boolean(
-        (event.transceiver && (
-          (pc._dwScreenVideoTransceiver && event.transceiver === pc._dwScreenVideoTransceiver) ||
-          (pc._dwScreenAudioTransceiver && event.transceiver === pc._dwScreenAudioTransceiver) ||
-          (pc._dwRemoteScreenVideoMid && event.transceiver.mid === pc._dwRemoteScreenVideoMid) ||
-          (pc._dwRemoteScreenAudioMid && event.transceiver.mid === pc._dwRemoteScreenAudioMid) ||
-          (pc._dwMicTransceiver && pc._dwCamTransceiver && event.transceiver !== pc._dwMicTransceiver && event.transceiver !== pc._dwCamTransceiver)
-        )) ||
-        (party.screenSharerId === member.id && (
-          (party.screenVideoTrackId && event.track.id === party.screenVideoTrackId) ||
-          (party.screenAudioTrackId && event.track.id === party.screenAudioTrackId) ||
-          (party.screenStreamId && event.streams?.[0]?.id === party.screenStreamId)
-        ))
-      );
-      if (isScreenTrack) {
-        if (event.track.kind === "video") pc._dwScreenVideoTransceiver = event.transceiver;
-        else if (event.track.kind === "audio") pc._dwScreenAudioTransceiver = event.transceiver;
-        partyTuneReceiverLatency(event.receiver, true);
-        const scStream = party.screenRemoteStream || new MediaStream();
-        if (!scStream.getTracks().some(existing => existing.id === event.track.id)) scStream.addTrack(event.track);
-        party.screenRemoteStream = scStream;
-        event.track.onunmute = () => { partyAttachScreen(); partyStartScreenStats(); };
-        event.track.onmute = () => { partyAttachScreen(); };
-        event.track.onended = () => { partyAttachScreen(); };
-        partyStartScreenStats();
-        partyAttachScreen();
-        return;
+    const createPromise = (async () => {
+      await partyLoadIceServers();
+      if (!party.id || party.peers.has(member.id)) return;
+      const leftAt = party.leftPeers?.get(member.id) || 0;
+      if (leftAt && Date.now() - leftAt < 30000) return;
+      const pc = new RTCPeerConnection(PARTY_ICE_CONFIG);
+      party.peers.set(member.id, pc);
+      // ONLY the offerer adds transceivers up front. Answerer binds to remote offer's m-lines
+      // inside partySignalReceive() so BOTH sides share the exact same sendrecv transceivers!
+      if (makeOffer && party.selfId.localeCompare(member.id) < 0) {
+        pc._dwMicTransceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
+        pc._dwCamTransceiver = pc.addTransceiver("video", { direction: "sendrecv" });
+        await partyAttachLocalTracks(pc, false);
+        if (party.screenSharerId === party.selfId && party.screenLocalVideo) {
+          await partyAttachScreenTracks(pc);
+        }
       }
-      const stream = party.remoteStreams.get(member.id) || new MediaStream();
-      const incoming = event.streams[0]?.getTracks?.() || [];
-      incoming.forEach(track => { if (!stream.getTracks().some(existing => existing.id === track.id)) stream.addTrack(track); });
-      if (!stream.getTracks().some(existing => existing.id === event.track.id)) stream.addTrack(event.track);
-      event.track.onunmute = () => { partySyncAudioSink(); partyAttachMedia(); partyStartSpeakerMonitor(); };
-      event.track.onmute = () => { partySyncAudioSink(); partyAttachMedia(); };
-      event.track.onended = () => { partySyncAudioSink(); partyAttachMedia(); };
-      party.remoteStreams.set(member.id, stream);
-      partySyncAudioSink();
-      partyAttachMedia();
-      if (!$("#partyLayer")?.hidden && !$(`[data-party-peer="${member.id}"]`)) partySyncTiles();
-      else partyStartSpeakerMonitor();
-    };
-    pc.onsignalingstatechange = () => {
-      if (pc.signalingState === "stable" && party.pendingRenegotiate.has(member.id)) {
-        party.pendingRenegotiate.delete(member.id);
-        void (async () => {
-          const needsLocal = await partyAttachLocalTracks(pc, true);
-          let needsScreen = false;
-          if (party.screenSharerId === party.selfId && party.screenLocalVideo) {
-            needsScreen = await partyAttachScreenTracks(pc);
+      pc.ontrack = event => {
+        const isScreenTrack = Boolean(
+          (event.transceiver && (
+            (pc._dwScreenVideoTransceiver && event.transceiver === pc._dwScreenVideoTransceiver) ||
+            (pc._dwScreenAudioTransceiver && event.transceiver === pc._dwScreenAudioTransceiver) ||
+            (pc._dwRemoteScreenVideoMid && event.transceiver.mid === pc._dwRemoteScreenVideoMid) ||
+            (pc._dwRemoteScreenAudioMid && event.transceiver.mid === pc._dwRemoteScreenAudioMid) ||
+            (pc._dwMicTransceiver && pc._dwCamTransceiver && event.transceiver !== pc._dwMicTransceiver && event.transceiver !== pc._dwCamTransceiver)
+          )) ||
+          (party.screenSharerId === member.id && (
+            (party.screenVideoTrackId && event.track.id === party.screenVideoTrackId) ||
+            (party.screenAudioTrackId && event.track.id === party.screenAudioTrackId) ||
+            (party.screenStreamId && event.streams?.[0]?.id === party.screenStreamId)
+          ))
+        );
+        if (isScreenTrack) {
+          if (event.track.kind === "video") pc._dwScreenVideoTransceiver = event.transceiver;
+          else if (event.track.kind === "audio") pc._dwScreenAudioTransceiver = event.transceiver;
+          partyTuneReceiverLatency(event.receiver, true);
+          const scStream = party.screenRemoteStream || new MediaStream();
+          if (!scStream.getTracks().some(existing => existing.id === event.track.id)) scStream.addTrack(event.track);
+          party.screenRemoteStream = scStream;
+          event.track.onunmute = () => { partyAttachScreen(); partyStartScreenStats(); };
+          event.track.onmute = () => { partyAttachScreen(); };
+          event.track.onended = () => { partyAttachScreen(); };
+          partyStartScreenStats();
+          partyAttachScreen();
+          return;
+        }
+        partyTuneReceiverLatency(event.receiver, false);
+        const stream = party.remoteStreams.get(member.id) || new MediaStream();
+        const incoming = event.streams[0]?.getTracks?.() || [];
+        incoming.forEach(track => { if (!stream.getTracks().some(existing => existing.id === track.id)) stream.addTrack(track); });
+        if (!stream.getTracks().some(existing => existing.id === event.track.id)) stream.addTrack(event.track);
+        event.track.onunmute = () => { partySyncAudioSink(); partyAttachMedia(); partyStartSpeakerMonitor(); };
+        event.track.onmute = () => { partySyncAudioSink(); partyAttachMedia(); };
+        event.track.onended = () => { partySyncAudioSink(); partyAttachMedia(); };
+        party.remoteStreams.set(member.id, stream);
+        partySyncAudioSink();
+        partyAttachMedia();
+        if (!$("#partyLayer")?.hidden && !$(`[data-party-peer="${member.id}"]`)) partySyncTiles();
+        else partyStartSpeakerMonitor();
+      };
+      pc.onsignalingstatechange = () => {
+        if (pc.signalingState === "stable" && party.pendingRenegotiate.has(member.id)) {
+          party.pendingRenegotiate.delete(member.id);
+          void (async () => {
+            const needsLocal = await partyAttachLocalTracks(pc, true);
+            let needsScreen = false;
+            if (party.screenSharerId === party.selfId && party.screenLocalVideo) {
+              needsScreen = await partyAttachScreenTracks(pc);
+            }
+            if ((needsLocal || needsScreen) && pc.signalingState === "stable") {
+              await partySendOffer(member.id, pc, false);
+            }
+          })();
+        }
+      };
+      pc.onconnectionstatechange = () => {
+        const st = pc.connectionState;
+        if (st === "connected") {
+          if (party.iceTimers.has(member.id)) { clearTimeout(party.iceTimers.get(member.id)); party.iceTimers.delete(member.id); }
+          party.iceRetries.delete(member.id);
+          const connectedCount = [...party.peers.values()].filter(p => p.connectionState === "connected").length;
+          partySetStatusText((party.media.audio || party.media.video) ? `HD call live · ${connectedCount + 1} connected` : `Call connected · ${connectedCount + 1} in room`);
+          // Avoid concurrent duplicate setParameters() on the same pc: rebalance other peers separately
+          void partyAttachLocalTracks(pc, false);
+          party.peers.forEach(other => { if (other !== pc && other.connectionState === "connected") void applyPartySenderQuality(other); });
+          partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
+          if (party.screenSharerId === party.selfId && party.screenLocalVideo && partyNeedsScreenSync(pc)) {
+            void partySyncScreenToPeer(member.id, pc);
           }
-          if ((needsLocal || needsScreen) && pc.signalingState === "stable") {
-            await partySendOffer(member.id, pc, false);
+        } else if (st === "failed" || st === "disconnected") {
+          const tries = party.iceRetries.get(member.id) || 0;
+          const canRestart = party.selfId.localeCompare(member.id) < 0 || (st === "failed" && tries >= 1);
+          if (tries < 4 && canRestart && !party.iceTimers.has(member.id)) {
+            const waitMs = st === "failed" ? (tries === 0 ? 400 : Math.min(4000, tries * 1500)) : 2500;
+            const tid = setTimeout(() => {
+              party.iceTimers.delete(member.id);
+              if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.connectionState === "closed") return;
+              party.iceRetries.set(member.id, tries + 1);
+              partySetStatusText("Reconnecting call…");
+              void partySendOffer(member.id, pc, true);
+            }, waitMs);
+            party.iceTimers.set(member.id, tid);
+          } else if (tries >= 4) {
+            partySetStatusText(partyTurnConfigured ? "Friend's connection dropped. Rejoining the Watch Party may help." : "Strict network blocked direct P2P call (TURN relay secrets not yet configured).");
           }
-        })();
-      }
-    };
-    pc.onconnectionstatechange = () => {
-      const st = pc.connectionState;
-      if (st === "connected") {
-        if (party.iceTimers.has(member.id)) { clearTimeout(party.iceTimers.get(member.id)); party.iceTimers.delete(member.id); }
-        party.iceRetries.delete(member.id);
-        const connectedCount = [...party.peers.values()].filter(p => p.connectionState === "connected").length;
-        partySetStatusText((party.media.audio || party.media.video) ? `HD call live · ${connectedCount + 1} connected` : `Call connected · ${connectedCount + 1} in room`);
-        void partyAttachLocalTracks(pc, false);
-        partyRebalanceAllSenders();
-        partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
-        if (party.screenSharerId === party.selfId && party.screenLocalVideo && partyNeedsScreenSync(pc)) {
-          void partySyncScreenToPeer(member.id, pc);
         }
-      } else if (st === "failed" || st === "disconnected") {
-        const tries = party.iceRetries.get(member.id) || 0;
-        const canRestart = party.selfId.localeCompare(member.id) < 0 || (st === "failed" && tries >= 1);
-        if (tries < 4 && canRestart && !party.iceTimers.has(member.id)) {
-          const waitMs = st === "failed" ? (tries === 0 ? 400 : Math.min(4000, tries * 1500)) : 2500;
-          const tid = setTimeout(() => {
-            party.iceTimers.delete(member.id);
-            if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.connectionState === "closed") return;
-            party.iceRetries.set(member.id, tries + 1);
-            partySetStatusText("Reconnecting call…");
-            void partySendOffer(member.id, pc, true);
-          }, waitMs);
-          party.iceTimers.set(member.id, tid);
-        } else if (tries >= 4) {
-          partySetStatusText(partyTurnConfigured ? "Friend's connection dropped. Rejoining the Watch Party may help." : "Strict network blocked direct P2P call (TURN relay secrets not yet configured).");
+      };
+      pc.oniceconnectionstatechange = () => {
+        if (pc.iceConnectionState === "failed" && pc.connectionState !== "failed" && pc.connectionState !== "closed") {
+          const tries = party.iceRetries.get(member.id) || 0;
+          if (tries < 4 && !party.iceTimers.has(member.id)) {
+            const tid = setTimeout(() => {
+              party.iceTimers.delete(member.id);
+              if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.connectionState === "closed") return;
+              party.iceRetries.set(member.id, tries + 1);
+              partySetStatusText("Reconnecting call…");
+              void partySendOffer(member.id, pc, true);
+            }, 500);
+            party.iceTimers.set(member.id, tid);
+          }
         }
+      };
+      pc.onicecandidate = event => { if (event.candidate) partySignal(member.id, { type: "ice", candidate: event.candidate.toJSON?.() || event.candidate }); };
+      if (makeOffer && party.selfId.localeCompare(member.id) < 0) {
+        await partySendOffer(member.id, pc, false);
       }
-    };
-    pc.oniceconnectionstatechange = () => {
-      if (pc.iceConnectionState === "failed" && pc.connectionState !== "failed" && pc.connectionState !== "closed") {
-        const tries = party.iceRetries.get(member.id) || 0;
-        if (tries < 4 && !party.iceTimers.has(member.id)) {
-          const tid = setTimeout(() => {
-            party.iceTimers.delete(member.id);
-            if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.connectionState === "closed") return;
-            party.iceRetries.set(member.id, tries + 1);
-            partySetStatusText("Reconnecting call…");
-            void partySendOffer(member.id, pc, true);
-          }, 500);
-          party.iceTimers.set(member.id, tid);
-        }
-      }
-    };
-    pc.onicecandidate = event => { if (event.candidate) partySignal(member.id, { type: "ice", candidate: event.candidate.toJSON?.() || event.candidate }); };
-    if (makeOffer && party.selfId.localeCompare(member.id) < 0) {
-      await partySendOffer(member.id, pc, false);
+    })();
+    party.peerCreating.set(member.id, createPromise);
+    try {
+      await createPromise;
+    } finally {
+      if (party.peerCreating.get(member.id) === createPromise) party.peerCreating.delete(member.id);
     }
   }
   async function partySignalReceive(payload) {
@@ -1861,9 +1885,9 @@
           if (data.screenMeta.streamId) pc._dwRemoteScreenStreamId = data.screenMeta.streamId;
         }
         await pc.setRemoteDescription(data.sdp);
-        // Pin the first audio & video m-lines as mic & camera transceivers
-        if (!pc._dwMicTransceiver) pc._dwMicTransceiver = pc.getTransceivers().find(tr => tr.receiver?.track?.kind === "audio") || null;
-        if (!pc._dwCamTransceiver) pc._dwCamTransceiver = pc.getTransceivers().find(tr => tr.receiver?.track?.kind === "video") || null;
+        // Pin the first non-screen audio & video m-lines as mic & camera transceivers
+        if (!pc._dwMicTransceiver) pc._dwMicTransceiver = pc.getTransceivers().find(tr => tr.receiver?.track?.kind === "audio" && (!data.screenMeta?.audioMid || tr.mid !== data.screenMeta.audioMid)) || null;
+        if (!pc._dwCamTransceiver) pc._dwCamTransceiver = pc.getTransceivers().find(tr => tr.receiver?.track?.kind === "video" && (!data.screenMeta?.videoMid || tr.mid !== data.screenMeta.videoMid)) || null;
         if (data.screenMeta && data.screenMeta.id) {
           for (const tr of pc.getTransceivers()) {
             if (tr === pc._dwMicTransceiver || tr === pc._dwCamTransceiver) continue;
@@ -1930,6 +1954,7 @@
         if (party.analysers.has(id)) { try { party.analysers.get(id)?.src?.disconnect?.(); } catch {} party.analysers.delete(id); }
         party.peers.get(id)?.close();
         party.peers.delete(id);
+        party.peerCreating.delete(id);
         party.remoteStreams.delete(id);
       }
     });
@@ -1997,14 +2022,16 @@
         partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: false });
         partyChime("cam", true);
       } else {
+        let reacquired = false;
         if (!party.localStream.getTracks().some(tr => tr.kind === kind && tr.readyState === "live")) {
           const extra = await acquireTrack(kind);
           extra.getTracks().forEach(tr => party.localStream.addTrack(tr));
+          reacquired = true;
         }
         const track = party.localStream.getTracks().find(item => item.kind === kind && item.readyState === "live");
         if (track) {
           try { track.contentHint = kind === "video" ? "motion" : "speech"; } catch {}
-          track.enabled = kind === "video" ? true : !party.media[kind];
+          track.enabled = (kind === "video" || reacquired) ? true : !party.media[kind];
           party.media[kind] = track.enabled;
           partyChime(kind === "video" ? "cam" : "mic", !track.enabled);
           for (const [peerId, pc] of party.peers.entries()) {
@@ -2185,6 +2212,7 @@
     if (party.analysers.has(id)) { try { party.analysers.get(id)?.src?.disconnect?.(); } catch {} party.analysers.delete(id); }
     const pc = party.peers.get(id);
     if (pc) { try { pc.close(); } catch {} party.peers.delete(id); }
+    party.peerCreating.delete(id);
     party.remoteStreams.delete(id);
     if (party.screenSharerId === id) partyClearScreenState();
     partySyncAudioSink();
@@ -2206,6 +2234,7 @@
     try { party.channel?.unsubscribe?.(); } catch {}
     try { if (party.hbTimer) { clearInterval(party.hbTimer); party.hbTimer = 0; } } catch {}
     party.peers.forEach(pc => { try { pc.close(); } catch {} });
+    party.peerCreating.clear();
     party.localStream?.getTracks().forEach(tr => { try { tr.stop(); } catch {} });
   }
   function partyJoinRoom(id, host, itemId, itemKeyHint = "") {
@@ -4995,7 +5024,7 @@
         try { void party.channel.send({ type: "broadcast", event: "party", payload: { type: "peer-leave", id: party.selfId } }); } catch {}
       }
       partyStopLocalScreenShare("leave", true);
-      partyClearScreenState(); partySetDocked(false); if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } partyStopSpeakerMonitor(); party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.remoteStreams.clear(); const sink = document.getElementById("partyAudioSink"); if (sink) sink.innerHTML = ""; party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.pendingRenegotiate.clear(); party.toggling.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerReadyEpoch.clear(); party.peerLoading.clear(); party.syncEpoch = 0; party.joinedAt = 0; party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
+      partyClearScreenState(); partySetDocked(false); if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } partyStopSpeakerMonitor(); party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.peerCreating.clear(); party.remoteStreams.clear(); const sink = document.getElementById("partyAudioSink"); if (sink) sink.innerHTML = ""; party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.pendingRenegotiate.clear(); party.toggling.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerReadyEpoch.clear(); party.peerLoading.clear(); party.syncEpoch = 0; party.joinedAt = 0; party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
 
     const headingToggle = t.closest("[data-toggle-player-heading]");
     if (headingToggle) {
