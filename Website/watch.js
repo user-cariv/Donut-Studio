@@ -509,7 +509,7 @@
     const isSelf = Boolean(party.screenSharerId && party.screenSharerId === party.selfId && party.screenLocalVideo);
     const isOther = Boolean(party.screenSharerId && party.screenSharerId !== party.selfId);
     if (isSelf) return ["Screen", "Stop screen sharing", PARTY_SCREEN_ON_SVG, "is-on"];
-    if (isOther) return ["Screen", `Close ${party.screenSharerName || "friend"}'s screen share to share yours`, PARTY_SCREEN_ON_SVG, "is-locked"];
+    if (isOther) return ["Screen", `${party.screenSharerName || "Friend"} is sharing — only they can stop it`, PARTY_SCREEN_ON_SVG, "is-locked"];
     return ["Screen", "Share Donut Watch with audio (1080p 60 FPS)", PARTY_SCREEN_OFF_SVG, "is-off"];
   }
   function partyScreenSlotHtml() {
@@ -526,12 +526,12 @@
     }
     const sharer = party.screenSharerName || party.members.find(m => m.id === party.screenSharerId)?.name || "Friend";
     const meta = party.screenLiveMeta || `1080p · 60 FPS`;
-    return `<div class="party-screen-card" id="partyScreenCard"><div class="party-screen-video-wrap"><video id="partyScreenVideo" autoplay playsinline muted></video><div class="party-screen-overlay-top"><span class="party-screen-badge"><i></i>LIVE</span><span class="party-screen-name">${esc(sharer)}</span><span class="party-screen-meta" id="partyScreenMeta">${esc(meta)}</span></div><div class="party-screen-overlay-actions"><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-expand aria-label="Expand screen share" title="Expand screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act is-danger" data-party-screen-stop aria-label="Close screen share" title="Close screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_CLOSE_SMALL_SVG}</svg></button></div></div></div>`;
+    return `<div class="party-screen-card" id="partyScreenCard"><div class="party-screen-video-wrap"><video id="partyScreenVideo" autoplay playsinline muted></video><div class="party-screen-overlay-top"><span class="party-screen-badge"><i></i>LIVE</span><span class="party-screen-name">${esc(sharer)}</span><span class="party-screen-meta" id="partyScreenMeta">${esc(meta)}</span></div><div class="party-screen-overlay-actions"><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-expand aria-label="Expand screen share" title="Expand screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button></div></div></div>`;
   }
   function partyScreenPromptHtml() {
     if (!party.screenPromptOpen || !party.screenSharerId || party.screenSharerId === party.selfId) return "";
     const sharer = party.screenSharerName || party.members.find(m => m.id === party.screenSharerId)?.name || "Friend";
-    return `<div class="party-screen-prompt" id="partyScreenPrompt" role="alertdialog" aria-label="Screen share active"><p><b>${esc(sharer)}</b> is currently sharing their screen. Only one person can screen share at a time. Close ${esc(sharer)}’s screen share first to start yours.</p><div class="party-screen-prompt-actions"><button type="button" class="party-screen-prompt-cancel" data-party-screen-cancel>Cancel</button><button type="button" class="party-screen-prompt-close" data-party-screen-close-other>Close Share</button></div></div>`;
+    return `<div class="party-screen-prompt" id="partyScreenPrompt" role="status" aria-label="Screen share active"><p><b>${esc(sharer)}</b> is currently sharing their screen. Only ${esc(sharer)} can stop their screen share.</p><div class="party-screen-prompt-actions"><button type="button" class="party-screen-prompt-cancel" data-party-screen-cancel>OK</button></div></div>`;
   }
   function partySyncCallControls() {
     const controls = $("#partyLayer .party-call-controls");
@@ -1055,7 +1055,7 @@
       stage.className = "party-screen-stage";
       stage.setAttribute("role", "dialog");
       stage.setAttribute("aria-label", `${sharer}'s screen share`);
-      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-chat aria-label="Toggle Watch Party chat" title="Chat &amp; Call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act is-danger" data-party-screen-stop aria-label="Close screen share" title="Close screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_CLOSE_SMALL_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline webkit-playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div><button type="button" class="party-screen-audio-unlock" id="partyScreenAudioUnlock" hidden>Tap to turn on screen share audio</button></div>`;
+      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-chat aria-label="Toggle Watch Party chat" title="Chat &amp; Call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline webkit-playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div><button type="button" class="party-screen-audio-unlock" id="partyScreenAudioUnlock" hidden>Tap to turn on screen share audio</button></div>`;
       hostParent.appendChild(stage);
     } else if (stage.parentElement !== hostParent) {
       hostParent.appendChild(stage);
@@ -1434,16 +1434,6 @@
       }
     }
   }
-  function partyCloseOtherScreenShare() {
-    if (!party.screenSharerId || party.screenSharerId === party.selfId) return;
-    const targetId = party.screenSharerId;
-    const targetName = party.screenSharerName || party.members.find(m => m.id === targetId)?.name || "Friend";
-    party.screenPromptOpen = false;
-    partyChime("screen", true);
-    partySync({ type: "screen-stop", target: targetId, id: targetId, by: party.selfId, byName: partyName(), reason: "closed-by-peer" });
-    partyClearScreenState();
-    toast(`Closed ${targetName}’s screen share. Click Screen Share to start yours.`);
-  }
   async function partyStartScreenShare() {
     if (!party.id) { toast("Start or join a Watch Party first."); return; }
     if (!party.channel || party.channelStatus !== "SUBSCRIBED") {
@@ -1458,6 +1448,7 @@
     if (party.screenSharerId && party.screenSharerId !== party.selfId) {
       party.screenPromptOpen = true;
       partyRefreshScreenSlot();
+      toast(`Only ${party.screenSharerName || "the sharer"} can stop their screen share.`);
       return;
     }
     if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -1538,7 +1529,7 @@
         stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
         party.screenPromptOpen = true;
         partyRefreshScreenSlot();
-        toast(`${party.screenSharerName || "A friend"} is already sharing. Close their screen share first.`);
+        toast(`Only ${party.screenSharerName || "the sharer"} can stop their screen share.`);
         return;
       }
       if (!party.id) {
@@ -2094,12 +2085,11 @@
           else if (payload?.type === "media-state" && payload.id) { party.peerMedia.set(payload.id, { audio: Boolean(payload.audio), video: Boolean(payload.video) }); partyUpdateMemberBadges(); partyAttachMedia(); }
           else if (payload?.type === "screen-start" && payload.id) { partyApplyScreenState(payload); }
           else if (payload?.type === "screen-stop") {
-            const target = payload.target || payload.id;
-            if (target === party.selfId && (party.screenSharerId === party.selfId || party.screenLocalVideo)) {
-              partyStopLocalScreenShare(payload.reason || "closed-by-peer", true);
-              toast(`${payload.byName || "A friend"} closed your screen share.`);
-            } else if (!target || target === party.screenSharerId) {
-              if (party.screenSharerId) partyChime("screen", true);
+            // Only the active sharer is allowed to stop their own screen share
+            const senderId = payload.by || payload.id;
+            if (!party.screenSharerId || senderId !== party.screenSharerId) return;
+            if (party.screenSharerId !== party.selfId) {
+              partyChime("screen", true);
               partyClearScreenState();
             }
           }
@@ -4756,13 +4746,12 @@
         partyStopLocalScreenShare("ended", false);
         toast("Screen sharing stopped");
       } else if (party.screenSharerId) {
-        partyCloseOtherScreenShare();
+        toast(`Only ${party.screenSharerName || "the sharer"} can stop their screen share.`);
       }
       return;
     }
     if (t.closest("[data-party-screen-cancel]")) { party.screenPromptOpen = false; partyRefreshScreenSlot(); return; }
     if (t.closest("[data-party-screen-fold]")) { party.screenCardCollapsed = !party.screenCardCollapsed; partyRefreshScreenSlot(); return; }
-    if (t.closest("[data-party-screen-close-other]")) { partyCloseOtherScreenShare(); return; }
     if (t.closest("[data-party-screen-mute]")) {
       party.screenMuted = !party.screenMuted;
       const aud = document.getElementById("partyScreenAudio");
