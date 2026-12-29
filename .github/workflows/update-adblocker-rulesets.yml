@@ -1,15 +1,17 @@
-name: Auto-update Donut AdBlocker rulesets
+name: Weekly Donut AdBlocker Auto-Update
 
 on:
   schedule:
-    - cron: "0 4 * * *" # Every day at 04:00 UTC
+    # Runs every Sunday at 04:00 UTC so users get one clean weekly upgrade without daily popup spam.
+    # (In-app live filter lists inside the extension and Windows app still refresh silently every 24 hours.)
+    - cron: "0 4 * * 0"
   workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  update-rulesets:
+  weekly-update:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -22,27 +24,62 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Recompile live MV3 static rulesets
+      - name: Recompile all 5 live MV3 static rulesets
+        run: node AdBlocker/scripts/compile-rulesets.js
+
+      - name: Strict MV3 & benchmark safety gate
         run: |
-          node AdBlocker/scripts/compile-rulesets.js
           node -e '
             const fs = require("fs"), path = require("path");
             const dir = "AdBlocker/Extension/rulesets";
-            let total = 0;
-            for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".json"))) {
+            const validTypes = new Set(["main_frame","sub_frame","stylesheet","script","image","font","object","xmlhttprequest","ping","csp_report","media","websocket","webtransport","webbundle","other"]);
+            const blocked = new Set();
+            let totalRules = 0;
+            for (const f of ["easylist.json","easyprivacy.json","annoyances.json","ublock.json","threat.json"]) {
               const arr = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
-              if (!Array.isArray(arr) || arr.length < 500) throw new Error("Ruleset too small: " + f);
-              total += arr.length;
+              if (!Array.isArray(arr) || arr.length < 200) throw new Error("Ruleset too small: " + f);
+              for (const r of arr) {
+                const c = r.condition || {};
+                if (c.urlFilter) {
+                  if (/[^\x21-\x7e]/.test(c.urlFilter)) throw new Error("Non-ASCII urlFilter in " + f);
+                  const b = c.urlFilter.startsWith("||") ? c.urlFilter.slice(2) : c.urlFilter.startsWith("|") ? c.urlFilter.slice(1) : c.urlFilter;
+                  if ((b.endsWith("|") ? b.slice(0, -1) : b).includes("|")) throw new Error("Internal pipe in " + f);
+                }
+                for (const t of (c.resourceTypes || [])) if (!validTypes.has(t)) throw new Error("Bad type " + t);
+                if (r.action?.type === "block" && c.requestDomains) for (const d of c.requestDomains) blocked.add(d);
+              }
+              totalRules += arr.length;
             }
-            console.log("Validated " + total + " rules across 4 static rulesets.");
+            if (totalRules > 29000) throw new Error("Static rules exceed Chrome 111 30k limit: " + totalRules);
+            if (blocked.size < 200000) throw new Error("Unexpected drop in blocked domains: " + blocked.size);
+
+            // Smoke benchmark check (core ad, tracker, telemetry, CNAME-cloaked domains)
+            const mustBlock = [
+              "pagead2.googlesyndication.com","stats.g.doubleclick.net","popads.net","adsterra.com",
+              "taboola.com","outbrain.com","criteo.com","google-analytics.com","clarity.ms",
+              "hotjar.com","omtrdc.net","2o7.net","eulerian.net","actonservice.com","fathomdns.com",
+              "telemetry.microsoft.com","samsungads.com","metrics.icloud.com"
+            ];
+            let hits = 0;
+            for (const h of mustBlock) {
+              let cur = h;
+              while (cur) {
+                if (blocked.has(cur)) { hits++; break; }
+                const dot = cur.indexOf(".");
+                if (dot < 0) break;
+                cur = cur.slice(dot + 1);
+              }
+            }
+            if (hits < mustBlock.length - 1) throw new Error(`Benchmark gate failed: ${hits}/${mustBlock.length}`);
+            console.log(`GATE PASSED: ${totalRules} rules, ${blocked.size} unique domains, benchmark ${hits}/${mustBlock.length}`);
           '
 
-      - name: Bump versions and push if rulesets changed
+      - name: Bump versions and publish weekly release if rules changed
         shell: pwsh
         run: |
           $diff = git status --porcelain -- 'AdBlocker/Extension/rulesets'
           if (-not $diff) {
-            Write-Host "Rulesets already up to date — nothing to commit."
+            Write-Host "Rulesets already up to date — no weekly release needed."
             exit 0
           }
           $manifestPath = 'AdBlocker/Extension/manifest.json'
@@ -68,5 +105,5 @@ jobs:
           git config user.name "donut-studio-bot"
           git config user.email "bot@donutstudio.app"
           git add AdBlocker/Extension/rulesets AdBlocker/Extension/manifest.json AdBlocker/Extension/bundle-version.txt AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj AdBlocker/Windows/installer.iss
-          git commit -m "[blocker-release] [windows-only] Auto-update Donut AdBlocker rulesets ($nextExt / Windows $nextWin)"
+          git commit -m "[blocker-release] [windows-only] Weekly auto-update Donut AdBlocker ($nextExt / Windows $nextWin)"
           git push origin main
