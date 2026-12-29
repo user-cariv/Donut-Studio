@@ -4011,7 +4011,7 @@
       + `<button type="button" class="player-close-btn" data-close-overlay="1" aria-label="Close player">${XICON}<span>Close</span></button>`
       + `</div></div>`
       + mobPanel
-      + (hasEmbed ? `<div class="player-wake-shield" aria-hidden="true"></div><div class="player-wake-strip" aria-hidden="true"></div><button type="button" class="player-heading-toggle" data-toggle-player-heading aria-expanded="true" aria-label="Hide player heading" title="Hide player heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="player-friends-toggle" id="playerFriendsToggle" data-player-party-toggle aria-expanded="false" aria-controls="partyLayer" aria-label="Friends and Watch Party" title="Friends and Watch Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>` : "")
+      + (hasEmbed ? `<div class="player-wake-shield" aria-hidden="true"></div><div class="player-wake-strip" aria-hidden="true"></div><button type="button" class="player-fs-toggle" data-player-fullscreen aria-label="${wasMobFs ? "Exit full screen" : "Full screen with Watch Party"}" title="${wasMobFs ? "Exit full screen" : "Full screen with Watch Party"}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${wasMobFs ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"}"/></svg></button><button type="button" class="player-heading-toggle" data-toggle-player-heading aria-expanded="true" aria-label="Hide player heading" title="Hide player heading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><button type="button" class="player-friends-toggle" id="playerFriendsToggle" data-player-party-toggle aria-expanded="false" aria-controls="partyLayer" aria-label="Friends and Watch Party" title="Friends and Watch Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button>` : "")
       + `</div>`;
     if (hasEmbed) { bindEpJumpInput(x); wakePlayerControls(); }
 
@@ -4838,7 +4838,14 @@
       const entering = !alreadyFullscreen;
       sheet.classList.toggle("is-mobile-fs", entering);
       document.body.classList.toggle("dw-player-fs", entering);
+      document.getElementById("dwFsPromptBtn")?.remove();
       sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = entering ? "Exit" : "Full screen"; });
+      sheet.querySelectorAll(".player-fs-toggle").forEach(btn => {
+        btn.setAttribute("aria-label", entering ? "Exit full screen" : "Full screen with Watch Party");
+        btn.title = entering ? "Exit full screen" : "Full screen with Watch Party";
+        const p = btn.querySelector("path");
+        if (p) p.setAttribute("d", entering ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4");
+      });
       if (entering) {
         if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
         void dwEnterFs(overlay).catch(() => {});
@@ -5278,23 +5285,53 @@
   }, true);
 
   let redirectingIframeFs = false;
+  let dwFsPromptTimer = 0;
+  function dwShowFsPromptBtn(overlay) {
+    document.getElementById("dwFsPromptBtn")?.remove();
+    clearTimeout(dwFsPromptTimer);
+    if (!overlay) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "dwFsPromptBtn";
+    btn.className = "dw-fs-prompt-btn";
+    btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4"/></svg><span>Enter Full Screen</span>';
+    btn.addEventListener("click", () => {
+      btn.remove();
+      clearTimeout(dwFsPromptTimer);
+      const sheet = $("#playerSheet"), layer = $("#partyLayer");
+      if (sheet) {
+        sheet.classList.add("is-mobile-fs");
+        document.body.classList.add("dw-player-fs");
+      }
+      if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+      void dwEnterFs(overlay).catch(() => {});
+      wakePlayerControls();
+    });
+    overlay.appendChild(btn);
+    dwFsPromptTimer = setTimeout(() => { btn.remove(); }, 6000);
+  }
   const onDwFullscreenChange = () => {
     const overlay = $("#overlay"), layer = $("#partyLayer"), sheet = $("#playerSheet"), frame = $("#watchFrame");
     const fsEl = dwFsEl();
-    // If user clicked the embedded player's own fullscreen button (cross-origin iframe),
-    // the browser hides all Donut Watch UI (including the Watch Party button) behind the iframe.
-    // Redirect straight into Donut Watch's fullscreen overlay so Watch Party stays accessible.
-    if (overlay && sheet && fsEl && fsEl !== overlay && (fsEl === frame || sheet.contains(fsEl))) {
+    // Only intercept inner iframe fullscreen when in a Watch Party so solo fullscreen stays native.
+    if (party.id && overlay && sheet && fsEl && fsEl !== overlay && (fsEl === frame || sheet.contains(fsEl))) {
       redirectingIframeFs = true;
       sheet.classList.add("is-mobile-fs");
       document.body.classList.add("dw-player-fs");
       sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = "Exit"; });
+      sheet.querySelectorAll(".player-fs-toggle").forEach(btn => {
+        btn.setAttribute("aria-label", "Exit full screen");
+        btn.title = "Exit full screen";
+        const p = btn.querySelector("path");
+        if (p) p.setAttribute("d", "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6");
+      });
       if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
       layer?.classList.add("party-fullscreen");
       if (layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
       wakePlayerControls();
       dwExitFs().then(() => dwEnterFs(overlay).catch(() => {
-        toast("Switched to Donut Watch fullscreen to keep Watch Party visible. Click Full screen for OS fullscreen.");
+        // Browsers require a fresh click to re-enter OS fullscreen after exiting iframe fullscreen.
+        dwShowFsPromptBtn(overlay);
       })).finally(() => {
         setTimeout(() => {
           redirectingIframeFs = false;
@@ -5306,6 +5343,8 @@
     }
     const active = fsEl === overlay;
     if (active) {
+      document.getElementById("dwFsPromptBtn")?.remove();
+      clearTimeout(dwFsPromptTimer);
       if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
       wakePlayerControls();
     }
@@ -5317,6 +5356,12 @@
     if (sheet) {
       const isFs = active || sheet.classList.contains("is-mobile-fs");
       sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = isFs ? "Exit" : "Full screen"; });
+      sheet.querySelectorAll(".player-fs-toggle").forEach(btn => {
+        btn.setAttribute("aria-label", isFs ? "Exit full screen" : "Full screen with Watch Party");
+        btn.title = isFs ? "Exit full screen" : "Full screen with Watch Party";
+        const p = btn.querySelector("path");
+        if (p) p.setAttribute("d", isFs ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4");
+      });
     }
     layer?.classList.toggle("party-fullscreen", active);
     if (active && layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
