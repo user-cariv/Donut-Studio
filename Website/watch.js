@@ -1769,7 +1769,8 @@
   function partySyncRelayScrGain() {
     if (party.relayScrGain) {
       try {
-        party.relayScrGain.gain.value = party.screenMuted ? 0 : Math.max(0, Math.min(1, Number(party.screenVolume ?? 1)));
+        const vol = Math.max(0, Math.min(1, Number(party.screenVolume ?? 1)));
+        party.relayScrGain.gain.value = party.screenMuted ? 0 : vol * 0.72;
       } catch {}
     }
   }
@@ -1778,12 +1779,20 @@
     if (!AC) return null;
     if (!party.relayAudioCtx || party.relayAudioCtx.state === "closed") {
       party.relayAudioCtx = new AC();
+      const comp = party.relayAudioCtx.createDynamicsCompressor();
+      comp.threshold.value = -10;
+      comp.knee.value = 10;
+      comp.ratio.value = 8;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.14;
+      comp.connect(party.relayAudioCtx.destination);
+      party.relayComp = comp;
       party.relayVoiceGain = party.relayAudioCtx.createGain();
-      party.relayVoiceGain.gain.value = 1;
-      party.relayVoiceGain.connect(party.relayAudioCtx.destination);
+      party.relayVoiceGain.gain.value = 0.8;
+      party.relayVoiceGain.connect(comp);
       party.relayScrGain = party.relayAudioCtx.createGain();
       partySyncRelayScrGain();
-      party.relayScrGain.connect(party.relayAudioCtx.destination);
+      party.relayScrGain.connect(comp);
     }
     if (party.relayAudioCtx.state === "suspended") void party.relayAudioCtx.resume().catch(() => {});
     return party.relayAudioCtx;
@@ -1810,12 +1819,17 @@
       if (!AC || !streamTrack || streamTrack.readyState !== "live") return null;
       const ctx = new AC();
       const src = ctx.createMediaStreamSource(new MediaStream([streamTrack]));
-      const proc = ctx.createScriptProcessor(1024, 1, 1);
+      // Anti-aliasing low-pass filter eliminates harsh robotic distortion when downsampling
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 9500;
+      lp.Q.value = 0.707;
+      const proc = ctx.createScriptProcessor(2048, 1, 1);
       const mute = ctx.createGain();
       mute.gain.value = 0;
-      src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+      src.connect(lp); lp.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
       void ctx.resume().catch(() => {});
-      const targetRate = 16000;
+      const targetRate = 24000;
       const acc = [];
       let offset = 0;
       let stopped = false;
@@ -1831,11 +1845,13 @@
           const frac = pos - i;
           const s0 = input[i] || 0;
           const s1 = input[i + 1] ?? s0;
-          const s = Math.max(-1, Math.min(1, s0 + frac * (s1 - s0)));
-          acc.push(s < 0 ? s * 32768 : s * 32767);
+          // Soft headroom scaling prevents blasted/clipped audio
+          const raw = (s0 + frac * (s1 - s0)) * 0.8;
+          const s = Math.max(-0.95, Math.min(0.95, raw));
+          acc.push(Math.round(s * 32767));
         }
         offset = pos - input.length;
-        if (acc.length >= 1280) { // ~80 ms chunk
+        if (acc.length >= 1920) { // ~80 ms chunk at 24 kHz
           const samples = acc.splice(0, acc.length);
           const buf = new ArrayBuffer(samples.length * 2);
           const view = new DataView(buf);
@@ -1851,48 +1867,131 @@
       };
       return () => {
         stopped = true;
-        try { proc.onaudioprocess = null; proc.disconnect(); src.disconnect(); mute.disconnect(); } catch {}
+        try { proc.onaudioprocess = null; proc.disconnect(); lp.disconnect(); src.disconnect(); mute.disconnect(); } catch {}
         try { void ctx.close(); } catch {}
       };
     } catch { return null; }
   }
-  function partyRelayCaptureDataUrl(canvas, src, maxW, maxH, maxB64Len) {
-    if (!src || !src.videoWidth || !src.videoHeight || src.readyState < 2) return "";
+  function partyStartOpusSender(streamTrack, isScreenAudio) {
+    if (!window.AudioEncoder || !window.MediaStreamTrackProcessor || !streamTrack || streamTrack.readyState !== "live") return null;
+    let stopped = false;
+    let reader = null;
+    let encoder = null;
+    let batch = [];
+    let batchTimer = 0;
+    let cfgRate = 48000;
+    let cfgCh = 1;
+    const flush = () => {
+      if (batchTimer) { clearTimeout(batchTimer); batchTimer = 0; }
+      if (!batch.length || stopped || !party.id || !party.relayPeers.size) { batch = []; return; }
+      const frames = batch;
+      batch = [];
+      partyRelayBroadcast({ kind: "opus", from: party.selfId, scr: isScreenAudio ? 1 : 0, sr: cfgRate, ch: cfgCh, f: frames });
+    };
+    try {
+      reader = new MediaStreamTrackProcessor({ track: streamTrack }).readable.getReader();
+      encoder = new AudioEncoder({
+        error: () => { try { void reader?.cancel(); } catch {} },
+        output: chunk => {
+          if (stopped || !party.id || !party.relayPeers.size) return;
+          if (!isScreenAudio && !party.media.audio) return;
+          if (isScreenAudio && party.screenSharerId !== party.selfId) return;
+          const bytes = new Uint8Array(chunk.byteLength);
+          chunk.copyTo(bytes);
+          batch.push([chunk.timestamp, partyBytes64(bytes)]);
+          if (batch.length >= 3) flush();
+          else if (!batchTimer) batchTimer = setTimeout(flush, 45);
+        }
+      });
+      let configured = false;
+      void (async () => {
+        try {
+          while (!stopped && party.id) {
+            const { value, done } = await reader.read();
+            if (done || stopped) { if (value) value.close(); break; }
+            try {
+              if (!configured) {
+                cfgRate = value.sampleRate || 48000;
+                cfgCh = isScreenAudio ? Math.min(2, value.numberOfChannels || 1) : 1;
+                encoder.configure({
+                  codec: "opus",
+                  sampleRate: cfgRate,
+                  numberOfChannels: cfgCh,
+                  bitrate: isScreenAudio ? 96000 : 48000
+                });
+                configured = true;
+              }
+              if (encoder.encodeQueueSize < 4) encoder.encode(value);
+            } finally {
+              value.close();
+            }
+          }
+        } catch {} finally {
+          if (batchTimer) { clearTimeout(batchTimer); batchTimer = 0; }
+          try { if (encoder?.state === "configured") encoder.close(); } catch {}
+        }
+      })();
+      return () => {
+        stopped = true;
+        if (batchTimer) { clearTimeout(batchTimer); batchTimer = 0; }
+        batch = [];
+        try { void reader?.cancel(); } catch {}
+        try { if (encoder?.state === "configured") encoder.close(); } catch {}
+      };
+    } catch {
+      return null;
+    }
+  }
+  function partyStartRelayAudioSender(streamTrack, isScreenAudio) {
+    const anyWantPcm = party.relayPeerWantPcm && party.relayPeerWantPcm.size > 0;
+    if (!anyWantPcm && window.AudioEncoder && window.MediaStreamTrackProcessor) {
+      const opusStop = partyStartOpusSender(streamTrack, isScreenAudio);
+      if (opusStop) { opusStop._mode = "opus"; return opusStop; }
+    }
+    const pcmStop = partyStartPcmSender(streamTrack, isScreenAudio);
+    if (pcmStop) pcmStop._mode = "pcm";
+    return pcmStop;
+  }
+  async function partyRelayCaptureBlobB64(canvas, src, maxW, maxH, maxBytes, qualities) {
+    if (!src || !src.videoWidth || !src.videoHeight || src.readyState < 2) return null;
     let ratio = Math.min(1, maxW / src.videoWidth, maxH / src.videoHeight);
     const ctx = canvas.getContext("2d");
-    for (const q of [0.76, 0.62, 0.48, 0.36]) {
-      canvas.width = Math.max(1, Math.round(src.videoWidth * ratio));
-      canvas.height = Math.max(1, Math.round(src.videoHeight * ratio));
-      ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
-      const url = canvas.toDataURL("image/webp", q);
-      let b64 = url.startsWith("data:image/webp;base64,") ? url.slice(23) : "";
-      if (!b64) {
-        const jpg = canvas.toDataURL("image/jpeg", q);
-        b64 = jpg.startsWith("data:image/jpeg;base64,") ? jpg.slice(23) : "";
+    for (const q of qualities) {
+      const w = Math.max(1, Math.round(src.videoWidth * ratio));
+      const h = Math.max(1, Math.round(src.videoHeight * ratio));
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      ctx.drawImage(src, 0, 0, w, h);
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", q));
+      if (!blob) return null;
+      if (blob.size <= maxBytes) {
+        const b64 = partyBytes64(new Uint8Array(await blob.arrayBuffer()));
+        return { img: b64, w, h };
       }
-      if (!b64) return "";
-      if (b64.length <= maxB64Len) return b64;
-      ratio *= Math.max(0.55, Math.min(0.88, Math.sqrt(maxB64Len / b64.length)));
+      ratio *= Math.max(0.58, Math.min(0.9, Math.sqrt(maxBytes / blob.size)));
     }
-    return "";
+    return null;
   }
   function partySyncRelaySenders() {
     const needRelay = Boolean(party.id && party.relayJoined && party.relayPeers.size > 0);
-    // 1. Microphone PCM fallback
+    const wantMode = (party.relayPeerWantPcm && party.relayPeerWantPcm.size > 0) || !(window.AudioEncoder && window.MediaStreamTrackProcessor) ? "pcm" : "opus";
+    // 1. Microphone audio fallback (48 kHz Opus primary, anti-aliased 24 kHz PCM fallback)
     const micTrack = needRelay && party.media.audio ? party.localStream?.getAudioTracks?.().find(t => t.readyState === "live" && t.enabled) : null;
-    if (micTrack && !party.relayMicStop) {
-      party.relayMicStop = partyStartPcmSender(micTrack, false);
-    } else if (!micTrack && party.relayMicStop) {
+    if (party.relayMicStop && (!micTrack || party.relayMicStop._mode !== wantMode)) {
       party.relayMicStop(); party.relayMicStop = null;
     }
-    // 2. Screen audio PCM fallback
+    if (micTrack && !party.relayMicStop) {
+      party.relayMicStop = partyStartRelayAudioSender(micTrack, false);
+    }
+    // 2. Screen audio fallback (stereo 48 kHz Opus primary, anti-aliased PCM fallback)
     const scrAudTrack = needRelay && party.screenSharerId === party.selfId && party.screenLocalAudio?.readyState === "live" ? party.screenLocalAudio : null;
-    if (scrAudTrack && !party.relayScrAudioStop) {
-      party.relayScrAudioStop = partyStartPcmSender(scrAudTrack, true);
-    } else if (!scrAudTrack && party.relayScrAudioStop) {
+    if (party.relayScrAudioStop && (!scrAudTrack || party.relayScrAudioStop._mode !== wantMode)) {
       party.relayScrAudioStop(); party.relayScrAudioStop = null;
     }
-    // 3. Camera frame fallback
+    if (scrAudTrack && !party.relayScrAudioStop) {
+      party.relayScrAudioStop = partyStartRelayAudioSender(scrAudTrack, true);
+    }
+    // 3. Camera frame fallback (async off-thread WebP toBlob — zero UI stutter)
     const camTrack = needRelay && party.media.video ? party.localStream?.getVideoTracks?.().find(t => t.readyState === "live" && t.enabled) : null;
     if (camTrack && !party.relayCamTimer) {
       party.relayCamCanvas = party.relayCamCanvas || document.createElement("canvas");
@@ -1901,17 +2000,20 @@
       party.relayCamVid.srcObject = new MediaStream([camTrack]);
       void party.relayCamVid.play().catch(() => {});
       party.relayCamTimer = setInterval(() => {
-        if (!party.id || !party.media.video || !party.relayPeers.size) return;
+        if (party.relayCamBusy || !party.id || !party.media.video || !party.relayPeers.size) return;
+        party.relayCamBusy = true;
         const src = document.querySelector("[data-party-self] video")?.videoWidth ? document.querySelector("[data-party-self] video") : party.relayCamVid;
-        const img = partyRelayCaptureDataUrl(party.relayCamCanvas, src, 320, 240, 10500);
-        if (img) partyRelayBroadcast({ kind: "cam", from: party.selfId, img });
-      }, 260);
+        void partyRelayCaptureBlobB64(party.relayCamCanvas, src, 320, 240, 8200, [0.78, 0.64, 0.50, 0.38])
+          .then(res => { if (res && party.media.video && party.relayPeers.size) partyRelayBroadcast({ kind: "cam", from: party.selfId, img: res.img }); })
+          .catch(() => {})
+          .finally(() => { party.relayCamBusy = false; });
+      }, 220);
     } else if (!camTrack && party.relayCamTimer) {
       clearInterval(party.relayCamTimer); party.relayCamTimer = 0;
       if (party.relayCamVid) { try { party.relayCamVid.pause(); party.relayCamVid.srcObject = null; } catch {} }
       partyRelayBroadcast({ kind: "cam", from: party.selfId, img: null });
     }
-    // 4. Screen share frame fallback
+    // 4. Screen share frame fallback (async off-thread WebP toBlob — zero lag on sharer)
     const scrVidTrack = needRelay && party.screenSharerId === party.selfId && party.screenLocalVideo?.readyState === "live" ? party.screenLocalVideo : null;
     if (scrVidTrack && !party.relayScrTimer) {
       party.relayScrCanvas = party.relayScrCanvas || document.createElement("canvas");
@@ -1922,24 +2024,16 @@
       party.relayScrTimer = setInterval(() => {
         if (party.relayScrBusy || !party.id || party.screenSharerId !== party.selfId || !party.relayPeers.size) return;
         party.relayScrBusy = true;
-        try {
-          const src = party.relayScrVid;
-          if (!src?.videoWidth || src.readyState < 2) return;
-          const img = partyRelayCaptureDataUrl(party.relayScrCanvas, src, 1280, 720, 32000);
-          if (img) {
-            partyRelayBroadcast({
-              kind: "screen",
-              from: party.selfId,
-              share: party.screenStartedAt,
-              img,
-              w: party.relayScrCanvas.width,
-              h: party.relayScrCanvas.height
-            });
-          }
-        } finally {
-          party.relayScrBusy = false;
-        }
-      }, 180);
+        const shareAt = party.screenStartedAt;
+        void partyRelayCaptureBlobB64(party.relayScrCanvas, party.relayScrVid, 1280, 720, 25500, [0.82, 0.70, 0.58, 0.46])
+          .then(res => {
+            if (res && party.screenSharerId === party.selfId && party.screenStartedAt === shareAt && party.relayPeers.size) {
+              partyRelayBroadcast({ kind: "screen", from: party.selfId, share: shareAt, img: res.img, w: res.w, h: res.h });
+            }
+          })
+          .catch(() => {})
+          .finally(() => { party.relayScrBusy = false; });
+      }, 115);
     } else if (!scrVidTrack && party.relayScrTimer) {
       clearInterval(party.relayScrTimer); party.relayScrTimer = 0;
       if (party.relayScrVid) { try { party.relayScrVid.pause(); party.relayScrVid.srcObject = null; } catch {} }
@@ -1955,18 +2049,41 @@
       if (party.media.audio || party.media.video || party.screenSharerId === party.selfId) {
         partySetStatusText(`Live relay active · ${count + 1} connected`);
       }
-      partyRelayBroadcast({ kind: "hello", from: party.selfId });
+      partyRelayBroadcast({ kind: "hello", from: party.selfId, pcm: window.AudioDecoder ? 0 : 1 });
     }
     partySyncRelaySenders();
   }
   function partyDisableRelay(peerId) {
     if (!party.relayPeers.delete(peerId)) return;
+    party.relayPeerWantPcm?.delete(peerId);
     if (party.relayTimers.has(peerId)) { clearTimeout(party.relayTimers.get(peerId)); party.relayTimers.delete(peerId); }
+    for (const [k, entry] of [...party.relaySched.entries()]) {
+      if (k.startsWith(`${peerId}:`)) {
+        try { if (entry.decoder?.state === "configured") entry.decoder.close(); } catch {}
+        entry.set.forEach(s => { try { s.onended = null; s.stop(); s.disconnect(); } catch {} });
+        entry.set.clear();
+        party.relaySched.delete(k);
+      }
+    }
     partyClearRelayCamUi(peerId);
     if (!party.relayPeers.size && party.screenSharerId !== party.selfId) {
       partyClearRelayScreenUi();
     }
     partySyncRelaySenders();
+  }
+  function partyScheduleRelayBuffer(key, ctx, buf, isScreen) {
+    let entry = party.relaySched.get(key);
+    if (!entry) { entry = { next: 0, set: new Set(), decoder: null, decCfg: "" }; party.relaySched.set(key, entry); }
+    const now = ctx.currentTime;
+    if (entry.next > now + 0.36) return;
+    if (!entry.next || entry.next < now) entry.next = now + 0.08;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(isScreen ? party.relayScrGain : party.relayVoiceGain);
+    src.onended = () => { entry.set.delete(src); try { src.disconnect(); } catch {} };
+    src.start(entry.next);
+    entry.set.add(src);
+    entry.next += buf.duration;
   }
   function partyRelayReceive(payload) {
     if (!payload || !payload.from || payload.from === party.selfId || !party.id) return;
@@ -1976,32 +2093,72 @@
     if (!party.relayPeers.has(peerId)) {
       partyEnableRelay(peerId);
     }
-    if (payload.kind === "hello") return;
-    if (payload.kind === "pcm" && typeof payload.d === "string" && payload.d.length <= 24000) {
+    if (payload.kind === "hello") {
+      if (!party.relayPeerWantPcm) party.relayPeerWantPcm = new Set();
+      if (payload.pcm) party.relayPeerWantPcm.add(peerId);
+      else party.relayPeerWantPcm.delete(peerId);
+      partySyncRelaySenders();
+      return;
+    }
+    if (payload.kind === "opus" && Array.isArray(payload.f) && window.AudioDecoder) {
+      const ctx = partyEnsureRelayAudioCtx();
+      if (!ctx) return;
+      const sr = Math.max(8000, Math.min(48000, Number(payload.sr) || 48000));
+      const ch = payload.scr ? Math.max(1, Math.min(2, Number(payload.ch) || 1)) : 1;
+      const isScr = Boolean(payload.scr);
+      const key = `${peerId}:${isScr ? "so" : "vo"}`;
+      let entry = party.relaySched.get(key);
+      if (!entry) { entry = { next: 0, set: new Set(), decoder: null, decCfg: "" }; party.relaySched.set(key, entry); }
+      const cfgKey = `${sr}x${ch}`;
+      if (!entry.decoder || entry.decoder.state !== "configured" || entry.decCfg !== cfgKey) {
+        try { if (entry.decoder?.state === "configured") entry.decoder.close(); } catch {}
+        try {
+          entry.decoder = new AudioDecoder({
+            error: () => { try { entry.decoder?.close(); } catch {} entry.decoder = null; },
+            output: frame => {
+              try {
+                if (!party.relayAudioCtx || party.peers.get(peerId)?.connectionState === "connected") return;
+                const nc = Math.max(1, Math.min(2, frame.numberOfChannels || 1));
+                const buf = party.relayAudioCtx.createBuffer(nc, frame.numberOfFrames, frame.sampleRate);
+                for (let c = 0; c < nc; c++) {
+                  frame.copyTo(buf.getChannelData(c), { planeIndex: c, format: "f32-planar" });
+                }
+                partyScheduleRelayBuffer(key, party.relayAudioCtx, buf, isScr);
+              } catch {} finally {
+                frame.close();
+              }
+            }
+          });
+          entry.decoder.configure({ codec: "opus", sampleRate: sr, numberOfChannels: ch });
+          entry.decCfg = cfgKey;
+        } catch {
+          entry.decoder = null;
+          return;
+        }
+      }
+      if (entry.decoder.decodeQueueSize < 24) {
+        for (const item of payload.f) {
+          if (!Array.isArray(item) || typeof item[1] !== "string" || item[1].length > 8192) continue;
+          try {
+            entry.decoder.decode(new EncodedAudioChunk({ type: "key", timestamp: Number(item[0]) || 0, data: partyFrom64(item[1]) }));
+          } catch {}
+        }
+      }
+      return;
+    }
+    if (payload.kind === "pcm" && typeof payload.d === "string" && payload.d.length <= 28000) {
       const ctx = partyEnsureRelayAudioCtx();
       if (!ctx) return;
       try {
         const raw = partyFrom64(payload.d);
-        const sr = Math.max(8000, Math.min(48000, Number(payload.r) || 16000));
+        const sr = Math.max(8000, Math.min(48000, Number(payload.r) || 24000));
         const len = Math.floor(raw.byteLength / 2);
         if (!len || len > sr * 0.3) return;
         const view = new DataView(raw.buffer, raw.byteOffset, len * 2);
         const buf = ctx.createBuffer(1, len, sr);
         const ch = buf.getChannelData(0);
         for (let i = 0; i < len; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
-        const key = `${peerId}:${payload.scr ? "s" : "v"}`;
-        let entry = party.relaySched.get(key);
-        if (!entry) { entry = { next: 0, set: new Set() }; party.relaySched.set(key, entry); }
-        const now = ctx.currentTime;
-        if (entry.next > now + 0.32) return;
-        if (!entry.next || entry.next < now) entry.next = now + 0.06;
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(payload.scr ? party.relayScrGain : party.relayVoiceGain);
-        src.onended = () => { entry.set.delete(src); try { src.disconnect(); } catch {} };
-        src.start(entry.next);
-        entry.set.add(src);
-        entry.next += buf.duration;
+        partyScheduleRelayBuffer(`${peerId}:${payload.scr ? "s" : "v"}`, ctx, buf, Boolean(payload.scr));
       } catch {}
       return;
     }
@@ -2101,9 +2258,14 @@
     if (party.relayScrTimer) { clearInterval(party.relayScrTimer); party.relayScrTimer = 0; }
     if (party.relayCamVid) { try { party.relayCamVid.pause(); party.relayCamVid.srcObject = null; } catch {} party.relayCamVid = null; }
     if (party.relayScrVid) { try { party.relayScrVid.pause(); party.relayScrVid.srcObject = null; } catch {} party.relayScrVid = null; }
-    party.relaySched.forEach(entry => { entry.set.forEach(s => { try { s.onended = null; s.stop(); s.disconnect(); } catch {} }); entry.set.clear(); });
+    party.relaySched.forEach(entry => {
+      try { if (entry.decoder?.state === "configured") entry.decoder.close(); } catch {}
+      entry.set.forEach(s => { try { s.onended = null; s.stop(); s.disconnect(); } catch {} });
+      entry.set.clear();
+    });
     party.relaySched.clear();
-    if (party.relayAudioCtx) { try { void party.relayAudioCtx.close(); } catch {} party.relayAudioCtx = null; party.relayVoiceGain = null; party.relayScrGain = null; }
+    party.relayPeerWantPcm?.clear();
+    if (party.relayAudioCtx) { try { void party.relayAudioCtx.close(); } catch {} party.relayAudioCtx = null; party.relayVoiceGain = null; party.relayScrGain = null; party.relayComp = null; }
     party.relayPeers.clear();
     party.relayJoined = false;
     party.relayScrActive = false;
