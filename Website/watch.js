@@ -4586,6 +4586,7 @@
         if (overlay.requestFullscreen) {
           overlay.requestFullscreen().catch(() => {});
         }
+        wakePlayerControls();
       } else {
         if (isNativeFs && document.exitFullscreen) {
           document.exitFullscreen().catch(() => {});
@@ -5022,13 +5023,47 @@
     if (ev.target?.classList?.contains?.("player-wake-strip")) wakePlayerControls();
   }, true);
 
+  let redirectingIframeFs = false;
   document.addEventListener("fullscreenchange", () => {
-    const overlay = $("#overlay"), layer = $("#partyLayer"), sheet = $("#playerSheet");
-    const active = document.fullscreenElement === overlay;
-    if (sheet && !active && sheet.classList.contains("is-mobile-fs") && innerWidth > 900) {
+    const overlay = $("#overlay"), layer = $("#partyLayer"), sheet = $("#playerSheet"), frame = $("#watchFrame");
+    const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+    // If user clicked the embedded player's own fullscreen button (cross-origin iframe),
+    // the browser hides all Donut Watch UI (including the Watch Party button) behind the iframe.
+    // Redirect straight into Donut Watch's fullscreen overlay so Watch Party stays accessible.
+    if (overlay && sheet && fsEl && fsEl !== overlay && (fsEl === frame || sheet.contains(fsEl))) {
+      redirectingIframeFs = true;
+      sheet.classList.add("is-mobile-fs");
+      document.body.classList.add("dw-player-fs");
+      sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = "Exit"; });
+      if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+      layer?.classList.add("party-fullscreen");
+      if (layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
+      wakePlayerControls();
+      const exitP = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen ? Promise.resolve(document.webkitExitFullscreen()) : Promise.resolve());
+      Promise.resolve(exitP).catch(() => {}).then(() => {
+        if (overlay.requestFullscreen) {
+          return overlay.requestFullscreen().catch(() => {
+            toast("Switched to Donut Watch fullscreen to keep Watch Party visible. Click Full screen for OS fullscreen.");
+          });
+        }
+      }).finally(() => {
+        setTimeout(() => {
+          redirectingIframeFs = false;
+          wakePlayerControls();
+          if (layer && !layer.hidden) partyPlace();
+        }, 250);
+      });
+      return;
+    }
+    const active = fsEl === overlay;
+    if (active) {
+      if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+      wakePlayerControls();
+    }
+    if (sheet && !active && !redirectingIframeFs && sheet.classList.contains("is-mobile-fs") && innerWidth > 900) {
       sheet.classList.remove("is-mobile-fs");
       document.body.classList.remove("dw-player-fs");
-    if (party.docked) partySetDocked(false);
+      if (party.docked) partySetDocked(false);
     }
     if (sheet) {
       const isFs = active || sheet.classList.contains("is-mobile-fs");
@@ -5036,7 +5071,7 @@
     }
     layer?.classList.toggle("party-fullscreen", active);
     if (active && layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
-    if (!active && layer && layer.parentElement === overlay) { document.body.appendChild(layer); if (!layer.hidden) partyPlace(); }
+    if (!active && !redirectingIframeFs && layer && layer.parentElement === overlay) { document.body.appendChild(layer); if (!layer.hidden) partyPlace(); }
   });
 
   $("#logoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("home"); });
