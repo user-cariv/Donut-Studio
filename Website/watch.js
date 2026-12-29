@@ -563,6 +563,7 @@
   function partyScreenSlotHtml() {
     if (!party.screenSharerId) return "";
     const isSelf = party.screenSharerId === party.selfId && Boolean(party.screenLocalVideo);
+    if (!isSelf && party.screenExpanded) return "";
     if (isSelf) {
       const meta = party.screenLiveMeta || `1920×1080 · 60 FPS${party.screenHasAudio ? " · Audio" : ""}`;
       const col = Boolean(party.screenCardCollapsed);
@@ -992,14 +993,16 @@
         video.playsInline = true;
         const vidTracks = stream.getVideoTracks().filter(track => track.readyState === "live");
         const peerState = party.peerMedia.get(tile.dataset.partyPeer);
-        const hasLiveVid = peerState
-          ? (Boolean(peerState.video) && vidTracks.some(track => track.enabled))
-          : vidTracks.some(track => track.enabled && !track.muted);
+        const hasFrame = video.videoWidth > 0 && video.readyState >= 2;
+        const peerWantsVideo = peerState ? Boolean(peerState.video) : true;
+        const hasLiveVid = peerWantsVideo && (hasFrame || vidTracks.some(track => track.enabled && !track.muted));
         const vidSig = vidTracks.map(t => t.id).join(",");
         if (video.dataset.vidSig !== vidSig) {
           video.dataset.vidSig = vidSig;
           video.srcObject = vidTracks.length ? new MediaStream(vidTracks) : null;
           video.onloadedmetadata = () => { void video.play().catch(() => {}); };
+          video.onloadeddata = () => { partyAttachMedia(); };
+          video.onresize = () => { partyAttachMedia(); };
         }
         tile.classList.toggle("has-video", hasLiveVid);
         if (vidTracks.length && video.paused) void video.play().catch(() => {});
@@ -1128,6 +1131,8 @@
     const unlockBtn = stage.querySelector("#partyScreenAudioUnlock");
     if (unlockBtn) unlockBtn.hidden = !(party.audioBlocked && party.screenRemoteStream?.getAudioTracks?.().some(t => t.readyState === "live"));
     document.body.classList.add("party-screen-expanded");
+    // Only show the screen share on the main big stage; keep sidebar strictly for face cams & chat
+    document.getElementById("partyScreenCard")?.remove();
   }
   function partyRemoveScreenStage() {
     const wasExpanded = party.screenExpanded;
@@ -1142,8 +1147,9 @@
       stage.remove();
     }
     document.body.classList.remove("party-screen-expanded");
-    // Resume inline preview right away when returning from expanded stage
+    // Restore compact sidebar preview only when minimized back from the big stage
     if (wasExpanded && party.screenSharerId && party.screenSharerId !== party.selfId) {
+      if (!$("#partyLayer")?.hidden) partyRefreshScreenSlot();
       const inlineVid = document.getElementById("partyScreenVideo");
       if (inlineVid && inlineVid.srcObject && inlineVid.paused) void inlineVid.play().catch(() => {});
     }
@@ -4969,7 +4975,7 @@
       if (party.screenExpanded) partyEnsureScreenStage();
       return;
     }
-    if (t.closest("[data-party-screen-expand]")) { party.screenDismissedKey = ""; party.screenExpanded = true; partyEnsureScreenStage(); partyAttachScreen(); return; }
+    if (t.closest("[data-party-screen-expand]")) { party.screenDismissedKey = ""; party.screenExpanded = true; partyEnsureScreenStage(); partyRefreshScreenSlot(); partyAttachScreen(); return; }
     if (t.closest("[data-party-screen-chat]")) {
       const nextDocked = !party.docked;
       partySetDocked(nextDocked);
