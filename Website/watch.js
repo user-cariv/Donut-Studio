@@ -6928,5 +6928,25 @@
     }, 180000);
   }
 
+  function showAdblockNotice() {
+    if (tvMode || party.id || document.getElementById("dwAdblockNotice")) return;
+    try { if (sessionStorage.getItem("dw_adblock_notice_dismissed") === "1") return; } catch {}
+    const el = document.createElement("aside");
+    el.id = "dwAdblockNotice";
+    el.className = "dw-adblock-notice";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = `<button type="button" class="dw-adblock-close" data-adblock-dismiss aria-label="Dismiss tip" title="Dismiss">&times;</button><div class="dw-adblock-head"><span class="dw-adblock-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><strong>Movie night tip: bring an ad blocker</strong></div><p>For the smoothest, drama-free stream, keep an ad blocker on. Otherwise, a few uninvited pop-ups might try to grab popcorn with you.</p><div class="dw-adblock-actions"><a class="dw-adblock-btn is-primary" href="ad-blocker/">Get Donut Blocker</a><button type="button" class="dw-adblock-btn" data-adblock-dismiss>Got it</button></div>`;
+    const dismiss = () => {
+      try { sessionStorage.setItem("dw_adblock_notice_dismissed", "1"); } catch {}
+      el.classList.remove("is-open");
+      setTimeout(() => el.remove(), 260);
+    };
+    el.querySelectorAll("[data-adblock-dismiss]").forEach(btn => btn.addEventListener("click", dismiss));
+    document.body.appendChild(el);
+    requestAnimationFrame(() => el.classList.add("is-open"));
+  }
+
   init();
+  setTimeout(showAdblockNotice, 1200);
 })();

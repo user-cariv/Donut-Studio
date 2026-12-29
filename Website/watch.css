@@ -1712,3 +1712,20 @@ body:not(.tv-mode) .player-sheet.has-stream:not(.is-mobile-fs) .player-fs-toggle
     z-index:120!important
   }
 }
+/* Startup ad-blocker tip notification */
+.dw-adblock-notice{position:fixed;left:max(18px,env(safe-area-inset-left,0px));bottom:max(20px,env(safe-area-inset-bottom,0px));z-index:9400;width:min(340px,calc(100vw - 36px));padding:15px 16px 14px;border:1px solid rgba(255,173,88,.34);border-radius:18px;background:rgba(16,19,27,.86);-webkit-backdrop-filter:blur(24px) saturate(165%);backdrop-filter:blur(24px) saturate(165%);box-shadow:0 20px 54px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);color:#f5f7ff;opacity:0;transform:translateY(16px) scale(.98);pointer-events:none;transition:opacity .24s ease,transform .24s cubic-bezier(.2,.85,.25,1);box-sizing:border-box}
+.dw-adblock-notice.is-open{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.dw-adblock-close{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:rgba(235,238,248,.78);font-size:17px;line-height:1;cursor:pointer;transition:background .15s ease,color .15s ease}
+.dw-adblock-close:hover{background:rgba(255,255,255,.18);color:#fff}
+.dw-adblock-head{display:flex;align-items:center;gap:9px;padding-right:26px;margin-bottom:7px}
+.dw-adblock-ico{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:10px;background:rgba(255,149,0,.18);border:1px solid rgba(255,173,88,.4);color:#ffbf69}
+.dw-adblock-ico svg{width:17px;height:17px;display:block}
+.dw-adblock-head strong{font-size:13.5px;font-weight:800;line-height:1.25;letter-spacing:-.01em;color:#fff}
+.dw-adblock-notice p{margin:0 0 12px;font-size:12.2px;line-height:1.48;color:rgba(224,230,245,.8)}
+.dw-adblock-actions{display:flex;align-items:center;gap:8px}
+.dw-adblock-btn{display:inline-flex;align-items:center;justify-content:center;min-height:33px;padding:0 13px;border:1px solid rgba(255,255,255,.16);border-radius:999px;background:rgba(255,255,255,.08);color:#eef1f8;font:700 12px/1 "DM Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .15s ease,transform .15s ease}
+.dw-adblock-btn:hover{background:rgba(255,255,255,.16);transform:translateY(-1px)}
+.dw-adblock-btn.is-primary{border-color:rgba(255,173,88,.55);background:linear-gradient(135deg,#ffa63d,#ff7552);color:#21130b}
+.dw-adblock-btn.is-primary:hover{filter:brightness(1.06)}
+body.dw-streaming .dw-adblock-notice,body.tv-mode .dw-adblock-notice,body.party-screen-expanded .dw-adblock-notice,body.party-waiting-open .dw-adblock-notice{display:none!important}
+@media(max-width:760px){.dw-adblock-notice{left:12px;right:12px;width:auto;bottom:calc(82px + env(safe-area-inset-bottom,0px))}}
