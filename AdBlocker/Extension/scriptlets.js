@@ -1,7 +1,7 @@
-// Donut AdBlocker — Curated MV3 Scriptlets Engine (MAIN world, document_start)
-// Defuses YouTube ad JSON payloads before the player reads them, sinks ad beacons,
-// neutralizes common popunder/redirect timers, and hardens anti-adblock bypasses.
-// Controlled by donut-popup-policy from popup-settings.js so pausing/whitelisting works live.
+// Donut AdBlocker — Curated Scriptlets & Ad-SDK Defuser Engine (MAIN world, document_start)
+// Works in Chrome/Edge/Brave MV3 and Firefox MV2/MV3.
+// Defuses YouTube ad payloads, Google IMA/GPT/Prebid/Amazon APS/Taboola/Outbrain/ExoClick SDKs,
+// sinks ad beacons and known ad-fetch probes, kills popunder timers, and neutralizes anti-adblock checks.
 (() => {
   const host = location.hostname.toLowerCase();
   const isYouTube = /(^|\.)youtube\.com$/i.test(host);
@@ -26,9 +26,9 @@
   const ytActive = () => isActive() && youtubeOn && isYouTube;
   const adActive = () => isActive() && adsOn && !isDonut;
 
-  // ---------- 1. YouTube JSON Pruner (uBOL / AdGuard-style ad payload stripping) ----------
+  // ---------- 1. YouTube JSON Pruner (strips ads BEFORE player renders) ----------
   if (isYouTube) {
-    const YT_AD_KEYS = ["adPlacements", "playerAds", "adSlots", "adBreakHeartbeatParams", "adParams"];
+    const YT_AD_KEYS = ["adPlacements", "playerAds", "adSlots", "adBreakHeartbeatParams", "adParams", "adBreakParams"];
     const pruneObj = (obj, depth = 0) => {
       if (!obj || typeof obj !== "object" || depth > 5) return obj;
       for (const k of YT_AD_KEYS) {
@@ -71,7 +71,6 @@
       };
     }
 
-    // Intercept initial ytInitialPlayerResponse assignment so pre-roll never starts
     try {
       let _ytpr = window.ytInitialPlayerResponse;
       if (_ytpr && typeof _ytpr === "object") pruneObj(_ytpr);
@@ -88,47 +87,95 @@
     } catch {}
   }
 
-  // ---------- 2. Silent Beacon & Telemetry Sink ----------
-  const BEACON_BLOCK_RE = /(^|\.)(doubleclick\.net|googlesyndication\.com|google-analytics\.com|analytics\.google\.com|scorecardresearch\.com|quantserve\.com|hotjar\.(?:com|io)|clarity\.ms|bat\.bing\.com|mc\.yandex\.ru|taboola\.com|outbrain\.com|criteo\.(?:com|net)|popads\.net|popcash\.net|adsterra\.com|propellerads\.com|exoclick\.com|exosrv\.com|magsrv\.com|realsrv\.com|monetag\.com|hilltopads\.(?:net|com)|clickadu\.com|fpjs\.io|fullstory\.com|mouseflow\.com|mixpanel\.com|amplitude\.com|segment\.(?:io|com)|appsflyer\.com|singular\.net|branch\.io|adjust\.com)$/i;
+  // ---------- 2. Silent Beacon, Ad-Fetch & XHR Probe Defuser ----------
+  const BEACON_BLOCK_RE = /(^|\.)(doubleclick\.net|googlesyndication\.com|googleadservices\.com|google-analytics\.com|analytics\.google\.com|scorecardresearch\.com|quantserve\.com|hotjar\.(?:com|io)|clarity\.ms|bat\.bing\.com|mc\.yandex\.ru|taboola\.com|outbrain\.com|criteo\.(?:com|net)|popads\.net|popcash\.net|adsterra\.com|propellerads\.com|exoclick\.com|exosrv\.com|magsrv\.com|realsrv\.com|monetag\.com|hilltopads\.(?:net|com)|clickadu\.com|fpjs\.io|fullstory\.com|mouseflow\.com|mixpanel\.com|amplitude\.com|segment\.(?:io|com)|appsflyer\.com|singular\.net|branch\.io|adjust\.com|omtrdc\.net|2o7\.net|eulerian\.net|demdex\.net|adobedc\.net|actonservice\.com|fathomdns\.com|intent\.ai|non\.io|t2o\.co|voodoo-ads\.io)$/i;
+  const AD_PATH_RE = /\/(?:pagead\/|gampad\/|api\/stats\/ads|ptracking|youtubei\/v1\/player\/ad_break|telemetry\b|collect\?v=2|ads\/vast\.xml|vast\.xml)/i;
+
+  const isBlockedAdUrl = (raw) => {
+    try {
+      const u = new URL(String(raw), document.baseURI);
+      if (BEACON_BLOCK_RE.test(u.hostname)) return true;
+      if (isYouTube && /\/(?:api\/stats\/ads|ptracking|get_midroll_info|youtubei\/v1\/player\/ad_break)\b/i.test(u.pathname)) return true;
+      if (u.hostname !== host && AD_PATH_RE.test(u.pathname + u.search)) return true;
+    } catch {}
+    return false;
+  };
 
   if (navigator.sendBeacon) {
     const origBeacon = navigator.sendBeacon.bind(navigator);
     navigator.sendBeacon = function (url, data) {
-      if (adActive()) {
-        try {
-          const u = new URL(String(url), document.baseURI);
-          if (BEACON_BLOCK_RE.test(u.hostname) || /\/(?:pagead|api\/stats\/ads|ptracking|telemetry|collect\?v=2)\b/i.test(u.pathname + u.search)) {
-            return true; // pretend sent so pages never retry or stall
-          }
-        } catch {}
-      }
+      if (adActive() && isBlockedAdUrl(url)) return true;
       return origBeacon(url, data);
     };
   }
 
-  // ---------- 3. Targeted Popunder / Forced-Redirect Timer Defuser ----------
+  // Return clean empty 204/JSON for ad/vast/telemetry fetch probes so anti-adblockers don't detect network errors
+  if (typeof window.fetch === "function" && !isDonut) {
+    const origFetch = window.fetch;
+    window.fetch = function (input, init) {
+      if (adActive()) {
+        const url = typeof input === "string" ? input : (input && input.url) || "";
+        if (url && isBlockedAdUrl(url)) {
+          return Promise.resolve(new Response("{}", {
+            status: 200,
+            headers: { "Content-Type": "application/json" }
+          }));
+        }
+      }
+      return Reflect.apply(origFetch, this, arguments);
+    };
+  }
+
+  // ---------- 3. Common Ad-SDK No-Op Stubs (GPT, Prebid, Amazon APS, Taboola, ExoClick, Adsterra) ----------
+  if (!isDonut) {
+    try {
+      const noop = () => {};
+      const noopChain = function () { return this; };
+      if (!window._taboola) window._taboola = { push: noop };
+      if (!window.ExoLoader) window.ExoLoader = { addZone: noop, serve: noop, push: noop };
+      if (!window.apstag) window.apstag = { init: noop, fetchBids: (cfg, cb) => { if (typeof cb === "function") cb([]); }, setDisplayBids: noop, targetingKeys: () => [] };
+      if (!window.pbjs) window.pbjs = { que: { push: noop }, cmd: { push: noop }, requestBids: (o) => { if (o && typeof o.bidsBackHandler === "function") o.bidsBackHandler({}); }, setConfig: noop, addAdUnits: noop };
+      if (!window.googletag) {
+        const pubadsObj = {
+          enableSingleRequest: noopChain, collapseEmptyDivs: noopChain, setTargeting: noopChain,
+          addEventListener: noopChain, refresh: noop, disableInitialLoad: noop, enableServices: noop, getSlots: () => []
+        };
+        window.googletag = {
+          apiReady: true,
+          cmd: { push: (fn) => { try { if (typeof fn === "function") setTimeout(fn, 0); } catch {} } },
+          pubads: () => pubadsObj,
+          defineSlot: () => ({ addService: noopChain, setTargeting: noopChain, setCollapseEmptyDiv: noopChain, defineSizeMapping: noopChain }),
+          defineOutOfPageSlot: () => ({ addService: noopChain, setTargeting: noopChain }),
+          sizeMapping: () => ({ addSize: noopChain, build: () => [] }),
+          enableServices: noop, display: noop, destroySlots: noop
+        };
+      }
+      // Defuse Adsterra / Popunder globals cleanly
+      if (!("atOptions" in window)) {
+        Object.defineProperty(window, "atOptions", { configurable: true, get: () => (adActive() ? {} : undefined), set: () => {} });
+      }
+    } catch {}
+  }
+
+  // ---------- 4. Targeted Popunder / Forced-Redirect Timer Defuser ----------
   const POPUNDER_CODE_RE = /(?:popunder|onclickads|effectivegatecpm|profitablecpmrate|profitableratecpm|highrevenuenetwork|revenuecpmgate|highperformanceformat|adsterra|propellerads|alwingulla|monetag|afu\.php|clickadu|hilltopads)/i;
   const origSetTimeout = window.setTimeout;
   window.setTimeout = function (fn, delay) {
-    if (adActive() && typeof fn === "string" && POPUNDER_CODE_RE.test(fn)) {
-      return 0;
-    }
+    if (adActive() && typeof fn === "string" && POPUNDER_CODE_RE.test(fn)) return 0;
     return Reflect.apply(origSetTimeout, this, arguments);
   };
 
-  // Block abusive "Leave site?" hijacks injected inside third-party ad frames (never suppresses real app edits)
+  // Block abusive "Leave site?" hijacks inside third-party ad subframes
   const inSubframe = window !== window.top;
   let userEditedForm = false;
   document.addEventListener("input", () => { userEditedForm = true; }, { capture: true, passive: true, once: true });
   const origAddEL = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function (type, listener, options) {
-    if (adActive() && inSubframe && this === window && type === "beforeunload" && !userEditedForm && !isDonut && !isYouTube) {
-      return;
-    }
+    if (adActive() && inSubframe && this === window && type === "beforeunload" && !userEditedForm && !isDonut && !isYouTube) return;
     return Reflect.apply(origAddEL, this, arguments);
   };
 
-  // ---------- 4. Anti-Adblock Constant Defusers (always lightweight) ----------
+  // ---------- 5. Anti-Adblock Constant Defusers ----------
   if (antiAdblockOn) {
     const safeConst = (name, val) => {
       try {

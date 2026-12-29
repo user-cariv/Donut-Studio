@@ -101,9 +101,28 @@ public sealed class DnsServer : IDisposable
             if (!DnsPacket.TryParseQuestion(request, out var q)) return;
 
             bool blocked = _engine.IsBlocked(q.Name);
-            byte[]? response = blocked
-                ? DnsPacket.BuildBlocked(request, q)
-                : await _upstream.ForwardAsync(request);
+            byte[]? response;
+            if (blocked)
+            {
+                response = DnsPacket.BuildBlocked(request, q);
+            }
+            else
+            {
+                response = await _upstream.ForwardAsync(request);
+                // CNAME Uncloaking: inspect the DNS answer chain and block disguised first-party trackers
+                if (response != null)
+                {
+                    foreach (var cname in DnsPacket.ExtractCnames(response))
+                    {
+                        if (_engine.IsBlocked(cname))
+                        {
+                            blocked = true;
+                            response = DnsPacket.BuildBlocked(request, q);
+                            break;
+                        }
+                    }
+                }
+            }
 
             QueryHandled?.Invoke(q.Name, blocked);
 

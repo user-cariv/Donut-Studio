@@ -65,6 +65,10 @@ public static class BuiltIn
         "contentsquare.net optimizely.com vwo.com fpjs.io fpcdn.io lotame.com crwdcntrl.net " +
         "agkn.com exelator.com narrative.io liveramp.com sharedid.org permutive.com piano.io " +
         "tinypass.com skimresources.com skimlinks.com viglink.com tealiumiq.com tiqcdn.com " +
-        "statcounter.com histats.com chaturbate.com stripchat.com bongacams.com livejasmin.com"
+        "statcounter.com histats.com chaturbate.com stripchat.com bongacams.com livejasmin.com " +
+        "actonservice.com fathomdns.com intent.ai non.io t2o.co voodoo-ads.io 2o7.net eulerian.net " +
+        "pardot.com at-o.net dnsdelegation.io storetail.io keyade.com wizaly.com commander1.com " +
+        "tagcommander.com webtrekk.net wt-eu02.net adobedc.net kameleoon.eu kameleoon.io otm-r.com " +
+        "r42tag.com trkn.us udmserve.net xg4ken.com"
     ).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 }

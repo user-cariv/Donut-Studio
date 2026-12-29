@@ -1,0 +1,72 @@
+name: Auto-update Donut AdBlocker rulesets
+
+on:
+  schedule:
+    - cron: "0 4 * * *" # Every day at 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-rulesets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22"
+
+      - name: Recompile live MV3 static rulesets
+        run: |
+          node AdBlocker/scripts/compile-rulesets.js
+          node -e '
+            const fs = require("fs"), path = require("path");
+            const dir = "AdBlocker/Extension/rulesets";
+            let total = 0;
+            for (const f of fs.readdirSync(dir).filter(x => x.endsWith(".json"))) {
+              const arr = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
+              if (!Array.isArray(arr) || arr.length < 500) throw new Error("Ruleset too small: " + f);
+              total += arr.length;
+            }
+            console.log("Validated " + total + " rules across 4 static rulesets.");
+          '
+
+      - name: Bump versions and push if rulesets changed
+        shell: pwsh
+        run: |
+          $diff = git status --porcelain -- 'AdBlocker/Extension/rulesets'
+          if (-not $diff) {
+            Write-Host "Rulesets already up to date — nothing to commit."
+            exit 0
+          }
+          $manifestPath = 'AdBlocker/Extension/manifest.json'
+          $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+          $parts = $manifest.version.Split('.')
+          $nextExt = "$($parts[0]).$($parts[1]).$([int]$parts[2] + 1)"
+          $manifest.version = $nextExt
+          $manifest | ConvertTo-Json -Depth 20 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+          Set-Content -LiteralPath 'AdBlocker/Extension/bundle-version.txt' -Value $nextExt -Encoding ascii
+
+          $csprojPath = 'AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj'
+          $csproj = Get-Content -LiteralPath $csprojPath -Raw
+          $m = [regex]::Match($csproj, '<Version>(\d+)\.(\d+)\.(\d+)</Version>')
+          if (-not $m.Success) { throw "Could not parse Windows app version" }
+          $nextWin = "$($m.Groups[1].Value).$($m.Groups[2].Value).$([int]$m.Groups[3].Value + 1)"
+          $csproj = $csproj -replace '<Version>\d+\.\d+\.\d+</Version>', "<Version>$nextWin</Version>"
+          Set-Content -LiteralPath $csprojPath -Value $csproj -Encoding utf8
+
+          $issPath = 'AdBlocker/Windows/installer.iss'
+          $iss = (Get-Content -LiteralPath $issPath -Raw) -replace '#define AppVersion "\d+\.\d+\.\d+"', "#define AppVersion `"$nextWin`""
+          Set-Content -LiteralPath $issPath -Value $iss -Encoding utf8
+
+          git config user.name "donut-studio-bot"
+          git config user.email "bot@donutstudio.app"
+          git add AdBlocker/Extension/rulesets AdBlocker/Extension/manifest.json AdBlocker/Extension/bundle-version.txt AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj AdBlocker/Windows/installer.iss
+          git commit -m "[blocker-release] [windows-only] Auto-update Donut AdBlocker rulesets ($nextExt / Windows $nextWin)"
+          git push origin main
