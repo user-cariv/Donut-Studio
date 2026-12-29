@@ -1268,7 +1268,9 @@
         const syncWait = () => {
           const w = document.getElementById("partyScreenStageWait");
           if (!w) return;
-          const hasFrame = stageVid.videoWidth > 0 && stageVid.readyState >= 2;
+          const relayImg = document.getElementById("partyScreenStageRelay");
+          const hasRelay = Boolean(relayImg && !relayImg.hidden && relayImg.naturalWidth > 0);
+          const hasFrame = (stageVid.videoWidth > 0 && stageVid.readyState >= 2) || hasRelay;
           w.hidden = hasFrame;
           if (!hasFrame) {
             const pc = party.peers.get(party.screenSharerId);
@@ -1540,7 +1542,7 @@
       try { closeOverlay(); } catch {}
     }
     if (!wasOtherSharer && !fromOffer && party.presencePrimed) partyChime("screen", false);
-    if (changed && !fromOffer) party.screenRemoteStream = null;
+    if (changed && !fromOffer) { party.screenRemoteStream = null; partyClearRelayScreenUi(); }
     const pc = party.peers.get(meta.id);
     if (pc) {
       if (meta.videoMid) pc._dwRemoteScreenVideoMid = meta.videoMid;
@@ -2061,9 +2063,9 @@
     partySyncRelaySenders();
   }
   function partyDisableRelay(peerId) {
+    if (party.relayTimers.has(peerId)) { clearTimeout(party.relayTimers.get(peerId)); party.relayTimers.delete(peerId); }
     if (!party.relayPeers.delete(peerId)) return;
     party.relayPeerWantPcm?.delete(peerId);
-    if (party.relayTimers.has(peerId)) { clearTimeout(party.relayTimers.get(peerId)); party.relayTimers.delete(peerId); }
     for (const [k, entry] of [...party.relaySched.entries()]) {
       if (k.startsWith(`${peerId}:`)) {
         try { if (entry.decoder?.state === "configured") entry.decoder.close(); } catch {}
@@ -2113,6 +2115,11 @@
       const sr = Math.max(8000, Math.min(48000, Number(payload.sr) || 48000));
       const ch = payload.scr ? Math.max(1, Math.min(2, Number(payload.ch) || 1)) : 1;
       const isScr = Boolean(payload.scr);
+      if (payload.scr && ctx.state === "suspended") {
+        party.audioBlocked = true;
+        const unlockBtn = document.getElementById("partyScreenAudioUnlock");
+        if (unlockBtn) unlockBtn.hidden = false;
+      }
       const key = `${peerId}:${isScr ? "so" : "vo"}`;
       let entry = party.relaySched.get(key);
       if (!entry) { entry = { next: 0, set: new Set(), decoder: null, decCfg: "" }; party.relaySched.set(key, entry); }
@@ -2319,11 +2326,12 @@
         const fallback = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
         await pc.setLocalDescription(fallback);
       }
-      // Embed gathered STUN/TURN candidates right inside the SDP (exact Donut Launcher method)
-      await partyWaitForIce(pc, 1500);
-      if (!party.peers.has(peerId) || pc.signalingState === "closed") return;
+      // Embed gathered STUN/TURN candidates on initial/restart offers (skip on already-connected renegotiation for instant speed)
+      const needsIceWait = iceRestart || !pc.remoteDescription || pc.connectionState !== "connected";
+      if (needsIceWait) await partyWaitForIce(pc, 1500);
+      if (!party.peers.has(peerId) || pc.signalingState !== "have-local-offer" || pc.localDescription?.type !== "offer") return;
       const screenMeta = partyScreenMetaPayload(pc);
-      const localSdp = { type: pc.localDescription?.type || offer.type, sdp: pc.localDescription?.sdp || offer.sdp };
+      const localSdp = { type: pc.localDescription.type, sdp: pc.localDescription.sdp };
       partySignal(peerId, { type: "offer", sdp: localSdp, ...(screenMeta ? { screenMeta } : {}) });
     } catch {} finally {
       party.makingOffer.delete(peerId);
@@ -2419,7 +2427,9 @@
           const connectedCount = [...party.peers.values()].filter(p => p.connectionState === "connected").length;
           partySetStatusText((party.media.audio || party.media.video) ? `HD call live · ${connectedCount + 1} connected` : `Call connected · ${connectedCount + 1} in room`);
           // Avoid concurrent duplicate setParameters() on the same pc: rebalance other peers separately
-          void partyAttachLocalTracks(pc, false);
+          void partyAttachLocalTracks(pc, false).then(needsOffer => {
+            if (needsOffer && pc.signalingState === "stable") void partySendOffer(member.id, pc, false);
+          });
           party.peers.forEach(other => { if (other !== pc && other.connectionState === "connected") void applyPartySenderQuality(other); });
           partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
           if (party.screenSharerId === party.selfId && party.screenLocalVideo && partyNeedsScreenSync(pc)) {
@@ -2545,9 +2555,10 @@
         } catch {
           await pc.setLocalDescription({ type: answer.type, sdp: preferHighQualityOpus(answer.sdp) });
         }
-        await partyWaitForIce(pc, 1500);
-        if (!party.peers.has(payload.from) || pc.signalingState === "closed") return;
-        const localAns = { type: pc.localDescription?.type || answer.type, sdp: pc.localDescription?.sdp || answer.sdp };
+        const needsIceWait = !pc.remoteDescription || pc.connectionState !== "connected";
+        if (needsIceWait) await partyWaitForIce(pc, 1500);
+        if (!party.peers.has(payload.from) || pc.signalingState === "closed" || pc.localDescription?.type !== "answer") return;
+        const localAns = { type: pc.localDescription.type, sdp: pc.localDescription.sdp };
         partySignal(payload.from, { type: "answer", sdp: localAns });
         partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
         if (party.screenSharerId === party.selfId && party.screenLocalVideo && pc.signalingState === "stable" && partyNeedsScreenSync(pc)) {
