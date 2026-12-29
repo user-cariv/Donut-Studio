@@ -3,7 +3,7 @@
 (async () => {
   const s = await chrome.storage.local.get({
     enabled: true, ads: true, trackers: true, cosmetic: true, cookies: true, antiadblock: true, social: false,
-    whitelist: [], pauseUntil: 0, hidden: {}, lists: {}, listCosmetic: null
+    whitelist: [], lockedSites: [], pauseUntil: 0, hidden: {}, lists: {}, listCosmetic: null
   });
 
   const host = location.hostname.replace(/^www\./, "");
@@ -129,8 +129,30 @@
 
   if (off) return;
 
+  const isLocked = (s.lockedSites || []).some((d) => host === d || host.endsWith("." + d)) ||
+    /(^|\.)(hdhub4u|movies4u|vegamovies|filmyzilla|filmywap|katmoviehd|bollyflix|pagalworld|mp4moviez|123movies|fmovies|solarmovie|putlocker|gogoanime|aniwatch|hianime|zoro|9anime|kissasian|dramacool|streameast|crackstreams|buffstreams|vipbox|cricfree|sportsurge)\.[a-z.]+$/i.test(host);
+
+  const META_AD_RE = /(^|\.)(popads\.net|popcash\.net|propellerads\.com|adsterra\.com|adcash\.com|monetag\.com|hilltopads\.(?:net|com)|clickadu\.com|exoclick\.com|juicyads\.com|onclickads\.net|bauval\.org|araplhn\.org|effectivegatecpm\.com|profitablecpmrate\.com|profitableratecpm\.com|highrevenuenetwork\.com|revenuecpmgate\.com)$/i;
+
+  function blockMetaRefresh() {
+    if (isDonut || !s.ads) return;
+    try {
+      document.querySelectorAll('meta[http-equiv="refresh" i]').forEach((meta) => {
+        const content = meta.getAttribute("content") || "";
+        const m = content.match(/url\s*=\s*['"]?([^'">\s]+)/i);
+        if (!m) return;
+        const dest = new URL(m[1], document.baseURI);
+        const same = dest.hostname.replace(/^www\./, "") === host;
+        if (META_AD_RE.test(dest.hostname) || (isLocked && !same)) {
+          meta.remove();
+        }
+      });
+    } catch {}
+  }
+
   // Kill invisible click-hijack overlays layered over video players / entire viewport.
   function sweepOverlays() {
+    blockMetaRefresh();
     if (isDonut || !s.ads) return;
     try {
       const vw = window.innerWidth;

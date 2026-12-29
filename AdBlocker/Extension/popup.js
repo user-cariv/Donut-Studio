@@ -17,7 +17,7 @@ async function init() {
   const s = await chrome.storage.local.get({
     enabled: true, ads: true, trackers: true, youtube: true, cosmetic: true,
     cookies: true, antiadblock: true, social: false, params: true, fingerprint: false,
-    whitelist: [], pauseUntil: 0, total: 0, todayKey: "", today: 0, update: null
+    whitelist: [], lockedSites: [], pauseUntil: 0, total: 0, todayKey: "", today: 0, update: null
   });
 
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -75,19 +75,33 @@ async function init() {
     $("siteNote").textContent = parent ? "Allowed by " + parent + " in Settings" : "Block on this site";
   }
 
+  function paintLock(lockedSites) {
+    const locked = Array.isArray(lockedSites) && lockedSites.some((d) => host === d || host.endsWith("." + d));
+    $("lockTabs").checked = locked;
+    $("lockNote").textContent = locked ? "Locked: no external tabs or redirects" : "Stop all new tabs & redirects here";
+  }
+
   // Per-site switch (checked = blocking on this site)
   if (host) {
     $("host").textContent = host;
     paintSite(s.whitelist);
+    paintLock(s.lockedSites);
     $("site").addEventListener("change", async () => {
       const cur = (await chrome.storage.local.get({ whitelist: [] })).whitelist;
       const next = $("site").checked ? cur.filter((d) => d !== host) : [...new Set([...cur, host])];
       chrome.storage.local.set({ whitelist: next });
     });
+    $("lockTabs").addEventListener("change", async () => {
+      const cur = (await chrome.storage.local.get({ lockedSites: [] })).lockedSites;
+      const next = $("lockTabs").checked ? [...new Set([...cur, host])] : cur.filter((d) => d !== host);
+      chrome.storage.local.set({ lockedSites: next });
+      paintLock(next);
+    });
   } else {
     $("host").textContent = "This page";
     $("siteNote").textContent = "Not available here";
     $("site").disabled = true;
+    $("lockTabs").disabled = true;
     $("pick").disabled = true;
   }
 
@@ -160,6 +174,7 @@ async function init() {
       if (ch[key]) $(key).checked = !!ch[key].newValue;
     }
     if (ch.whitelist && host) paintSite(ch.whitelist.newValue || []);
+    if (ch.lockedSites && host) paintLock(ch.lockedSites.newValue || []);
     paint();
     if (ch.total) $("total").textContent = fmt(ch.total.newValue);
     if (ch.today) $("today").textContent = fmt(ch.today.newValue);

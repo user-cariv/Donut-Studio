@@ -16,6 +16,7 @@ const DEFAULTS = {
   lists: { easylist: true, easyprivacy: true, fanboy: true, pgl: true, ublock: true, badware: true },
   listsV2: true,
   whitelist: [],
+  lockedSites: [],
   customDomains: "",
   hidden: {},
   pauseUntil: 0,
@@ -54,7 +55,7 @@ async function bundledRules(settings, on) {
 
 const APPLY_KEYS = [
   "enabled", "ads", "trackers", "social", "params", "fingerprint", "antiadblock",
-  "whitelist", "customDomains", "pauseUntil", "listRules"
+  "whitelist", "lockedSites", "customDomains", "pauseUntil", "listRules"
 ];
 
 async function getSettings() {
@@ -320,6 +321,73 @@ chrome.commands.onCommand.addListener(async (cmd) => {
     if (tab) startPicker(tab.id);
   }
 });
+
+// ---------- Zero-Leak Popup & Redirect Tab Auto-Killer ----------
+const STRICT_SITE_RE = /(^|\.)(hdhub4u|movies4u|vegamovies|filmyzilla|filmywap|katmoviehd|bollyflix|pagalworld|mp4moviez|123movies|fmovies|solarmovie|putlocker|gogoanime|aniwatch|hianime|zoro|9anime|kissasian|dramacool|streameast|crackstreams|buffstreams|vipbox|cricfree|sportsurge)\.[a-z.]+$/i;
+const TRUSTED_TAB_RE = /(^|\.)(google\.com|accounts\.google\.com|apple\.com|appleid\.apple\.com|microsoft\.com|login\.microsoftonline\.com|github\.com|gitlab\.com|discord\.com|twitter\.com|x\.com|facebook\.com|stripe\.com|paypal\.com|razorpay\.com|cashfree\.com|supabase\.co|user-cariv\.github\.io|youtube\.com|youtu\.be|netflix\.com|primevideo\.com|hotstar\.com)$/i;
+const KILL_AD_HOST_RE = /(^|\.)(araplhn\.org|bauval\.org|onclickads\.net|popads\.net|popcash\.net|onclickalgo\.com|onclckmn\.com|popunder\.net|popmyads\.com|propellerads\.com|adsterra\.com|adcash\.com|admaven\.com|ad-maven\.com|monetag\.com|hilltopads\.(?:net|com)|clickadu\.com|clickaine\.com|exoclick\.com|exosrv\.com|magsrv\.com|realsrv\.com|tsyndicate\.com|juicyads\.com|trafficjunky\.(?:net|com)|trafficstars\.com|plugrush\.com|ero-advertising\.com|adxpansion\.com|richads\.com|richpush\.co|evadav\.com|galaksion\.com|kadam\.net|yllix\.com|bidvertiser\.com|zeropark\.com|push\.house|mgid\.com|revcontent\.com|onmarshtompor\.com|upgulpinon\.com|gloaphoo\.net|deloton\.com|xlivrdr\.com|twinrdsrv\.com|twinrdsyte\.com|myavlive\.com|betgorebysson\.club|daopush\.com|megapush\.com|notix\.io|propellerclick\.com|brightfuturedev\.surf|desconintl\.com|(?:effectivegatecpm|profitablecpmrate|profitableratecpm|highrevenuenetwork|revenuecpmgate|highperformanceformat|topcreativeformat|effectivecpmgate|profitabledisplaynetwork|highcpmgate|highcpmrevenuegate|topcpmgate|effectiveperformanceformat)\.com)$/i;
+const KILL_AD_PATH_RE = /\/(?:4\/[a-f0-9]{32}|(?:14|21|22)\/[a-f0-9]{32}|afu\.php|popunder(?:\.php|\.js)?|pop\.php|directlink)/i;
+
+const watchedPopupTabs = new Map(); // tabId -> { openerId, openerHost, locked, expires }
+
+function baseSite(hostname) {
+  const p = String(hostname || "").toLowerCase().split(".").filter(Boolean);
+  return p.length >= 2 ? p.slice(-2).join(".") : String(hostname || "").toLowerCase();
+}
+
+async function checkAndKillPopupTab(tabId, rawUrl) {
+  if (!rawUrl || !/^https?:/i.test(rawUrl)) return;
+  let u;
+  try { u = new URL(rawUrl); } catch { return; }
+  const destHost = u.hostname.toLowerCase();
+
+  const meta = watchedPopupTabs.get(tabId);
+  const s = await getSettings();
+  if (!s.enabled || !s.ads || s.pauseUntil > Date.now()) return;
+
+  // Kill ANY newly spawned popup tab hitting a known ad/popunder domain or redirect hash
+  const isAdTab = meta && (KILL_AD_HOST_RE.test(destHost) || (!TRUSTED_TAB_RE.test(destHost) && KILL_AD_PATH_RE.test(u.pathname)));
+  // Kill ANY off-site new tab opened from a strict streaming site or user-locked site
+  const isLockedEscape = meta && meta.locked && !TRUSTED_TAB_RE.test(destHost) && baseSite(destHost) !== baseSite(meta.openerHost);
+
+  if (isAdTab || isLockedEscape) {
+    watchedPopupTabs.delete(tabId);
+    try { await chrome.tabs.remove(tabId); } catch {}
+    if (meta?.openerId) {
+      try { await chrome.tabs.update(meta.openerId, { active: true }); } catch {}
+    }
+  }
+}
+
+chrome.tabs.onCreated.addListener(async (tab) => {
+  if (!tab.openerTabId || !tab.id) return;
+  try {
+    const opener = await chrome.tabs.get(tab.openerTabId);
+    if (!opener?.url || !/^https?:/i.test(opener.url)) return;
+    const openerHost = new URL(opener.url).hostname.replace(/^www\./, "").toLowerCase();
+    const s = await getSettings();
+    const locked = (s.lockedSites || []).some((d) => openerHost === d || openerHost.endsWith("." + d)) || STRICT_SITE_RE.test(openerHost);
+    if (watchedPopupTabs.size > 200) watchedPopupTabs.clear();
+    watchedPopupTabs.set(tab.id, {
+      openerId: opener.id,
+      openerHost,
+      locked,
+      expires: Date.now() + 20000
+    });
+    const initialUrl = tab.pendingUrl || tab.url;
+    if (initialUrl) checkAndKillPopupTab(tab.id, initialUrl);
+  } catch {}
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  const meta = watchedPopupTabs.get(tabId);
+  if (!meta) return;
+  if (Date.now() > meta.expires) { watchedPopupTabs.delete(tabId); return; }
+  const url = changeInfo.url || tab.pendingUrl || tab.url;
+  if (url) checkAndKillPopupTab(tabId, url);
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => watchedPopupTabs.delete(tabId));
 
 // ---------- Statistics ----------
 // onRuleMatchedDebug only fires for extensions loaded unpacked.

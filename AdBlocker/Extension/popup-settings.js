@@ -5,20 +5,23 @@
     youtube: true,
     antiadblock: true,
     whitelist: [],
+    lockedSites: [],
     pauseUntil: 0
   };
   let settings;
 
   function sendPolicy() {
-    const host = location.hostname;
-    const allowed = Array.isArray(settings.whitelist) &&
-      settings.whitelist.some((domain) => host === domain || host.endsWith("." + domain));
+    const host = location.hostname.replace(/^www\./, "").toLowerCase();
+    const matchList = (arr) => Array.isArray(arr) && arr.some((d) => host === d || host.endsWith("." + d));
+    const allowed = matchList(settings.whitelist);
+    const lockTabs = matchList(settings.lockedSites);
     window.dispatchEvent(new CustomEvent("donut-popup-policy", {
       detail: {
         enabled: settings.enabled && !allowed,
         ads: settings.ads,
         youtube: settings.youtube,
         antiadblock: settings.antiadblock,
+        lockTabs,
         pauseUntil: settings.pauseUntil
       }
     }));
