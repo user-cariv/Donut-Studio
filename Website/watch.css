@@ -1146,6 +1146,12 @@ body.dw-streaming #donut-ai-root{display:none!important}
 .party-screen-card.is-self .party-screen-badge i{background:#53d77c;box-shadow:0 0 8px #53d77c}
 .party-screen-meta{font-size:9.5px;font-weight:600;color:rgba(235,238,248,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .party-screen-self-body{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#eef1f8}
+.party-screen-card.is-self.is-collapsed{padding:5px 8px}
+.party-screen-head.is-compact{margin-bottom:0}
+.party-screen-head-actions{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
+.party-screen-fold-btn{display:grid;place-items:center;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(255,255,255,.08);color:#eef1f8;cursor:pointer;line-height:0;transition:background .15s ease,transform .15s ease}
+.party-screen-fold-btn:hover{background:rgba(255,255,255,.2);transform:scale(1.06)}
+.party-screen-fold-btn svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .party-screen-stop-btn{flex-shrink:0;min-height:26px;padding:0 10px;border:1px solid rgba(255,107,97,.5);border-radius:999px;background:rgba(229,57,53,.24);color:#ff9b95;font-size:10px;font-weight:700;cursor:pointer;transition:background .15s ease,color .15s ease}
 .party-screen-stop-btn:hover{background:#e53935;color:#fff}
 .party-screen-video-wrap{position:relative;aspect-ratio:16/9;background:#07080c;overflow:hidden}

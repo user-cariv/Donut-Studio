@@ -199,7 +199,7 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
-  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenDismissedKey: "", screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "" };
+  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenCardCollapsed: false, screenDismissedKey: "", screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "" };
   const PARTY_SCREEN_VIDEO_CONSTRAINTS = { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 60, max: 60 }, displaySurface: "browser" };
   const PARTY_SCREEN_AUDIO_CONSTRAINTS = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } };
   const PARTY_SCREEN_BUDGET_BPS = 24000000; // Match Donut Launcher 1080p 60fps budget (24 Mbps shared across viewers)
@@ -517,7 +517,12 @@
     const isSelf = party.screenSharerId === party.selfId && Boolean(party.screenLocalVideo);
     if (isSelf) {
       const meta = party.screenLiveMeta || `1920×1080 · 60 FPS${party.screenHasAudio ? " · Audio" : ""}`;
-      return `<div class="party-screen-card is-self" id="partyScreenCard"><div class="party-screen-head"><span class="party-screen-badge"><i></i>SHARING</span><span class="party-screen-meta" id="partyScreenMeta">${esc(meta)}</span></div><div class="party-screen-self-body"><span>Sharing Donut Watch tab${party.screenHasAudio ? " with audio" : ""}</span><button type="button" class="party-screen-stop-btn" data-party-screen-stop>Stop Sharing</button></div></div>`;
+      const col = Boolean(party.screenCardCollapsed);
+      const arrowSvg = col ? '<path d="m6 9 6 6 6-6"/>' : '<path d="m18 15-6-6-6 6"/>';
+      if (col) {
+        return `<div class="party-screen-card is-self is-collapsed" id="partyScreenCard"><div class="party-screen-head is-compact"><span class="party-screen-badge"><i></i>SHARING</span><div class="party-screen-head-actions"><button type="button" class="party-screen-stop-btn" data-party-screen-stop>Stop</button><button type="button" class="party-screen-fold-btn" data-party-screen-fold aria-label="Show screen share details" title="Show screen share details" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true">${arrowSvg}</svg></button></div></div></div>`;
+      }
+      return `<div class="party-screen-card is-self" id="partyScreenCard"><div class="party-screen-head"><span class="party-screen-badge"><i></i>SHARING</span><span class="party-screen-meta" id="partyScreenMeta">${esc(meta)}</span></div><div class="party-screen-self-body"><span>Sharing Donut Watch tab${party.screenHasAudio ? " with audio" : ""}</span><div class="party-screen-head-actions"><button type="button" class="party-screen-stop-btn" data-party-screen-stop>Stop Sharing</button><button type="button" class="party-screen-fold-btn" data-party-screen-fold aria-label="Hide screen share details" title="Hide screen share details" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true">${arrowSvg}</svg></button></div></div></div>`;
     }
     const sharer = party.screenSharerName || party.members.find(m => m.id === party.screenSharerId)?.name || "Friend";
     const meta = party.screenLiveMeta || `1080p · 60 FPS`;
@@ -4756,6 +4761,7 @@
       return;
     }
     if (t.closest("[data-party-screen-cancel]")) { party.screenPromptOpen = false; partyRefreshScreenSlot(); return; }
+    if (t.closest("[data-party-screen-fold]")) { party.screenCardCollapsed = !party.screenCardCollapsed; partyRefreshScreenSlot(); return; }
     if (t.closest("[data-party-screen-close-other]")) { partyCloseOtherScreenShare(); return; }
     if (t.closest("[data-party-screen-mute]")) {
       party.screenMuted = !party.screenMuted;
@@ -4835,6 +4841,12 @@
       const fsEl = dwFsEl();
       const isNativeFs = Boolean(fsEl);
       const isMobFs = sheet.classList.contains("is-mobile-fs");
+      // Chrome pillarboxes HTML5 requestFullscreen() into a shrunk centered box whenever preferCurrentTab sharing is active.
+      // Avoid triggering that broken scaled box and guide desktop users to F11 (true full-screen with zero bars).
+      if (innerWidth > 900 && !isNativeFs && party.screenSharerId === party.selfId && party.screenLocalVideo) {
+        toast("Press F11 for fullscreen while sharing this tab (avoids Chrome's black side bars)");
+        return;
+      }
       // On desktop, trust actual OS fullscreen state so exiting fullscreen during a screen-share picker never jams the button
       const alreadyFullscreen = isNativeFs || (innerWidth <= 900 && isMobFs);
       const entering = !alreadyFullscreen;
@@ -5352,10 +5364,19 @@
       layer?.classList.add("party-fullscreen");
       if (layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
       wakePlayerControls();
-      dwExitFs().then(() => dwEnterFs(document.documentElement).catch(() => dwEnterFs(overlay).catch(() => {
-        // Browsers require a fresh click to re-enter OS fullscreen after exiting iframe fullscreen.
-        dwShowFsPromptBtn(overlay);
-      }))).finally(() => {
+      const sharingSelf = Boolean(party.screenSharerId === party.selfId && party.screenLocalVideo);
+      dwExitFs().then(() => {
+        if (sharingSelf && innerWidth > 900) {
+          sheet.classList.remove("is-mobile-fs");
+          document.body.classList.remove("dw-player-fs");
+          toast("Press F11 for fullscreen while sharing this tab");
+          return;
+        }
+        return dwEnterFs(document.documentElement).catch(() => dwEnterFs(overlay).catch(() => {
+          // Browsers require a fresh click to re-enter OS fullscreen after exiting iframe fullscreen.
+          dwShowFsPromptBtn(overlay);
+        }));
+      }).finally(() => {
         setTimeout(() => {
           redirectingIframeFs = false;
           wakePlayerControls();
