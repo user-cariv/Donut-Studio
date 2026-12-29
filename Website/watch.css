@@ -1144,7 +1144,7 @@ body.dw-streaming #donut-ai-root{display:none!important}
 .party-screen-badge i{width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff}
 .party-screen-card.is-self .party-screen-badge{background:rgba(52,199,89,.24);color:#7beba0}
 .party-screen-card.is-self .party-screen-badge i{background:#53d77c;box-shadow:0 0 8px #53d77c}
-.party-screen-meta{font-size:9.5px;font-weight:600;color:rgba(235,238,248,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.party-screen-meta{flex-shrink:0;font-size:9.5px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(235,238,248,.82);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .party-screen-self-body{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#eef1f8}
 .party-screen-card.is-self.is-collapsed{padding:5px 8px}
 .party-screen-head.is-compact{margin-bottom:0}

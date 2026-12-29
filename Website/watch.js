@@ -800,9 +800,9 @@
   function partyTuneScreenVideoSdp(sdp, pc = null) {
     if (!sdp || typeof sdp !== "string" || !party.screenSharerId) return sdp;
     const maxBps = partyScreenPerViewerBps();
-    const maxKbps = Math.round(maxBps / 1000);
-    const startKbps = Math.min(maxKbps, Math.max(8000, Math.round(maxKbps * 0.5)));
-    const minKbps = Math.min(startKbps, 4000);
+    const maxKbps = Math.min(16000, Math.round(maxBps / 1000));
+    const startKbps = Math.min(maxKbps, Math.max(3500, Math.round(maxKbps * 0.4)));
+    const minKbps = Math.min(startKbps, 2000);
     const targetMid = String(pc?._dwScreenVideoTransceiver?.mid ?? pc?._dwRemoteScreenVideoMid ?? "");
     const sections = sdp.split(/(?=m=)/);
     let videoCount = 0;
@@ -892,10 +892,10 @@
         if (!params.encodings || !params.encodings.length) params.encodings = [{}];
         if (partyIsScreenSender(pc, sender)) {
           if (kind === "video") {
-            // Prioritize smooth constant 60 FPS without dropping frames, high priority, full resolution scale
-            params.degradationPreference = "maintain-framerate";
+            // Keep crisp native resolution (never collapse to 366x190 or oscillate/flicker) with up to 60 FPS
+            params.degradationPreference = "maintain-resolution";
             params.encodings[0].scaleResolutionDownBy = 1;
-            params.encodings[0].maxBitrate = screenVideoBitrate;
+            params.encodings[0].maxBitrate = Math.min(16000000, screenVideoBitrate);
             params.encodings[0].maxFramerate = 60;
             params.encodings[0].priority = "high";
             params.encodings[0].networkPriority = "high";
@@ -1178,16 +1178,13 @@
   }
   function partyStartScreenStats() {
     if (party.screenStatsTimer) return;
-    let tick = 0;
     const updateMeta = async () => {
       if (!party.screenSharerId) { partyStopScreenStats(); return; }
-      tick++;
       let text = "";
       if (party.screenSharerId === party.selfId && party.screenLocalVideo) {
         const s = party.screenLocalVideo.getSettings?.() || {};
         let w = s.width || 1920, h = s.height || 1080, fps = Math.round(s.frameRate || 60);
-        // Periodically re-enforce sender quality params (some browsers reset them after renegotiation)
-        if (tick % 2 === 0) partyRebalanceAllSenders();
+        // NOTE: Do NOT call setParameters() inside this loop — repeatedly mutating encoder params causes flickering!
         for (const pc of party.peers.values()) {
           if (pc.connectionState !== "connected" || !pc._dwScreenVideoTransceiver?.sender) continue;
           try {
@@ -1507,23 +1504,15 @@
         toast("Only the Donut Watch tab can be screen shared.");
         return;
       }
-      // Prefer locked 60 FPS capture (safe fallback if display/browser cannot force min: 60)
+      // Keep crisp 1080p capture up to 60 FPS without forcing min:60 (which makes Chrome collapse resolution to 366x190)
       if ("contentHint" in videoTrack) videoTrack.contentHint = "motion";
       try {
         await videoTrack.applyConstraints({
           width: { ideal: 1920, max: 1920 },
           height: { ideal: 1080, max: 1080 },
-          frameRate: { min: 60, ideal: 60, max: 60 }
+          frameRate: { ideal: 60, max: 60 }
         });
-      } catch {
-        try {
-          await videoTrack.applyConstraints({
-            width: { ideal: 1920, max: 1920 },
-            height: { ideal: 1080, max: 1080 },
-            frameRate: { ideal: 60, max: 60 }
-          });
-        } catch {}
-      }
+      } catch {}
       // Require tab audio on desktop Chromium (matches "only with audio")
       const isDesktopChromium = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") && /Chrome|Chromium|Edg\//.test(navigator.userAgent || "");
       if (!audioTrack && isDesktopChromium) {
@@ -1815,7 +1804,13 @@
   }
   function partyPresenceSync() {
     const state = party.channel?.presenceState?.() || {};
-    const members = Object.values(state).flat().map(entry => entry?.meta || entry).filter(entry => entry?.id);
+    const members = Object.values(state).flat().map(entry => entry?.meta || entry).filter(entry => {
+      if (!entry?.id) return false;
+      const leftAt = party.leftPeers?.get(entry.id) || 0;
+      if (leftAt && Date.now() - leftAt < 30000) return false;
+      if (leftAt) party.leftPeers?.delete(entry.id);
+      return true;
+    });
     const prevIds = new Set(party.members.map(m => m.id));
     party.members = [...new Map(members.map(member => [member.id, member])).values()];
     const hasNewPeer = party.members.some(m => m.id !== party.selfId && !prevIds.has(m.id));
@@ -2068,7 +2063,55 @@
       if (!player.playing) { partySetTime(targetTime); player.playing = true; clearInterval(player.timer); player.timer = setInterval(() => { partySetTime(player.t + 1); updateLocalPlayerUI(); }, 1000); }
     }
   }
+  function partyRemovePeer(id, playChime = false) {
+    if (!id || id === party.selfId) return;
+    const existed = party.peers.has(id) || party.members.some(m => m.id === id);
+    party.members = party.members.filter(m => m.id !== id);
+    if (party.iceTimers.has(id)) { clearTimeout(party.iceTimers.get(id)); party.iceTimers.delete(id); }
+    party.iceRetries.delete(id);
+    party.pendingIce.delete(id);
+    party.pendingRenegotiate.delete(id);
+    party.peerMedia.delete(id);
+    party.makingOffer.delete(id);
+    party.readyPeers.delete(id);
+    party.peerReadyEpoch.delete(id);
+    party.peerLoading.delete(id);
+    party.peerSeenAt?.delete(id);
+    if (!party.leftPeers) party.leftPeers = new Map();
+    party.leftPeers.set(id, Date.now());
+    if (party.analysers.has(id)) { try { party.analysers.get(id)?.src?.disconnect?.(); } catch {} party.analysers.delete(id); }
+    const pc = party.peers.get(id);
+    if (pc) { try { pc.close(); } catch {} party.peers.delete(id); }
+    party.remoteStreams.delete(id);
+    if (party.screenSharerId === id) partyClearScreenState();
+    partySyncAudioSink();
+    if (!$("#partyLayer")?.hidden && party.id) partySyncTiles();
+    if (existed && playChime && party.presencePrimed) partyChime("leave");
+  }
+  function partyLeaveNow() {
+    if (!party.id || party.leaving) return;
+    party.leaving = true;
+    try {
+      if (party.screenLocalVideo || party.screenLocalStream) partyStopLocalScreenShare("leave", true);
+    } catch {}
+    try {
+      if (party.channel && party.selfId) {
+        void party.channel.send({ type: "broadcast", event: "party", payload: { type: "peer-leave", id: party.selfId } });
+      }
+    } catch {}
+    try { party.channel?.untrack?.(); } catch {}
+    try { party.channel?.unsubscribe?.(); } catch {}
+    try { if (party.hbTimer) { clearInterval(party.hbTimer); party.hbTimer = 0; } } catch {}
+    party.peers.forEach(pc => { try { pc.close(); } catch {} });
+    party.localStream?.getTracks().forEach(tr => { try { tr.stop(); } catch {} });
+  }
   function partyJoinRoom(id, host, itemId, itemKeyHint = "") {
+    party.leaving = false;
+    if (!party.peerSeenAt) party.peerSeenAt = new Map();
+    else party.peerSeenAt.clear();
+    if (!party.leftPeers) party.leftPeers = new Map();
+    else party.leftPeers.clear();
+    if (party.hbTimer) { clearInterval(party.hbTimer); party.hbTimer = 0; }
     party.id = id;
     party.host = host;
     const resolvedHint = itemKeyHint ? findCatalogByItemKey(itemKeyHint) : null;
@@ -2089,7 +2132,16 @@
         party.channel = client.channel(`watch-party:${id}`, { config: { broadcast: { self: false } } });
         party.selfId = `${Math.random().toString(36).slice(2)}-${Date.now().toString(36)}`;
         party.channel.on("broadcast", { event: "party" }, ({ payload }) => {
+          if (payload?.from || payload?.id) {
+            const seenId = payload.from || payload.id;
+            if (seenId !== party.selfId) {
+              party.peerSeenAt?.set(seenId, Date.now());
+              if (payload?.type !== "peer-leave") party.leftPeers?.delete(seenId);
+            }
+          }
           if (payload?.type === "chat") { party.messages.push(payload); partyAppendChat(payload); }
+          else if (payload?.type === "peer-leave" && payload.id) { partyRemovePeer(payload.id, true); }
+          else if (payload?.type === "hb" && payload.id) { /* timestamp recorded above */ }
           else if (payload?.type === "media-state" && payload.id) { party.peerMedia.set(payload.id, { audio: Boolean(payload.audio), video: Boolean(payload.video) }); partyUpdateMemberBadges(); partyAttachMedia(); }
           else if (payload?.type === "screen-start" && payload.id) { partyApplyScreenState(payload); }
           else if (payload?.type === "screen-stop") {
@@ -2116,6 +2168,20 @@
             partyPresenceSync();
             partyEnsureHeartbeat();
             if (!partyIsHost()) partySync({ type: "request-sync", from: party.selfId });
+            if (!party.hbTimer) {
+              party.hbTimer = setInterval(() => {
+                if (!party.id || !party.channel || party.channelStatus !== "SUBSCRIBED") return;
+                partySync({ type: "hb", id: party.selfId });
+                // Auto-remove force-killed mobile/desktop peers whose WebRTC link is dead and missed heartbeats
+                const now = Date.now();
+                for (const [peerId, pc] of [...party.peers.entries()]) {
+                  const last = party.peerSeenAt?.get(peerId) || party.joinedAt;
+                  if (now - last > 20000 && ["failed", "disconnected", "closed"].includes(pc.connectionState)) {
+                    partyRemovePeer(peerId, true);
+                  }
+                }
+              }, 5000);
+            }
           }
           else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) { party.channelStatus = "unavailable"; partySetStatusText(`Realtime channel ${status.toLowerCase().replaceAll("_", " ")}.`); }
         });
@@ -4815,7 +4881,15 @@
       partyJoinRoom(id, false, url?.searchParams.get("partyItem") || null, url?.searchParams.get("partyKey") || ""); return;
     }
     if (t.closest("[data-party-copy]")) { navigator.clipboard?.writeText(partyRoomUrl()).then(() => toast("Party invite copied")); return; }
-    if (t.closest("[data-party-leave]")) { partyChime("leave"); party.presencePrimed = false; partyStopLocalScreenShare("leave", true); partyClearScreenState(); partySetDocked(false); if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } partyStopSpeakerMonitor(); party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.remoteStreams.clear(); const sink = document.getElementById("partyAudioSink"); if (sink) sink.innerHTML = ""; party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.pendingRenegotiate.clear(); party.toggling.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerReadyEpoch.clear(); party.peerLoading.clear(); party.syncEpoch = 0; party.joinedAt = 0; party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
+    if (t.closest("[data-party-leave]")) {
+      partyChime("leave");
+      party.presencePrimed = false;
+      if (party.hbTimer) { clearInterval(party.hbTimer); party.hbTimer = 0; }
+      if (party.channel && party.selfId) {
+        try { void party.channel.send({ type: "broadcast", event: "party", payload: { type: "peer-leave", id: party.selfId } }); } catch {}
+      }
+      partyStopLocalScreenShare("leave", true);
+      partyClearScreenState(); partySetDocked(false); if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } partyStopSpeakerMonitor(); party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.remoteStreams.clear(); const sink = document.getElementById("partyAudioSink"); if (sink) sink.innerHTML = ""; party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.pendingRenegotiate.clear(); party.toggling.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerReadyEpoch.clear(); party.peerLoading.clear(); party.syncEpoch = 0; party.joinedAt = 0; party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
 
     const headingToggle = t.closest("[data-toggle-player-heading]");
     if (headingToggle) {
@@ -5842,9 +5916,17 @@
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && getSignedInUserId() && player.id !== null) saveState(true);
+    if (!document.hidden && party.id && party.channelStatus === "SUBSCRIBED") {
+      partySync({ type: "hb", id: party.selfId });
+      partyPresenceSync();
+    }
+  });
+  window.addEventListener("beforeunload", () => {
+    partyLeaveNow();
+    if (getSignedInUserId() && player.id !== null) saveState(true);
   });
   window.addEventListener("pagehide", () => {
-    if (party.screenLocalVideo || party.screenLocalStream) partyStopLocalScreenShare("ended", true);
+    partyLeaveNow();
     if (getSignedInUserId() && player.id !== null) saveState(true);
   });
 
