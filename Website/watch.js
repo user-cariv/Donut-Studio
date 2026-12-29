@@ -199,7 +199,7 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
-  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), peerCreating: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenCardCollapsed: false, screenDismissedKey: "", screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "" };
+  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), peerCreating: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenCardCollapsed: false, screenDismissedKey: "", screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "", relayChan: null, relayJoined: false, relayPeers: new Set(), relayTimers: new Map(), relayAudioCtx: null, relayVoiceGain: null, relayScrGain: null, relaySched: new Map(), relayMicStop: null, relayScrAudioStop: null, relayCamTimer: 0, relayCamCanvas: null, relayCamVid: null, relayScrTimer: 0, relayScrCanvas: null, relayScrVid: null, relayScrBusy: false, relayCamExpire: new Map(), relayScrExpire: 0, relayScrActive: false, relayLastScrAt: 0 };
   const PARTY_SCREEN_VIDEO_CONSTRAINTS = { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 60, max: 60 }, displaySurface: "browser" };
   const PARTY_SCREEN_AUDIO_CONSTRAINTS = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } };
   const PARTY_SCREEN_BUDGET_BPS = 24000000; // Match Donut Launcher 1080p 60fps budget (24 Mbps shared across viewers)
@@ -661,6 +661,8 @@
       if (party.chimeCtx?.state === "suspended") void party.chimeCtx.resume().catch(() => {});
     } catch {}
     if (party.audioCtx?.state === "suspended") void party.audioCtx.resume().catch(() => {});
+    if (party.relayAudioCtx?.state === "suspended") void party.relayAudioCtx.resume().catch(() => {});
+    partySyncRelayScrGain();
     document.querySelectorAll("#partyAudioSink audio").forEach(a => {
       try {
         if (a.id === "partyScreenAudio") {
@@ -1265,8 +1267,10 @@
             const pc = party.peers.get(party.screenSharerId);
             const st = pc?.connectionState || "";
             const name = party.screenSharerName || "friend";
-            if (st === "failed" && !partyTurnConfigured) {
-              w.textContent = `Could not connect to ${name}’s screen — strict network needs a TURN server.`;
+            if (st === "failed" && party.relayPeers.has(party.screenSharerId)) {
+              w.textContent = `Connecting to ${name}’s screen via live relay…`;
+            } else if (st === "failed" && !partyTurnConfigured) {
+              w.textContent = `Switching to live relay for ${name}’s screen…`;
             } else if (st === "failed" || st === "disconnected") {
               w.textContent = `Reconnecting to ${name}’s screen…`;
             } else {
@@ -1343,10 +1347,11 @@
         }
         text = w && h ? `${w}×${h}${fps ? ` · ${fps} FPS` : ""}` : "1080p · 60 FPS";
         const stageVid = document.getElementById("partyScreenStageVideo");
+        const relayImg = document.getElementById("partyScreenStageRelay");
         const waitEl = document.getElementById("partyScreenStageWait");
-        if (stageVid && waitEl) {
-          const hasFrame = stageVid.videoWidth > 0 && stageVid.readyState >= 2;
-          waitEl.hidden = hasFrame;
+        if (waitEl) {
+          const hasFrame = (stageVid && stageVid.videoWidth > 0 && stageVid.readyState >= 2) || (relayImg && !relayImg.hidden && relayImg.naturalWidth > 0);
+          waitEl.hidden = Boolean(hasFrame);
         }
       }
       if (text && text !== party.screenLiveMeta) {
@@ -1411,6 +1416,8 @@
     });
     partyRemoveScreenAudio();
     partyRemoveScreenStage();
+    partyClearRelayScreenUi();
+    partySyncRelaySenders();
     partyRefreshScreenSlot();
     if (party.id && !partyIsHost() && !party.leaving) partyEnsureWaitingStage();
   }
@@ -1555,6 +1562,7 @@
       if (pc._dwScreenAudioTransceiver?.sender) { try { void pc._dwScreenAudioTransceiver.sender.replaceTrack(null); } catch {} }
     });
     if (wasLocal) {
+      partyRelayBroadcast({ kind: "screen", from: party.selfId, img: null });
       partyClearScreenState();
       partyUpdatePresence();
       if (reason !== "lost-race") {
@@ -1696,6 +1704,7 @@
       partyUpdatePresence();
       partyChime("screen", false);
       partySync({ type: "screen-start", ...partyScreenMetaPayload() });
+      partySyncRelaySenders();
       partyRefreshScreenSlot();
       await Promise.allSettled([...party.peers.entries()].map(([peerId, pc]) => partySyncScreenToPeer(peerId, pc)));
       const s = videoTrack.getSettings?.() || {};
@@ -1738,6 +1747,368 @@
     }
     await applyPartySenderQuality(pc);
     return needsOffer;
+  }
+  function partyBytes64(bytes) {
+    let bin = "";
+    const step = 8192;
+    for (let i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode(...bytes.subarray(i, Math.min(bytes.length, i + step)));
+    }
+    return btoa(bin);
+  }
+  function partyFrom64(str) {
+    const bin = atob(str);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function partyRelayBroadcast(payload) {
+    if (!party.relayChan || !party.relayJoined) return;
+    try { void party.relayChan.send({ type: "broadcast", event: "r", payload }); } catch {}
+  }
+  function partySyncRelayScrGain() {
+    if (party.relayScrGain) {
+      try {
+        party.relayScrGain.gain.value = party.screenMuted ? 0 : Math.max(0, Math.min(1, Number(party.screenVolume ?? 1)));
+      } catch {}
+    }
+  }
+  function partyEnsureRelayAudioCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!party.relayAudioCtx || party.relayAudioCtx.state === "closed") {
+      party.relayAudioCtx = new AC();
+      party.relayVoiceGain = party.relayAudioCtx.createGain();
+      party.relayVoiceGain.gain.value = 1;
+      party.relayVoiceGain.connect(party.relayAudioCtx.destination);
+      party.relayScrGain = party.relayAudioCtx.createGain();
+      partySyncRelayScrGain();
+      party.relayScrGain.connect(party.relayAudioCtx.destination);
+    }
+    if (party.relayAudioCtx.state === "suspended") void party.relayAudioCtx.resume().catch(() => {});
+    return party.relayAudioCtx;
+  }
+  function partyClearRelayCamUi(peerId) {
+    if (party.relayCamExpire.has(peerId)) { clearTimeout(party.relayCamExpire.get(peerId)); party.relayCamExpire.delete(peerId); }
+    const tile = document.querySelector(`[data-party-peer="${peerId}"]`);
+    if (tile) {
+      tile.querySelector(".party-relay-cam")?.remove();
+      tile.classList.remove("has-relay-video");
+    }
+  }
+  function partyClearRelayScreenUi() {
+    if (party.relayScrExpire) { clearTimeout(party.relayScrExpire); party.relayScrExpire = 0; }
+    party.relayScrActive = false;
+    const img1 = document.getElementById("partyScreenStageRelay");
+    if (img1) { img1.hidden = true; img1.removeAttribute("src"); }
+    const img2 = document.getElementById("partyScreenInlineRelay");
+    if (img2) { img2.hidden = true; img2.removeAttribute("src"); }
+  }
+  function partyStartPcmSender(streamTrack, isScreenAudio) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || !streamTrack || streamTrack.readyState !== "live") return null;
+      const ctx = new AC();
+      const src = ctx.createMediaStreamSource(new MediaStream([streamTrack]));
+      const proc = ctx.createScriptProcessor(1024, 1, 1);
+      const mute = ctx.createGain();
+      mute.gain.value = 0;
+      src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+      void ctx.resume().catch(() => {});
+      const targetRate = 16000;
+      const acc = [];
+      let offset = 0;
+      let stopped = false;
+      proc.onaudioprocess = ev => {
+        if (stopped || !party.id || !party.relayPeers.size) return;
+        if (!isScreenAudio && !party.media.audio) return;
+        if (isScreenAudio && party.screenSharerId !== party.selfId) return;
+        const input = ev.inputBuffer.getChannelData(0);
+        const step = Math.max(1, ctx.sampleRate / targetRate);
+        let pos = offset;
+        for (; pos < input.length; pos += step) {
+          const i = Math.floor(pos);
+          const frac = pos - i;
+          const s0 = input[i] || 0;
+          const s1 = input[i + 1] ?? s0;
+          const s = Math.max(-1, Math.min(1, s0 + frac * (s1 - s0)));
+          acc.push(s < 0 ? s * 32768 : s * 32767);
+        }
+        offset = pos - input.length;
+        if (acc.length >= 1280) { // ~80 ms chunk
+          const samples = acc.splice(0, acc.length);
+          const buf = new ArrayBuffer(samples.length * 2);
+          const view = new DataView(buf);
+          for (let i = 0; i < samples.length; i++) view.setInt16(i * 2, samples[i], true);
+          partyRelayBroadcast({
+            kind: "pcm",
+            from: party.selfId,
+            scr: isScreenAudio ? 1 : 0,
+            r: targetRate,
+            d: partyBytes64(new Uint8Array(buf))
+          });
+        }
+      };
+      return () => {
+        stopped = true;
+        try { proc.onaudioprocess = null; proc.disconnect(); src.disconnect(); mute.disconnect(); } catch {}
+        try { void ctx.close(); } catch {}
+      };
+    } catch { return null; }
+  }
+  function partyRelayCaptureDataUrl(canvas, src, maxW, maxH, maxB64Len) {
+    if (!src || !src.videoWidth || !src.videoHeight || src.readyState < 2) return "";
+    let ratio = Math.min(1, maxW / src.videoWidth, maxH / src.videoHeight);
+    const ctx = canvas.getContext("2d");
+    for (const q of [0.76, 0.62, 0.48, 0.36]) {
+      canvas.width = Math.max(1, Math.round(src.videoWidth * ratio));
+      canvas.height = Math.max(1, Math.round(src.videoHeight * ratio));
+      ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+      const url = canvas.toDataURL("image/webp", q);
+      let b64 = url.startsWith("data:image/webp;base64,") ? url.slice(23) : "";
+      if (!b64) {
+        const jpg = canvas.toDataURL("image/jpeg", q);
+        b64 = jpg.startsWith("data:image/jpeg;base64,") ? jpg.slice(23) : "";
+      }
+      if (!b64) return "";
+      if (b64.length <= maxB64Len) return b64;
+      ratio *= Math.max(0.55, Math.min(0.88, Math.sqrt(maxB64Len / b64.length)));
+    }
+    return "";
+  }
+  function partySyncRelaySenders() {
+    const needRelay = Boolean(party.id && party.relayJoined && party.relayPeers.size > 0);
+    // 1. Microphone PCM fallback
+    const micTrack = needRelay && party.media.audio ? party.localStream?.getAudioTracks?.().find(t => t.readyState === "live" && t.enabled) : null;
+    if (micTrack && !party.relayMicStop) {
+      party.relayMicStop = partyStartPcmSender(micTrack, false);
+    } else if (!micTrack && party.relayMicStop) {
+      party.relayMicStop(); party.relayMicStop = null;
+    }
+    // 2. Screen audio PCM fallback
+    const scrAudTrack = needRelay && party.screenSharerId === party.selfId && party.screenLocalAudio?.readyState === "live" ? party.screenLocalAudio : null;
+    if (scrAudTrack && !party.relayScrAudioStop) {
+      party.relayScrAudioStop = partyStartPcmSender(scrAudTrack, true);
+    } else if (!scrAudTrack && party.relayScrAudioStop) {
+      party.relayScrAudioStop(); party.relayScrAudioStop = null;
+    }
+    // 3. Camera frame fallback
+    const camTrack = needRelay && party.media.video ? party.localStream?.getVideoTracks?.().find(t => t.readyState === "live" && t.enabled) : null;
+    if (camTrack && !party.relayCamTimer) {
+      party.relayCamCanvas = party.relayCamCanvas || document.createElement("canvas");
+      party.relayCamVid = party.relayCamVid || document.createElement("video");
+      party.relayCamVid.muted = true; party.relayCamVid.playsInline = true;
+      party.relayCamVid.srcObject = new MediaStream([camTrack]);
+      void party.relayCamVid.play().catch(() => {});
+      party.relayCamTimer = setInterval(() => {
+        if (!party.id || !party.media.video || !party.relayPeers.size) return;
+        const src = document.querySelector("[data-party-self] video")?.videoWidth ? document.querySelector("[data-party-self] video") : party.relayCamVid;
+        const img = partyRelayCaptureDataUrl(party.relayCamCanvas, src, 320, 240, 10500);
+        if (img) partyRelayBroadcast({ kind: "cam", from: party.selfId, img });
+      }, 260);
+    } else if (!camTrack && party.relayCamTimer) {
+      clearInterval(party.relayCamTimer); party.relayCamTimer = 0;
+      if (party.relayCamVid) { try { party.relayCamVid.pause(); party.relayCamVid.srcObject = null; } catch {} }
+      partyRelayBroadcast({ kind: "cam", from: party.selfId, img: null });
+    }
+    // 4. Screen share frame fallback
+    const scrVidTrack = needRelay && party.screenSharerId === party.selfId && party.screenLocalVideo?.readyState === "live" ? party.screenLocalVideo : null;
+    if (scrVidTrack && !party.relayScrTimer) {
+      party.relayScrCanvas = party.relayScrCanvas || document.createElement("canvas");
+      party.relayScrVid = party.relayScrVid || document.createElement("video");
+      party.relayScrVid.muted = true; party.relayScrVid.playsInline = true;
+      party.relayScrVid.srcObject = new MediaStream([scrVidTrack]);
+      void party.relayScrVid.play().catch(() => {});
+      party.relayScrTimer = setInterval(() => {
+        if (party.relayScrBusy || !party.id || party.screenSharerId !== party.selfId || !party.relayPeers.size) return;
+        party.relayScrBusy = true;
+        try {
+          const src = party.relayScrVid;
+          if (!src?.videoWidth || src.readyState < 2) return;
+          const img = partyRelayCaptureDataUrl(party.relayScrCanvas, src, 1280, 720, 32000);
+          if (img) {
+            partyRelayBroadcast({
+              kind: "screen",
+              from: party.selfId,
+              share: party.screenStartedAt,
+              img,
+              w: party.relayScrCanvas.width,
+              h: party.relayScrCanvas.height
+            });
+          }
+        } finally {
+          party.relayScrBusy = false;
+        }
+      }, 180);
+    } else if (!scrVidTrack && party.relayScrTimer) {
+      clearInterval(party.relayScrTimer); party.relayScrTimer = 0;
+      if (party.relayScrVid) { try { party.relayScrVid.pause(); party.relayScrVid.srcObject = null; } catch {} }
+    }
+  }
+  function partyEnableRelay(peerId) {
+    if (!peerId || peerId === party.selfId || !party.id) return;
+    const pc = party.peers.get(peerId);
+    if (pc?.connectionState === "connected") return;
+    if (!party.relayPeers.has(peerId)) {
+      party.relayPeers.add(peerId);
+      const count = party.relayPeers.size;
+      if (party.media.audio || party.media.video || party.screenSharerId === party.selfId) {
+        partySetStatusText(`Live relay active · ${count + 1} connected`);
+      }
+      partyRelayBroadcast({ kind: "hello", from: party.selfId });
+    }
+    partySyncRelaySenders();
+  }
+  function partyDisableRelay(peerId) {
+    if (!party.relayPeers.delete(peerId)) return;
+    if (party.relayTimers.has(peerId)) { clearTimeout(party.relayTimers.get(peerId)); party.relayTimers.delete(peerId); }
+    partyClearRelayCamUi(peerId);
+    if (!party.relayPeers.size && party.screenSharerId !== party.selfId) {
+      partyClearRelayScreenUi();
+    }
+    partySyncRelaySenders();
+  }
+  function partyRelayReceive(payload) {
+    if (!payload || !payload.from || payload.from === party.selfId || !party.id) return;
+    const peerId = payload.from;
+    const pc = party.peers.get(peerId);
+    if (pc?.connectionState === "connected") return; // Direct WebRTC already live — zero duplicate relay
+    if (!party.relayPeers.has(peerId)) {
+      partyEnableRelay(peerId);
+    }
+    if (payload.kind === "hello") return;
+    if (payload.kind === "pcm" && typeof payload.d === "string" && payload.d.length <= 24000) {
+      const ctx = partyEnsureRelayAudioCtx();
+      if (!ctx) return;
+      try {
+        const raw = partyFrom64(payload.d);
+        const sr = Math.max(8000, Math.min(48000, Number(payload.r) || 16000));
+        const len = Math.floor(raw.byteLength / 2);
+        if (!len || len > sr * 0.3) return;
+        const view = new DataView(raw.buffer, raw.byteOffset, len * 2);
+        const buf = ctx.createBuffer(1, len, sr);
+        const ch = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) ch[i] = view.getInt16(i * 2, true) / 32768;
+        const key = `${peerId}:${payload.scr ? "s" : "v"}`;
+        let entry = party.relaySched.get(key);
+        if (!entry) { entry = { next: 0, set: new Set() }; party.relaySched.set(key, entry); }
+        const now = ctx.currentTime;
+        if (entry.next > now + 0.32) return;
+        if (!entry.next || entry.next < now) entry.next = now + 0.06;
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(payload.scr ? party.relayScrGain : party.relayVoiceGain);
+        src.onended = () => { entry.set.delete(src); try { src.disconnect(); } catch {} };
+        src.start(entry.next);
+        entry.set.add(src);
+        entry.next += buf.duration;
+      } catch {}
+      return;
+    }
+    if (payload.kind === "cam") {
+      if (!payload.img) { partyClearRelayCamUi(peerId); return; }
+      if (typeof payload.img !== "string" || payload.img.length > 14000) return;
+      const mime = payload.img.startsWith("UklGR") ? "image/webp" : (payload.img.startsWith("/9j/") ? "image/jpeg" : "");
+      if (!mime) return;
+      let tile = document.querySelector(`[data-party-peer="${peerId}"]`);
+      if (!tile && !$("#partyLayer")?.hidden) { partySyncTiles(); tile = document.querySelector(`[data-party-peer="${peerId}"]`); }
+      if (!tile) return;
+      let img = tile.querySelector(".party-relay-cam");
+      if (!img) {
+        img = document.createElement("img");
+        img.className = "party-relay-cam";
+        img.alt = "";
+        tile.insertBefore(img, tile.querySelector(".party-avatar-fallback"));
+      }
+      img.src = `data:${mime};base64,${payload.img}`;
+      tile.classList.add("has-relay-video");
+      if (party.relayCamExpire.has(peerId)) clearTimeout(party.relayCamExpire.get(peerId));
+      party.relayCamExpire.set(peerId, setTimeout(() => partyClearRelayCamUi(peerId), 5500));
+      return;
+    }
+    if (payload.kind === "screen") {
+      if (!payload.img) { partyClearRelayScreenUi(); return; }
+      if (party.screenSharerId && party.screenSharerId !== peerId) return;
+      if (typeof payload.img !== "string" || payload.img.length > 36000) return;
+      const mime = payload.img.startsWith("UklGR") ? "image/webp" : (payload.img.startsWith("/9j/") ? "image/jpeg" : "");
+      if (!mime) return;
+      party.relayScrActive = true;
+      party.relayLastScrAt = Date.now();
+      const srcUrl = `data:${mime};base64,${payload.img}`;
+      if (party.screenExpanded) {
+        partyEnsureScreenStage();
+        const body = document.querySelector("#partyScreenStage .party-screen-stage-body");
+        if (body) {
+          let img = document.getElementById("partyScreenStageRelay");
+          if (!img) {
+            img = document.createElement("img");
+            img.id = "partyScreenStageRelay";
+            img.className = "party-screen-relay-img";
+            img.alt = "Shared screen";
+            body.insertBefore(img, body.querySelector("#partyScreenStageWait"));
+          }
+          img.hidden = false;
+          img.src = srcUrl;
+          const waitEl = document.getElementById("partyScreenStageWait");
+          if (waitEl) waitEl.hidden = true;
+        }
+      } else {
+        const wrap = document.querySelector("#partyScreenCard .party-screen-video-wrap");
+        if (wrap) {
+          let img = document.getElementById("partyScreenInlineRelay");
+          if (!img) {
+            img = document.createElement("img");
+            img.id = "partyScreenInlineRelay";
+            img.className = "party-screen-relay-img";
+            img.alt = "Shared screen";
+            wrap.insertBefore(img, wrap.querySelector(".party-screen-overlay-top"));
+          }
+          img.hidden = false;
+          img.src = srcUrl;
+        }
+      }
+      if (payload.w && payload.h) {
+        const txt = `${payload.w}×${payload.h} · Live Relay`;
+        party.screenLiveMeta = txt;
+        const m1 = document.getElementById("partyScreenStageMeta"); if (m1) m1.textContent = txt;
+        const m2 = document.getElementById("partyScreenMeta"); if (m2) m2.textContent = txt;
+      }
+      if (party.relayScrExpire) clearTimeout(party.relayScrExpire);
+      party.relayScrExpire = setTimeout(() => { partyClearRelayScreenUi(); }, 6000);
+    }
+  }
+  function partyStartRelayChannel(id) {
+    try {
+      const client = window.DonutAccount?.getClient?.();
+      if (!client?.channel) return;
+      party.relayChan = client.channel(`watch-party-relay:${id}`, { config: { broadcast: { ack: false, self: false } } });
+      party.relayChan.on("broadcast", { event: "r" }, ({ payload }) => { partyRelayReceive(payload); });
+      party.relayChan.subscribe(status => {
+        party.relayJoined = status === "SUBSCRIBED";
+        if (party.relayJoined && party.relayPeers.size) partySyncRelaySenders();
+      });
+    } catch {}
+  }
+  function partyStopAllRelay() {
+    party.relayTimers.forEach(tid => clearTimeout(tid));
+    party.relayTimers.clear();
+    party.relayCamExpire.forEach(tid => clearTimeout(tid));
+    party.relayCamExpire.clear();
+    if (party.relayScrExpire) { clearTimeout(party.relayScrExpire); party.relayScrExpire = 0; }
+    if (party.relayMicStop) { party.relayMicStop(); party.relayMicStop = null; }
+    if (party.relayScrAudioStop) { party.relayScrAudioStop(); party.relayScrAudioStop = null; }
+    if (party.relayCamTimer) { clearInterval(party.relayCamTimer); party.relayCamTimer = 0; }
+    if (party.relayScrTimer) { clearInterval(party.relayScrTimer); party.relayScrTimer = 0; }
+    if (party.relayCamVid) { try { party.relayCamVid.pause(); party.relayCamVid.srcObject = null; } catch {} party.relayCamVid = null; }
+    if (party.relayScrVid) { try { party.relayScrVid.pause(); party.relayScrVid.srcObject = null; } catch {} party.relayScrVid = null; }
+    party.relaySched.forEach(entry => { entry.set.forEach(s => { try { s.onended = null; s.stop(); s.disconnect(); } catch {} }); entry.set.clear(); });
+    party.relaySched.clear();
+    if (party.relayAudioCtx) { try { void party.relayAudioCtx.close(); } catch {} party.relayAudioCtx = null; party.relayVoiceGain = null; party.relayScrGain = null; }
+    party.relayPeers.clear();
+    party.relayJoined = false;
+    party.relayScrActive = false;
+    if (party.relayChan) { try { party.relayChan.unsubscribe(); } catch {} party.relayChan = null; }
+    partyClearRelayScreenUi();
   }
   function partySignal(to, data) { if (party.channel) void party.channel.send({ type: "broadcast", event: "signal", payload: { from: party.selfId, to, data } }).then(status => { if (status !== "ok") partySetStatusText("Call setup could not send a connection signal."); }).catch(() => {}); }
   async function partySendOffer(peerId, pc, iceRestart = false) {
@@ -1848,6 +2219,7 @@
         if (st === "connected") {
           if (party.iceTimers.has(member.id)) { clearTimeout(party.iceTimers.get(member.id)); party.iceTimers.delete(member.id); }
           party.iceRetries.delete(member.id);
+          partyDisableRelay(member.id);
           const connectedCount = [...party.peers.values()].filter(p => p.connectionState === "connected").length;
           partySetStatusText((party.media.audio || party.media.video) ? `HD call live · ${connectedCount + 1} connected` : `Call connected · ${connectedCount + 1} in room`);
           // Avoid concurrent duplicate setParameters() on the same pc: rebalance other peers separately
@@ -1858,6 +2230,15 @@
             void partySyncScreenToPeer(member.id, pc);
           }
         } else if (st === "failed" || st === "disconnected") {
+          // Immediately activate Donut Launcher-style live relay when direct WebRTC fails or stalls
+          if (st === "failed") {
+            partyEnableRelay(member.id);
+          } else if (!party.relayTimers.has(member.id)) {
+            party.relayTimers.set(member.id, setTimeout(() => {
+              party.relayTimers.delete(member.id);
+              if (party.peers.get(member.id)?.connectionState !== "connected") partyEnableRelay(member.id);
+            }, 2500));
+          }
           const tries = party.iceRetries.get(member.id) || 0;
           const canRestart = party.selfId.localeCompare(member.id) < 0 || (st === "failed" && tries >= 1);
           if (tries < 4 && canRestart && !party.iceTimers.has(member.id)) {
@@ -1866,15 +2247,25 @@
               party.iceTimers.delete(member.id);
               if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.connectionState === "closed") return;
               party.iceRetries.set(member.id, tries + 1);
-              partySetStatusText("Reconnecting call…");
+              if (!party.relayPeers.has(member.id)) partySetStatusText("Reconnecting call…");
               void partySendOffer(member.id, pc, true);
             }, waitMs);
             party.iceTimers.set(member.id, tid);
-          } else if (tries >= 4) {
-            partySetStatusText(partyTurnConfigured ? "Friend's connection dropped. Rejoining the Watch Party may help." : "Strict network blocked direct P2P call (TURN relay secrets not yet configured).");
+          } else if (tries >= 4 && !party.relayPeers.has(member.id)) {
+            partySetStatusText("Using live relay backup for mic, camera & screen share.");
           }
         }
       };
+      // If direct WebRTC hasn't connected within 6 seconds (e.g. mobile/college NAT), start live relay automatically
+      if (!party.relayTimers.has(member.id)) {
+        party.relayTimers.set(member.id, setTimeout(() => {
+          party.relayTimers.delete(member.id);
+          const cur = party.peers.get(member.id);
+          if (cur && cur.connectionState !== "connected" && cur.connectionState !== "closed") {
+            partyEnableRelay(member.id);
+          }
+        }, 6000));
+      }
       pc.oniceconnectionstatechange = () => {
         if (pc.iceConnectionState === "failed" && pc.connectionState !== "failed" && pc.connectionState !== "closed") {
           const tries = party.iceRetries.get(member.id) || 0;
@@ -1999,6 +2390,7 @@
         party.peers.delete(id);
         party.peerCreating.delete(id);
         party.remoteStreams.delete(id);
+        partyDisableRelay(id);
       }
     });
     if (removedAny) partySyncAudioSink();
@@ -2092,7 +2484,9 @@
         }
       }
       const connectedCount = [...party.peers.values()].filter(pc => pc.connectionState === "connected").length;
-      partySetStatusText(party.members.length > 1 && !connectedCount ? "Device ready · connecting call with friends…" : ((party.media.audio || party.media.video) && connectedCount ? `HD call live · ${connectedCount + 1} connected` : ""));
+      const relayCount = party.relayPeers.size;
+      partySyncRelaySenders();
+      partySetStatusText(party.members.length > 1 && !connectedCount && !relayCount ? "Device ready · connecting call with friends…" : ((party.media.audio || party.media.video) && (connectedCount || relayCount) ? `${connectedCount ? "HD call live" : "Live relay active"} · ${connectedCount + relayCount + 1} connected` : ""));
       // Update controls & tiles IN PLACE without destroying live remote <video> elements
       partySyncCallControls();
       partyUpdateMemberBadges();
@@ -2271,6 +2665,7 @@
     if (pc) { try { pc.close(); } catch {} party.peers.delete(id); }
     party.peerCreating.delete(id);
     party.remoteStreams.delete(id);
+    partyDisableRelay(id);
     if (party.screenSharerId === id) partyClearScreenState();
     partySyncAudioSink();
     if (!$("#partyLayer")?.hidden && party.id) partySyncTiles();
@@ -2293,6 +2688,7 @@
     try { if (party.hbTimer) { clearInterval(party.hbTimer); party.hbTimer = 0; } } catch {}
     party.peers.forEach(pc => { try { pc.close(); } catch {} });
     party.peerCreating.clear();
+    partyStopAllRelay();
     party.localStream?.getTracks().forEach(tr => { try { tr.stop(); } catch {} });
   }
   function partyJoinRoom(id, host, itemId, itemKeyHint = "") {
@@ -2376,6 +2772,7 @@
           }
           else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) { party.channelStatus = "unavailable"; partySetStatusText(`Realtime channel ${status.toLowerCase().replaceAll("_", " ")}.`); }
         });
+        partyStartRelayChannel(id);
       }
     } catch { party.channel = null; party.channelStatus = "unavailable"; }
     if (!party.channel) party.channelStatus = "unavailable";
@@ -5026,6 +5423,7 @@
       party.screenMuted = !party.screenMuted;
       const aud = document.getElementById("partyScreenAudio");
       if (aud) aud.muted = party.screenMuted;
+      partySyncRelayScrGain();
       partyRefreshScreenSlot();
       if (party.screenExpanded) partyEnsureScreenStage();
       return;
@@ -5092,6 +5490,7 @@
         try { void party.channel.send({ type: "broadcast", event: "party", payload: { type: "peer-leave", id: party.selfId } }); } catch {}
       }
       partyStopLocalScreenShare("leave", true);
+      partyStopAllRelay();
       partyClearScreenState(); partyRemoveWaitingStage(); partySetDocked(false); if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } partyStopSpeakerMonitor(); party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.peerCreating.clear(); party.remoteStreams.clear(); const sink = document.getElementById("partyAudioSink"); if (sink) sink.innerHTML = ""; party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.pendingRenegotiate.clear(); party.toggling.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerReadyEpoch.clear(); party.peerLoading.clear(); party.syncEpoch = 0; party.joinedAt = 0; party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; partyRemoveWaitingStage(); const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
 
     const headingToggle = t.closest("[data-toggle-player-heading]");
@@ -5522,6 +5921,7 @@
       party.screenMuted = vol === 0;
       const aud = document.getElementById("partyScreenAudio");
       if (aud) { aud.volume = vol; aud.muted = party.screenMuted; }
+      partySyncRelayScrGain();
       const muteBtn = document.querySelector("#partyScreenStage [data-party-screen-mute]");
       if (muteBtn) {
         muteBtn.setAttribute("aria-label", party.screenMuted ? "Unmute screen audio" : "Mute screen audio");
