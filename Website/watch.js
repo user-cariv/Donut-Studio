@@ -5270,7 +5270,7 @@
         playerShieldArmedAt = Date.now() + 180;
         cur.classList.add("player-controls-idle");
       }
-    }, 3500);
+    }, 3000);
   }
   ["pointermove", "mousemove", "mousedown", "pointerdown", "touchstart", "keydown", "wheel"].forEach(evt => {
     document.addEventListener(evt, ev => {
