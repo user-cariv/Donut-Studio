@@ -1,5 +1,12 @@
 (() => {
-  const defaults = { enabled: true, ads: true, whitelist: [], pauseUntil: 0 };
+  const defaults = {
+    enabled: true,
+    ads: true,
+    youtube: true,
+    antiadblock: true,
+    whitelist: [],
+    pauseUntil: 0
+  };
   let settings;
 
   function sendPolicy() {
@@ -7,7 +14,13 @@
     const allowed = Array.isArray(settings.whitelist) &&
       settings.whitelist.some((domain) => host === domain || host.endsWith("." + domain));
     window.dispatchEvent(new CustomEvent("donut-popup-policy", {
-      detail: { enabled: settings.enabled && settings.ads && !allowed, pauseUntil: settings.pauseUntil }
+      detail: {
+        enabled: settings.enabled && !allowed,
+        ads: settings.ads,
+        youtube: settings.youtube,
+        antiadblock: settings.antiadblock,
+        pauseUntil: settings.pauseUntil
+      }
     }));
   }
 

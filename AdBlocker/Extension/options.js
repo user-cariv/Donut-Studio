@@ -97,6 +97,7 @@ function renderLists(s) {
   }
   const info = s.listsInfo;
   $("lNet").textContent = info ? fmt(info.net) : "0";
+  if ($("lAllow")) $("lAllow").textContent = info ? fmt(info.allow || 0) : "0";
   $("lCos").textContent = info ? fmt(info.cosmetic) : "0";
   $("lWhen").textContent = info && info.updated ? new Date(info.updated).toLocaleString() : "Never";
   $("lMsg").textContent = info && info.errors && info.errors.length ? "Couldn't download: " + info.errors.join(", ") : "";

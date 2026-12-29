@@ -83,6 +83,7 @@
   ];
 
   const sel = [];
+  const excluded = new Set();
   if (!off) {
     if (s.cosmetic) {
       if (s.ads) sel.push(...BASE);
@@ -92,7 +93,12 @@
       const addCosmetic = lc => {
         if (!lc) return;
         if (Array.isArray(lc.generic)) sel.push(...lc.generic);
-        for (const h of suffixes) if (Array.isArray(lc.hosts?.[h])) sel.push(...lc.hosts[h]);
+        for (const h of suffixes) {
+          if (Array.isArray(lc.hosts?.[h])) sel.push(...lc.hosts[h]);
+          if (Array.isArray(lc.exceptions?.[h])) {
+            for (const ex of lc.exceptions[h]) excluded.add(ex);
+          }
+        }
       };
       if (s.ads && s.lists.easylist) addCosmetic(s.listCosmetic?.easylist);
       if (s.ads && s.lists.ublock) addCosmetic(s.listCosmetic?.ublock);
@@ -103,15 +109,16 @@
     if (s.antiadblock) sel.push(...AAB);
     if (s.social) sel.push(...SOCIAL);
   }
-  sel.push(...picked);
+  const filteredSel = sel.filter((x) => !excluded.has(x));
+  filteredSel.push(...picked);
 
-  if (sel.length) {
+  if (filteredSel.length) {
     const style = document.createElement("style");
     style.id = "donut-blocker-cosmetic";
     // Selectors can come from downloaded lists or synced settings, so refuse anything that could break
     // out of the rule (braces, comments, line breaks) and inject other CSS.
     const safe = (x) => typeof x === "string" && x.length > 0 && x.length < 400 && !/[{}\r\n]|\/\*|\*\//.test(x);
-    style.textContent = [...new Set(sel.filter(safe))].map((x) => x + "{display:none!important}").join("\n");
+    style.textContent = [...new Set(filteredSel.filter(safe))].map((x) => x + "{display:none!important}").join("\n");
     (document.head || document.documentElement).appendChild(style);
   }
 
@@ -144,6 +151,20 @@
           el.dataset.donutChecked = "1";
           el.style.setProperty("display", "none", "important");
           el.style.setProperty("pointer-events", "none", "important");
+        }
+      }
+      // Safe procedural hiding for explicitly labeled ad/sponsored widgets
+      if (s.cosmetic) {
+        const adCards = document.querySelectorAll('aside, [data-ad], [data-sponsored], div[class*="sponsored-"], div[class*="ad-card"]');
+        for (const card of adCards) {
+          if (card.dataset.donutAdChecked || card.children.length > 8) continue;
+          const r = card.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0 || r.height > 480) continue;
+          const txt = (card.textContent || "").trim();
+          if (txt.length < 400 && /^(?:sponsored|advertisement|promoted)\b/i.test(txt)) {
+            card.dataset.donutAdChecked = "1";
+            card.style.setProperty("display", "none", "important");
+          }
         }
       }
     } catch {}

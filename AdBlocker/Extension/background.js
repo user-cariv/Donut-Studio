@@ -1,6 +1,6 @@
 // Donut Blocker - background service worker (Manifest V3)
 
-importScripts("updater.js", "lists.js");
+if (typeof importScripts === "function") importScripts("updater.js", "lists.js");
 
 const DEFAULTS = {
   enabled: true,
@@ -119,10 +119,34 @@ function buildListRules(listRules) {
     const condition = r.domains ? { requestDomains: r.domains } : { urlFilter: r.p };
     if (r.t && r.t.length) condition.resourceTypes = r.t;
     if (r.tp) condition.domainType = "thirdParty";
-    out.push({ id: id++, priority: 1, action: { type: "block" }, condition });
+    out.push({
+      id: id++,
+      priority: r.allow ? 3 : 1,
+      action: { type: r.allow ? "allow" : "block" },
+      condition
+    });
     if (id > RULE_LISTS[1]) break;
   }
   return out;
+}
+
+async function syncStaticRulesets(s, on) {
+  const map = {
+    easylist: on && s.ads && s.lists.easylist,
+    easyprivacy: on && s.trackers && s.lists.easyprivacy,
+    annoyances: on && (s.cookies || s.ads) && s.lists.fanboy,
+    ublock: on && s.ads && (s.lists.ublock || s.lists.badware)
+  };
+  const enableRulesetIds = [];
+  const disableRulesetIds = [];
+  for (const [id, want] of Object.entries(map)) {
+    (want ? enableRulesetIds : disableRulesetIds).push(id);
+  }
+  try {
+    await dnr.updateEnabledRulesets({ enableRulesetIds, disableRulesetIds });
+  } catch (e) {
+    console.error("static ruleset sync failed", e);
+  }
 }
 
 async function syncScripts(s, on) {
@@ -153,11 +177,12 @@ async function doApply() {
   const paused = s.pauseUntil > Date.now();
   const on = s.enabled && !paused;
 
+  await syncStaticRulesets(s, on);
   await replaceRange(RULE_BUILTIN, await bundledRules(s, on));
 
   const allow = (s.whitelist || []).slice(0, 900).map((domain, i) => ({
     id: i + 1,
-    priority: 2,
+    priority: 10,
     action: { type: "allowAllRequests" },
     condition: { requestDomains: [domain], resourceTypes: ["main_frame", "sub_frame"] }
   }));

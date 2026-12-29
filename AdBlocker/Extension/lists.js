@@ -1,6 +1,6 @@
-// Donut Blocker - community filter lists (EasyList, EasyPrivacy, Fanboy's Annoyance, Peter Lowe, uBlock, Badware).
-// Downloads the lists, converts the safe subset to Chrome declarativeNetRequest rules
-// and cosmetic (hide) selectors, and stores them. background.js turns them into rules.
+// Donut Blocker - live community filter lists (EasyList, EasyPrivacy, Fanboy's Annoyance, Peter Lowe, uBlock, Badware).
+// Works on top of the pre-compiled static MV3 rulesets in /rulesets/ to add daily network updates,
+// @@ allowlist exceptions, cosmetic (##) rules, and #@# cosmetic exceptions.
 
 const LIST_DEFS = {
   easylist: {
@@ -43,7 +43,9 @@ const TYPE_MAP = {
   stylesheet: "stylesheet",
   object: "object",
   xmlhttprequest: "xmlhttprequest",
+  xhr: "xmlhttprequest",
   subdocument: "sub_frame",
+  frame: "sub_frame",
   ping: "ping",
   media: "media",
   font: "font",
@@ -52,8 +54,9 @@ const TYPE_MAP = {
 };
 
 // Keep space for allow/custom/builtin rules even on Chromium 111–119 (5,000 dynamic rule cap).
-const MAX_NET = 3400;
-const MAX_DOMAINS = 180000;
+const MAX_NET = 2500;
+const MAX_ALLOW = 600;
+const MAX_DOMAINS = 140000;
 const MAX_COSM = 3500;
 
 const BAD_SELECTOR = /:-abp-|:has-text|:xpath|:matches-|:remove|\+js\(|:style|:upward|:nth-ancestor|:min-text|:watch-attr/;
@@ -61,12 +64,29 @@ const BAD_SELECTOR = /:-abp-|:has-text|:xpath|:matches-|:remove|\+js\(|:style|:u
 function parseList(text, out) {
   for (let line of text.split("\n")) {
     line = line.trim();
-    if (!line || line[0] === "!" || line[0] === "[" || line.startsWith("@@")) continue;
+    if (!line || line[0] === "!" || line[0] === "[") continue;
+
+    // Cosmetic exception rules (example.com#@#.ad-slot) — keep real sites unbroken
+    const ei = line.indexOf("#@#");
+    if (ei !== -1) {
+      const hosts = line.slice(0, ei);
+      const sel = line.slice(ei + 3);
+      if (!sel || sel.length > 200 || BAD_SELECTOR.test(sel) || /[{}]|\/\*|\*\//.test(sel)) continue;
+      if (hosts && out.excCount < MAX_COSM) {
+        for (const h of hosts.split(",")) {
+          const dom = h.trim().toLowerCase();
+          if (dom && !dom.startsWith("~")) {
+            (out.exceptions[dom] = out.exceptions[dom] || []).push(sel);
+            out.excCount++;
+          }
+        }
+      }
+      continue;
+    }
 
     // Cosmetic (element hiding) rules
     const ci = line.indexOf("##");
     if (ci !== -1) {
-      if (line.includes("#@#")) continue;
       const hosts = line.slice(0, ci);
       const sel = line.slice(ci + 2);
       if (!sel || sel.length > 200 || BAD_SELECTOR.test(sel)) continue;
@@ -76,13 +96,29 @@ function parseList(text, out) {
       } else if (!hosts.includes("~") && out.hostCount < MAX_COSM) {
         for (const h of hosts.split(",")) (out.hosts[h] = out.hosts[h] || []).push(sel);
         out.hostCount++;
+      } else if (hosts.includes("~") && out.excCount < MAX_COSM) {
+        // Turn "~site.com##.ad" into a generic rule plus an exception on site.com
+        const negated = hosts.split(",").map((x) => x.trim()).filter((x) => x.startsWith("~"));
+        if (negated.length === hosts.split(",").length) {
+          if (out.generic.length < MAX_COSM) out.generic.push(sel);
+          for (const nh of negated) {
+            const dom = nh.slice(1).toLowerCase();
+            if (dom) {
+              (out.exceptions[dom] = out.exceptions[dom] || []).push(sel);
+              out.excCount++;
+            }
+          }
+        }
       }
       continue;
     }
     if (line.includes("#?#") || line.includes("#$#") || line.includes("#%#") || line.includes("#@")) continue;
 
-    // Network rules: only the safe, common "||domain^..." form
+    // Network allowlist (@@) and block rules: safe "||domain^..." form
+    const isAllow = line.startsWith("@@");
+    if (isAllow) line = line.slice(2);
     if (!line.startsWith("||")) continue;
+
     let pattern = line;
     let opts = "";
     const di = line.lastIndexOf("$");
@@ -91,6 +127,9 @@ function parseList(text, out) {
       opts = line.slice(di + 1);
     }
     if (pattern.length < 6 || /[^\x21-\x7e]/.test(pattern)) continue;
+    // MV3 urlFilter forbids internal '|'
+    const body = pattern.slice(2);
+    if ((body.endsWith("|") ? body.slice(0, -1) : body).includes("|")) continue;
 
     const types = [];
     let third = false;
@@ -98,16 +137,25 @@ function parseList(text, out) {
     if (opts) {
       for (const o of new Set(opts.split(","))) {
         if (o === "third-party" || o === "3p") third = true;
-        else if (o === "popup") continue; // allow safe fallback matching for popup-ad domains
-        else if (o === "important") continue;
+        else if (o === "popup" || o === "important") continue;
         else if (Object.hasOwn(TYPE_MAP, o)) types.push(TYPE_MAP[o]);
         else { ok = false; break; }
       }
     }
     if (!ok) continue;
 
-    // Exact domain anchors share one requestDomains rule per batch. Keep
-    // resource type and third-party restrictions on their original filters.
+    if (isAllow) {
+      if (out.allow.length < MAX_ALLOW) {
+        const key = "A|" + pattern + "|" + types.join() + "|" + third;
+        if (!out.seen.has(key)) {
+          out.seen.add(key);
+          out.allow.push({ p: pattern, t: types, tp: third, allow: true });
+        }
+      }
+      continue;
+    }
+
+    // Exact domain anchors share one requestDomains rule per batch.
     if (!types.length && !third && /^\|\|(?:[a-z0-9-]+\.)+[a-z]{2,}\^$/i.test(pattern)) {
       if (out.domains.size < MAX_DOMAINS) out.domains.add(pattern.slice(2, -1).toLowerCase());
       continue;
@@ -128,7 +176,8 @@ async function updateLists() {
   const source = selection(s.lists);
   const rules = [];
   const cosmetic = {};
-  let networkCount = 0, cosmeticCount = 0, remaining = MAX_NET, available = MAX_DOMAINS;
+  let networkCount = 0, cosmeticCount = 0, allowCount = 0;
+  let remaining = MAX_NET, allowRemaining = MAX_ALLOW, available = MAX_DOMAINS;
   const errors = [];
   let loaded = 0;
   let wanted = 0;
@@ -156,7 +205,17 @@ async function updateLists() {
       }
       text += decoder.decode();
       if (!def.headerCheck(text.slice(0, 4096))) throw new Error("Unexpected filter list");
-      const out = { net: [], generic: [], hosts: Object.create(null), hostCount: 0, domains: new Set(), seen: new Set() };
+      const out = {
+        net: [],
+        allow: [],
+        generic: [],
+        hosts: Object.create(null),
+        exceptions: Object.create(null),
+        hostCount: 0,
+        excCount: 0,
+        domains: new Set(),
+        seen: new Set()
+      };
       parseList(text, out);
       if (out.domains.size + out.net.length + out.generic.length + out.hostCount < def.minItems) {
         throw new Error("Incomplete filter list");
@@ -169,8 +228,13 @@ async function updateLists() {
       const filters = out.net.slice(0, remaining);
       remaining -= filters.length;
       for (const filter of filters) rules.push({ ...filter, source: key });
+      const allows = out.allow.slice(0, allowRemaining);
+      allowRemaining -= allows.length;
+      for (const allowRule of allows) rules.push({ ...allowRule, source: key });
+
       networkCount += domains.length + filters.length;
-      cosmetic[key] = { generic: out.generic, hosts: out.hosts };
+      allowCount += allows.length;
+      cosmetic[key] = { generic: out.generic, hosts: out.hosts, exceptions: out.exceptions };
       cosmeticCount += out.generic.length + out.hostCount;
       loaded++;
     } catch (e) {
@@ -185,7 +249,7 @@ async function updateLists() {
     await chrome.storage.local.set({
       listRules: [],
       listCosmetic: {},
-      listsInfo: { updated: Date.now(), net: 0, cosmetic: 0, errors: [] }
+      listsInfo: { updated: Date.now(), net: 0, allow: 0, cosmetic: 0, errors: [] }
     });
     return;
   }
@@ -205,6 +269,7 @@ async function updateLists() {
       source,
       complete: errors.length === 0,
       net: networkCount,
+      allow: allowCount,
       cosmetic: cosmeticCount,
       errors
     }

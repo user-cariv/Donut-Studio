@@ -17,7 +17,7 @@
 
   window.addEventListener("donut-popup-policy", ({ detail }) => {
     if (!detail || typeof detail.enabled !== "boolean" || typeof detail.pauseUntil !== "number") return;
-    enabled = detail.enabled;
+    enabled = detail.enabled && (typeof detail.ads === "boolean" ? detail.ads : true);
     pauseUntil = detail.pauseUntil;
   });
 
