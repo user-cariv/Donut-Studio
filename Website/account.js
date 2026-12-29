@@ -351,6 +351,7 @@
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
     help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2-2.3 3.4"/><path d="M12 17h.01"/></svg>',
     signout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>',
+    signin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>',
     card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>',
     image: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5L5 20"/></svg>',
     camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
@@ -663,7 +664,6 @@
 
   const openDropdown = (triggerEl) => {
     const signedUser = readAccount();
-    if (!signedUser) return;
     if (!dropdown.hidden && activeTriggerEl === triggerEl) {
       closeDropdown();
       return;
@@ -674,18 +674,37 @@
     activeTriggerEl?.setAttribute("aria-expanded", "true");
 
     const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    const displayTitle = signedUser.username || signedUser.name || "Account";
-    const avatarInfo = signedUser.avatar || getUserAvatarInfo(authUser);
     const menuItems = getSiteItems();
-
-    dropdown.innerHTML = `
-      <div class="account-dd-head">
-        <button type="button" class="account-dd-avatar account-dd-avatar-btn" data-dd-action="logo" title="Change account logo" aria-label="Change account logo">${renderAvatarMarkup(avatarInfo)}<span class="account-dd-avatar-edit" aria-hidden="true">${DD_ICONS.camera}</span></button>
+    const headHtml = signedUser
+      ? (() => {
+          const displayTitle = signedUser.username || signedUser.name || "Account";
+          const avatarInfo = signedUser.avatar || getUserAvatarInfo(authUser);
+          return `<button type="button" class="account-dd-avatar account-dd-avatar-btn" data-dd-action="logo" title="Change account logo" aria-label="Change account logo">${renderAvatarMarkup(avatarInfo)}<span class="account-dd-avatar-edit" aria-hidden="true">${DD_ICONS.camera}</span></button>
         <div class="account-dd-meta">
           <strong>${escHtml(displayTitle)}</strong>
           <span>${escHtml(signedUser.email || "")}</span>
           <em class="account-dd-badge">Donut Studio Account</em>
-        </div>
+        </div>`;
+        })()
+      : `<div class="account-dd-avatar account-dd-avatar-guest" aria-hidden="true">${DD_ICONS.user}</div>
+        <div class="account-dd-meta">
+          <strong>Guest</strong>
+          <span>Sign in to sync your account</span>
+          <em class="account-dd-badge">Donut Studio Account</em>
+        </div>`;
+    const footerHtml = signedUser
+      ? `<button class="account-dd-item account-dd-signout" type="button" role="menuitem" data-dd-action="signout">
+        <span class="account-dd-ico" aria-hidden="true">${DD_ICONS.signout}</span>
+        <span class="account-dd-lbl">Sign Out</span>
+      </button>`
+      : `<button class="account-dd-item account-dd-signin" type="button" role="menuitem" data-dd-action="signin">
+        <span class="account-dd-ico" aria-hidden="true">${DD_ICONS.signin}</span>
+        <span class="account-dd-lbl">Sign In</span>
+      </button>`;
+
+    dropdown.innerHTML = `
+      <div class="account-dd-head">
+        ${headHtml}
       </div>
       <div class="account-dd-sep" role="separator"></div>
       <div class="account-dd-list">
@@ -695,10 +714,7 @@
         ).join("")}
       </div>
       <div class="account-dd-sep" role="separator"></div>
-      <button class="account-dd-item account-dd-signout" type="button" role="menuitem" data-dd-action="signout">
-        <span class="account-dd-ico" aria-hidden="true">${DD_ICONS.signout}</span>
-        <span class="account-dd-lbl">Sign Out</span>
-      </button>
+      ${footerHtml}
     `;
 
     const fallbackImg = dropdown.querySelector("[data-avatar-fallback]");
@@ -1344,7 +1360,8 @@
     button.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopPropagation();
-      open("create", false, button);
+      if (settingsPage && readAccount()) return;
+      openDropdown(button);
     });
   });
   accountLinks.forEach((link) => {
@@ -1367,10 +1384,14 @@
     if (!item) return;
     const action = item.dataset.ddAction;
     closeDropdown();
-    if (action === "settings") {
-      window.location.assign(getSettingsUrl());
-    } else if (action === "subscription") {
+    const isSignedIn = Boolean(readAccount());
+    // Allow Pricing without signing in; all other account actions prompt Sign In / Create Account for guests
+    if (action === "subscription") {
       window.location.assign(getSubscriptionUrl());
+    } else if (action === "signin" || !isSignedIn) {
+      open("signin", false, null);
+    } else if (action === "settings") {
+      window.location.assign(getSettingsUrl());
     } else if (action === "billing") {
       window.location.assign(getBillingUrl());
     } else if (action === "watch:history") {

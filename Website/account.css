@@ -159,6 +159,11 @@ body.dark-mode .account-sub-meta,:root[data-theme="dark"] .account-sub-meta,body
 .account-dd-signout{color:#c93b2b}
 .account-dd-signout .account-dd-ico{opacity:1}
 .account-dd-signout:hover,.account-dd-signout:focus-visible{background:rgba(255,69,58,.11)}
+.account-dd-signin{color:#1684e8}
+.account-dd-signin .account-dd-ico{opacity:1}
+.account-dd-signin:hover,.account-dd-signin:focus-visible{background:rgba(22,132,232,.12)}
+.account-dd-avatar-guest{background:rgba(12,13,18,.1);color:rgba(12,13,18,.78)}
+.account-dd-avatar-guest svg{width:22px;height:22px}
 body.dark-mode .account-dropdown,:root[data-theme="dark"] .account-dropdown,body[data-donut-ai-theme="dark"] .account-dropdown{background:rgba(24,26,32,.84);border-color:rgba(255,255,255,.16);box-shadow:0 24px 64px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.18);color:#f5f7ff}
 body.dark-mode .account-dd-meta span,:root[data-theme="dark"] .account-dd-meta span,body[data-donut-ai-theme="dark"] .account-dd-meta span{color:rgba(235,238,248,.66)}
 body.dark-mode .account-dd-badge,:root[data-theme="dark"] .account-dd-badge,body[data-donut-ai-theme="dark"] .account-dd-badge{background:rgba(255,255,255,.14);color:#e4e8f4}
@@ -166,6 +171,9 @@ body.dark-mode .account-dd-sep,:root[data-theme="dark"] .account-dd-sep,body[dat
 body.dark-mode .account-dd-item:hover,body.dark-mode .account-dd-item:focus-visible,:root[data-theme="dark"] .account-dd-item:hover,:root[data-theme="dark"] .account-dd-item:focus-visible,body[data-donut-ai-theme="dark"] .account-dd-item:hover,body[data-donut-ai-theme="dark"] .account-dd-item:focus-visible{background:rgba(255,255,255,.11)}
 body.dark-mode .account-dd-signout,:root[data-theme="dark"] .account-dd-signout,body[data-donut-ai-theme="dark"] .account-dd-signout{color:#ff7b72}
 body.dark-mode .account-dd-signout:hover,body.dark-mode .account-dd-signout:focus-visible,:root[data-theme="dark"] .account-dd-signout:hover,:root[data-theme="dark"] .account-dd-signout:focus-visible,body[data-donut-ai-theme="dark"] .account-dd-signout:hover,body[data-donut-ai-theme="dark"] .account-dd-signout:focus-visible{background:rgba(255,69,58,.16)}
+body.dark-mode .account-dd-signin,:root[data-theme="dark"] .account-dd-signin,body[data-donut-ai-theme="dark"] .account-dd-signin{color:#58a6ff}
+body.dark-mode .account-dd-signin:hover,body.dark-mode .account-dd-signin:focus-visible,:root[data-theme="dark"] .account-dd-signin:hover,:root[data-theme="dark"] .account-dd-signin:focus-visible,body[data-donut-ai-theme="dark"] .account-dd-signin:hover,body[data-donut-ai-theme="dark"] .account-dd-signin:focus-visible{background:rgba(88,166,255,.16)}
+body.dark-mode .account-dd-avatar-guest,:root[data-theme="dark"] .account-dd-avatar-guest,body[data-donut-ai-theme="dark"] .account-dd-avatar-guest{background:rgba(255,255,255,.12);color:rgba(255,255,255,.88)}
 @media(max-width:760px){.account-trigger{min-height:36px;padding:0 12px;font-size:12px}.account-trigger[data-signed-in="true"]{min-width:86px;max-width:min(38vw,176px)!important;padding:0 11px 0 5px!important;gap:6px}.account-trigger-avatar{width:24px;height:24px}.account-dialog{padding:26px 21px;border-radius:24px}.account-layer{padding:12px}.hub-nav{display:grid;height:auto;min-height:0;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand actions" "links links";align-items:center;gap:8px 10px}.hub-nav>.hub-brand{grid-area:brand;min-width:0}.hub-nav nav{grid-area:links;display:flex;width:100%;justify-content:space-between;gap:8px;padding:5px 0 2px;font-size:12px}.hub-nav>.account-actions{grid-area:actions}}
 @media(max-width:760px){.hub-support{width:min(100% - 32px,560px);margin-bottom:80px;padding:25px;grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.account-dialog{animation:none}.account-trigger{transition:none}}

@@ -7,7 +7,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#06070c">
   <meta name="description" content="Manage your Donut Watch billing details, payment methods, and invoices.">
-  <title>Billing &amp; Subscription · Donut Watch</title>
+  <title>Billing &amp; Subscription Â· Donut Watch</title>
   <link rel="icon" type="image/png" sizes="512x512" href="donut-watch-icon-512.png?v=3">
   <link rel="icon" type="image/png" sizes="192x192" href="donut-watch-icon-192.png?v=3">
   <link rel="icon" type="image/png" sizes="32x32" href="donut-watch-icon-32.png?v=3">
@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="account.css?v=avatar-3">
+  <link rel="stylesheet" href="account.css?v=avatar-4">
   <link rel="stylesheet" href="donut-ai.css?v=8">
   <link rel="stylesheet" href="billing.css?v=24">
 </head>
@@ -60,14 +60,14 @@
 
   <main class="bill-main">
     <a class="bill-back" id="bill-back" href="watch/">
-      <span aria-hidden="true">←</span>
+      <span aria-hidden="true">â†</span>
       <span id="bill-back-label">Back to Donut Watch</span>
     </a>
 
     <section class="bill-hero" aria-labelledby="bill-title">
-      <span class="bill-early-pill"><i></i> ₹30/month · Paid By Donut Studio</span>
+      <span class="bill-early-pill"><i></i> â‚¹30/month Â· Paid By Donut Studio</span>
       <h1 id="bill-title">Billing &amp; Subscription.</h1>
-      <p class="bill-subtitle">All current and new Donut Studio accounts include the ₹30/month All Inclusive plan — Paid By Donut Studio.</p>
+      <p class="bill-subtitle">All current and new Donut Studio accounts include the â‚¹30/month All Inclusive plan â€” Paid By Donut Studio.</p>
     </section>
 
     <div class="bill-grid">
@@ -75,13 +75,13 @@
         <div class="bill-card-head">
           <div>
             <span class="bill-kicker">Current Plan</span>
-            <h2 id="plan-title">All Inclusive · Monthly</h2>
+            <h2 id="plan-title">All Inclusive Â· Monthly</h2>
           </div>
-          <span class="bill-price"><strong>₹30</strong><small>/month</small></span>
+          <span class="bill-price"><strong>â‚¹30</strong><small>/month</small></span>
         </div>
-        <p class="bill-copy">Your ₹30/month All Inclusive plan (Anime, Cinema, Cartoons &amp; Sports) is active and Paid By Donut Studio across Desktop, Mobile, and Smart TV.</p>
+        <p class="bill-copy">Your â‚¹30/month All Inclusive plan (Anime, Cinema, Cartoons &amp; Sports) is active and Paid By Donut Studio across Desktop, Mobile, and Smart TV.</p>
         <div class="bill-actions">
-          <a class="bill-btn bill-btn-primary" id="bill-plans-link" href="subscription/">View Pricing Plans →</a>
+          <a class="bill-btn bill-btn-primary" id="bill-plans-link" href="subscription/">View Pricing Plans â†’</a>
           <a class="bill-btn bill-btn-ghost" href="account-settings/">Account Settings</a>
         </div>
       </section>
@@ -91,10 +91,10 @@
         <h2 id="details-title">Billing Details</h2>
         <div class="bill-rows" id="bill-account-rows">
           <div class="bill-row"><span>Name</span><strong id="bill-user-name">Sign in to view</strong></div>
-          <div class="bill-row"><span>Email</span><strong id="bill-user-email">—</strong></div>
-          <div class="bill-row"><span>Currency</span><strong id="bill-currency-label">INR (₹)</strong></div>
+          <div class="bill-row"><span>Email</span><strong id="bill-user-email">â€”</strong></div>
+          <div class="bill-row"><span>Currency</span><strong id="bill-currency-label">INR (â‚¹)</strong></div>
           <div class="bill-row"><span>Payment Method Used</span><strong id="bill-method-used">Paid By Donut Studio</strong></div>
-          <div class="bill-row"><span>Status</span><strong class="is-mint">Active · Paid By Donut Studio</strong></div>
+          <div class="bill-row"><span>Status</span><strong class="is-mint">Active Â· Paid By Donut Studio</strong></div>
         </div>
       </section>
 
@@ -118,10 +118,10 @@
 
         <!-- Step 1: Mode selector (all 4 options: UPI Active + 3 Coming Soon) -->
         <div id="bill-mode-wrap" hidden>
-          <button type="button" class="bill-link-back bill-back-top" id="bill-back-to-summary">← Back to Payment Method</button>
+          <button type="button" class="bill-link-back bill-back-top" id="bill-back-to-summary">â† Back to Payment Method</button>
           <div class="bill-methods bill-mode-grid" id="bill-mode-step">
             <button type="button" class="bill-method bill-mode-btn is-active" id="bill-select-upi">
-              <span class="bill-method-ico" aria-hidden="true">₹</span>
+              <span class="bill-method-ico" aria-hidden="true">â‚¹</span>
               <div>
                 <strong>UPI</strong>
                 <span id="bill-user-method-sub">Pay via QR code (instant launch)</span>
@@ -129,7 +129,7 @@
               <span class="bill-tag is-active">Active</span>
             </button>
             <div class="bill-method is-disabled" aria-disabled="true">
-              <span class="bill-method-ico" aria-hidden="true">⌂</span>
+              <span class="bill-method-ico" aria-hidden="true">âŒ‚</span>
               <div>
                 <strong>Bank Payment</strong>
                 <span>NetBanking &amp; direct transfer</span>
@@ -137,12 +137,12 @@
               <span class="bill-tag is-soon-accent">Coming Soon</span>
             </div>
             <div class="bill-method is-disabled" aria-disabled="true">
-              <span class="bill-method-ico" aria-hidden="true">▣</span>
+              <span class="bill-method-ico" aria-hidden="true">â–£</span>
               <div><strong>Credit &amp; Debit Cards</strong><span>Visa, Mastercard, RuPay</span></div>
               <span class="bill-tag">Coming Soon</span>
             </div>
             <div class="bill-method is-disabled" aria-disabled="true">
-              <span class="bill-method-ico" aria-hidden="true">◈</span>
+              <span class="bill-method-ico" aria-hidden="true">â—ˆ</span>
               <div><strong>Wallets</strong><span>Paytm &amp; Amazon Pay</span></div>
               <span class="bill-tag">Coming Soon</span>
             </div>
@@ -151,17 +151,17 @@
 
         <!-- Step 2: UPI QR Code (hidden until user selects UPI) -->
         <div class="bill-upi-step" id="bill-upi-step" hidden>
-          <button type="button" class="bill-link-back" id="bill-back-to-modes">← Change payment mode</button>
+          <button type="button" class="bill-link-back" id="bill-back-to-modes">â† Change payment mode</button>
 
           <div class="bill-qr-center">
             <div class="bill-qr-box" id="bill-qr-box" aria-label="UPI payment QR code"></div>
-            <div class="bill-qr-caption" id="bill-qr-caption">All Inclusive · Yearly · ₹120</div>
+            <div class="bill-qr-caption" id="bill-qr-caption">All Inclusive Â· Yearly Â· â‚¹120</div>
             <p class="bill-qr-help">Scan this QR code using GPay, PhonePe, Paytm, FamPay, or BHIM on your phone.</p>
           </div>
 
           <!-- Mobile-only: Direct UPI App launch + Enter your UPI ID -->
           <div class="bill-mobile-pay">
-            <a class="bill-btn bill-btn-primary bill-upi-open" id="bill-upi-link" href="upi://pay">Open UPI App &amp; Pay →</a>
+            <a class="bill-btn bill-btn-primary bill-upi-open" id="bill-upi-link" href="upi://pay">Open UPI App &amp; Pay â†’</a>
             <div class="bill-or"><span>OR</span></div>
             <form class="bill-user-upi-form" id="bill-user-upi-form" novalidate>
               <label for="bill-user-upi-input">Enter your UPI ID</label>
@@ -173,7 +173,7 @@
             </form>
           </div>
 
-          <!-- Honest UTR confirmation submission (records Pending Verification — never fakes auto-confirm) -->
+          <!-- Honest UTR confirmation submission (records Pending Verification â€” never fakes auto-confirm) -->
           <form class="bill-utr-form" id="bill-utr-form" novalidate>
             <label for="bill-utr-input">Completed payment? Enter your details &amp; 12-digit UPI UTR</label>
             <div class="bill-pay-fields">
@@ -221,7 +221,7 @@
       <span class="foot-item">Small apps. Big relief.</span>
       <a class="foot-link" href="./#apps">Explore all Donut Studio apps</a>
       <a class="foot-link" href="https://www.youtube.com/@Meet_Donut" target="_blank" rel="noopener" aria-label="Donut Studio on YouTube (@Meet_Donut)"><svg width="22" height="16" viewBox="0 0 28 20" aria-hidden="true" focusable="false"><rect width="28" height="20" rx="5" fill="#ff0033"/><path d="M11.5 5.5v9l8-4.5z" fill="#fff"/></svg><span>YouTube</span></a>
-      <span class="foot-item">© 2026 Donut Studio</span>
+      <span class="foot-item">Â© 2026 Donut Studio</span>
     </div>
   </footer>
 
@@ -237,7 +237,7 @@
   <script src="supabase-config.js?v=auth-2" defer></script>
   <script src="vendor/supabase-js-2.119.2.js" defer></script>
   <script src="vendor/qrcode.js" defer></script>
-  <script src="account.js?v=sync-33" defer></script>
+  <script src="account.js?v=sync-34" defer></script>
   <script src="donut-currency.js?v=1" defer></script>
   <script src="billing.js?v=20" defer></script>
   <script src="donut-ai.js?v=11" defer></script>
