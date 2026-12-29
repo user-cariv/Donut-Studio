@@ -135,7 +135,8 @@ async function syncStaticRulesets(s, on) {
     easylist: on && s.ads && s.lists.easylist,
     easyprivacy: on && s.trackers && s.lists.easyprivacy,
     annoyances: on && (s.cookies || s.ads) && s.lists.fanboy,
-    ublock: on && s.ads && (s.lists.ublock || s.lists.badware)
+    ublock: on && s.ads && (s.lists.ublock || s.lists.badware),
+    threat: on && (s.ads || s.trackers)
   };
   const enableRulesetIds = [];
   const disableRulesetIds = [];

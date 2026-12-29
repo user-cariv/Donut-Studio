@@ -54,7 +54,7 @@ public sealed class ProtectionController
         _housekeeping = new Timer(_ =>
         {
             Stats.Save();
-            if (DateTime.Now - S.ListsUpdated > TimeSpan.FromHours(24) && (S.UseStevenBlack || S.UseAdGuard))
+            if (DateTime.Now - S.ListsUpdated > TimeSpan.FromHours(24) && (S.UseStevenBlack || S.UseAdGuard || S.UseHaGeZiPro || S.UseThreatIntel))
                 _ = UpdateListsAsync();
         }, null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
 
@@ -122,6 +122,7 @@ public sealed class ProtectionController
                     server.Dispose();
                     return false;
                 }
+                _upstream.SetDoH(S.UseDoH);
                 _upstream.SetServers(BuildUpstream());
                 DnsConfigurator.ApplyAll(S);
             }
@@ -174,6 +175,7 @@ public sealed class ProtectionController
             try
             {
                 if (!DnsConfigurator.Prepare(S)) return;
+                _upstream.SetDoH(S.UseDoH);
                 _upstream.SetServers(BuildUpstream());
                 DnsConfigurator.ApplyAll(S);
             }
@@ -241,6 +243,8 @@ public sealed class ProtectionController
         var ids = new List<string>();
         if (S.UseStevenBlack) ids.Add("stevenblack");
         if (S.UseAdGuard) ids.Add("adguard");
+        if (S.UseHaGeZiPro) ids.Add("hagezi-pro");
+        if (S.UseThreatIntel) ids.Add("hagezi-tif");
         return ids;
     }
 

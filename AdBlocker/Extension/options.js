@@ -78,7 +78,19 @@ function renderDash(s) {
     const b = document.createElement("b");
     b.textContent = host;
     const sp = document.createElement("span");
-    sp.textContent = fmt(n);
+    sp.style.cssText = "display:flex;align-items:center;gap:8px;";
+    const cnt = document.createElement("em");
+    cnt.style.fontStyle = "normal";
+    cnt.textContent = fmt(n);
+    const allowBtn = document.createElement("button");
+    allowBtn.textContent = "Allow";
+    allowBtn.title = "Whitelist " + host;
+    allowBtn.style.cssText = "border:0;cursor:pointer;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.10);color:rgba(255,255,255,.85);";
+    allowBtn.addEventListener("click", async () => {
+      const cur = (await chrome.storage.local.get({ whitelist: [] })).whitelist;
+      if (!cur.includes(host)) chrome.storage.local.set({ whitelist: [...cur, host] });
+    });
+    sp.append(cnt, allowBtn);
     const bar = document.createElement("div");
     bar.className = "bar";
     const i = document.createElement("i");

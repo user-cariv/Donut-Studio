@@ -52,7 +52,12 @@
     "#taboola-below-article", '[id^="taboola-"]', ".taboola", ".trc_rbox_container",
     ".OUTBRAIN", ".outbrain-widget", ".ob-widget", ".mgbox", '[id^="ScriptRoot"]',
     '[id^="M"][id*="ScriptRoot"]', ".revcontent", '[id^="rcjsload_"]', ".zergnet-widget",
-    ".adskeeper-widget", ".exoclick-banner", ".push-notification-prompt"
+    ".adskeeper-widget", ".exoclick-banner", ".push-notification-prompt",
+    '[id*="ad-slot"]', '[class*="ad-slot"]', '[id*="ad_banner"]', '[class*="ad_banner"]',
+    '[id*="ad-wrapper"]', '[class*="ad-wrapper"]', '[id*="ad_iframe"]', '[class*="ad_iframe"]',
+    '[data-testid*="ad-"]', '[aria-label="Advertisement"]', '[aria-label="Sponsored"]',
+    'iframe[src*="/ads?"]', 'iframe[src*="/banner?"]', 'iframe[src*="/popunder"]',
+    'a[target="_blank"][rel*="sponsored"]'
   ];
 
   const COOKIE = [
@@ -153,7 +158,7 @@
           el.style.setProperty("pointer-events", "none", "important");
         }
       }
-      // Safe procedural hiding for explicitly labeled ad/sponsored widgets
+      // Safe procedural hiding for explicitly labeled ad/sponsored widgets & social promoted posts
       if (s.cosmetic) {
         const adCards = document.querySelectorAll('aside, [data-ad], [data-sponsored], div[class*="sponsored-"], div[class*="ad-card"]');
         for (const card of adCards) {
@@ -165,6 +170,34 @@
             card.dataset.donutAdChecked = "1";
             card.style.setProperty("display", "none", "important");
           }
+        }
+        // Reddit, X/Twitter, LinkedIn & streaming feed promoted-post cleanup
+        if (/(^|\.)reddit\.com$/i.test(host)) {
+          document.querySelectorAll("shreddit-ad-post, .promotedlink, [data-testid='ad-post']").forEach((el) => {
+            el.style.setProperty("display", "none", "important");
+          });
+        } else if (/(^|\.)(x\.com|twitter\.com)$/i.test(host)) {
+          document.querySelectorAll("article[data-testid='tweet']").forEach((tweet) => {
+            if (tweet.dataset.donutAdChecked) return;
+            const spans = tweet.querySelectorAll("span");
+            for (const sp of spans) {
+              if (sp.textContent === "Ad" || sp.textContent === "Promoted") {
+                tweet.dataset.donutAdChecked = "1";
+                const cell = tweet.closest("[data-testid='cellInnerDiv']") || tweet;
+                cell.style.setProperty("display", "none", "important");
+                break;
+              }
+            }
+          });
+        } else if (/(^|\.)linkedin\.com$/i.test(host)) {
+          document.querySelectorAll(".feed-shared-update-v2, .occludable-update").forEach((card) => {
+            if (card.dataset.donutAdChecked) return;
+            const sub = card.querySelector(".update-components-actor__sub-description, .feed-shared-actor__sub-description");
+            if (sub && /\bPromoted\b/.test(sub.textContent || "")) {
+              card.dataset.donutAdChecked = "1";
+              card.style.setProperty("display", "none", "important");
+            }
+          });
         }
       }
     } catch {}
