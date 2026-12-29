@@ -1454,7 +1454,7 @@ body.smartwatch-mode .player-sheet.has-stream .player-heading-toggle{display:non
 .party-send-button svg{width:15px;height:15px;display:block;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 .party-fullscreen{top:max(72px,calc(env(safe-area-inset-top,0px) + 58px));right:16px;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 88px)}
 .party-fullscreen .party-card{padding:12px 14px}
-@media(max-width:700px){.party-layer{width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 90px)}.party-fullscreen{right:10px;max-height:calc(100dvh - 84px)}}
+@media(max-width:700px){body:not(.party-docked) .party-layer{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(368px,calc(100vw - 20px))!important;max-height:calc(100dvh - 108px)}body:not(.party-docked) .party-fullscreen{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(368px,calc(100vw - 20px))!important;max-height:calc(100dvh - 84px)}.party-screen-stage{width:100vw;height:100dvh}}
 /* A solo watcher gets a full-width camera tile instead of an empty second column. */
 .party-call-grid:has(.party-call-tile:only-child) .party-call-tile{grid-column:1/-1;aspect-ratio:2.05}
 body.party-docked .party-call-grid:has(.party-call-tile:only-child) .party-call-tile{aspect-ratio:1.8}

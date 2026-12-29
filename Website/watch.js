@@ -801,8 +801,8 @@
     if (!sdp || typeof sdp !== "string" || !party.screenSharerId) return sdp;
     const maxBps = partyScreenPerViewerBps();
     const maxKbps = Math.round(maxBps / 1000);
-    const startKbps = Math.min(maxKbps, Math.max(4000, Math.round(maxKbps * 0.45)));
-    const minKbps = Math.min(startKbps, 2500);
+    const startKbps = Math.min(maxKbps, Math.max(8000, Math.round(maxKbps * 0.5)));
+    const minKbps = Math.min(startKbps, 4000);
     const targetMid = String(pc?._dwScreenVideoTransceiver?.mid ?? pc?._dwRemoteScreenVideoMid ?? "");
     const sections = sdp.split(/(?=m=)/);
     let videoCount = 0;
@@ -892,11 +892,11 @@
         if (!params.encodings || !params.encodings.length) params.encodings = [{}];
         if (partyIsScreenSender(pc, sender)) {
           if (kind === "video") {
-            // Maximum crispness 1080p 60fps: never scale resolution down, high priority, uncapped 60fps
-            params.degradationPreference = "maintain-resolution";
+            // Prioritize smooth constant 60 FPS without dropping frames, high priority, full resolution scale
+            params.degradationPreference = "maintain-framerate";
             params.encodings[0].scaleResolutionDownBy = 1;
             params.encodings[0].maxBitrate = screenVideoBitrate;
-            delete params.encodings[0].maxFramerate;
+            params.encodings[0].maxFramerate = 60;
             params.encodings[0].priority = "high";
             params.encodings[0].networkPriority = "high";
           } else if (kind === "audio") {
@@ -1507,15 +1507,23 @@
         toast("Only the Donut Watch tab can be screen shared.");
         return;
       }
-      // Apply Donut Launcher 1080p 60fps capture settings
+      // Prefer locked 60 FPS capture (safe fallback if display/browser cannot force min: 60)
       if ("contentHint" in videoTrack) videoTrack.contentHint = "motion";
       try {
         await videoTrack.applyConstraints({
           width: { ideal: 1920, max: 1920 },
           height: { ideal: 1080, max: 1080 },
-          frameRate: { ideal: 60, max: 60 }
+          frameRate: { min: 60, ideal: 60, max: 60 }
         });
-      } catch {}
+      } catch {
+        try {
+          await videoTrack.applyConstraints({
+            width: { ideal: 1920, max: 1920 },
+            height: { ideal: 1080, max: 1080 },
+            frameRate: { ideal: 60, max: 60 }
+          });
+        } catch {}
+      }
       // Require tab audio on desktop Chromium (matches "only with audio")
       const isDesktopChromium = !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") && /Chrome|Chromium|Edg\//.test(navigator.userAgent || "");
       if (!audioTrack && isDesktopChromium) {
