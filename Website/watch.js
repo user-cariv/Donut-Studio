@@ -208,10 +208,13 @@
       { urls: "stun:stun.l.google.com:19302" },
       { urls: "stun:stun1.l.google.com:19302" },
       { urls: "stun:stun2.l.google.com:19302" },
+      { urls: "stun:stun3.l.google.com:19302" },
+      { urls: "stun:stun4.l.google.com:19302" },
       { urls: "stun:stun.cloudflare.com:3478" },
+      { urls: "stun:global.stun.twilio.com:3478" },
       ...(Array.isArray(window.DONUT_TURN_SERVERS) ? window.DONUT_TURN_SERVERS : [])
     ],
-    iceCandidatePoolSize: 8
+    iceCandidatePoolSize: 10
   };
   const PARTY_AUDIO_CONSTRAINTS = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 }, sampleSize: 16 };
   const PARTY_VIDEO_CONSTRAINTS = { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: "user" };
@@ -850,27 +853,28 @@
     return tuned.join("");
   }
   function partyPreferFullHd(pc) {
-    // Prefer hardware-accelerated H.264 High/Main profiles for crisp 1080p 60fps screen share,
-    // while keeping VP9/AV1/VP8 available as automatic fallbacks.
+    // Only apply H.264 High/Main preference on the dedicated screen-share video transceiver,
+    // intersected with receiver codecs so cross-browser mic/cam calls (Chrome <-> Safari/Firefox) never fail.
+    if (!pc?._dwScreenVideoTransceiver || pc._dwScreenVideoTransceiver.stopped) return;
     try {
-      const codecs = RTCRtpSender.getCapabilities?.("video")?.codecs || [];
+      const senderCodecs = RTCRtpSender.getCapabilities?.("video")?.codecs || [];
+      const recvCodecs = RTCRtpReceiver.getCapabilities?.("video")?.codecs || [];
+      const recvSet = new Set(recvCodecs.map(c => `${c.mimeType?.toLowerCase()}|${String(c.sdpFmtpLine || "").toLowerCase()}`));
+      const codecs = recvCodecs.length ? senderCodecs.filter(c => recvSet.has(`${c.mimeType?.toLowerCase()}|${String(c.sdpFmtpLine || "").toLowerCase()}`)) : senderCodecs;
+      const list = codecs.length ? codecs : senderCodecs;
       const h264Rank = c => {
         const fmtp = String(c.sdpFmtpLine || "").toLowerCase();
         const pm1 = fmtp.includes("packetization-mode=1") ? 0 : 10;
-        if (fmtp.includes("profile-level-id=64")) return pm1 + 1; // High
-        if (fmtp.includes("profile-level-id=4d")) return pm1 + 2; // Main
-        if (fmtp.includes("profile-level-id=42e0")) return pm1 + 3; // Constrained Baseline
-        if (fmtp.includes("profile-level-id=4200")) return pm1 + 4; // Baseline
+        if (fmtp.includes("profile-level-id=64")) return pm1 + 1;
+        if (fmtp.includes("profile-level-id=4d")) return pm1 + 2;
+        if (fmtp.includes("profile-level-id=42e0")) return pm1 + 3;
+        if (fmtp.includes("profile-level-id=4200")) return pm1 + 4;
         return pm1 + 5;
       };
-      const h264 = codecs.filter(c => c.mimeType?.toLowerCase() === "video/h264").sort((a, b) => h264Rank(a) - h264Rank(b));
+      const h264 = list.filter(c => c.mimeType?.toLowerCase() === "video/h264").sort((a, b) => h264Rank(a) - h264Rank(b));
       if (!h264.length) return;
-      const preferred = [...h264, ...codecs.filter(c => !h264.includes(c))];
-      for (const tr of (pc?.getTransceivers?.() || [])) {
-        if (tr.stopped || tr.receiver?.track?.kind !== "video") continue;
-        if (pc._dwCamTransceiver && tr === pc._dwCamTransceiver) continue;
-        tr.setCodecPreferences?.(preferred);
-      }
+      const preferred = [...h264, ...list.filter(c => !h264.includes(c))];
+      pc._dwScreenVideoTransceiver.setCodecPreferences?.(preferred);
     } catch {}
   }
   function partyTuneReceiverLatency(receiver, isScreen = false) {
@@ -1364,8 +1368,14 @@
     await applyPartySenderQuality(pc);
     return needsOffer;
   }
+  function partyNeedsScreenSync(pc) {
+    if (!pc || party.screenSharerId !== party.selfId || !party.screenLocalVideo) return false;
+    const vidOk = Boolean(pc._dwScreenVideoTransceiver && !pc._dwScreenVideoTransceiver.stopped && pc._dwScreenVideoTransceiver.sender?.track === party.screenLocalVideo);
+    const audOk = !party.screenLocalAudio || Boolean(pc._dwScreenAudioTransceiver && !pc._dwScreenAudioTransceiver.stopped && pc._dwScreenAudioTransceiver.sender?.track === party.screenLocalAudio);
+    return !(vidOk && audOk);
+  }
   async function partySyncScreenToPeer(peerId, pc) {
-    if (!pc || party.screenSharerId !== party.selfId || !party.screenLocalVideo) return;
+    if (!partyNeedsScreenSync(pc)) return;
     if (pc.signalingState !== "stable") {
       party.pendingRenegotiate.add(peerId);
       return;
@@ -1723,13 +1733,14 @@
         void partyAttachLocalTracks(pc, false);
         partyRebalanceAllSenders();
         partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
-        if (party.screenSharerId === party.selfId && party.screenLocalVideo) {
+        if (party.screenSharerId === party.selfId && party.screenLocalVideo && partyNeedsScreenSync(pc)) {
           void partySyncScreenToPeer(member.id, pc);
         }
       } else if (st === "failed" || st === "disconnected") {
         const tries = party.iceRetries.get(member.id) || 0;
-        if (tries < 3 && party.selfId.localeCompare(member.id) < 0 && !party.iceTimers.has(member.id)) {
-          const waitMs = st === "failed" ? (tries === 0 ? 300 : tries * 2000) : 2500;
+        const canRestart = party.selfId.localeCompare(member.id) < 0 || (st === "failed" && tries >= 1);
+        if (tries < 4 && canRestart && !party.iceTimers.has(member.id)) {
+          const waitMs = st === "failed" ? (tries === 0 ? 400 : Math.min(4000, tries * 1500)) : 2500;
           const tid = setTimeout(() => {
             party.iceTimers.delete(member.id);
             if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.connectionState === "closed") return;
@@ -1738,8 +1749,23 @@
             void partySendOffer(member.id, pc, true);
           }, waitMs);
           party.iceTimers.set(member.id, tid);
-        } else if (tries >= 3) {
-          partySetStatusText("One friend's connection dropped. Strict mobile/NAT firewalls may require a TURN server.");
+        } else if (tries >= 4) {
+          partySetStatusText("Direct call blocked by friend's network/NAT (TURN server required for strict Wi-Fi/mobile networks).");
+        }
+      }
+    };
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === "failed" && pc.connectionState !== "failed" && pc.connectionState !== "closed") {
+        const tries = party.iceRetries.get(member.id) || 0;
+        if (tries < 4 && !party.iceTimers.has(member.id)) {
+          const tid = setTimeout(() => {
+            party.iceTimers.delete(member.id);
+            if (!party.peers.has(member.id) || pc.connectionState === "connected" || pc.connectionState === "closed") return;
+            party.iceRetries.set(member.id, tries + 1);
+            partySetStatusText("Reconnecting call…");
+            void partySendOffer(member.id, pc, true);
+          }, 500);
+          party.iceTimers.set(member.id, tid);
         }
       }
     };
@@ -1789,7 +1815,6 @@
         await partyAttachLocalTracks(pc, false);
         const queued = party.pendingIce.get(payload.from) || []; party.pendingIce.delete(payload.from);
         for (const candidate of queued) { try { await pc.addIceCandidate(candidate); } catch {} }
-        partyPreferFullHd(pc);
         const answer = await pc.createAnswer();
         const tuned = { type: answer.type, sdp: partyTuneScreenVideoSdp(preferHighQualityOpus(answer.sdp), pc) };
         try {
@@ -1800,7 +1825,7 @@
         const localAns = { type: pc.localDescription?.type || answer.type, sdp: pc.localDescription?.sdp || answer.sdp };
         partySignal(payload.from, { type: "answer", sdp: localAns });
         partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
-        if (party.screenSharerId === party.selfId && party.screenLocalVideo && pc.signalingState === "stable") {
+        if (party.screenSharerId === party.selfId && party.screenLocalVideo && pc.signalingState === "stable" && partyNeedsScreenSync(pc)) {
           void partySyncScreenToPeer(payload.from, pc);
         }
       } else if (data.type === "answer") {
