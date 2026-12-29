@@ -66,8 +66,8 @@ if ($BlockerOnly) {
     foreach ($route in 'ad-blocker.html','ad-blocker/index.html') {
         $path = Join-Path $site $route
         $html = Get-Content -LiteralPath $path -Raw
-        $html = $html -replace 'ad-blocker/windows/[0-9.]+/Install%20Donut%20Blocker.exe', $windowsLink
-        $html = $html -replace 'ad-blocker/extension/donut-adblocker-[0-9.]+[.]zip', $extensionLink
+        $html = $html -replace 'ad-blocker/windows/(?:latest\.exe|[0-9.]+/Install%20Donut%20Blocker\.exe)', $windowsLink
+        $html = $html -replace 'ad-blocker/extension/(?:latest\.zip|donut-adblocker-[0-9.]+\.zip)', $extensionLink
         if (!$html.Contains($windowsLink) -or !$html.Contains($extensionLink)) { throw "Missing links in $route" }
         Set-Content -LiteralPath $path -Value $html -Encoding utf8
     }
