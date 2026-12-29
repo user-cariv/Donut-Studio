@@ -249,12 +249,12 @@
     return partyIceFetchPromise;
   }
   const PARTY_AUDIO_CONSTRAINTS = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 }, sampleSize: 16 };
-  const PARTY_VIDEO_CONSTRAINTS = { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: "user" };
+  const PARTY_VIDEO_CONSTRAINTS = { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 60, max: 60 }, facingMode: "user" };
   function partyVideoProfile(peerCount = Math.max(1, party.peers.size)) {
-    if (peerCount <= 1) return { maxBitrate: 2500000, maxFramerate: 30, scaleDown: 1, audioBitrate: 128000 };
-    if (peerCount <= 3) return { maxBitrate: 1800000, maxFramerate: 30, scaleDown: 1, audioBitrate: 96000 };
-    if (peerCount <= 5) return { maxBitrate: 900000, maxFramerate: 24, scaleDown: 1.5, audioBitrate: 64000 };
-    return { maxBitrate: 500000, maxFramerate: 20, scaleDown: 2, audioBitrate: 48000 };
+    if (peerCount <= 1) return { maxBitrate: 4500000, maxFramerate: 60, scaleDown: 1, audioBitrate: 128000 };
+    if (peerCount <= 3) return { maxBitrate: 3000000, maxFramerate: 60, scaleDown: 1, audioBitrate: 96000 };
+    if (peerCount <= 5) return { maxBitrate: 1500000, maxFramerate: 30, scaleDown: 1.5, audioBitrate: 64000 };
+    return { maxBitrate: 800000, maxFramerate: 24, scaleDown: 2, audioBitrate: 48000 };
   }
   function partyIsHost() {
     if (party.host) return true;
@@ -849,11 +849,16 @@
     return connectedViewers <= 1 ? PARTY_SCREEN_BUDGET_BPS : Math.max(4500000, Math.floor(PARTY_SCREEN_BUDGET_BPS / connectedViewers));
   }
   function partyTuneScreenVideoSdp(sdp, pc = null) {
-    if (!sdp || typeof sdp !== "string" || !party.screenSharerId) return sdp;
-    const maxBps = partyScreenPerViewerBps();
-    const maxKbps = Math.min(16000, Math.round(maxBps / 1000));
-    const startKbps = Math.min(maxKbps, Math.max(3500, Math.round(maxKbps * 0.4)));
-    const minKbps = Math.min(startKbps, 800);
+    if (!sdp || typeof sdp !== "string") return sdp;
+    const scrMaxBps = partyScreenPerViewerBps();
+    const scrMaxKbps = Math.min(16000, Math.round(scrMaxBps / 1000));
+    const scrStartKbps = Math.min(scrMaxKbps, Math.max(4000, Math.round(scrMaxKbps * 0.45)));
+    const scrMinKbps = Math.min(scrStartKbps, 800);
+    const prof = partyVideoProfile();
+    const camMaxBps = prof.maxBitrate;
+    const camMaxKbps = Math.round(camMaxBps / 1000);
+    const camStartKbps = Math.min(camMaxKbps, Math.max(1800, Math.round(camMaxKbps * 0.5)));
+    const camMinKbps = Math.min(camStartKbps, 400);
     const targetMid = String(pc?._dwScreenVideoTransceiver?.mid ?? pc?._dwRemoteScreenVideoMid ?? "");
     const sections = sdp.split(/(?=m=)/);
     let videoCount = 0;
@@ -862,9 +867,11 @@
       videoCount++;
       const midMatch = sec.match(/a=mid:([^\r\n]+)/);
       const mid = midMatch ? midMatch[1].trim() : "";
-      const isScreenSec = targetMid ? mid === targetMid : videoCount >= 2;
-      if (!isScreenSec) return sec;
-      // Set explicit bandwidth ceiling & fast high-bitrate ramp-up on the screen video m-line only
+      const isScreenSec = Boolean(party.screenSharerId) && (targetMid ? mid === targetMid : videoCount >= 2);
+      const maxBps = isScreenSec ? scrMaxBps : camMaxBps;
+      const maxKbps = isScreenSec ? scrMaxKbps : camMaxKbps;
+      const startKbps = isScreenSec ? scrStartKbps : camStartKbps;
+      const minKbps = isScreenSec ? scrMinKbps : camMinKbps;
       let out = sec.replace(/^b=(AS|TIAS):[^\r\n]*\r?\n/gm, "");
       out = out.replace(/^(c=IN [^\r\n]+\r?\n)/m, `$1b=AS:${maxKbps}\r\nb=TIAS:${maxBps}\r\n`);
       const videoPts = [];
@@ -957,12 +964,12 @@
             params.encodings[0].networkPriority = "high";
           }
         } else if (kind === "video") {
-          params.degradationPreference = "balanced";
+          params.degradationPreference = party.peers.size <= 2 ? "maintain-resolution" : "balanced";
           params.encodings[0].maxBitrate = prof.maxBitrate;
           params.encodings[0].maxFramerate = prof.maxFramerate;
           params.encodings[0].scaleResolutionDownBy = prof.scaleDown;
-          params.encodings[0].priority = "medium";
-          params.encodings[0].networkPriority = "medium";
+          params.encodings[0].priority = "high";
+          params.encodings[0].networkPriority = "high";
         } else if (kind === "audio") {
           params.encodings[0].maxBitrate = prof.audioBitrate;
           params.encodings[0].priority = "high";
@@ -2003,11 +2010,11 @@
         if (party.relayCamBusy || !party.id || !party.media.video || !party.relayPeers.size) return;
         party.relayCamBusy = true;
         const src = document.querySelector("[data-party-self] video")?.videoWidth ? document.querySelector("[data-party-self] video") : party.relayCamVid;
-        void partyRelayCaptureBlobB64(party.relayCamCanvas, src, 320, 240, 8200, [0.78, 0.64, 0.50, 0.38])
+        void partyRelayCaptureBlobB64(party.relayCamCanvas, src, 480, 360, 10500, [0.80, 0.66, 0.52, 0.40])
           .then(res => { if (res && party.media.video && party.relayPeers.size) partyRelayBroadcast({ kind: "cam", from: party.selfId, img: res.img }); })
           .catch(() => {})
           .finally(() => { party.relayCamBusy = false; });
-      }, 220);
+      }, 180);
     } else if (!camTrack && party.relayCamTimer) {
       clearInterval(party.relayCamTimer); party.relayCamTimer = 0;
       if (party.relayCamVid) { try { party.relayCamVid.pause(); party.relayCamVid.srcObject = null; } catch {} }
@@ -2025,7 +2032,7 @@
         if (party.relayScrBusy || !party.id || party.screenSharerId !== party.selfId || !party.relayPeers.size) return;
         party.relayScrBusy = true;
         const shareAt = party.screenStartedAt;
-        void partyRelayCaptureBlobB64(party.relayScrCanvas, party.relayScrVid, 1280, 720, 25500, [0.82, 0.70, 0.58, 0.46])
+        void partyRelayCaptureBlobB64(party.relayScrCanvas, party.relayScrVid, 1280, 720, 27000, [0.84, 0.72, 0.60, 0.48])
           .then(res => {
             if (res && party.screenSharerId === party.selfId && party.screenStartedAt === shareAt && party.relayPeers.size) {
               partyRelayBroadcast({ kind: "screen", from: party.selfId, share: shareAt, img: res.img, w: res.w, h: res.h });
@@ -2033,7 +2040,7 @@
           })
           .catch(() => {})
           .finally(() => { party.relayScrBusy = false; });
-      }, 115);
+      }, 95);
     } else if (!scrVidTrack && party.relayScrTimer) {
       clearInterval(party.relayScrTimer); party.relayScrTimer = 0;
       if (party.relayScrVid) { try { party.relayScrVid.pause(); party.relayScrVid.srcObject = null; } catch {} }
@@ -2164,7 +2171,7 @@
     }
     if (payload.kind === "cam") {
       if (!payload.img) { partyClearRelayCamUi(peerId); return; }
-      if (typeof payload.img !== "string" || payload.img.length > 14000) return;
+      if (typeof payload.img !== "string" || payload.img.length > 16000) return;
       const mime = payload.img.startsWith("UklGR") ? "image/webp" : (payload.img.startsWith("/9j/") ? "image/jpeg" : "");
       if (!mime) return;
       let tile = document.querySelector(`[data-party-peer="${peerId}"]`);
@@ -2186,7 +2193,7 @@
     if (payload.kind === "screen") {
       if (!payload.img) { partyClearRelayScreenUi(); return; }
       if (party.screenSharerId && party.screenSharerId !== peerId) return;
-      if (typeof payload.img !== "string" || payload.img.length > 36000) return;
+      if (typeof payload.img !== "string" || payload.img.length > 38000) return;
       const mime = payload.img.startsWith("UklGR") ? "image/webp" : (payload.img.startsWith("/9j/") ? "image/jpeg" : "");
       if (!mime) return;
       party.relayScrActive = true;
@@ -2598,7 +2605,7 @@
     try {
       const acquireTrack = async k => {
         const tiers = k === "video"
-          ? [PARTY_VIDEO_CONSTRAINTS, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: "user" }, true]
+          ? [PARTY_VIDEO_CONSTRAINTS, { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 60, max: 60 }, facingMode: "user" }, { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 }, facingMode: "user" }, true]
           : [PARTY_AUDIO_CONSTRAINTS, { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, true];
         let lastErr = null;
         for (const c of tiers) {
