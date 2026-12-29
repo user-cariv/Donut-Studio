@@ -214,7 +214,7 @@
       { urls: "stun:global.stun.twilio.com:3478" },
       ...(Array.isArray(window.DONUT_TURN_SERVERS) ? window.DONUT_TURN_SERVERS : [])
     ],
-    iceCandidatePoolSize: 10
+    iceCandidatePoolSize: 2
   };
   let partyIceFetchPromise = null;
   let partyIceFetchedAt = 0;
@@ -2283,6 +2283,27 @@
     partyClearRelayScreenUi();
   }
   function partySignal(to, data) { if (party.channel) void party.channel.send({ type: "broadcast", event: "signal", payload: { from: party.selfId, to, data } }).then(status => { if (status !== "ok") partySetStatusText("Call setup could not send a connection signal."); }).catch(() => {}); }
+  function partyWaitForIce(pc, maxMs = 1500) {
+    if (!pc || pc.iceGatheringState === "complete") return Promise.resolve();
+    return new Promise(resolve => {
+      let settle = 0;
+      const done = () => {
+        pc.removeEventListener("icegatheringstatechange", check);
+        pc.removeEventListener("icecandidate", onCand);
+        clearTimeout(cap);
+        if (settle) clearTimeout(settle);
+        resolve();
+      };
+      const check = () => { if (pc.iceGatheringState === "complete") done(); };
+      const onCand = e => {
+        if (!e.candidate) { done(); return; }
+        if (/srflx|relay/.test(e.candidate.candidate || "") && !settle) settle = setTimeout(done, 350);
+      };
+      const cap = setTimeout(done, maxMs);
+      pc.addEventListener("icegatheringstatechange", check);
+      pc.addEventListener("icecandidate", onCand);
+    });
+  }
   async function partySendOffer(peerId, pc, iceRestart = false) {
     if (!pc || party.makingOffer.has(peerId) || pc.signalingState !== "stable") return;
     party.makingOffer.add(peerId);
@@ -2298,6 +2319,9 @@
         const fallback = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
         await pc.setLocalDescription(fallback);
       }
+      // Embed gathered STUN/TURN candidates right inside the SDP (exact Donut Launcher method)
+      await partyWaitForIce(pc, 1500);
+      if (!party.peers.has(peerId) || pc.signalingState === "closed") return;
       const screenMeta = partyScreenMetaPayload(pc);
       const localSdp = { type: pc.localDescription?.type || offer.type, sdp: pc.localDescription?.sdp || offer.sdp };
       partySignal(peerId, { type: "offer", sdp: localSdp, ...(screenMeta ? { screenMeta } : {}) });
@@ -2428,7 +2452,7 @@
           }
         }
       };
-      // If direct WebRTC hasn't connected within 6 seconds (e.g. mobile/college NAT), start live relay automatically
+      // If direct WebRTC hasn't connected within 8.5 seconds (e.g. strict mobile/college NAT), start live relay automatically
       if (!party.relayTimers.has(member.id)) {
         party.relayTimers.set(member.id, setTimeout(() => {
           party.relayTimers.delete(member.id);
@@ -2436,7 +2460,7 @@
           if (cur && cur.connectionState !== "connected" && cur.connectionState !== "closed") {
             partyEnableRelay(member.id);
           }
-        }, 6000));
+        }, 8500));
       }
       pc.oniceconnectionstatechange = () => {
         if (pc.iceConnectionState === "failed" && pc.connectionState !== "failed" && pc.connectionState !== "closed") {
@@ -2456,6 +2480,14 @@
       pc.onicecandidate = event => { if (event.candidate) partySignal(member.id, { type: "ice", candidate: event.candidate.toJSON?.() || event.candidate }); };
       if (makeOffer && party.selfId.localeCompare(member.id) < 0) {
         await partySendOffer(member.id, pc, false);
+        // If the remote peer missed our initial offer while subscribing, re-send it automatically
+        setTimeout(() => {
+          if (party.peers.get(member.id) === pc && !pc.remoteDescription && pc.signalingState === "have-local-offer") {
+            const screenMeta = partyScreenMetaPayload(pc);
+            const localSdp = pc.localDescription ? { type: pc.localDescription.type, sdp: pc.localDescription.sdp } : null;
+            if (localSdp) partySignal(member.id, { type: "offer", sdp: localSdp, ...(screenMeta ? { screenMeta } : {}) });
+          }
+        }, 2200);
       }
     })();
     party.peerCreating.set(member.id, createPromise);
@@ -2513,6 +2545,8 @@
         } catch {
           await pc.setLocalDescription({ type: answer.type, sdp: preferHighQualityOpus(answer.sdp) });
         }
+        await partyWaitForIce(pc, 1500);
+        if (!party.peers.has(payload.from) || pc.signalingState === "closed") return;
         const localAns = { type: pc.localDescription?.type || answer.type, sdp: pc.localDescription?.sdp || answer.sdp };
         partySignal(payload.from, { type: "answer", sdp: localAns });
         partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
