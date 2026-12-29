@@ -216,6 +216,38 @@
     ],
     iceCandidatePoolSize: 10
   };
+  let partyIceFetchPromise = null;
+  let partyIceFetchedAt = 0;
+  let partyIceTtlMs = 300000;
+  let partyTurnConfigured = Array.isArray(window.DONUT_TURN_SERVERS) && window.DONUT_TURN_SERVERS.length > 0;
+  function partyLoadIceServers(force = false) {
+    if (!force && partyIceFetchPromise && Date.now() - partyIceFetchedAt < partyIceTtlMs) return partyIceFetchPromise;
+    const base = String(window.DONUT_SUPABASE_CONFIG?.url || "https://qigzqfntaokxnsfcejiy.supabase.co").replace(/\/+$/, "");
+    const key = String(window.DONUT_SUPABASE_CONFIG?.publishableKey || "");
+    partyIceFetchedAt = Date.now();
+    partyIceFetchPromise = fetch(`${base}/functions/v1/get-turn-credentials`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? { apikey: key, Authorization: `Bearer ${key}` } : {})
+      },
+      body: "{}"
+    })
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (data && Array.isArray(data.iceServers) && data.iceServers.length) {
+          PARTY_ICE_CONFIG.iceServers = [
+            ...data.iceServers,
+            ...(Array.isArray(window.DONUT_TURN_SERVERS) ? window.DONUT_TURN_SERVERS : [])
+          ];
+          partyTurnConfigured = Boolean(data.turnConfigured) || (Array.isArray(window.DONUT_TURN_SERVERS) && window.DONUT_TURN_SERVERS.length > 0);
+          partyIceTtlMs = Math.max(60000, (Number(data.ttlSeconds) || 300) * 1000 * 0.75);
+        }
+        return PARTY_ICE_CONFIG;
+      })
+      .catch(() => PARTY_ICE_CONFIG);
+    return partyIceFetchPromise;
+  }
   const PARTY_AUDIO_CONSTRAINTS = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 }, sampleSize: 16 };
   const PARTY_VIDEO_CONSTRAINTS = { width: { ideal: 1280, max: 1280 }, height: { ideal: 720, max: 720 }, frameRate: { ideal: 30, max: 30 }, facingMode: "user" };
   function partyVideoProfile(peerCount = Math.max(1, party.peers.size)) {
@@ -1652,6 +1684,8 @@
   }
   async function partyPeer(member, makeOffer = true) {
     if (!member?.id || member.id === party.selfId || party.peers.has(member.id)) return;
+    await partyLoadIceServers();
+    if (!party.id || party.peers.has(member.id)) return;
     const pc = new RTCPeerConnection(PARTY_ICE_CONFIG);
     party.peers.set(member.id, pc);
     // ONLY the offerer adds transceivers up front. Answerer binds to remote offer's m-lines
@@ -1750,7 +1784,7 @@
           }, waitMs);
           party.iceTimers.set(member.id, tid);
         } else if (tries >= 4) {
-          partySetStatusText("Direct call blocked by friend's network/NAT (TURN server required for strict Wi-Fi/mobile networks).");
+          partySetStatusText(partyTurnConfigured ? "Friend's connection dropped. Rejoining the Watch Party may help." : "Strict network blocked direct P2P call (TURN relay secrets not yet configured).");
         }
       }
     };
@@ -2162,6 +2196,7 @@
     party.syncEpoch = 0;
     party.joinedAt = Date.now();
     party.presencePrimed = false;
+    void partyLoadIceServers(true);
     partyChime("join");
     history.replaceState({}, "", partyRoomUrl());
     try {
