@@ -162,6 +162,8 @@
     const path = event.composedPath ? event.composedPath() : [event.target];
     const anchor = path.find((el) => el instanceof HTMLAnchorElement && el.hasAttribute("href"));
     if (!anchor) return;
+    // Strip hidden hyperlink tracking pings (<a ping="...">) on real clicks
+    if (anchor.hasAttribute("ping")) anchor.removeAttribute("ping");
     const target = anchor.getAttribute("target") || document.querySelector("base[target]")?.target || "";
     const href = anchor.href;
 

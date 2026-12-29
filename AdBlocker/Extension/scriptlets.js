@@ -109,7 +109,7 @@
     };
   }
 
-  // Return clean empty 204/JSON for ad/vast/telemetry fetch probes so anti-adblockers don't detect network errors
+  // Return clean empty 200/JSON for ad/vast/telemetry fetch probes so anti-adblockers don't detect network errors
   if (typeof window.fetch === "function" && !isDonut) {
     const origFetch = window.fetch;
     window.fetch = function (input, init) {
@@ -124,6 +124,51 @@
       }
       return Reflect.apply(origFetch, this, arguments);
     };
+  }
+
+  // Neutralize XMLHttpRequest ad/VAST/telemetry beacons on streaming & legacy ad players
+  if (typeof XMLHttpRequest !== "undefined" && !isDonut) {
+    const origXhrOpen = XMLHttpRequest.prototype.open;
+    const origXhrSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      try { this.__donutBlocked = adActive() && isBlockedAdUrl(url); } catch { this.__donutBlocked = false; }
+      return Reflect.apply(origXhrOpen, this, arguments);
+    };
+    XMLHttpRequest.prototype.send = function () {
+      if (this.__donutBlocked) {
+        try {
+          Object.defineProperty(this, "readyState", { value: 4, configurable: true });
+          Object.defineProperty(this, "status", { value: 200, configurable: true });
+          Object.defineProperty(this, "responseText", { value: "{}", configurable: true });
+          Object.defineProperty(this, "response", { value: "{}", configurable: true });
+          setTimeout(() => {
+            try { this.dispatchEvent(new Event("load")); this.dispatchEvent(new Event("loadend")); } catch {}
+          }, 0);
+        } catch {}
+        return;
+      }
+      return Reflect.apply(origXhrSend, this, arguments);
+    };
+  }
+
+  // Block fake "Your PC is infected! Click OK!" alert/confirm/prompt spam & pointer-lock hijacks inside third-party ad frames
+  if (window !== window.top && !isDonut && !isYouTube) {
+    for (const fn of ["alert", "confirm", "prompt"]) {
+      const orig = window[fn];
+      if (typeof orig === "function") {
+        window[fn] = function () {
+          if (adActive()) return fn === "confirm" ? false : undefined;
+          return Reflect.apply(orig, this, arguments);
+        };
+      }
+    }
+    if (Element.prototype.requestPointerLock) {
+      const origPL = Element.prototype.requestPointerLock;
+      Element.prototype.requestPointerLock = function () {
+        if (adActive() && !navigator.userActivation?.isActive) return;
+        return Reflect.apply(origPL, this, arguments);
+      };
+    }
   }
 
   // ---------- 3. Common Ad-SDK No-Op Stubs (GPT, Prebid, Amazon APS, Taboola, ExoClick, Adsterra) ----------

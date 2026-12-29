@@ -18,7 +18,9 @@ const LISTS = [
   { name: "easylist-ind", url: "https://easylist-downloads.adblockplus.org/indianlist.txt", maxNet: 1500, maxAllow: 400 },
   { name: "hagezi-pro", url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt", maxNet: 0, maxAllow: 500, domainsOnly: true, maxDomains: 150000 },
   { name: "hagezi-tif", url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.mini.txt", maxNet: 0, maxAllow: 200, domainsOnly: true, maxDomains: 90000 },
-  { name: "phishing", url: "https://phishing.army/download/phishing_army_blocklist.txt", maxNet: 0, maxAllow: 0, plainHosts: true, maxDomains: 60000 }
+  { name: "phishing", url: "https://phishing.army/download/phishing_army_blocklist.txt", maxNet: 0, maxAllow: 0, plainHosts: true, maxDomains: 60000 },
+  { name: "stevenblack", url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts", maxNet: 0, maxAllow: 0, plainHosts: true, maxDomains: 90000 },
+  { name: "adguard-tracking", url: "https://filters.adtidy.org/extension/chromium/filters/3.txt", maxNet: 0, maxAllow: 300, domainsOnly: true, maxDomains: 90000 }
 ];
 
 const TYPE_MAP = {
@@ -219,14 +221,14 @@ async function main() {
     }
   }
   const s1 = packGroup("easylist", [results.easylist, results.pgl, results["easylist-ind"]]);
-  const s2 = packGroup("easyprivacy", [results.easyprivacy], s1);
+  const s2 = packGroup("easyprivacy", [results.easyprivacy, results["adguard-tracking"]], s1);
   const seen = new Set([...s1, ...s2]);
   const s3 = packGroup("annoyances", [results.annoyances], seen);
   for (const d of s3) seen.add(d);
   const s4 = packGroup("ublock", [results.ublock, results.badware], seen);
   for (const d of s4) seen.add(d);
-  // 5th powerhouse ruleset: HaGeZi Multi Pro + HaGeZi Threat Intelligence + Phishing Army
-  const s5 = packGroup("threat", [results["hagezi-pro"], results["hagezi-tif"], results.phishing], seen);
+  // 5th powerhouse ruleset: HaGeZi Multi Pro + HaGeZi Threat Intelligence + Phishing Army + StevenBlack
+  const s5 = packGroup("threat", [results["hagezi-pro"], results["hagezi-tif"], results.phishing, results.stevenblack], seen);
   console.log(`\nGRAND TOTAL UNIQUE BLOCKED DOMAINS: ${seen.size + s5.size}`);
 }
 

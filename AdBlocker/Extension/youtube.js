@@ -25,6 +25,11 @@
     "ytd-merch-shelf-renderer",
     "ytd-engagement-panel-section-list-renderer[target-id='engagement-panel-ads']",
     "ytd-reel-video-renderer:has(ytd-ad-slot-renderer)",
+    "ytd-rich-item-renderer:has(ytd-ad-slot-renderer)",
+    "ytd-rich-section-renderer:has(ytd-brand-video-shelf-renderer)",
+    "ytd-brand-video-singleton-renderer",
+    "ytd-rich-item-renderer:has(ytd-in-feed-ad-layout-renderer)",
+    "ytd-player-legacy-desktop-watch-ads-renderer",
     "ytm-promoted-sparkles-web-renderer",
     "ytm-companion-slot-renderer",
     "ytm-ad-slot-renderer",
@@ -90,8 +95,10 @@
         document.querySelectorAll(SKIP).forEach((b) => { try { b.click(); } catch {} });
       } else if (saved) {
         video.muted = saved.muted;
-        video.playbackRate = saved.rate;
+        video.playbackRate = saved.rate > 4 ? 1 : saved.rate;
         saved = null;
+      } else if (video.playbackRate >= 16) {
+        video.playbackRate = 1;
       }
     }
 

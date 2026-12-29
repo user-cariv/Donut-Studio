@@ -158,28 +158,32 @@
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       if (vw < 300 || vh < 300) return;
-      const nodes = document.querySelectorAll("div, a, section");
-      for (const el of nodes) {
-        if (el.dataset.donutChecked) continue;
-        const st = getComputedStyle(el);
-        if (st.position !== "fixed" && st.position !== "absolute") continue;
-        const z = parseInt(st.zIndex, 10);
-        if (!Number.isFinite(z) || z < 999) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width < vw * 0.65 || r.height < vh * 0.55) continue;
-        const bg = st.backgroundColor;
-        const transparentBg = !bg || bg === "transparent" || /rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(?:\.0+)?\s*\)/.test(bg);
-        const invisible = parseFloat(st.opacity) <= 0.05 || transparentBg;
-        if (!invisible) continue;
-        const hasRealUi = el.querySelector("input, textarea, select, button, video, form, [role='dialog']");
-        if (hasRealUi) continue;
-        const isEmptyTrap = !el.textContent.trim() && (el.tagName === "A" || !el.children.length);
-        if (isEmptyTrap && st.pointerEvents !== "none") {
-          el.dataset.donutChecked = "1";
-          el.style.setProperty("display", "none", "important");
-          el.style.setProperty("pointer-events", "none", "important");
+      const scanRoot = (root) => {
+        const nodes = root.querySelectorAll("div, a, section");
+        for (const el of nodes) {
+          if (el.shadowRoot) scanRoot(el.shadowRoot);
+          if (el.dataset && el.dataset.donutChecked) continue;
+          const st = getComputedStyle(el);
+          if (st.position !== "fixed" && st.position !== "absolute") continue;
+          const z = parseInt(st.zIndex, 10);
+          if (!Number.isFinite(z) || z < 999) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < vw * 0.65 || r.height < vh * 0.55) continue;
+          const bg = st.backgroundColor;
+          const transparentBg = !bg || bg === "transparent" || /rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0(?:\.0+)?\s*\)/.test(bg);
+          const invisible = parseFloat(st.opacity) <= 0.05 || transparentBg;
+          if (!invisible) continue;
+          const hasRealUi = el.querySelector("input, textarea, select, button, video, form, [role='dialog']");
+          if (hasRealUi) continue;
+          const isEmptyTrap = !el.textContent.trim() && (el.tagName === "A" || !el.children.length);
+          if (isEmptyTrap && st.pointerEvents !== "none") {
+            if (el.dataset) el.dataset.donutChecked = "1";
+            el.style.setProperty("display", "none", "important");
+            el.style.setProperty("pointer-events", "none", "important");
+          }
         }
-      }
+      };
+      scanRoot(document);
       // Safe procedural hiding for explicitly labeled ad/sponsored widgets & social promoted posts
       if (s.cosmetic) {
         const adCards = document.querySelectorAll('aside, [data-ad], [data-sponsored], div[class*="sponsored-"], div[class*="ad-card"]');

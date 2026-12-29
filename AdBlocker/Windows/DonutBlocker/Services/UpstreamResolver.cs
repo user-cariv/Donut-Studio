@@ -20,7 +20,8 @@ public sealed class UpstreamResolver
     private static readonly string[] DohEndpoints =
     {
         "https://1.1.1.1/dns-query",
-        "https://9.9.9.9/dns-query"
+        "https://9.9.9.9/dns-query",
+        "https://8.8.8.8/dns-query"
     };
 
     private static readonly HttpClient DohClient = new(new SocketsHttpHandler
@@ -30,7 +31,7 @@ public sealed class UpstreamResolver
         UseProxy = false
     })
     {
-        Timeout = TimeSpan.FromMilliseconds(2200)
+        Timeout = TimeSpan.FromMilliseconds(1800)
     };
 
     private volatile IPAddress[] _servers = Array.Empty<IPAddress>();
