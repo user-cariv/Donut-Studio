@@ -601,8 +601,12 @@
   }
   function partyUnlockRemoteAudio() {
     party.audioBlocked = false;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && (!party.chimeCtx || party.chimeCtx.state === "closed")) party.chimeCtx = new AC();
+      if (party.chimeCtx?.state === "suspended") void party.chimeCtx.resume().catch(() => {});
+    } catch {}
     if (party.audioCtx?.state === "suspended") void party.audioCtx.resume().catch(() => {});
-    if (party.chimeCtx?.state === "suspended") void party.chimeCtx.resume().catch(() => {});
     document.querySelectorAll("#partyAudioSink audio").forEach(a => {
       try {
         if (a.id === "partyScreenAudio") {
@@ -734,7 +738,21 @@
     layer.style.maxHeight = `${Math.max(160, Math.min(maxHeight, innerHeight - top - 12))}px`;
   }
   function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); document.querySelectorAll("[data-player-party-toggle]").forEach(el => el.setAttribute("aria-expanded", String(open))); }
-  function partyOpen() { partyRender(); $("#partyLayer").hidden = false; partyPlace(); partySetExpanded(true); }
+  function dwFsEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+  }
+  function dwEnterFs(el) {
+    if (!el) return Promise.resolve();
+    const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (!fn) return Promise.reject(new Error("Fullscreen unsupported"));
+    try { return Promise.resolve(fn.call(el)); } catch (err) { return Promise.reject(err); }
+  }
+  function dwExitFs() {
+    const fn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+    if (!fn) return Promise.resolve();
+    try { return Promise.resolve(fn.call(document)); } catch { return Promise.resolve(); }
+  }
+  function partyOpen() { partyUnlockRemoteAudio(); partyRender(); $("#partyLayer").hidden = false; partyPlace(); partySetExpanded(true); }
   function partySync(event) {
     if (party.channel) void party.channel.send({ type: "broadcast", event: "party", payload: event }).then(status => { if (status !== "ok") partySetStatusText("Party messages could not reach the room. Reconnect and try again."); }).catch(() => {});
   }
@@ -974,6 +992,8 @@
       el.id = "partyScreenAudio";
       el.autoplay = true;
       el.playsInline = true;
+      el.setAttribute("playsinline", "");
+      el.setAttribute("webkit-playsinline", "");
       el.muted = Boolean(party.screenMuted);
       el.volume = Math.max(0, Math.min(1, Number(party.screenVolume ?? 1)));
       sink.appendChild(el);
@@ -1019,7 +1039,7 @@
       return;
     }
     let stage = document.getElementById("partyScreenStage");
-    const hostParent = document.fullscreenElement === $("#overlay") ? $("#overlay") : document.body;
+    const hostParent = dwFsEl() === $("#overlay") ? $("#overlay") : document.body;
     const sharer = party.screenSharerName || party.members.find(m => m.id === party.screenSharerId)?.name || "Friend";
     const meta = party.screenLiveMeta || "1080p · 60 FPS";
     if (!stage) {
@@ -1028,7 +1048,7 @@
       stage.className = "party-screen-stage";
       stage.setAttribute("role", "dialog");
       stage.setAttribute("aria-label", `${sharer}'s screen share`);
-      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act is-danger" data-party-screen-stop aria-label="Close screen share" title="Close screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_CLOSE_SMALL_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div></div>`;
+      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act is-danger" data-party-screen-stop aria-label="Close screen share" title="Close screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_CLOSE_SMALL_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline webkit-playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div></div>`;
       hostParent.appendChild(stage);
     } else if (stage.parentElement !== hostParent) {
       hostParent.appendChild(stage);
@@ -1052,8 +1072,8 @@
     party.screenExpanded = false;
     const stage = document.getElementById("partyScreenStage");
     if (stage) {
-      if (document.fullscreenElement === stage && document.exitFullscreen) {
-        void document.exitFullscreen().catch(() => {});
+      if (dwFsEl() === stage) {
+        void dwExitFs().catch(() => {});
       }
       const v = stage.querySelector("video");
       if (v) { try { v.pause(); v.srcObject = null; } catch {} }
@@ -1080,6 +1100,8 @@
     if (inlineVid) {
       inlineVid.muted = true;
       inlineVid.playsInline = true;
+      inlineVid.setAttribute("playsinline", "");
+      inlineVid.setAttribute("webkit-playsinline", "");
       inlineVid.disableRemotePlayback = true;
       const vidSig = vidTracks.map(t => t.id).join(",");
       if (inlineVid.dataset.vidSig !== vidSig) {
@@ -1122,6 +1144,8 @@
       if (stageVid) {
         stageVid.muted = true;
         stageVid.playsInline = true;
+        stageVid.setAttribute("playsinline", "");
+        stageVid.setAttribute("webkit-playsinline", "");
         stageVid.disableRemotePlayback = true;
         const vidSig = vidTracks.map(t => t.id).join(",");
         if (stageVid.dataset.vidSig !== vidSig) {
@@ -1416,8 +1440,9 @@
       return;
     }
     if (!navigator.mediaDevices?.getDisplayMedia) {
-      partySetStatusText("Screen sharing isn't supported in this browser.");
-      toast("Screen sharing isn't supported in this browser.");
+      const msg = "Viewing works on all devices. To share your screen with audio, use Chrome or Edge on desktop.";
+      partySetStatusText(msg);
+      toast(msg);
       return;
     }
     if (party.screenBusy) return;
@@ -4729,8 +4754,8 @@
     if (t.closest("[data-party-screen-fs]")) {
       const stage = document.getElementById("partyScreenStage");
       if (!stage) return;
-      if (document.fullscreenElement === stage) void document.exitFullscreen?.().catch(() => {});
-      else void stage.requestFullscreen?.().catch(() => {});
+      if (dwFsEl() === stage) void dwExitFs().catch(() => {});
+      else void dwEnterFs(stage).catch(() => {});
       return;
     }
     if (t.closest("[data-party-close]")) { partyLayer.hidden = true; partySetExpanded(false); return; }
@@ -4778,7 +4803,7 @@
       const sheet = fullscreenBtn.closest(".player-sheet.has-stream");
       if (!sheet) return;
       const overlay = $("#overlay"), layer = $("#partyLayer");
-      const isNativeFs = document.fullscreenElement === overlay || (document.fullscreenElement && sheet.contains(document.fullscreenElement));
+      const isNativeFs = dwFsEl() === overlay || (dwFsEl() && sheet.contains(dwFsEl()));
       const isMobFs = sheet.classList.contains("is-mobile-fs");
       const alreadyFullscreen = isNativeFs || isMobFs;
       const entering = !alreadyFullscreen;
@@ -4787,14 +4812,10 @@
       sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = entering ? "Exit" : "Full screen"; });
       if (entering) {
         if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
-        if (overlay.requestFullscreen) {
-          overlay.requestFullscreen().catch(() => {});
-        }
+        void dwEnterFs(overlay).catch(() => {});
         wakePlayerControls();
       } else {
-        if (isNativeFs && document.exitFullscreen) {
-          document.exitFullscreen().catch(() => {});
-        }
+        if (isNativeFs) void dwExitFs().catch(() => {});
         if (layer && layer.parentElement === overlay) document.body.appendChild(layer);
         if (layer && !layer.hidden) partyPlace();
       }
@@ -5228,9 +5249,9 @@
   }, true);
 
   let redirectingIframeFs = false;
-  document.addEventListener("fullscreenchange", () => {
+  const onDwFullscreenChange = () => {
     const overlay = $("#overlay"), layer = $("#partyLayer"), sheet = $("#playerSheet"), frame = $("#watchFrame");
-    const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+    const fsEl = dwFsEl();
     // If user clicked the embedded player's own fullscreen button (cross-origin iframe),
     // the browser hides all Donut Watch UI (including the Watch Party button) behind the iframe.
     // Redirect straight into Donut Watch's fullscreen overlay so Watch Party stays accessible.
@@ -5243,14 +5264,9 @@
       layer?.classList.add("party-fullscreen");
       if (layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
       wakePlayerControls();
-      const exitP = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen ? Promise.resolve(document.webkitExitFullscreen()) : Promise.resolve());
-      Promise.resolve(exitP).catch(() => {}).then(() => {
-        if (overlay.requestFullscreen) {
-          return overlay.requestFullscreen().catch(() => {
-            toast("Switched to Donut Watch fullscreen to keep Watch Party visible. Click Full screen for OS fullscreen.");
-          });
-        }
-      }).finally(() => {
+      dwExitFs().then(() => dwEnterFs(overlay).catch(() => {
+        toast("Switched to Donut Watch fullscreen to keep Watch Party visible. Click Full screen for OS fullscreen.");
+      })).finally(() => {
         setTimeout(() => {
           redirectingIframeFs = false;
           wakePlayerControls();
@@ -5276,7 +5292,9 @@
     layer?.classList.toggle("party-fullscreen", active);
     if (active && layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
     if (!active && !redirectingIframeFs && layer && layer.parentElement === overlay) { document.body.appendChild(layer); if (!layer.hidden) partyPlace(); }
-  });
+  };
+  document.addEventListener("fullscreenchange", onDwFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", onDwFullscreenChange);
 
   $("#logoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("home"); });
   $("#footLogoBtn")?.addEventListener("click", ev => { ev.preventDefault(); navGo("home"); });
@@ -5720,6 +5738,7 @@
   $("#hero")?.addEventListener("mouseenter", () => clearInterval(state.heroTimer));
   $("#hero")?.addEventListener("mouseleave", restartHeroTimer);
   window.addEventListener("resize", () => { movePills(); if (!tvMode) document.querySelectorAll(".row-wrap").forEach(syncRowArrows); if (!$("#partyLayer")?.hidden) partyPlace(); });
+  window.addEventListener("orientationchange", () => { setTimeout(() => { movePills(); if (!$("#partyLayer")?.hidden) partyPlace(); }, 120); });
   window.addEventListener("load", movePills);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePills);
 
