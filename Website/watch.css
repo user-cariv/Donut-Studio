@@ -1125,7 +1125,7 @@ body.dw-streaming #donut-ai-root{display:none!important}
 .party-call-controls button.party-call-button.is-end svg{width:16px;height:16px;stroke-width:2.4}
 .party-call-controls button.party-call-button.is-end:hover>span{background:#f04440}
 /* Watch Party screen share card, single-sharer prompt & expanded stage */
-.party-screen-card{margin:0 0 9px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#0d0f15;overflow:hidden}
+.party-screen-card{flex-shrink:0;margin:0 0 9px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#0d0f15;overflow:hidden}
 .party-screen-card.is-self{padding:8px 10px;background:linear-gradient(135deg,rgba(22,132,232,.18),rgba(52,199,89,.12));border-color:rgba(83,215,124,.34)}
 .party-screen-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
 .party-screen-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:999px;background:rgba(229,57,53,.9);color:#fff;font-size:9px;font-weight:800;letter-spacing:.05em;line-height:1;flex-shrink:0}
@@ -1147,7 +1147,7 @@ body.dw-streaming #donut-ai-root{display:none!important}
 .party-screen-act.is-active{background:#1684e8;border-color:rgba(130,198,255,.55);color:#fff}
 .party-screen-act.is-danger:hover{background:#e53935;border-color:#e53935}
 .party-screen-act svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.party-screen-prompt{margin:0 0 9px;padding:9px 10px;border:1px solid rgba(255,209,102,.38);border-radius:12px;background:rgba(255,180,70,.11);color:#ffefc9;font-size:10.5px;line-height:1.4}
+.party-screen-prompt{flex-shrink:0;margin:0 0 9px;padding:9px 10px;border:1px solid rgba(255,209,102,.38);border-radius:12px;background:rgba(255,180,70,.11);color:#ffefc9;font-size:10.5px;line-height:1.4}
 .party-screen-prompt p{margin:0 0 8px}
 .party-screen-prompt-actions{display:flex;justify-content:flex-end;gap:7px}
 .party-screen-prompt-cancel,.party-screen-prompt-close{min-height:28px;padding:0 11px;border-radius:999px;font-size:10.5px;font-weight:700;cursor:pointer}
@@ -1178,7 +1178,8 @@ body.party-docked.tv-mode .party-screen-stage{right:380px}
 @media(max-height:500px){.party-screen-stage-bar{padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:6px}}
 /* Docked side-by-side Watch Party split view */
 body.party-docked #partyLayer{position:fixed!important;top:0!important;right:0!important;bottom:0!important;left:auto!important;width:340px!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important;border-top:0;border-right:0;border-bottom:0;border-left:1px solid rgba(255,255,255,.12);background:rgba(15,17,23,.97)!important;z-index:1600!important;overflow:hidden!important}
-body.party-docked #partyLayer .party-card{display:flex;flex-direction:column;height:100%;padding:16px 18px 14px 16px;box-sizing:border-box;min-width:0;overflow:hidden}
+body.party-docked #partyLayer .party-card{display:flex;flex-direction:column;height:100%;padding:16px 18px 14px 16px;box-sizing:border-box;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin}
+body.party-docked #partyLayer .party-card>*{flex-shrink:0}
 body.party-docked #partyLayer .party-live-head,body.party-docked #partyLayer .party-chat-head{padding-right:2px;box-sizing:border-box;min-width:0}
 body.party-docked #partyLayer .party-call-grid{max-height:none;flex-shrink:0}
 body.party-docked #partyLayer .party-chat{flex:1 1 auto;min-height:80px;max-height:none!important;overflow-y:auto;padding-right:2px}
