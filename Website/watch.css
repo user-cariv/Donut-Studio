@@ -1198,6 +1198,9 @@ body.party-docked.tv-mode .party-waiting-stage{right:380px}
 .party-screen-stage-actions .party-screen-act svg{width:15px;height:15px}
 .party-screen-vol{width:76px;accent-color:#1684e8;cursor:pointer}
 .party-screen-stage-body{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);background:#050608;overflow:hidden}
+.party-screen-crop{position:relative;width:100%;height:100%;overflow:hidden;background:#050608}
+.party-screen-crop.is-cropped{flex:none}
+.party-screen-crop.is-cropped video,.party-screen-crop.is-cropped .party-screen-relay-img{position:absolute;top:0;left:0;max-width:none;max-height:none;object-fit:fill}
 .party-screen-stage-body video,.party-screen-relay-img{width:100%;height:100%;object-fit:contain;background:#050608}
 .party-screen-relay-img{position:absolute;inset:0;z-index:1}
 .party-screen-relay-img[hidden]{display:none}
