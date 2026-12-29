@@ -1097,6 +1097,8 @@ body.dw-streaming #donut-ai-root,body.party-docked #donut-ai-root,body.party-scr
 .party-card{padding:12px 14px;box-sizing:border-box;min-width:0}
 .party-live-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 12px}
 .party-live-head h2{margin:0;font-size:16px;line-height:1.25}
+.party-head h2,.party-live-head h2{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.party-beta-badge{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid rgba(255,173,88,.48);border-radius:999px;background:rgba(255,149,0,.18);color:#ffbf69;font-size:9.5px;font-weight:800;letter-spacing:.05em;line-height:1.2;text-transform:uppercase;vertical-align:middle}
 .party-live-head p{margin:4px 0 0;color:rgba(235,238,248,.62);font-size:11px}
 .party-live-right{display:inline-flex;flex-direction:column-reverse;align-items:flex-end;gap:6px;flex-shrink:0;margin-top:-2px}
 .party-live-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:999px;background:rgba(52,199,89,.16);color:#7beba0;font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1}
