@@ -2249,7 +2249,10 @@
       party.relayChan.on("broadcast", { event: "r" }, ({ payload }) => { partyRelayReceive(payload); });
       party.relayChan.subscribe(status => {
         party.relayJoined = status === "SUBSCRIBED";
-        if (party.relayJoined && party.relayPeers.size) partySyncRelaySenders();
+        if (party.relayJoined && party.relayPeers.size) {
+          partyRelayBroadcast({ kind: "hello", from: party.selfId, pcm: window.AudioDecoder ? 0 : 1 });
+          partySyncRelaySenders();
+        }
       });
     } catch {}
   }
