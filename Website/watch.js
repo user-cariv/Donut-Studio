@@ -1468,6 +1468,10 @@
     if (party.screenDismissedKey !== screenKey) {
       party.screenExpanded = true;
     }
+    // Close any locally opened movie/video player on the viewer's device so ONLY the sharer's screen plays
+    if (!wasOtherSharer && (player.id !== null || $("#overlay")?.classList.contains("open"))) {
+      try { closeOverlay(); } catch {}
+    }
     if (!wasOtherSharer && !fromOffer && party.presencePrimed) partyChime("screen", false);
     if (changed && !fromOffer) party.screenRemoteStream = null;
     const pc = party.peers.get(meta.id);
@@ -2036,6 +2040,8 @@
   }
   function partyBroadcastState(type = "sync", forceReload = false, toPeerId = "") {
     if (!party.id || !party.channel || party.channelStatus !== "SUBSCRIBED") return;
+    // When someone is screen sharing, do NOT tell other users to open the video player locally
+    if (party.screenSharerId) return;
     const activeId = player.id !== null ? player.id : (party.itemId || 0);
     const x = byId(activeId);
     if (!x) return;
@@ -2076,6 +2082,8 @@
   function partyApply(event) {
     if (!event || !event.type) return;
     if (event.to && event.to !== party.selfId) return;
+    // While watching someone else's screen share, never open or sync a duplicate local movie player
+    if (party.screenSharerId && party.screenSharerId !== party.selfId) return;
     const targetItem = partyResolveItem(event);
     const targetId = targetItem ? targetItem.id : Number(event.id || 0);
     const targetEp = Math.max(1, Number(event.ep || 1));
@@ -2285,11 +2293,13 @@
     } catch { party.channel = null; party.channelStatus = "unavailable"; }
     if (!party.channel) party.channelStatus = "unavailable";
     partyRender(); $("#partyLayer").hidden = false; partyPlace(); partySetExpanded(true);
-    if (party.itemId || resolvedHint) {
+    // Only the host auto-opens partyItem locally. Guests wait for either an active screen share
+    // (shown directly via #partyScreenStage) or the host's sync state when nobody is sharing.
+    if (host && (party.itemId || resolvedHint)) {
       const target = resolvedHint || byId(party.itemId);
       if (target) {
         void openPlayer(target.id, 1, 0, 1, 0);
-        if (host) partyBroadcastState("play", false);
+        partyBroadcastState("play", false);
       }
     }
   }
