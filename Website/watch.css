@@ -1445,6 +1445,9 @@ body.smartwatch-mode .player-sheet.has-stream .player-heading-toggle{display:non
 .party-emoji-sec>div{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
 .party-emoji-item{display:grid;place-items:center;height:32px;min-height:32px;padding:0;border:0;border-radius:8px;background:transparent;font-size:18px;line-height:1;cursor:pointer;transition:background .12s ease,transform .12s ease}
 .party-emoji-item:hover,.party-emoji-item:focus-visible{background:rgba(255,255,255,.14);transform:scale(1.12);outline:none}
+.party-flag-img{display:inline-block;width:20px;height:14px;border-radius:2px;object-fit:cover;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.party-emoji-tab .party-flag-img{width:18px;height:12px}
+.party-msg .party-flag-img{width:17px;height:12px;margin:0 1px;vertical-align:-2px}
 .party-compose{position:relative;display:flex;align-items:center;gap:0}.party-compose .party-input{width:100%;height:38px;padding:0 42px 0 40px;border-radius:999px;background:rgba(255,255,255,.07);font-size:11.5px;box-sizing:border-box}
 .party-emoji-btn{position:absolute;left:5px;top:50%;transform:translateY(-50%);z-index:2;display:grid;place-items:center;width:30px;height:30px;min-width:30px;min-height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:rgba(235,238,248,.68);line-height:0;cursor:pointer;transition:color .14s ease,background .14s ease}
 .party-emoji-btn:hover,.party-emoji-btn:focus-visible{color:#fff;background:rgba(255,255,255,.1);outline:none}
