@@ -1144,6 +1144,7 @@ body.dw-streaming #donut-ai-root{display:none!important}
 .party-screen-overlay-actions{position:absolute;right:7px;bottom:7px;display:flex;align-items:center;gap:5px}
 .party-screen-act{display:grid;place-items:center;width:28px;height:28px;min-width:28px;min-height:28px;padding:0;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(12,14,20,.78);color:#fff;cursor:pointer;line-height:0;backdrop-filter:blur(8px);transition:background .15s ease,transform .15s ease}
 .party-screen-act:hover{background:rgba(255,255,255,.22);transform:scale(1.06)}
+.party-screen-act.is-active{background:#1684e8;border-color:rgba(130,198,255,.55);color:#fff}
 .party-screen-act.is-danger:hover{background:#e53935;border-color:#e53935}
 .party-screen-act svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .party-screen-prompt{margin:0 0 9px;padding:9px 10px;border:1px solid rgba(255,209,102,.38);border-radius:12px;background:rgba(255,180,70,.11);color:#ffefc9;font-size:10.5px;line-height:1.4}
@@ -1168,6 +1169,9 @@ body.party-docked.tv-mode .party-screen-stage{right:380px}
 .party-screen-stage-body video{width:100%;height:100%;object-fit:contain;background:#050608}
 .party-screen-stage-wait{position:absolute;padding:10px 16px;border-radius:999px;background:rgba(20,23,30,.85);border:1px solid rgba(255,255,255,.14);color:rgba(235,238,248,.82);font-size:12px}
 .party-screen-stage-wait[hidden]{display:none}
+.party-screen-audio-unlock{position:absolute;bottom:max(20px,env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);z-index:5;min-height:38px;padding:0 18px;border:1px solid rgba(83,215,124,.55);border-radius:999px;background:rgba(22,28,36,.92);color:#7beba0;font-size:12.5px;font-weight:700;cursor:pointer;backdrop-filter:blur(12px);box-shadow:0 10px 28px rgba(0,0,0,.5)}
+.party-screen-audio-unlock[hidden]{display:none}
+.party-screen-audio-unlock:hover{background:#22c55e;color:#06120a}
 @supports(-webkit-touch-callout:none){.party-screen-vol{display:none}}
 @media(max-width:900px){body.party-docked:not(.tv-mode) .party-screen-stage{right:0;bottom:calc(100dvh - 260px)}.party-screen-vol{width:54px}}
 @media(max-width:520px){.party-screen-stage-bar{gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 10px max(10px,env(safe-area-inset-left,0px))}.party-screen-stage-info{gap:6px}.party-screen-stage-info strong{font-size:12px}.party-screen-stage-info .party-screen-meta{display:none}.party-screen-stage-actions{gap:5px}.party-screen-vol{display:none}}

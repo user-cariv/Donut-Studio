@@ -199,7 +199,7 @@
     return u ? (u.id || u.email || u.username || u.name || "member") : null;
   }
 
-  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "" };
+  const party = { id: new URLSearchParams(location.search).get("party") || "", itemId: 0, itemKey: "", selectedItemId: 0, messages: [], channel: null, channelStatus: "connecting", mediaStatus: "", selfId: "", joinedAt: 0, members: [], peers: new Map(), remoteStreams: new Map(), peerMedia: new Map(), pendingIce: new Map(), pendingRenegotiate: new Set(), iceRetries: new Map(), iceTimers: new Map(), makingOffer: new Set(), toggling: new Set(), readyPeers: new Set(), peerReadyEpoch: new Map(), peerLoading: new Map(), syncEpoch: 0, syncWaitTimer: 0, audioBlocked: false, docked: false, localStream: null, media: { audio: false, video: false }, playbackPaused: false, stateTimer: 0, audioCtx: null, analysers: new Map(), speakerTimer: 0, chimeCtx: null, presencePrimed: false, screenLocalStream: null, screenLocalVideo: null, screenLocalAudio: null, screenSharerId: "", screenSharerName: "", screenStartedAt: 0, screenHasAudio: false, screenStreamId: "", screenVideoTrackId: "", screenAudioTrackId: "", screenRemoteStream: null, screenExpanded: false, screenDismissedKey: "", screenMuted: false, screenVolume: 1, screenBusy: false, screenPromptOpen: false, screenStatsTimer: 0, screenLiveMeta: "" };
   const PARTY_SCREEN_VIDEO_CONSTRAINTS = { width: { ideal: 1920, max: 1920 }, height: { ideal: 1080, max: 1080 }, frameRate: { ideal: 60, max: 60 }, displaySurface: "browser" };
   const PARTY_SCREEN_AUDIO_CONSTRAINTS = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 }, sampleRate: { ideal: 48000 } };
   const PARTY_SCREEN_BUDGET_BPS = 24000000; // Match Donut Launcher 1080p 60fps budget (24 Mbps shared across viewers)
@@ -626,6 +626,8 @@
       } catch {}
     });
     if (/tap.*hear.*audio/i.test(party.mediaStatus || "")) partySetStatusText("");
+    const unlockBtn = document.getElementById("partyScreenAudioUnlock");
+    if (unlockBtn) unlockBtn.hidden = true;
   }
   ["pointerdown", "touchstart", "keydown"].forEach(evt => {
     document.addEventListener(evt, () => {
@@ -1048,7 +1050,7 @@
       stage.className = "party-screen-stage";
       stage.setAttribute("role", "dialog");
       stage.setAttribute("aria-label", `${sharer}'s screen share`);
-      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act is-danger" data-party-screen-stop aria-label="Close screen share" title="Close screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_CLOSE_SMALL_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline webkit-playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div></div>`;
+      stage.innerHTML = `<div class="party-screen-stage-bar"><div class="party-screen-stage-info"><span class="party-screen-badge"><i></i>LIVE</span><strong>${esc(sharer)}’s Screen</strong><span class="party-screen-meta" id="partyScreenStageMeta">${esc(meta)}</span></div><div class="party-screen-stage-actions"><button type="button" class="party-screen-act" data-party-screen-chat aria-label="Toggle Watch Party chat" title="Chat &amp; Call"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button><button type="button" class="party-screen-act" data-party-screen-mute aria-label="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}" title="${party.screenMuted ? "Unmute screen audio" : "Mute screen audio"}"><svg viewBox="0 0 24 24" aria-hidden="true">${party.screenMuted ? PARTY_VOL_OFF_SVG : PARTY_VOL_ON_SVG}</svg></button><input type="range" class="party-screen-vol" data-party-screen-vol min="0" max="1" step="0.05" value="${party.screenVolume}" aria-label="Screen share volume"><button type="button" class="party-screen-act" data-party-screen-fs aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_EXPAND_SVG}</svg></button><button type="button" class="party-screen-act is-danger" data-party-screen-stop aria-label="Close screen share" title="Close screen share"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_CLOSE_SMALL_SVG}</svg></button><button type="button" class="party-screen-act" data-party-screen-minimize aria-label="Minimize screen share" title="Minimize"><svg viewBox="0 0 24 24" aria-hidden="true">${PARTY_MINIMIZE_SVG}</svg></button></div></div><div class="party-screen-stage-body"><video id="partyScreenStageVideo" autoplay playsinline webkit-playsinline muted></video><div class="party-screen-stage-wait" id="partyScreenStageWait">Connecting to ${esc(sharer)}’s screen…</div><button type="button" class="party-screen-audio-unlock" id="partyScreenAudioUnlock" hidden>Tap to turn on screen share audio</button></div>`;
       hostParent.appendChild(stage);
     } else if (stage.parentElement !== hostParent) {
       hostParent.appendChild(stage);
@@ -1065,6 +1067,8 @@
     }
     const vol = stage.querySelector("[data-party-screen-vol]");
     if (vol && document.activeElement !== vol) vol.value = String(party.screenVolume);
+    const chatBtn = stage.querySelector("[data-party-screen-chat]");
+    if (chatBtn) chatBtn.classList.toggle("is-active", Boolean(party.docked));
     document.body.classList.add("party-screen-expanded");
   }
   function partyRemoveScreenStage() {
@@ -1127,10 +1131,15 @@
       audioEl.muted = Boolean(party.screenMuted);
       audioEl.volume = Math.max(0, Math.min(1, Number(party.screenVolume ?? 1)));
       if (audioEl.paused) {
-        void audioEl.play().catch(err => {
+        void audioEl.play().then(() => {
+          const unlockBtn = document.getElementById("partyScreenAudioUnlock");
+          if (unlockBtn) unlockBtn.hidden = true;
+        }).catch(err => {
           if (err?.name === "NotAllowedError") {
             party.audioBlocked = true;
             partySetStatusText("Tap anywhere to hear screen share audio");
+            const unlockBtn = document.getElementById("partyScreenAudioUnlock");
+            if (unlockBtn) unlockBtn.hidden = false;
           }
         });
       }
@@ -1268,6 +1277,7 @@
     party.screenAudioTrackId = "";
     party.screenRemoteStream = null;
     party.screenPromptOpen = false;
+    party.screenDismissedKey = "";
     party.peers.forEach(pc => {
       pc._dwRemoteScreenVideoMid = "";
       pc._dwRemoteScreenAudioMid = "";
@@ -1373,6 +1383,11 @@
     party.screenStreamId = meta.streamId || "";
     party.screenVideoTrackId = meta.videoTrackId || "";
     party.screenAudioTrackId = meta.audioTrackId || "";
+    const screenKey = `${meta.id}:${party.screenStartedAt}`;
+    // Automatically show the sharer's exact Donut Watch tab full-size on every viewer (zero clicks needed)
+    if (party.screenDismissedKey !== screenKey) {
+      party.screenExpanded = true;
+    }
     if (!wasOtherSharer && !fromOffer && party.presencePrimed) partyChime("screen", false);
     if (changed && !fromOffer) party.screenRemoteStream = null;
     const pc = party.peers.get(meta.id);
@@ -1384,6 +1399,7 @@
     partyStartScreenStats();
     if (!$("#partyLayer")?.hidden) partyRefreshScreenSlot();
     else partySyncCallControls();
+    partyEnsureScreenStage();
     partyRebuildRemoteScreenStream(meta.id);
   }
   function partyStopLocalScreenShare(reason = "ended", silent = false) {
@@ -4749,8 +4765,21 @@
       if (party.screenExpanded) partyEnsureScreenStage();
       return;
     }
-    if (t.closest("[data-party-screen-expand]")) { party.screenExpanded = true; partyEnsureScreenStage(); partyAttachScreen(); return; }
-    if (t.closest("[data-party-screen-minimize]")) { partyRemoveScreenStage(); return; }
+    if (t.closest("[data-party-screen-expand]")) { party.screenDismissedKey = ""; party.screenExpanded = true; partyEnsureScreenStage(); partyAttachScreen(); return; }
+    if (t.closest("[data-party-screen-chat]")) {
+      const nextDocked = !party.docked;
+      partySetDocked(nextDocked);
+      if (nextDocked) { partyRender(); $("#partyLayer").hidden = false; }
+      partyEnsureScreenStage();
+      partyAttachScreen();
+      return;
+    }
+    if (t.closest("#partyScreenAudioUnlock")) { partyUnlockRemoteAudio(); partyAttachScreen(); return; }
+    if (t.closest("[data-party-screen-minimize]")) {
+      if (party.screenSharerId) party.screenDismissedKey = `${party.screenSharerId}:${party.screenStartedAt}`;
+      partyRemoveScreenStage();
+      return;
+    }
     if (t.closest("[data-party-screen-fs]")) {
       const stage = document.getElementById("partyScreenStage");
       if (!stage) return;
@@ -5560,6 +5589,7 @@
     if (ev.key === "Escape" || ev.key === "GoBack" || ev.key === "BrowserBack" || kc === 461 || kc === 10009 || (ev.key === "Backspace" && !inInput)) {
       ev.preventDefault();
       if (party.screenExpanded) {
+        if (party.screenSharerId) party.screenDismissedKey = `${party.screenSharerId}:${party.screenStartedAt}`;
         partyRemoveScreenStage();
       } else if ($("#overlay")?.classList.contains("open")) {
         closeOverlay();
