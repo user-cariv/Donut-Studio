@@ -4832,9 +4832,11 @@
       const sheet = fullscreenBtn.closest(".player-sheet.has-stream");
       if (!sheet) return;
       const overlay = $("#overlay"), layer = $("#partyLayer");
-      const isNativeFs = dwFsEl() === overlay || (dwFsEl() && sheet.contains(dwFsEl()));
+      const fsEl = dwFsEl();
+      const isNativeFs = Boolean(fsEl);
       const isMobFs = sheet.classList.contains("is-mobile-fs");
-      const alreadyFullscreen = isNativeFs || isMobFs;
+      // On desktop, trust actual OS fullscreen state so exiting fullscreen during a screen-share picker never jams the button
+      const alreadyFullscreen = isNativeFs || (innerWidth <= 900 && isMobFs);
       const entering = !alreadyFullscreen;
       sheet.classList.toggle("is-mobile-fs", entering);
       document.body.classList.toggle("dw-player-fs", entering);
@@ -4847,8 +4849,26 @@
         if (p) p.setAttribute("d", entering ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4");
       });
       if (entering) {
-        if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
-        void dwEnterFs(overlay).catch(() => {});
+        // Fullscreen documentElement first so both player AND Watch Party (docked or dropdown) stay in the Top Layer even while tab-sharing
+        const fsTarget = document.documentElement;
+        if (layer && layer.parentElement === overlay) document.body.appendChild(layer);
+        void dwEnterFs(fsTarget).catch(() => {
+          if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+          return dwEnterFs(overlay).catch(() => {
+            if (innerWidth > 900) {
+              sheet.classList.remove("is-mobile-fs");
+              document.body.classList.remove("dw-player-fs");
+              sheet.querySelectorAll(".player-fullscreen-btn span").forEach(sp => { sp.textContent = "Full screen"; });
+              sheet.querySelectorAll(".player-fs-toggle").forEach(btn => {
+                btn.setAttribute("aria-label", "Full screen with Watch Party");
+                btn.title = "Full screen with Watch Party";
+                const p = btn.querySelector("path");
+                if (p) p.setAttribute("d", "M8 4H4v4M16 4h4v4M4 16v4h4M20 16v4h-4");
+              });
+              toast("Browser blocked fullscreen while sharing — press F11 for fullscreen");
+            }
+          });
+        });
         wakePlayerControls();
       } else {
         if (isNativeFs) void dwExitFs().catch(() => {});
@@ -5303,8 +5323,11 @@
         sheet.classList.add("is-mobile-fs");
         document.body.classList.add("dw-player-fs");
       }
-      if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
-      void dwEnterFs(overlay).catch(() => {});
+      if (layer && layer.parentElement === overlay) document.body.appendChild(layer);
+      void dwEnterFs(document.documentElement).catch(() => {
+        if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+        return dwEnterFs(overlay).catch(() => {});
+      });
       wakePlayerControls();
     });
     overlay.appendChild(btn);
@@ -5314,7 +5337,7 @@
     const overlay = $("#overlay"), layer = $("#partyLayer"), sheet = $("#playerSheet"), frame = $("#watchFrame");
     const fsEl = dwFsEl();
     // Only intercept inner iframe fullscreen when in a Watch Party so solo fullscreen stays native.
-    if (party.id && overlay && sheet && fsEl && fsEl !== overlay && (fsEl === frame || sheet.contains(fsEl))) {
+    if (party.id && overlay && sheet && fsEl && fsEl !== overlay && fsEl !== document.documentElement && (fsEl === frame || sheet.contains(fsEl))) {
       redirectingIframeFs = true;
       sheet.classList.add("is-mobile-fs");
       document.body.classList.add("dw-player-fs");
@@ -5325,14 +5348,14 @@
         const p = btn.querySelector("path");
         if (p) p.setAttribute("d", "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6");
       });
-      if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+      if (layer && layer.parentElement === overlay) document.body.appendChild(layer);
       layer?.classList.add("party-fullscreen");
       if (layer) { layer.style.left = ""; layer.style.right = ""; layer.style.top = ""; layer.style.maxHeight = ""; }
       wakePlayerControls();
-      dwExitFs().then(() => dwEnterFs(overlay).catch(() => {
+      dwExitFs().then(() => dwEnterFs(document.documentElement).catch(() => dwEnterFs(overlay).catch(() => {
         // Browsers require a fresh click to re-enter OS fullscreen after exiting iframe fullscreen.
         dwShowFsPromptBtn(overlay);
-      })).finally(() => {
+      }))).finally(() => {
         setTimeout(() => {
           redirectingIframeFs = false;
           wakePlayerControls();
@@ -5341,17 +5364,17 @@
       });
       return;
     }
-    const active = fsEl === overlay;
+    const active = fsEl === overlay || fsEl === document.documentElement;
     if (active) {
       document.getElementById("dwFsPromptBtn")?.remove();
       clearTimeout(dwFsPromptTimer);
-      if (layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+      if (fsEl === overlay && layer && layer.parentElement !== overlay) overlay.appendChild(layer);
+      if (fsEl === document.documentElement && layer && layer.parentElement === overlay) document.body.appendChild(layer);
       wakePlayerControls();
     }
     if (sheet && !active && !redirectingIframeFs && sheet.classList.contains("is-mobile-fs") && innerWidth > 900) {
       sheet.classList.remove("is-mobile-fs");
       document.body.classList.remove("dw-player-fs");
-      if (party.docked) partySetDocked(false);
     }
     if (sheet) {
       const isFs = active || sheet.classList.contains("is-mobile-fs");
