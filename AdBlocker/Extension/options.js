@@ -90,9 +90,11 @@ function renderDash(s) {
 }
 
 // ---------- Filter lists ----------
+const LIST_IDS = ["easylist", "easyprivacy", "fanboy", "pgl", "ublock", "badware"];
 function renderLists(s) {
-  $("easylist").checked = !!s.lists.easylist;
-  $("easyprivacy").checked = !!s.lists.easyprivacy;
+  for (const id of LIST_IDS) {
+    if ($(id)) $(id).checked = !!s.lists[id];
+  }
   const info = s.listsInfo;
   $("lNet").textContent = info ? fmt(info.net) : "0";
   $("lCos").textContent = info ? fmt(info.cosmetic) : "0";
@@ -100,7 +102,8 @@ function renderLists(s) {
   $("lMsg").textContent = info && info.errors && info.errors.length ? "Couldn't download: " + info.errors.join(", ") : "";
 }
 
-for (const id of ["easylist", "easyprivacy"]) {
+for (const id of LIST_IDS) {
+  if (!$(id)) continue;
   $(id).addEventListener("change", async () => {
     const s = await chrome.storage.local.get({ lists: {} });
     chrome.storage.local.set({ lists: { ...s.lists, [id]: $(id).checked } });

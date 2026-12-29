@@ -13,7 +13,8 @@ const DEFAULTS = {
   social: false,
   params: true,
   fingerprint: false,
-  lists: { easylist: true, easyprivacy: false },
+  lists: { easylist: true, easyprivacy: true, fanboy: true, pgl: true, ublock: true, badware: true },
+  listsV2: true,
   whitelist: [],
   customDomains: "",
   hidden: {},
@@ -164,11 +165,14 @@ async function doApply() {
   await replaceRange(RULE_CUSTOM, on ? parseCustom(s.customDomains) : []);
 
   let listRules = [];
-  if (on && (s.lists.easylist || s.lists.easyprivacy)) {
+  if (on && Object.values(s.lists).some(Boolean)) {
     const stored = await chrome.storage.local.get({ listRules: [] });
     listRules = buildListRules(stored.listRules.filter(rule => {
-      if (rule.source === "easylist") return s.ads && s.lists.easylist;
+      if (rule.source === "easylist" || rule.source === "pgl" || rule.source === "ublock" || rule.source === "badware") {
+        return s.ads && s.lists[rule.source];
+      }
       if (rule.source === "easyprivacy") return s.trackers && s.lists.easyprivacy;
+      if (rule.source === "fanboy") return (s.cookies || s.ads) && s.lists.fanboy;
       // Older caches lack a source label. Refresh on upgrade.
       return s.ads && s.trackers;
     }));
@@ -228,7 +232,20 @@ function buildMenus() {
 
 chrome.runtime.onInstalled.addListener(async () => {
   const current = await chrome.storage.local.get(null);
-  await chrome.storage.local.set({ ...DEFAULTS, ...current });
+  const next = { ...DEFAULTS, ...current };
+  if (!current.listsV2) {
+    next.lists = {
+      ...DEFAULTS.lists,
+      ...(current.lists || {}),
+      easyprivacy: true,
+      fanboy: true,
+      pgl: true,
+      ublock: true,
+      badware: true
+    };
+    next.listsV2 = true;
+  }
+  await chrome.storage.local.set(next);
   await dnr.setExtensionActionOptions({ displayActionCountAsBadgeText: true });
   chrome.action.setBadgeBackgroundColor({ color: "#ff9f0a" });
   buildMenus();
@@ -236,7 +253,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   const s = await getSettings();
   schedulePause(s.pauseUntil);
   await apply();
-  if (s.lists.easylist || s.lists.easyprivacy) await refreshLists();
+  if (Object.values(s.lists).some(Boolean)) await refreshLists();
 });
 
 chrome.runtime.onStartup.addListener(async () => {

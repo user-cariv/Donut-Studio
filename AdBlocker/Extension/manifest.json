@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Donut AdBlocker",
-  "version": "1.1.12",
+  "version": "1.2.0",
   "minimum_chrome_version": "111",
-  "description": "Block ads, trackers, cookie banners and YouTube ads. Fast, private, and nothing leaves your browser.",
+  "description": "Strict ad, popunder, tracker, cookie banner, anti-adblock and YouTube ad blocker. Fast, private, and nothing leaves your browser.",
   "permissions": [
     "declarativeNetRequest",
     "declarativeNetRequestFeedback",

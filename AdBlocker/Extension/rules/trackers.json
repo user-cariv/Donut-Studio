@@ -6,7 +6,168 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||google-analytics.com^",
+   "requestDomains": [
+    "google-analytics.com",
+    "analytics.google.com",
+    "googletagmanager.com",
+    "scorecardresearch.com",
+    "quantserve.com",
+    "hotjar.com",
+    "hotjar.io",
+    "mouseflow.com",
+    "fullstory.com",
+    "crazyegg.com",
+    "mixpanel.com",
+    "analytics.twitter.com",
+    "ads-twitter.com",
+    "analytics.tiktok.com",
+    "px.ads.linkedin.com",
+    "snap.licdn.com",
+    "bat.bing.com",
+    "clarity.ms",
+    "mc.yandex.ru",
+    "chartbeat.com",
+    "chartbeat.net",
+    "bluekai.com",
+    "demdex.net",
+    "omtrdc.net",
+    "everesttech.net",
+    "krxd.net",
+    "pippio.com",
+    "rlcdn.com",
+    "tapad.com",
+    "id5-sync.com",
+    "app-measurement.com",
+    "appsflyer.com",
+    "singular.net",
+    "branch.io",
+    "adjust.com",
+    "amplitude.com",
+    "segment.io",
+    "segment.com",
+    "heapanalytics.com",
+    "kissmetrics.com",
+    "inspectlet.com",
+    "smartlook.com",
+    "logrocket.io",
+    "logrocket.com",
+    "luckyorange.com",
+    "sessioncam.com",
+    "glassboxdigital.io",
+    "quantummetric.com",
+    "contentsquare.net",
+    "optimizely.com",
+    "vwo.com",
+    "visualwebsiteoptimizer.com",
+    "nr-data.net",
+    "pardot.com",
+    "marketo.net",
+    "mktoresp.com",
+    "eloqua.com",
+    "hs-analytics.net",
+    "hs-scripts.com",
+    "hsadspixel.net",
+    "hsforms.net",
+    "lotame.com",
+    "crwdcntrl.net",
+    "agkn.com",
+    "exelator.com",
+    "narrative.io",
+    "liveramp.com",
+    "sharedid.org",
+    "criteo.net",
+    "pubmatic.com",
+    "casalemedia.com",
+    "rubiconproject.com",
+    "adadvisor.net",
+    "acuityplatform.com",
+    "advertising.com",
+    "alexametrics.com",
+    "analytics.yahoo.com",
+    "atdmt.com",
+    "bkrtx.com",
+    "bounceexchange.com",
+    "browser-intake-datadoghq.com",
+    "clicktale.net",
+    "comscore.com",
+    "connextra.com",
+    "dotomi.com",
+    "doubleclick.net",
+    "eulerian.net",
+    "evidon.com",
+    "extole.com",
+    "flashtalking.com",
+    "footprintdns.com",
+    "forter.com",
+    "fpjs.io",
+    "fpcdn.io",
+    "getsitecontrol.com",
+    "go-mpulse.net",
+    "imrworldwide.com",
+    "iperceptions.com",
+    "kampyle.com",
+    "kenshoo.com",
+    "kustomerapp.com",
+    "leadforensics.com",
+    "liveintent.com",
+    "m6r.eu",
+    "marinsm.com",
+    "mediaplex.com",
+    "ml314.com",
+    "moengage.com",
+    "mparticle.com",
+    "mxpnl.com",
+    "netmng.com",
+    "nextmillmedia.com",
+    "nid.yandex.net",
+    "nielsen.com",
+    "optanon.blob.core.windows.net",
+    "outbrain.com",
+    "parsely.com",
+    "permutive.com",
+    "piano.io",
+    "tinypass.com",
+    "pixel.wp.com",
+    "stats.wp.com",
+    "qualtrics.com",
+    "qubit.com",
+    "rfihub.com",
+    "rkdms.com",
+    "roeye.com",
+    "rtoaster.com",
+    "sail-horizon.com",
+    "sailthru.com",
+    "sc-static.net",
+    "sift.com",
+    "siftscience.com",
+    "skimresources.com",
+    "skimlinks.com",
+    "snplow.net",
+    "speedcurve.com",
+    "spotim.market",
+    "stackadapt.com",
+    "statcounter.com",
+    "stickyadstv.com",
+    "taboola.com",
+    "tealiumiq.com",
+    "tiqcdn.com",
+    "theadx.com",
+    "tradedoubler.com",
+    "treasuredata.com",
+    "tremorhub.com",
+    "tribalfusion.com",
+    "tvpixel.com",
+    "tynt.com",
+    "urbanairship.com",
+    "userzoom.com",
+    "viglink.com",
+    "webtrends.com",
+    "woopra.com",
+    "yieldify.com",
+    "zeotap.com",
+    "zoominfo.com"
+   ],
+   "domainType": "thirdParty",
    "resourceTypes": [
     "script",
     "image",
@@ -27,7 +188,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||analytics.google.com^",
+   "urlFilter": "||connect.facebook.net/en_US/fbevents.js",
    "resourceTypes": [
     "script",
     "image",
@@ -48,7 +209,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||scorecardresearch.com^",
+   "urlFilter": "||facebook.com/tr/",
    "resourceTypes": [
     "script",
     "image",
@@ -69,7 +230,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||quantserve.com^",
+   "urlFilter": "||facebook.com/tr?",
    "resourceTypes": [
     "script",
     "image",
@@ -90,7 +251,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||hotjar.com^",
+   "urlFilter": "||redditstatic.com/ads/pixel.js",
    "resourceTypes": [
     "script",
     "image",
@@ -111,7 +272,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||hotjar.io^",
+   "urlFilter": "||analytics.google.com/g/collect",
    "resourceTypes": [
     "script",
     "image",
@@ -132,7 +293,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||mouseflow.com^",
+   "urlFilter": "||google-analytics.com/g/collect",
    "resourceTypes": [
     "script",
     "image",
@@ -153,7 +314,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||fullstory.com^",
+   "urlFilter": "||yandex.ru/metrika/",
    "resourceTypes": [
     "script",
     "image",
@@ -174,7 +335,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||crazyegg.com^",
+   "urlFilter": "||fpjs.io^",
    "resourceTypes": [
     "script",
     "image",
@@ -195,17 +356,12 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||mixpanel.com^",
+   "urlFilter": "/beacon.js^",
+   "domainType": "thirdParty",
    "resourceTypes": [
     "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
     "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
+    "xmlhttprequest"
    ]
   }
  },
@@ -216,16 +372,11 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||analytics.twitter.com^",
+   "urlFilter": "/telemetry^",
+   "domainType": "thirdParty",
    "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
     "ping",
-    "media",
-    "stylesheet",
-    "font",
+    "xmlhttprequest",
     "other"
    ]
   }
@@ -237,17 +388,12 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||ads-twitter.com^",
+   "urlFilter": "/collect?v=2",
+   "domainType": "thirdParty",
    "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
     "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
+    "xmlhttprequest",
+    "image"
    ]
   }
  },
@@ -258,7 +404,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||analytics.tiktok.com^",
+   "urlFilter": "||yandex.ru/clck^",
    "resourceTypes": [
     "script",
     "image",
@@ -279,7 +425,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||px.ads.linkedin.com^",
+   "urlFilter": "||redditmedia.com/pixel^",
    "resourceTypes": [
     "script",
     "image",
@@ -300,364 +446,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||snap.licdn.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 16,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||bat.bing.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 17,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||clarity.ms^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 18,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||mc.yandex.ru^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 19,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||chartbeat.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 20,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||chartbeat.net^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 21,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||bluekai.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 22,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||demdex.net^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 23,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||omtrdc.net^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 24,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||everesttech.net^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 25,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||krxd.net^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 26,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||pippio.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 27,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||rlcdn.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 28,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||tapad.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 29,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||id5-sync.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 30,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||connect.facebook.net/en_US/fbevents.js",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 31,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||facebook.com/tr/",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "ping",
-    "media",
-    "stylesheet",
-    "font",
-    "other"
-   ]
-  }
- },
- {
-  "id": 32,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||facebook.com/tr?",
+   "urlFilter": "||wistia.net/metrics^",
    "resourceTypes": [
     "script",
     "image",

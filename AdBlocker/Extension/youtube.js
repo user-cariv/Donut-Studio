@@ -1,5 +1,5 @@
 // Donut Blocker - YouTube ad handling.
-// Hides ad slots, auto-clicks "Skip", and fast-forwards unskippable ads.
+// Hides ad slots, dismisses adblock enforcement popups, auto-clicks "Skip", and fast-forwards unskippable ads.
 (async () => {
   const s = await chrome.storage.local.get({ enabled: true, youtube: true, whitelist: [] });
   if (!s.enabled || !s.youtube) return;
@@ -14,47 +14,100 @@
     "ytd-in-feed-ad-layout-renderer",
     "ytd-banner-promo-renderer",
     "ytd-promoted-sparkles-web-renderer",
+    "ytd-promoted-sparkles-text-search-renderer",
     "ytd-display-ad-renderer",
     "ytd-companion-slot-renderer",
     "ytd-statement-banner-renderer",
+    "ytd-action-companion-ad-renderer",
+    "ytd-video-masthead-ad-v3-renderer",
+    "ytd-primetime-promo-renderer",
+    "ytd-search-pyv-renderer",
+    "ytd-merch-shelf-renderer",
+    "ytd-engagement-panel-section-list-renderer[target-id='engagement-panel-ads']",
+    "ytd-reel-video-renderer:has(ytd-ad-slot-renderer)",
+    "ytm-promoted-sparkles-web-renderer",
+    "ytm-companion-slot-renderer",
+    "ytm-ad-slot-renderer",
+    "ad-slot-renderer",
     ".ytp-ad-overlay-container",
-    ".ytp-ad-overlay-slot"
+    ".ytp-ad-overlay-slot",
+    ".ytp-ad-image-overlay",
+    ".ytp-ad-text-overlay",
+    ".ytp-ad-action-interstitial",
+    ".ytp-suggested-action",
+    "ytd-enforcement-message-view-model"
   ];
   const style = document.createElement("style");
   style.id = "donut-blocker-youtube";
   style.textContent = hide.join(",\n") + " { display: none !important; }";
   (document.head || document.documentElement).appendChild(style);
 
-  const SKIP =
-    ".ytp-skip-ad-button, .ytp-ad-skip-button, .ytp-ad-skip-button-modern, .ytp-ad-skip-button-container button";
-  const CLOSE = ".ytp-ad-overlay-close-button, .ytp-ad-overlay-close-container";
+  const SKIP = [
+    ".ytp-skip-ad-button",
+    ".ytp-ad-skip-button",
+    ".ytp-ad-skip-button-modern",
+    ".ytp-ad-skip-button-container button",
+    ".ytp-skip-ad-button__text",
+    "button.ytp-ad-skip-button-modern",
+    ".videoAdUiSkipButton"
+  ].join(", ");
+  const CLOSE = ".ytp-ad-overlay-close-button, .ytp-ad-overlay-close-container, .ytp-ad-survey-answer-button";
 
   let saved = null;
 
-  setInterval(() => {
+  function dismissEnforcementModal() {
+    try {
+      const enforcement = document.querySelector("ytd-enforcement-message-view-model");
+      if (!enforcement) return;
+      const dialog = enforcement.closest("tp-yt-paper-dialog");
+      if (dialog) {
+        const closeBtn = dialog.querySelector("#dismiss-button button, button[aria-label='Close']");
+        if (closeBtn) closeBtn.click();
+        dialog.remove();
+      }
+      document.querySelectorAll("tp-yt-iron-overlay-backdrop.opened").forEach((b) => b.remove());
+      const video = document.querySelector(".html5-video-player video");
+      if (video && video.paused) video.play().catch(() => {});
+    } catch {}
+  }
+
+  function sweep() {
     const player = document.querySelector(".html5-video-player");
     const video = player && player.querySelector("video");
-    if (!player || !video) return;
+    if (player && video) {
+      const adShowing =
+        player.classList.contains("ad-showing") ||
+        player.classList.contains("ad-interrupting") ||
+        !!player.querySelector(".ytp-ad-player-overlay, .ytp-ad-player-overlay-layout, .ytp-ad-preview-container");
 
-    const adShowing =
-      player.classList.contains("ad-showing") || player.classList.contains("ad-interrupting");
-
-    if (adShowing) {
-      if (!saved) saved = { muted: video.muted, rate: video.playbackRate };
-      video.muted = true;
-      video.playbackRate = 16;
-      if (isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.1) {
-        try {
-          video.currentTime = video.duration;
-        } catch (e) {}
+      if (adShowing) {
+        if (!saved) saved = { muted: video.muted, rate: video.playbackRate };
+        video.muted = true;
+        video.playbackRate = 16;
+        if (isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.05) {
+          try { video.currentTime = video.duration; } catch {}
+        }
+        document.querySelectorAll(SKIP).forEach((b) => { try { b.click(); } catch {} });
+      } else if (saved) {
+        video.muted = saved.muted;
+        video.playbackRate = saved.rate;
+        saved = null;
       }
-      document.querySelectorAll(SKIP).forEach((b) => b.click());
-    } else if (saved) {
-      video.muted = saved.muted;
-      video.playbackRate = saved.rate;
-      saved = null;
     }
 
-    document.querySelectorAll(CLOSE).forEach((b) => b.click());
-  }, 250);
+    document.querySelectorAll(CLOSE).forEach((b) => { try { b.click(); } catch {} });
+    dismissEnforcementModal();
+  }
+
+  let queued = false;
+  const obs = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; sweep(); });
+  });
+  const start = () => {
+    if (document.documentElement) obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  };
+  start();
+  setInterval(sweep, 120);
 })();

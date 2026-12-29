@@ -40,6 +40,31 @@ public static class BuiltIn
         "adsymptotic.com adtechus.com bannerflow.com bidtheatre.com btrll.com conversantmedia.com " +
         "districtm.io emxdgt.com eyeota.net getclicky.com gwallet.com liadm.com mathtag.com " +
         "mookie1.com nexac.com nr-data.net outbrainimg.com pswec.com sitescout.com " +
-        "sovrn.com tribalfusion.com turn.com undertone.com yldbt.com zemanta.com"
+        "sovrn.com tribalfusion.com turn.com undertone.com yldbt.com zemanta.com " +
+        "effectivecpmgate.com profitabledisplaynetwork.com highcpmgate.com highcpmrevenuegate.com " +
+        "topcpmgate.com effectiveperformanceformat.com onclickmax.com onclickpredictiv.com " +
+        "onclickperformance.com popmyads.com popundertotal.com admaven.com ad-maven.com " +
+        "monetag.com alwingulla.com acscdn.com magsrv.com realsrv.com tsyndicate.com " +
+        "trafficjunky.net trafficjunky.com trafficstars.com plugrush.com ero-advertising.com " +
+        "adxpansion.com richpush.co evadav.com galaksion.com kadam.net yllix.com pushwelcome.com " +
+        "a-ads.com bitmedia.io coinzilla.com cpmstar.com coinhive.com coin-hive.com jsecoin.com " +
+        "cryptoloot.pro crypto-loot.com authedmine.com webminepool.com minr.pw papoto.com " +
+        "adrunnr.com adspyglass.com ad-stir.com dable.io exdynsrv.com pemsrv.com oclasrv.com " +
+        "onmarshtompor.com upgulpinon.com gloaphoo.net wpushsdk.com notix.io inpagepush.com " +
+        "notifpush.com pushflow.net pushme.io pushub.net pushwhy.com redpush.biz smartpush.net " +
+        "megapush.com daopush.com propellerclick.com deloton.com histats.com betgorebysson.club " +
+        "myavlive.com xlivrdr.com twinrdsrv.com twinrdsyte.com btloader.com getadmiral.com " +
+        "admiral.com blockadblock.com fuckadblock.com adscore.com ad-score.com " +
+        "ezoic.net ezojs.com ezocdn.com mediavine.com adthrive.com raptive.com nitropay.com " +
+        "playwire.com freestar.com snigelweb.com venatusmedia.com primis.tech aniview.com " +
+        "connatix.com jwpltx.com kargo.com seedtag.com dianomi.com zergnet.com nativery.com " +
+        "ligatus.com plista.com taboolasyndication.com imasdk.googleapis.com " +
+        "fundingchoicesmessages.google.com app-measurement.com branch.io adjust.com " +
+        "amplitude.com segment.io segment.com heapanalytics.com kissmetrics.com inspectlet.com " +
+        "smartlook.com logrocket.io logrocket.com luckyorange.com sessioncam.com " +
+        "contentsquare.net optimizely.com vwo.com fpjs.io fpcdn.io lotame.com crwdcntrl.net " +
+        "agkn.com exelator.com narrative.io liveramp.com sharedid.org permutive.com piano.io " +
+        "tinypass.com skimresources.com skimlinks.com viglink.com tealiumiq.com tiqcdn.com " +
+        "statcounter.com histats.com chaturbate.com stripchat.com bongacams.com livejasmin.com"
     ).Split(' ', StringSplitOptions.RemoveEmptyEntries);
 }
