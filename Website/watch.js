@@ -1094,11 +1094,47 @@
     partySyncCallControls();
     partyAttachScreen();
   }
+  function partyEnsureWaitingStage() {
+    if (!party.id || partyIsHost() || party.screenSharerId || party.leaving) {
+      partyRemoveWaitingStage();
+      return;
+    }
+    if (player.id !== null || $("#overlay")?.classList.contains("open")) {
+      try { closeOverlay(); } catch {}
+    }
+    let stage = document.getElementById("partyWaitingStage");
+    const hostMember = party.members.find(m => m.host && m.id !== party.selfId)
+      || [...party.members].sort((a, b) => (Number(a.joinedAt || 0) - Number(b.joinedAt || 0)) || String(a.id).localeCompare(String(b.id))).find(m => m.id !== party.selfId);
+    const hostName = hostMember?.name || "";
+    const subText = hostName
+      ? `${hostName} hasn’t started sharing yet. Waiting for live screen share…`
+      : "Waiting for the screen share to start…";
+    if (!stage) {
+      stage = document.createElement("div");
+      stage.id = "partyWaitingStage";
+      stage.className = "party-waiting-stage";
+      stage.setAttribute("role", "status");
+      stage.setAttribute("aria-live", "polite");
+      stage.innerHTML = `<div class="party-waiting-bar"><button type="button" class="party-screen-act" data-party-waiting-chat aria-label="Watch Party" title="Watch Party"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></button></div><div class="party-waiting-card"><div class="party-waiting-ico" aria-hidden="true"><svg viewBox="0 0 24 24">${PARTY_SCREEN_OFF_SVG}</svg></div><strong>User Is Not Sharing Screen</strong><p id="partyWaitingSub">${esc(subText)}</p></div>`;
+      document.body.appendChild(stage);
+    } else {
+      const sub = stage.querySelector("#partyWaitingSub");
+      if (sub) sub.textContent = subText;
+    }
+    const chatBtn = stage.querySelector("[data-party-waiting-chat]");
+    if (chatBtn) chatBtn.classList.toggle("is-active", Boolean(party.docked));
+    document.body.classList.add("party-waiting-open");
+  }
+  function partyRemoveWaitingStage() {
+    document.getElementById("partyWaitingStage")?.remove();
+    document.body.classList.remove("party-waiting-open");
+  }
   function partyEnsureScreenStage() {
     if (!party.screenExpanded || !party.screenSharerId || party.screenSharerId === party.selfId) {
       partyRemoveScreenStage();
       return;
     }
+    partyRemoveWaitingStage();
     let stage = document.getElementById("partyScreenStage");
     const hostParent = dwFsEl() === $("#overlay") ? $("#overlay") : document.body;
     const sharer = party.screenSharerName || party.members.find(m => m.id === party.screenSharerId)?.name || "Friend";
@@ -1376,6 +1412,7 @@
     partyRemoveScreenAudio();
     partyRemoveScreenStage();
     partyRefreshScreenSlot();
+    if (party.id && !partyIsHost() && !party.leaving) partyEnsureWaitingStage();
   }
   async function partyAttachScreenTracks(pc) {
     if (!pc || party.screenSharerId !== party.selfId || !party.screenLocalVideo) return false;
@@ -1992,6 +2029,10 @@
       }
     }
     partyEnsureHeartbeat();
+    if (party.id && !party.screenSharerId) {
+      if (partyIsHost()) partyRemoveWaitingStage();
+      else partyEnsureWaitingStage();
+    }
     if (!$("#partyLayer")?.hidden && party.id) partySyncTiles();
   }
   async function partyToggleMedia(kind) {
@@ -2159,6 +2200,14 @@
       return;
     }
     if (event.type === "play" || event.type === "sync") {
+      // Guests never auto-open a duplicate local movie player — they only watch the screen share
+      if (!partyIsHost()) {
+        if (player.id !== null || $("#overlay")?.classList.contains("open")) {
+          try { closeOverlay(); } catch {}
+        }
+        partyEnsureWaitingStage();
+        return;
+      }
       if (!targetItem) return;
       if (!partyIsHost() && Number(event.syncEpoch || 0) > party.syncEpoch) party.syncEpoch = Number(event.syncEpoch);
       const mismatch = targetId !== player.id || targetEp !== Number(player.ep || 1) || targetSe !== Number(player.season || 1);
@@ -2187,6 +2236,8 @@
           updateLocalPlayerUI();
         }
       }
+    } else if (!partyIsHost()) {
+      return;
     } else if (event.type === "seek" && targetId === player.id) {
       partySetTime(targetTime);
       updateLocalPlayerUI();
@@ -2228,6 +2279,7 @@
   function partyLeaveNow() {
     if (!party.id || party.leaving) return;
     party.leaving = true;
+    partyRemoveWaitingStage();
     try {
       if (party.screenLocalVideo || party.screenLocalStream) partyStopLocalScreenShare("leave", true);
     } catch {}
@@ -2328,14 +2380,17 @@
     } catch { party.channel = null; party.channelStatus = "unavailable"; }
     if (!party.channel) party.channelStatus = "unavailable";
     partyRender(); $("#partyLayer").hidden = false; partyPlace(); partySetExpanded(true);
-    // Only the host auto-opens partyItem locally. Guests wait for either an active screen share
-    // (shown directly via #partyScreenStage) or the host's sync state when nobody is sharing.
+    // Host opens partyItem locally to share it. Guests stay on the translucent waiting screen
+    // until the host (or someone in the room) starts screen sharing.
     if (host && (party.itemId || resolvedHint)) {
       const target = resolvedHint || byId(party.itemId);
       if (target) {
         void openPlayer(target.id, 1, 0, 1, 0);
         partyBroadcastState("play", false);
       }
+    } else if (!host) {
+      partySetDocked(true);
+      partyEnsureWaitingStage();
     }
   }
 
@@ -4985,6 +5040,13 @@
       return;
     }
     if (t.closest("#partyScreenAudioUnlock")) { partyUnlockRemoteAudio(); partyAttachScreen(); return; }
+    if (t.closest("[data-party-waiting-chat]")) {
+      const nextDocked = !party.docked;
+      partySetDocked(nextDocked);
+      if (nextDocked) { partyRender(); $("#partyLayer").hidden = false; }
+      partyEnsureWaitingStage();
+      return;
+    }
     if (t.closest("[data-party-screen-minimize]")) {
       if (party.screenSharerId) party.screenDismissedKey = `${party.screenSharerId}:${party.screenStartedAt}`;
       partyRemoveScreenStage();
@@ -5030,7 +5092,7 @@
         try { void party.channel.send({ type: "broadcast", event: "party", payload: { type: "peer-leave", id: party.selfId } }); } catch {}
       }
       partyStopLocalScreenShare("leave", true);
-      partyClearScreenState(); partySetDocked(false); if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } partyStopSpeakerMonitor(); party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.peerCreating.clear(); party.remoteStreams.clear(); const sink = document.getElementById("partyAudioSink"); if (sink) sink.innerHTML = ""; party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.pendingRenegotiate.clear(); party.toggling.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerReadyEpoch.clear(); party.peerLoading.clear(); party.syncEpoch = 0; party.joinedAt = 0; party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
+      partyClearScreenState(); partyRemoveWaitingStage(); partySetDocked(false); if (party.stateTimer) { clearInterval(party.stateTimer); party.stateTimer = 0; } if (party.syncWaitTimer) { clearTimeout(party.syncWaitTimer); party.syncWaitTimer = 0; } partyStopSpeakerMonitor(); party.channel?.untrack?.(); party.channel?.unsubscribe?.(); party.channel = null; party.peers.forEach(pc => pc.close()); party.peers.clear(); party.peerCreating.clear(); party.remoteStreams.clear(); const sink = document.getElementById("partyAudioSink"); if (sink) sink.innerHTML = ""; party.iceTimers.forEach(tid => clearTimeout(tid)); party.iceTimers.clear(); party.peerMedia.clear(); party.pendingIce.clear(); party.pendingRenegotiate.clear(); party.toggling.clear(); party.iceRetries.clear(); party.makingOffer.clear(); party.readyPeers.clear(); party.peerReadyEpoch.clear(); party.peerLoading.clear(); party.syncEpoch = 0; party.joinedAt = 0; party.audioBlocked = false; party.autoOpenedOnce = false; party.localStream?.getTracks().forEach(track => track.stop()); party.localStream = null; party.media = { audio: false, video: false }; party.channelStatus = "connecting"; party.mediaStatus = ""; party.members = []; party.id = ""; party.itemKey = ""; party.host = false; party.messages = []; partyRemoveWaitingStage(); const u = new URL(location.href); u.searchParams.delete("party"); u.searchParams.delete("partyItem"); u.searchParams.delete("partyKey"); history.replaceState({}, "", u); $("#partyLayer").hidden = true; partySetExpanded(false); return; }
 
     const headingToggle = t.closest("[data-toggle-player-heading]");
     if (headingToggle) {

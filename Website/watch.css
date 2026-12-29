@@ -1072,7 +1072,7 @@ body .player-sheet.has-stream .player-fullscreen-btn svg{width:16px;height:16px;
   body .player-sheet.has-stream .player-servers{width:100%;flex-wrap:wrap;overflow:visible;justify-content:flex-start;white-space:normal}
   body .player-sheet.has-stream .player-bar-actions{width:100%;justify-content:flex-end;flex-wrap:wrap;white-space:normal}
 }
-body.dw-streaming #donut-ai-root,body.party-docked #donut-ai-root,body.party-screen-expanded #donut-ai-root{display:none!important}
+body.dw-streaming #donut-ai-root,body.party-docked #donut-ai-root,body.party-screen-expanded #donut-ai-root,body.party-waiting-open #donut-ai-root{display:none!important}
 /* Desktop Donut Watch Fullscreen: keep Friends & > cleanly to the left of CineSrc's two top-right icons */
 @media(min-width:901px){
   body.dw-player-fs:not(.party-docked):not(.tv-mode) .player-sheet.has-stream .player-friends-toggle{
@@ -1176,6 +1176,17 @@ body.dw-streaming #donut-ai-root,body.party-docked #donut-ai-root,body.party-scr
 .party-screen-stage{position:fixed;inset:0;z-index:1590;display:flex;flex-direction:column;background:rgba(5,7,11,.96);backdrop-filter:blur(12px)}
 body.party-docked .party-screen-stage{right:340px}
 body.party-docked.tv-mode .party-screen-stage{right:380px}
+.party-waiting-stage{position:fixed;inset:0;z-index:1585;display:grid;place-items:center;padding:24px;background:rgba(8,10,16,.76);-webkit-backdrop-filter:blur(22px) saturate(135%);backdrop-filter:blur(22px) saturate(135%);box-sizing:border-box}
+body.party-docked .party-waiting-stage{right:340px}
+body.party-docked.tv-mode .party-waiting-stage{right:380px}
+.party-waiting-bar{position:absolute;top:max(14px,env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px;z-index:2}
+.party-waiting-bar .party-screen-act{width:36px;height:36px;min-width:36px;min-height:36px}
+.party-waiting-bar .party-screen-act svg{width:16px;height:16px}
+.party-waiting-card{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:360px;padding:28px 30px;border-radius:22px;background:rgba(20,23,31,.62);border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 64px rgba(0,0,0,.45)}
+.party-waiting-ico{display:grid;place-items:center;width:58px;height:58px;margin:0 0 16px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:rgba(235,238,248,.82)}
+.party-waiting-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.party-waiting-card strong{font-size:18px;font-weight:800;letter-spacing:-.02em;color:#f5f7ff;margin:0 0 8px}
+.party-waiting-card p{margin:0;font-size:13px;line-height:1.45;color:rgba(220,226,242,.72)}
 .party-screen-stage-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:max(12px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(180deg,rgba(12,14,20,.95),rgba(12,14,20,.55));border-bottom:1px solid rgba(255,255,255,.1);flex-shrink:0}
 .party-screen-stage-info{display:flex;align-items:center;gap:10px;min-width:0;color:#fff}
 .party-screen-stage-info strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1191,7 +1202,7 @@ body.party-docked.tv-mode .party-screen-stage{right:380px}
 .party-screen-audio-unlock[hidden]{display:none}
 .party-screen-audio-unlock:hover{background:#22c55e;color:#06120a}
 @supports(-webkit-touch-callout:none){.party-screen-vol{display:none}}
-@media(max-width:900px){body.party-docked:not(.tv-mode) .party-screen-stage{right:0;bottom:calc(100dvh - 260px)}.party-screen-vol{width:54px}}
+@media(max-width:900px){body.party-docked:not(.tv-mode) .party-screen-stage,body.party-docked:not(.tv-mode) .party-waiting-stage{right:0;bottom:calc(100dvh - 260px)}.party-screen-vol{width:54px}}
 @media(max-width:520px){.party-screen-stage-bar{gap:8px;padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 10px max(10px,env(safe-area-inset-left,0px))}.party-screen-stage-info{gap:6px}.party-screen-stage-info strong{font-size:12px}.party-screen-stage-info .party-screen-meta{display:none}.party-screen-stage-actions{gap:5px}.party-screen-vol{display:none}}
 @media(max-height:500px){.party-screen-stage-bar{padding-top:max(6px,env(safe-area-inset-top,0px));padding-bottom:6px}}
 /* Docked side-by-side Watch Party split view */
