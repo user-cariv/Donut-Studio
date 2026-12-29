@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 jobs:
   weekly-update:
@@ -107,3 +108,6 @@ jobs:
           git add AdBlocker/Extension/rulesets AdBlocker/Extension/manifest.json AdBlocker/Extension/bundle-version.txt AdBlocker/Windows/DonutBlocker/DonutBlocker.csproj AdBlocker/Windows/installer.iss
           git commit -m "[blocker-release] [windows-only] Weekly auto-update Donut AdBlocker ($nextExt / Windows $nextWin)"
           git push origin main
+          gh workflow run deploy-pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
