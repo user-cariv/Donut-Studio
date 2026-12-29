@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Donut AdBlocker",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "minimum_chrome_version": "111",
   "description": "All-rounder ad, popunder, tracker, malware, phishing, cookie banner, anti-adblock and YouTube ad blocker with 400,000+ domains, XHR/fetch/Shadow-DOM shields, Lock Tabs, and scriptlets.",
   "permissions": [

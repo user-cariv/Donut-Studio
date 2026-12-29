@@ -1545,7 +1545,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||youtube.com/api/stats/ads^",
+   "urlFilter": "||imasdk.googleapis.com^",
    "resourceTypes": [
     "script",
     "image",
@@ -1564,7 +1564,7 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||youtube.com/ptracking^",
+   "urlFilter": "||fundingchoicesmessages.google.com^",
    "resourceTypes": [
     "script",
     "image",
@@ -1583,82 +1583,6 @@
    "type": "block"
   },
   "condition": {
-   "urlFilter": "||youtube.com/get_midroll_info^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "media",
-    "ping",
-    "other"
-   ]
-  }
- },
- {
-  "id": 60,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||youtube.com/youtubei/v1/player/ad_break^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "media",
-    "ping",
-    "other"
-   ]
-  }
- },
- {
-  "id": 61,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||imasdk.googleapis.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "media",
-    "ping",
-    "other"
-   ]
-  }
- },
- {
-  "id": 62,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "||fundingchoicesmessages.google.com^",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "media",
-    "ping",
-    "other"
-   ]
-  }
- },
- {
-  "id": 63,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
    "urlFilter": "||sc-static.net/scevent.min.js^",
    "resourceTypes": [
     "script",
@@ -1672,7 +1596,22 @@
   }
  },
  {
-  "id": 64,
+  "id": 60,
+  "priority": 10,
+  "action": {
+   "type": "allow"
+  },
+  "condition": {
+   "urlFilter": "||youtube.com/api/stats/qoe^",
+   "resourceTypes": [
+    "xmlhttprequest",
+    "ping",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 61,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1692,7 +1631,7 @@
   }
  },
  {
-  "id": 65,
+  "id": 62,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1712,7 +1651,7 @@
   }
  },
  {
-  "id": 66,
+  "id": 63,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1732,7 +1671,7 @@
   }
  },
  {
-  "id": 67,
+  "id": 64,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1752,7 +1691,7 @@
   }
  },
  {
-  "id": 68,
+  "id": 65,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1772,7 +1711,7 @@
   }
  },
  {
-  "id": 69,
+  "id": 66,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1792,7 +1731,7 @@
   }
  },
  {
-  "id": 70,
+  "id": 67,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1812,7 +1751,7 @@
   }
  },
  {
-  "id": 71,
+  "id": 68,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1832,7 +1771,7 @@
   }
  },
  {
-  "id": 72,
+  "id": 69,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1852,7 +1791,7 @@
   }
  },
  {
-  "id": 73,
+  "id": 70,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1872,7 +1811,7 @@
   }
  },
  {
-  "id": 74,
+  "id": 71,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1892,7 +1831,7 @@
   }
  },
  {
-  "id": 75,
+  "id": 72,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1912,7 +1851,7 @@
   }
  },
  {
-  "id": 76,
+  "id": 73,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1932,7 +1871,7 @@
   }
  },
  {
-  "id": 77,
+  "id": 74,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1952,7 +1891,7 @@
   }
  },
  {
-  "id": 78,
+  "id": 75,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1972,7 +1911,7 @@
   }
  },
  {
-  "id": 79,
+  "id": 76,
   "priority": 1,
   "action": {
    "type": "block"
@@ -1992,7 +1931,7 @@
   }
  },
  {
-  "id": 80,
+  "id": 77,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2012,7 +1951,7 @@
   }
  },
  {
-  "id": 81,
+  "id": 78,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2032,7 +1971,7 @@
   }
  },
  {
-  "id": 82,
+  "id": 79,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2052,7 +1991,7 @@
   }
  },
  {
-  "id": 83,
+  "id": 80,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2072,7 +2011,7 @@
   }
  },
  {
-  "id": 84,
+  "id": 81,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2092,7 +2031,7 @@
   }
  },
  {
-  "id": 85,
+  "id": 82,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2112,7 +2051,7 @@
   }
  },
  {
-  "id": 86,
+  "id": 83,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2132,7 +2071,7 @@
   }
  },
  {
-  "id": 87,
+  "id": 84,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2152,7 +2091,7 @@
   }
  },
  {
-  "id": 88,
+  "id": 85,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2172,7 +2111,7 @@
   }
  },
  {
-  "id": 89,
+  "id": 86,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2192,7 +2131,7 @@
   }
  },
  {
-  "id": 90,
+  "id": 87,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2212,7 +2151,7 @@
   }
  },
  {
-  "id": 91,
+  "id": 88,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2232,7 +2171,7 @@
   }
  },
  {
-  "id": 92,
+  "id": 89,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2252,7 +2191,7 @@
   }
  },
  {
-  "id": 93,
+  "id": 90,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2272,7 +2211,7 @@
   }
  },
  {
-  "id": 94,
+  "id": 91,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2292,7 +2231,7 @@
   }
  },
  {
-  "id": 95,
+  "id": 92,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2312,7 +2251,7 @@
   }
  },
  {
-  "id": 96,
+  "id": 93,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2332,7 +2271,7 @@
   }
  },
  {
-  "id": 97,
+  "id": 94,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2352,7 +2291,7 @@
   }
  },
  {
-  "id": 98,
+  "id": 95,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2372,47 +2311,7 @@
   }
  },
  {
-  "id": 99,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "/youtubei/v1/player/ad_break^",
-   "domainType": "thirdParty",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "media",
-    "ping",
-    "other"
-   ]
-  }
- },
- {
-  "id": 100,
-  "priority": 1,
-  "action": {
-   "type": "block"
-  },
-  "condition": {
-   "urlFilter": "/api/stats/ads^",
-   "domainType": "thirdParty",
-   "resourceTypes": [
-    "script",
-    "image",
-    "sub_frame",
-    "xmlhttprequest",
-    "media",
-    "ping",
-    "other"
-   ]
-  }
- },
- {
-  "id": 101,
+  "id": 96,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2432,7 +2331,7 @@
   }
  },
  {
-  "id": 102,
+  "id": 97,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2452,7 +2351,7 @@
   }
  },
  {
-  "id": 103,
+  "id": 98,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2472,7 +2371,7 @@
   }
  },
  {
-  "id": 104,
+  "id": 99,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2492,7 +2391,7 @@
   }
  },
  {
-  "id": 105,
+  "id": 100,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2511,7 +2410,7 @@
   }
  },
  {
-  "id": 106,
+  "id": 101,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2530,7 +2429,7 @@
   }
  },
  {
-  "id": 107,
+  "id": 102,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2549,7 +2448,7 @@
   }
  },
  {
-  "id": 108,
+  "id": 103,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2568,7 +2467,7 @@
   }
  },
  {
-  "id": 109,
+  "id": 104,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2587,7 +2486,7 @@
   }
  },
  {
-  "id": 110,
+  "id": 105,
   "priority": 1,
   "action": {
    "type": "block"
@@ -2606,7 +2505,7 @@
   }
  },
  {
-  "id": 111,
+  "id": 106,
   "priority": 1,
   "action": {
    "type": "block"

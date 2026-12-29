@@ -159,6 +159,10 @@ function parseFilterList(text, def) {
 
     const key = JSON.stringify(cond);
     if (isAllow) {
+      // Never emit global allow rules for major ad scripts without explicit initiatorDomains
+      if (!initDomains.length && /(googlesyndication|doubleclick|googleadservices|adservice\.google|taboola|outbrain|popads|popcash|adsterra|propellerads)/i.test(pattern)) {
+        continue;
+      }
       if (allowRules.length < maxAllow && !seenAllow.has(key)) {
         seenAllow.add(key);
         if (uniqueTypes.includes("main_frame")) cond.resourceTypes = ["main_frame", "sub_frame"];

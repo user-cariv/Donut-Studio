@@ -1,5 +1,6 @@
-// Donut Blocker - YouTube ad handling.
-// Hides ad slots, dismisses adblock enforcement popups, auto-clicks "Skip", and fast-forwards unskippable ads.
+// Donut Blocker - YouTube instant zero-spinner ad handler.
+// Hides ad slots, dismisses enforcement modals, clicks Skip instantly, fast-forwards unskippable ads,
+// and triggers clean instant video recovery if YouTube tries to stall on a black loading spinner.
 (async () => {
   const s = await chrome.storage.local.get({ enabled: true, youtube: true, whitelist: [] });
   if (!s.enabled || !s.youtube) return;
@@ -54,11 +55,14 @@
     ".ytp-ad-skip-button-container button",
     ".ytp-skip-ad-button__text",
     "button.ytp-ad-skip-button-modern",
+    "[id^='skip-button'] button",
+    ".ytp-ad-skip-button-slot button",
     ".videoAdUiSkipButton"
   ].join(", ");
   const CLOSE = ".ytp-ad-overlay-close-button, .ytp-ad-overlay-close-container, .ytp-ad-survey-answer-button";
 
   let saved = null;
+  let adStallStarted = 0;
 
   function dismissEnforcementModal() {
     try {
@@ -86,19 +90,38 @@
         !!player.querySelector(".ytp-ad-player-overlay, .ytp-ad-player-overlay-layout, .ytp-ad-preview-container");
 
       if (adShowing) {
-        if (!saved) saved = { muted: video.muted, rate: video.playbackRate };
+        if (!saved) saved = { muted: video.muted, rate: video.playbackRate > 4 ? 1 : video.playbackRate };
         video.muted = true;
         video.playbackRate = 16;
-        if (isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.05) {
-          try { video.currentTime = video.duration; } catch {}
-        }
+
+        // Immediately click any Skip button available
         document.querySelectorAll(SKIP).forEach((b) => { try { b.click(); } catch {} });
-      } else if (saved) {
-        video.muted = saved.muted;
-        video.playbackRate = saved.rate > 4 ? 1 : saved.rate;
-        saved = null;
-      } else if (video.playbackRate >= 16) {
-        video.playbackRate = 1;
+
+        if (video.readyState >= 1 && isFinite(video.duration) && video.duration > 0 && video.currentTime < video.duration - 0.05) {
+          try { video.currentTime = video.duration; } catch {}
+          if (video.paused) video.play().catch(() => {});
+          adStallStarted = 0;
+        } else {
+          // Anti-spinner fix: if YouTube stalls black waiting on a blocked ad segment for >1.1s,
+          // ask scriptlets.js (MAIN world) to cleanly reload the real pruned video stream.
+          if (!adStallStarted) adStallStarted = Date.now();
+          else if (Date.now() - adStallStarted > 1100) {
+            adStallStarted = 0;
+            window.dispatchEvent(new CustomEvent("donut-yt-unstall"));
+          }
+        }
+      } else {
+        adStallStarted = 0;
+        if (saved) {
+          video.muted = saved.muted;
+          video.playbackRate = saved.rate > 4 ? 1 : saved.rate;
+          saved = null;
+          if (video.paused && !player.classList.contains("paused-mode")) {
+            video.play().catch(() => {});
+          }
+        } else if (video.playbackRate >= 16) {
+          video.playbackRate = 1;
+        }
       }
     }
 
@@ -112,9 +135,8 @@
     queued = true;
     queueMicrotask(() => { queued = false; sweep(); });
   });
-  const start = () => {
-    if (document.documentElement) obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-  };
-  start();
-  setInterval(sweep, 120);
+  if (document.documentElement) {
+    obs.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  }
+  setInterval(sweep, 60);
 })();
