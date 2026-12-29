@@ -756,8 +756,9 @@
     if (!opusMatch) return sdp;
     const pt = opusMatch[1];
     const prof = partyVideoProfile();
-    const dtx = party.peers.size >= 3 ? 1 : 0;
     const sharing = Boolean(party.screenSharerId);
+    // Disable DTX during screen share so quiet movie/anime soundtracks never get clipped
+    const dtx = (!sharing && party.peers.size >= 3) ? 1 : 0;
     const audioBitrate = sharing ? Math.max(party.peers.size <= 1 ? 192000 : 128000, prof.audioBitrate) : prof.audioBitrate;
     const stereo = sharing ? ";stereo=1;sprop-stereo=1" : "";
     const fmtpRx = new RegExp(`(a=fmtp:${pt} )([^\r\n]+)`);
@@ -767,11 +768,64 @@
     }
     return sdp.replace(new RegExp(`(a=rtpmap:${pt} opus\/48000\/2\r?\n)`), `$1a=fmtp:${pt} ${opts}\r\n`);
   }
+  function partyScreenPerViewerBps() {
+    const connectedViewers = Math.max(1, [...party.peers.values()].filter(p => p.connectionState === "connected").length || party.peers.size);
+    return connectedViewers <= 1 ? PARTY_SCREEN_BUDGET_BPS : Math.max(4500000, Math.floor(PARTY_SCREEN_BUDGET_BPS / connectedViewers));
+  }
+  function partyTuneScreenVideoSdp(sdp, pc = null) {
+    if (!sdp || typeof sdp !== "string" || !party.screenSharerId) return sdp;
+    const maxBps = partyScreenPerViewerBps();
+    const maxKbps = Math.round(maxBps / 1000);
+    const startKbps = Math.min(maxKbps, Math.max(4000, Math.round(maxKbps * 0.45)));
+    const minKbps = Math.min(startKbps, 2500);
+    const targetMid = String(pc?._dwScreenVideoTransceiver?.mid ?? pc?._dwRemoteScreenVideoMid ?? "");
+    const sections = sdp.split(/(?=m=)/);
+    let videoCount = 0;
+    const tuned = sections.map(sec => {
+      if (!sec.startsWith("m=video ")) return sec;
+      videoCount++;
+      const midMatch = sec.match(/a=mid:([^\r\n]+)/);
+      const mid = midMatch ? midMatch[1].trim() : "";
+      const isScreenSec = targetMid ? mid === targetMid : videoCount >= 2;
+      if (!isScreenSec) return sec;
+      // Set explicit bandwidth ceiling & fast high-bitrate ramp-up on the screen video m-line only
+      let out = sec.replace(/^b=(AS|TIAS):[^\r\n]*\r?\n/gm, "");
+      out = out.replace(/^(c=IN [^\r\n]+\r?\n)/m, `$1b=AS:${maxKbps}\r\nb=TIAS:${maxBps}\r\n`);
+      const videoPts = [];
+      const rtpmapRx = /a=rtpmap:(\d+) (H264|VP9|VP8|AV1)\/\d+/gi;
+      let m;
+      while ((m = rtpmapRx.exec(out)) !== null) videoPts.push(m[1]);
+      for (const pt of videoPts) {
+        const bwParams = `x-google-min-bitrate=${minKbps};x-google-start-bitrate=${startKbps};x-google-max-bitrate=${maxKbps}`;
+        const fmtpRx = new RegExp(`(a=fmtp:${pt} )([^\r\n]+)`);
+        if (fmtpRx.test(out)) {
+          out = out.replace(fmtpRx, (_, pfx, params) => {
+            const clean = params.replace(/;?x-google-(?:min|start|max)-bitrate=\d+/gi, "");
+            return `${pfx}${clean ? `${clean};` : ""}${bwParams}`;
+          });
+        } else {
+          out = out.replace(new RegExp(`(a=rtpmap:${pt} [^\r\n]+\r?\n)`), `$1a=fmtp:${pt} ${bwParams}\r\n`);
+        }
+      }
+      return out;
+    });
+    return tuned.join("");
+  }
   function partyPreferFullHd(pc) {
-    // Match Donut Launcher: prefer H.264 for 1080p 60fps screen share while keeping all codecs available.
+    // Prefer hardware-accelerated H.264 High/Main profiles for crisp 1080p 60fps screen share,
+    // while keeping VP9/AV1/VP8 available as automatic fallbacks.
     try {
       const codecs = RTCRtpSender.getCapabilities?.("video")?.codecs || [];
-      const h264 = codecs.filter(c => c.mimeType?.toLowerCase() === "video/h264");
+      const h264Rank = c => {
+        const fmtp = String(c.sdpFmtpLine || "").toLowerCase();
+        const pm1 = fmtp.includes("packetization-mode=1") ? 0 : 10;
+        if (fmtp.includes("profile-level-id=64")) return pm1 + 1; // High
+        if (fmtp.includes("profile-level-id=4d")) return pm1 + 2; // Main
+        if (fmtp.includes("profile-level-id=42e0")) return pm1 + 3; // Constrained Baseline
+        if (fmtp.includes("profile-level-id=4200")) return pm1 + 4; // Baseline
+        return pm1 + 5;
+      };
+      const h264 = codecs.filter(c => c.mimeType?.toLowerCase() === "video/h264").sort((a, b) => h264Rank(a) - h264Rank(b));
       if (!h264.length) return;
       const preferred = [...h264, ...codecs.filter(c => !h264.includes(c))];
       for (const tr of (pc?.getTransceivers?.() || [])) {
@@ -781,13 +835,29 @@
       }
     } catch {}
   }
+  function partyTuneReceiverLatency(receiver, isScreen = false) {
+    if (!receiver) return;
+    const kind = receiver.track?.kind;
+    if (!kind) return;
+    try {
+      // Slightly cushioned jitter buffer for screen share avoids micro-stutter & audio pops on Wi-Fi
+      if ("jitterBufferTarget" in receiver) {
+        receiver.jitterBufferTarget = isScreen ? (kind === "audio" ? 80 : 50) : (kind === "audio" ? 60 : 35);
+      }
+    } catch {}
+    try {
+      if ("playoutDelayHint" in receiver) {
+        receiver.playoutDelayHint = isScreen ? (kind === "audio" ? 0.08 : 0.05) : 0.04;
+      }
+    } catch {}
+  }
   function partyIsScreenSender(pc, sender) {
     return Boolean(sender && ((pc._dwScreenVideoTransceiver && pc._dwScreenVideoTransceiver.sender === sender) || (pc._dwScreenAudioTransceiver && pc._dwScreenAudioTransceiver.sender === sender)));
   }
   async function applyPartySenderQuality(pc) {
     const prof = partyVideoProfile();
     const connectedViewers = Math.max(1, [...party.peers.values()].filter(p => p.connectionState === "connected").length || party.peers.size);
-    const screenVideoBitrate = Math.floor(PARTY_SCREEN_BUDGET_BPS / connectedViewers);
+    const screenVideoBitrate = partyScreenPerViewerBps();
     const screenAudioBitrate = connectedViewers <= 1 ? 192000 : (connectedViewers <= 3 ? 128000 : 96000);
     for (const sender of (pc?.getSenders?.() || [])) {
       const kind = sender.track?.kind;
@@ -797,13 +867,13 @@
         if (!params.encodings || !params.encodings.length) params.encodings = [{}];
         if (partyIsScreenSender(pc, sender)) {
           if (kind === "video") {
-            // Exact Donut Launcher 1080p 60fps sender profile
+            // Maximum crispness 1080p 60fps: never scale resolution down, high priority, uncapped 60fps
             params.degradationPreference = "maintain-resolution";
             params.encodings[0].scaleResolutionDownBy = 1;
             params.encodings[0].maxBitrate = screenVideoBitrate;
             delete params.encodings[0].maxFramerate;
-            params.encodings[0].priority = "low";
-            params.encodings[0].networkPriority = "low";
+            params.encodings[0].priority = "high";
+            params.encodings[0].networkPriority = "high";
           } else if (kind === "audio") {
             params.encodings[0].maxBitrate = screenAudioBitrate;
             params.encodings[0].priority = "high";
@@ -978,6 +1048,7 @@
     document.body.classList.add("party-screen-expanded");
   }
   function partyRemoveScreenStage() {
+    const wasExpanded = party.screenExpanded;
     party.screenExpanded = false;
     const stage = document.getElementById("partyScreenStage");
     if (stage) {
@@ -989,6 +1060,11 @@
       stage.remove();
     }
     document.body.classList.remove("party-screen-expanded");
+    // Resume inline preview right away when returning from expanded stage
+    if (wasExpanded && party.screenSharerId && party.screenSharerId !== party.selfId) {
+      const inlineVid = document.getElementById("partyScreenVideo");
+      if (inlineVid && inlineVid.srcObject && inlineVid.paused) void inlineVid.play().catch(() => {});
+    }
   }
   function partyAttachScreen() {
     const isSelf = Boolean(party.screenSharerId && party.screenSharerId === party.selfId && party.screenLocalVideo);
@@ -1004,13 +1080,19 @@
     if (inlineVid) {
       inlineVid.muted = true;
       inlineVid.playsInline = true;
+      inlineVid.disableRemotePlayback = true;
       const vidSig = vidTracks.map(t => t.id).join(",");
       if (inlineVid.dataset.vidSig !== vidSig) {
         inlineVid.dataset.vidSig = vidSig;
         inlineVid.srcObject = vidTracks.length ? new MediaStream(vidTracks) : null;
-        inlineVid.onloadedmetadata = () => { void inlineVid.play().catch(() => {}); };
+        inlineVid.onloadedmetadata = () => { if (!party.screenExpanded) void inlineVid.play().catch(() => {}); };
       }
-      if (vidTracks.length && inlineVid.paused) void inlineVid.play().catch(() => {});
+      // Pause hidden inline preview when expanded stage is open to cut GPU decode/compositing load in half
+      if (party.screenExpanded) {
+        if (!inlineVid.paused) { try { inlineVid.pause(); } catch {} }
+      } else if (vidTracks.length && inlineVid.paused) {
+        void inlineVid.play().catch(() => {});
+      }
     }
     if (audTracks.length) {
       const audioEl = partyScreenAudioEl();
@@ -1040,6 +1122,7 @@
       if (stageVid) {
         stageVid.muted = true;
         stageVid.playsInline = true;
+        stageVid.disableRemotePlayback = true;
         const vidSig = vidTracks.map(t => t.id).join(",");
         if (stageVid.dataset.vidSig !== vidSig) {
           stageVid.dataset.vidSig = vidSig;
@@ -1057,21 +1140,54 @@
   }
   function partyStartScreenStats() {
     if (party.screenStatsTimer) return;
-    const updateMeta = () => {
+    let tick = 0;
+    const updateMeta = async () => {
       if (!party.screenSharerId) { partyStopScreenStats(); return; }
+      tick++;
       let text = "";
       if (party.screenSharerId === party.selfId && party.screenLocalVideo) {
         const s = party.screenLocalVideo.getSettings?.() || {};
-        const res = s.width && s.height ? `${s.width}×${s.height}` : "1920×1080";
-        const fps = s.frameRate ? `${Math.round(s.frameRate)} FPS` : "60 FPS";
+        let w = s.width || 1920, h = s.height || 1080, fps = Math.round(s.frameRate || 60);
+        // Periodically re-enforce sender quality params (some browsers reset them after renegotiation)
+        if (tick % 2 === 0) partyRebalanceAllSenders();
+        for (const pc of party.peers.values()) {
+          if (pc.connectionState !== "connected" || !pc._dwScreenVideoTransceiver?.sender) continue;
+          try {
+            const stats = await pc._dwScreenVideoTransceiver.sender.getStats();
+            stats.forEach(rep => {
+              if (rep.type === "outbound-rtp" && rep.kind === "video") {
+                if (rep.frameWidth && rep.frameHeight) { w = rep.frameWidth; h = rep.frameHeight; }
+                if (typeof rep.framesPerSecond === "number" && rep.framesPerSecond > 0) fps = Math.round(rep.framesPerSecond);
+              }
+            });
+            break;
+          } catch {}
+        }
         const hasAudio = Boolean(party.screenLocalAudio && party.screenLocalAudio.readyState === "live");
-        text = `${res} · ${fps}${hasAudio ? " · Audio" : ""}`;
+        text = `${w}×${h} · ${fps} FPS${hasAudio ? " · Audio" : ""}`;
       } else {
         const v = document.getElementById("partyScreenStageVideo") || document.getElementById("partyScreenVideo");
-        const w = v?.videoWidth || 0;
-        const h = v?.videoHeight || 0;
-        const track = party.screenRemoteStream?.getVideoTracks?.()[0];
-        const fps = Math.round(track?.getSettings?.()?.frameRate || 0);
+        let w = v?.videoWidth || 0;
+        let h = v?.videoHeight || 0;
+        let fps = 0;
+        const pc = party.peers.get(party.screenSharerId);
+        if (pc && pc.connectionState === "connected" && pc._dwScreenVideoTransceiver?.receiver) {
+          try {
+            partyTuneReceiverLatency(pc._dwScreenVideoTransceiver.receiver, true);
+            partyTuneReceiverLatency(pc._dwScreenAudioTransceiver?.receiver, true);
+            const stats = await pc._dwScreenVideoTransceiver.receiver.getStats();
+            stats.forEach(rep => {
+              if (rep.type === "inbound-rtp" && rep.kind === "video") {
+                if (rep.frameWidth && rep.frameHeight) { w = rep.frameWidth; h = rep.frameHeight; }
+                if (typeof rep.framesPerSecond === "number" && rep.framesPerSecond > 0) fps = Math.round(rep.framesPerSecond);
+              }
+            });
+          } catch {}
+        }
+        if (!fps) {
+          const track = party.screenRemoteStream?.getVideoTracks?.()[0];
+          fps = Math.round(track?.getSettings?.()?.frameRate || 0);
+        }
         text = w && h ? `${w}×${h}${fps ? ` · ${fps} FPS` : ""}` : "1080p · 60 FPS";
       }
       if (text && text !== party.screenLiveMeta) {
@@ -1082,8 +1198,8 @@
         if (m2) m2.textContent = text;
       }
     };
-    updateMeta();
-    party.screenStatsTimer = setInterval(updateMeta, 1500);
+    void updateMeta();
+    party.screenStatsTimer = setInterval(() => { void updateMeta(); }, 2000);
   }
   function partyRebuildRemoteScreenStream(peerId) {
     const pc = party.peers.get(peerId);
@@ -1097,8 +1213,8 @@
         tracks.push(t);
       }
     };
-    if (pc._dwScreenVideoTransceiver) pushTrack(pc._dwScreenVideoTransceiver);
-    if (pc._dwScreenAudioTransceiver) pushTrack(pc._dwScreenAudioTransceiver);
+    if (pc._dwScreenVideoTransceiver) { partyTuneReceiverLatency(pc._dwScreenVideoTransceiver.receiver, true); pushTrack(pc._dwScreenVideoTransceiver); }
+    if (pc._dwScreenAudioTransceiver) { partyTuneReceiverLatency(pc._dwScreenAudioTransceiver.receiver, true); pushTrack(pc._dwScreenAudioTransceiver); }
     for (const tr of (pc.getTransceivers?.() || [])) {
       if (tr === pc._dwMicTransceiver || tr === pc._dwCamTransceiver) continue;
       if (pc._dwRemoteScreenVideoMid && tr.mid === pc._dwRemoteScreenVideoMid) pushTrack(tr);
@@ -1412,9 +1528,7 @@
       partyChime("screen", false);
       partySync({ type: "screen-start", ...partyScreenMetaPayload() });
       partyRefreshScreenSlot();
-      for (const [peerId, pc] of party.peers.entries()) {
-        await partySyncScreenToPeer(peerId, pc);
-      }
+      await Promise.allSettled([...party.peers.entries()].map(([peerId, pc]) => partySyncScreenToPeer(peerId, pc)));
       const s = videoTrack.getSettings?.() || {};
       const qLabel = `${s.width || 1920}×${s.height || 1080} · ${Math.round(s.frameRate || 60)} FPS`;
       partySetStatusText(audioTrack ? `Sharing Donut Watch · ${qLabel} with audio` : `Sharing Donut Watch · ${qLabel} (no tab audio from browser)`);
@@ -1464,10 +1578,17 @@
       partyPreferFullHd(pc);
       const offer = await pc.createOffer(iceRestart ? { iceRestart: true } : undefined);
       if (pc.signalingState !== "stable") return;
-      const tuned = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
-      await pc.setLocalDescription(tuned);
+      const tunedSdp = partyTuneScreenVideoSdp(preferHighQualityOpus(offer.sdp), pc);
+      const tuned = { type: offer.type, sdp: tunedSdp };
+      try {
+        await pc.setLocalDescription(tuned);
+      } catch {
+        const fallback = { type: offer.type, sdp: preferHighQualityOpus(offer.sdp) };
+        await pc.setLocalDescription(fallback);
+      }
       const screenMeta = partyScreenMetaPayload(pc);
-      partySignal(peerId, { type: "offer", sdp: tuned, ...(screenMeta ? { screenMeta } : {}) });
+      const localSdp = { type: pc.localDescription?.type || offer.type, sdp: pc.localDescription?.sdp || offer.sdp };
+      partySignal(peerId, { type: "offer", sdp: localSdp, ...(screenMeta ? { screenMeta } : {}) });
     } catch {} finally {
       party.makingOffer.delete(peerId);
     }
@@ -1506,6 +1627,7 @@
       if (isScreenTrack) {
         if (event.track.kind === "video") pc._dwScreenVideoTransceiver = event.transceiver;
         else if (event.track.kind === "audio") pc._dwScreenAudioTransceiver = event.transceiver;
+        partyTuneReceiverLatency(event.receiver, true);
         const scStream = party.screenRemoteStream || new MediaStream();
         if (!scStream.getTracks().some(existing => existing.id === event.track.id)) scStream.addTrack(event.track);
         party.screenRemoteStream = scStream;
@@ -1622,9 +1744,14 @@
         for (const candidate of queued) { try { await pc.addIceCandidate(candidate); } catch {} }
         partyPreferFullHd(pc);
         const answer = await pc.createAnswer();
-        const tuned = { type: answer.type, sdp: preferHighQualityOpus(answer.sdp) };
-        await pc.setLocalDescription(tuned);
-        partySignal(payload.from, { type: "answer", sdp: tuned });
+        const tuned = { type: answer.type, sdp: partyTuneScreenVideoSdp(preferHighQualityOpus(answer.sdp), pc) };
+        try {
+          await pc.setLocalDescription(tuned);
+        } catch {
+          await pc.setLocalDescription({ type: answer.type, sdp: preferHighQualityOpus(answer.sdp) });
+        }
+        const localAns = { type: pc.localDescription?.type || answer.type, sdp: pc.localDescription?.sdp || answer.sdp };
+        partySignal(payload.from, { type: "answer", sdp: localAns });
         partySync({ type: "media-state", id: party.selfId, audio: party.media.audio, video: party.media.video });
         if (party.screenSharerId === party.selfId && party.screenLocalVideo && pc.signalingState === "stable") {
           void partySyncScreenToPeer(payload.from, pc);
