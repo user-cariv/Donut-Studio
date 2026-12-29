@@ -1018,9 +1018,9 @@ body .player-sheet.has-stream .screen{
 body .player-sheet.has-stream .player-bar{
   position:absolute;top:max(12px,env(safe-area-inset-top,0px));left:50%;right:auto;z-index:4;display:grid;
   width:min(1500px,calc(100vw - 32px));transform:translateX(-50%);
-  grid-template-columns:minmax(220px,1fr) auto max-content;grid-template-areas:"title servers actions";
+  grid-template-columns:minmax(140px,1fr) auto minmax(max-content,1fr);grid-template-areas:"title servers actions";
   align-items:center;justify-content:stretch;gap:12px;
-  padding:12px 116px 12px 22px;min-height:64px;
+  padding:12px 162px 12px 22px;min-height:64px;
   border:1px solid rgba(255,255,255,.15);border-radius:24px;
   background:rgba(18,20,28,.44);-webkit-backdrop-filter:blur(22px) saturate(165%);backdrop-filter:blur(22px) saturate(165%);
   box-shadow:0 20px 56px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.18);
@@ -1068,7 +1068,7 @@ body .player-sheet.has-stream .player-fullscreen-btn{white-space:nowrap}
 body .player-sheet.has-stream .player-fullscreen-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:1100px){
   body .player-sheet.has-stream .player-bar{width:calc(100vw - 20px);grid-template-columns:minmax(0,1fr);grid-template-areas:"title" "servers" "actions";align-items:stretch;padding:12px 12px 14px;border-radius:20px;gap:10px}
-  body .player-sheet.has-stream .player-bar-title{padding-right:100px}
+  body .player-sheet.has-stream .player-bar-title{padding-right:146px}
   body .player-sheet.has-stream .player-servers{width:100%;flex-wrap:wrap;overflow:visible;justify-content:flex-start;white-space:normal}
   body .player-sheet.has-stream .player-bar-actions{width:100%;justify-content:flex-end;flex-wrap:wrap;white-space:normal}
 }
