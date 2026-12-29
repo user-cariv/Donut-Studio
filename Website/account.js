@@ -644,15 +644,18 @@
   const positionDropdown = (triggerEl) => {
     const target = triggerEl || activeTriggerEl || buttons[0] || accountLinks[0];
     if (!target || dropdown.hidden) return;
+    dropdown.style.maxHeight = "";
     const rect = target.getBoundingClientRect();
     const dw = dropdown.offsetWidth || 292;
+    const dh = dropdown.scrollHeight || dropdown.offsetHeight || 360;
     const centeredLeft = rect.left + (rect.width / 2) - (dw / 2);
     const left = Math.max(12, Math.min(window.innerWidth - dw - 12, centeredLeft));
-    const maxTop = Math.max(12, window.innerHeight - dropdown.offsetHeight - 12);
-    const top = Math.min(maxTop, rect.bottom + 16);
+    const maxTop = Math.max(12, window.innerHeight - dh - 12);
+    const top = Math.max(12, Math.min(maxTop, rect.bottom + 10));
     dropdown.style.top = `${Math.round(top)}px`;
     dropdown.style.left = `${Math.round(left)}px`;
     dropdown.style.right = "auto";
+    dropdown.style.maxHeight = `${Math.max(180, window.innerHeight - Math.round(top) - 12)}px`;
   };
 
   const closeDropdown = () => {
