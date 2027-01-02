@@ -32,7 +32,7 @@
   <link rel="preload" as="fetch" href="comics-manga-catalog.json?v=202612270852" crossorigin>
   <link rel="stylesheet" href="account.css?v=avatar-5">
   <link rel="stylesheet" href="donut-ai.css?v=8">
-  <link rel="stylesheet" href="watch.css?v=122">
+  <link rel="stylesheet" href="watch.css?v=123">
 </head>
 <body data-donut-ai-theme="dark" data-analytics-product="watch">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="dwCrust" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f9c05a"/><stop offset="1" stop-color="#e8890c"/></linearGradient><linearGradient id="dwFrost" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffa26b"/><stop offset=".55" stop-color="#ff7847"/><stop offset="1" stop-color="#ee4d2d"/></linearGradient><radialGradient id="dwHole" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#5b2d20"/><stop offset="1" stop-color="#3a1c12"/></radialGradient><mask id="dwBite" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><circle cx="8" cy="9" r="6.4" fill="#000"/><circle cx="12.5" cy="5.2" r="4.2" fill="#000"/></mask></defs></svg>
@@ -42,39 +42,42 @@
     <span class="dw-splash-bar"><i></i></span>
   </div>
 
-  <header class="nav" id="nav">
-    <a class="logo" href="watch/" id="logoBtn" aria-label="Donut Watch home"><span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Donut <em>Watch</em></span></a>
-    <div class="nav-center">
-      <nav class="nav-links" aria-label="Sections">
-        <span class="nav-pill" id="navPill" aria-hidden="true"></span>
-        <button type="button" data-nav="home" class="on">Home</button>
-        <button type="button" data-nav="anime">Anime</button>
-        <button type="button" data-nav="comics">Comics &amp; Manga</button>
-        <button type="button" data-nav="cinema">Cinema</button>
-        <button type="button" data-nav="cartoons">Cartoons</button>
-        <button type="button" data-nav="sports">Sports</button>
-      </nav>
-      <span class="nav-divider" aria-hidden="true"></span>
+  <header class="nav nav-dual" id="nav">
+    <div class="nav-island nav-island-left">
+      <a class="logo" href="watch/" id="logoBtn" aria-label="Donut Watch home"><span class="mark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true" focusable="false"><g mask="url(#dwBite)"><circle cx="24" cy="24" r="17.8" fill="url(#dwCrust)"/><circle cx="23.6" cy="23.4" r="15" fill="url(#dwFrost)"/><circle cx="24" cy="24" r="7.9" fill="url(#dwHole)"/><path d="M29.5 13.2l3.2-1" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M35.2 20.5l1 3.3" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M31.5 31.8l-2.7 2.2" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/><path d="M20.5 35.2l3.4-.7" stroke="#ffd166" stroke-width="2" stroke-linecap="round"/><path d="M12.2 28.5l3.4.8" stroke="#fff8f0" stroke-width="2" stroke-linecap="round"/></g><path d="M21.4 19.6 29.6 24l-8.2 4.4Z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></span><span>Donut <em>Watch</em></span></a>
+      <div class="nav-center">
+        <nav class="nav-links" aria-label="Sections">
+          <span class="nav-pill" id="navPill" aria-hidden="true"></span>
+          <button type="button" data-nav="home" class="on">Home</button>
+          <button type="button" data-nav="anime">Anime</button>
+          <button type="button" data-nav="comics">Comics &amp; Manga</button>
+          <button type="button" data-nav="cinema">Cinema</button>
+          <button type="button" data-nav="cartoons">Cartoons</button>
+          <button type="button" data-nav="sports">Sports</button>
+        </nav>
+      </div>
+    </div>
+    <div class="nav-island nav-island-right">
       <nav class="studio-links" aria-label="Donut Studio">
-        <a href="./"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Studio</a>
+        <a href="./"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>Studio</a>
         <a href="./#apps">Other Apps</a>
         <a href="./#support">Support</a>
       </nav>
-    </div>
-    <div class="nav-right tools">
-      <div class="search-wrap" id="searchWrap">
-        <button type="button" class="icon-btn" id="searchBtn" aria-label="Search" aria-expanded="false" aria-controls="searchInput">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-        </button>
-        <div class="search-box">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
-          <input id="searchInput" type="search" placeholder="Search anime, comics, manga, cinema, cartoons &amp; sports&hellip;" autocomplete="off" aria-label="Search anime, comics, manga, cinema, cartoons and sports">
+      <div class="nav-right tools">
+        <div class="search-wrap" id="searchWrap">
+          <button type="button" class="icon-btn" id="searchBtn" aria-label="Search" aria-expanded="false" aria-controls="searchInput">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+          </button>
+          <div class="search-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+            <input id="searchInput" type="search" placeholder="Search anime, comics, manga, cinema, cartoons &amp; sports&hellip;" autocomplete="off" aria-label="Search anime, comics, manga, cinema, cartoons and sports">
+          </div>
+          <div class="suggest" id="suggest" role="listbox"></div>
         </div>
-        <div class="suggest" id="suggest" role="listbox"></div>
+        <button type="button" class="icon-btn" id="partyFab" aria-label="Friends and watch parties" title="Friends and watch parties" aria-expanded="false" aria-controls="partyLayer">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
       </div>
-      <button type="button" class="icon-btn" id="partyFab" aria-label="Friends and watch parties" title="Friends and watch parties" aria-expanded="false" aria-controls="partyLayer">
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-      </button>
     </div>
   </header>
 
