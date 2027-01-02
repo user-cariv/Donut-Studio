@@ -801,7 +801,7 @@
     layer.style.top = `${top}px`;
     layer.style.maxHeight = `${Math.max(160, Math.min(maxHeight, innerHeight - top - 12))}px`;
   }
-  function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); document.querySelectorAll("[data-player-party-toggle]").forEach(el => el.setAttribute("aria-expanded", String(open))); }
+  function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); $("#partyDockBtn")?.setAttribute("aria-expanded", String(open)); document.querySelectorAll("[data-player-party-toggle]").forEach(el => el.setAttribute("aria-expanded", String(open))); }
   function dwFsEl() {
     return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
   }
@@ -4185,15 +4185,26 @@
       ? (x.embed ? "Read" : "Read ↗")
       : cw
         ? (x.type === "Movie" ? `Resume (${fmtTime(cw.t)})` : (x.tmdbType === "tv" ? `Resume S${cw.season || 1} E${cw.ep}` : `Resume Ep ${cw.ep}`))
-        : "Play";
+        : "Watch Now";
+
+    const heroMetaParts = x.isSport
+      ? `<span class="${x.isLive ? "score" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span class="dot" aria-hidden="true">•</span><span>${esc(x.league)}</span>`
+      : [
+          `<span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span>`,
+          x.y ? `<span>${esc(x.y)}</span>` : "",
+          x.a ? `<span class="pill">${esc(x.a)}</span>` : "",
+          (x.g && x.g.length) ? `<span>${esc(x.g.slice(0, 4).join(" · "))}</span>` : "",
+          x.e ? `<span class="pill">${esc(x.e)}</span>` : ""
+        ].filter(Boolean).join(`<span class="dot" aria-hidden="true">•</span>`);
 
     $("#heroInner").innerHTML = `<div class="hero-fade">`
-      + `<div class="hero-kicker"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${badgeLabel(x)}</span>${x.isSport ? "" : `<span class="rank"><b>#${state.heroIdx + 1}</b> in ${esc(state.section)} Today</span>`}</div>`
+      + `<div class="hero-kicker">${x.isSport ? `<span class="hero-badge-pill">${badgeLabel(x)}</span>` : `<span class="hero-badge-pill"><span class="star" aria-hidden="true">★</span> #${state.heroIdx + 1} IN ${esc(String(state.section || "FEATURED").toUpperCase())}</span><span class="rank">${esc(badgeLabel(x))}</span>`}</div>`
       + `<h1>${esc(x.t)}</h1>`
-      + `<div class="hero-meta">${x.isSport ? `<span class="${x.isLive ? "score" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>·</span><span>${esc(x.league)}</span>` : `<span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${x.y}</span><span class="pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span>${esc((x.g || []).join(" · "))}</span>`}</div>`
+      + `<div class="hero-meta">${heroMetaParts}</div>`
       + (x.d ? `<p>${esc(x.d)}</p>` : "")
       + `<div class="hero-cta"><button type="button" class="btn-play" data-play-id="${x.id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} ${esc(playLabel)}</button>`
-      + `<button type="button" class="btn-glass${inList ? " in-list" : ""}" data-toggle-wl="${x.id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
+      + `<button type="button" class="btn-glass${inList ? " in-list" : ""}" data-toggle-wl="${x.id}">${inList ? CHECK + " In Watchlist" : PLUS + " My List"}</button>`
+      + `<button type="button" class="btn-glass" data-open-detail="${x.id}">More Info</button>`
       + `</div></div>`;
 
     $("#heroDots").innerHTML = list.map((id, i) => `<button type="button" class="${i === state.heroIdx ? "on" : ""}" data-hero-idx="${i}" aria-label="Featured ${i + 1}: ${esc(byId(id).t)}"><i></i></button>`).join("");
@@ -5720,7 +5731,7 @@
     const t = ev.target;
 
     const partyLayer = $("#partyLayer");
-    if (!partyLayer.hidden && !party.docked && !t.closest("#partyLayer") && !t.closest("#partyFab") && !t.closest("[data-player-party-toggle]")) { partyLayer.hidden = true; partySetExpanded(false); }
+    if (!partyLayer.hidden && !party.docked && !t.closest("#partyLayer") && !t.closest("#partyFab") && !t.closest("#partyDockBtn") && !t.closest("[data-player-party-toggle]")) { partyLayer.hidden = true; partySetExpanded(false); }
     if (t.closest("[data-party-dock]")) { partySetDocked(!party.docked); return; }
     if (t.closest("[data-party-emoji]")) {
       const emMenu = $("#partyEmojiMenu");
@@ -5754,7 +5765,7 @@
       const emMenu = $("#partyEmojiMenu");
       if (emMenu && !emMenu.hidden) emMenu.hidden = true;
     }
-    if (t.closest("#partyFab") || t.closest("[data-player-party-toggle]")) { if (partyLayer.hidden) partyOpen(); else { if (party.docked) partySetDocked(false); partyLayer.hidden = true; partySetExpanded(false); } return; }
+    if (t.closest("#partyFab") || t.closest("#partyDockBtn") || t.closest("[data-player-party-toggle]")) { if (partyLayer.hidden) partyOpen(); else { if (party.docked) partySetDocked(false); partyLayer.hidden = true; partySetExpanded(false); } return; }
     const mediaToggle = t.closest("[data-party-media]");
     if (mediaToggle) { void partyToggleMedia(mediaToggle.dataset.partyMedia); return; }
     if (t.closest("#partyLayer")) partyUnlockRemoteAudio();
@@ -7012,6 +7023,42 @@
     requestAnimationFrame(() => el.classList.add("is-open"));
   }
 
+  function syncDockOffset() {
+    const dock = document.getElementById("partyDockBtn");
+    const aiRoot = document.getElementById("donut-ai-root");
+    const aiLauncher = aiRoot?.querySelector(".donut-ai-launcher");
+    if (!dock) return;
+    if (!aiLauncher || !aiLauncher.offsetWidth || aiRoot.classList.contains("is-open")) {
+      dock.classList.remove("is-synced");
+      dock.classList.toggle("is-ai-open", Boolean(aiRoot?.classList.contains("is-open")));
+      return;
+    }
+    dock.classList.remove("is-ai-open");
+    dock.style.setProperty("--ai-dock-w", Math.round(aiLauncher.offsetWidth) + "px");
+    dock.classList.add("is-synced");
+  }
+  function bindDockSync() {
+    const tryAttach = () => {
+      const aiRoot = document.getElementById("donut-ai-root");
+      const aiLauncher = aiRoot?.querySelector(".donut-ai-launcher");
+      if (!aiRoot || !aiLauncher) return false;
+      syncDockOffset();
+      if (typeof ResizeObserver !== "undefined") {
+        new ResizeObserver(syncDockOffset).observe(aiLauncher);
+      }
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncDockOffset).observe(aiRoot, { attributes: true, attributeFilter: ["class"] });
+      }
+      window.addEventListener("resize", syncDockOffset, { passive: true });
+      return true;
+    };
+    if (!tryAttach()) {
+      let tries = 0;
+      const iv = setInterval(() => { if (tryAttach() || ++tries > 30) clearInterval(iv); }, 200);
+    }
+  }
+
   init();
+  bindDockSync();
   setTimeout(showAdblockNotice, 1200);
 })();
