@@ -2212,7 +2212,7 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     padding:calc(var(--nav-top) + var(--nav-h) + 28px) max(22px,calc((100% - 1440px)/2 + 22px)) 64px!important
   }
   main{padding-top:0!important}
-  #main>section:first-child{padding-top:12px!important}
+  #main>section:first-child:not(.watch-home){padding-top:12px!important}
 }
 @media (max-width: 1220px) and (min-width: 961px){
   #nav.nav-dual .studio-links{display:none!important}
