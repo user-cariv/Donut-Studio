@@ -4858,7 +4858,6 @@
       + (statusLine ? `<p class="dm-status">${esc(statusLine)}</p>` : "")
       + `<div class="detail-actions dm-actions-mob">`
       + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} <span>${esc(primaryLabel)}</span></button>`
-      + `<button type="button" class="btn-list btn-mobile-secondary${inList ? " in-list" : ""}" data-toggle-wl="${id}">${inList ? CHECK + " In My List" : PLUS + " My List"}</button>`
       + `</div>`
       + (x.d ? `<p class="detail-desc dm-desc-mob">${esc(x.d)}</p>` : "")
       + `<div class="dm-icon-bar" role="group" aria-label="Title actions">`
