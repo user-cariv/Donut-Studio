@@ -4830,9 +4830,9 @@
 
     $("#sheetHost").innerHTML = `<div class="sheet detail-sheet is-fullscreen" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
       + (heroBgImg && !tvMode ? `<div class="detail-ambient-bg" aria-hidden="true"><img src="${esc(heroBgImg)}" alt="" decoding="async"></div>` : "")
-      + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
       + `<button type="button" class="close-x detail-back-btn" data-close-overlay="1" aria-label="Back">${BACKICON}</button>`
       + `<button type="button" class="close-x detail-close-x-mob" data-close-overlay="1" aria-label="Close">${XICON}</button>`
+      + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
       + `<div class="dh-inner">`
       + `<div class="dh-main">`
       + `<span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span>`
