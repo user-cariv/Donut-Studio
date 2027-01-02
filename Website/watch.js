@@ -8122,22 +8122,39 @@
       score: awayC?.score ?? fallback.awayScore ?? "—"
     };
     const state = comp?.status?.type?.state || "pre";
+    const isPre = state === "pre";
+    if (isPre) {
+      homeTeam.score = "0";
+      awayTeam.score = "0";
+    }
     const clock = comp?.status?.type?.shortDetail || comp?.status?.displayClock || fallback.clock || "";
     const venue = sum?.gameInfo?.venue?.fullName || fallback.venue || "";
 
-    // Team Stats Comparison
+    // Team Stats Comparison (never show ESPN season-wide totals before kickoff — show 0 until match starts)
     const stats = [];
-    const bt = Array.isArray(sum?.boxscore?.teams) ? sum.boxscore.teams : [];
-    if (bt.length >= 2) {
-      const hBt = bt.find(t => t?.team?.id === homeC?.team?.id) || bt[0];
-      const aBt = bt.find(t => t?.team?.id === awayC?.team?.id) || bt[1];
-      const aMap = new Map();
-      for (const st of (aBt?.statistics || [])) aMap.set(st.label || st.name, st.displayValue ?? "");
-      for (const st of (hBt?.statistics || [])) {
-        const lbl = st.label || st.name;
-        if (!lbl || !aMap.has(lbl)) continue;
-        stats.push({ label: lbl, home: String(st.displayValue ?? "—"), away: String(aMap.get(lbl) ?? "—") });
-        if (stats.length >= 14) break;
+    const preMatchLabels = (p) => {
+      if (p.startsWith("soccer/")) return ["Goals", "Shots", "On Target", "Fouls", "Yellow Cards", "Red Cards", "Corners", "Offsides"];
+      if (p.startsWith("basketball/")) return ["Points", "Rebounds", "Assists", "FG", "3PT", "Steals", "Blocks", "Turnovers"];
+      if (p.startsWith("football/")) return ["Points", "Total Yards", "Passing Yards", "Rushing Yards", "First Downs", "Turnovers"];
+      if (p.startsWith("hockey/")) return ["Goals", "Shots", "Hits", "Blocked Shots", "Takeaways", "Penalty Min"];
+      if (p.startsWith("baseball/")) return ["Runs", "Hits", "Home Runs", "Strikeouts", "Walks", "Errors"];
+      return ["Points", "Attempts", "Fouls"];
+    };
+    if (isPre) {
+      for (const lbl of preMatchLabels(path)) stats.push({ label: lbl, home: "0", away: "0" });
+    } else {
+      const bt = Array.isArray(sum?.boxscore?.teams) ? sum.boxscore.teams : [];
+      if (bt.length >= 2) {
+        const hBt = bt.find(t => t?.team?.id === homeC?.team?.id) || bt[0];
+        const aBt = bt.find(t => t?.team?.id === awayC?.team?.id) || bt[1];
+        const aMap = new Map();
+        for (const st of (aBt?.statistics || [])) aMap.set(st.label || st.name, st.displayValue ?? "");
+        for (const st of (hBt?.statistics || [])) {
+          const lbl = st.label || st.name;
+          if (!lbl || !aMap.has(lbl)) continue;
+          stats.push({ label: lbl, home: String(st.displayValue ?? "—"), away: String(aMap.get(lbl) ?? "—") });
+          if (stats.length >= 14) break;
+        }
       }
     }
 
@@ -8153,7 +8170,7 @@
           pos: p?.position?.abbreviation || "",
           jersey: p?.jersey || "",
           starter: Boolean(p?.starter),
-          active: Boolean(p?.starter && !p?.subbedOut) || Boolean(p?.subbedIn && !p?.subbedOut),
+          active: !isPre && (Boolean(p?.starter && !p?.subbedOut) || Boolean(p?.subbedIn && !p?.subbedOut)),
           stats: []
         })).filter(p => p.name);
         rosters.push({ team: teamName, logo: teamLogo, isSoccer: true, labels: [], players: list });
@@ -8170,21 +8187,23 @@
           pos: a?.athlete?.position?.abbreviation || "",
           jersey: a?.athlete?.jersey || "",
           starter: Boolean(a?.starter),
-          active: Boolean(a?.active),
-          stats: (a?.stats || []).slice(0, labels.length)
+          active: !isPre && Boolean(a?.active),
+          stats: isPre ? labels.map(() => "0") : (a?.stats || []).slice(0, labels.length)
         })).filter(p => p.name).slice(0, 18);
         if (list.length) rosters.push({ team: teamName, logo: teamLogo, isSoccer: false, labels, players: list });
       }
     }
 
     // Live Feed (Play-by-Play / Key Events / Commentary)
-    const rawFeed = Array.isArray(sum?.plays) && sum.plays.length
-      ? sum.plays.slice(-30).reverse()
-      : Array.isArray(sum?.keyEvents) && sum.keyEvents.length
-        ? sum.keyEvents.slice(-30).reverse()
-        : Array.isArray(sum?.commentary) && sum.commentary.length
-          ? sum.commentary.slice(-30).reverse()
-          : [];
+    const rawFeed = isPre ? [] : (
+      Array.isArray(sum?.plays) && sum.plays.length
+        ? sum.plays.slice(-30).reverse()
+        : Array.isArray(sum?.keyEvents) && sum.keyEvents.length
+          ? sum.keyEvents.slice(-30).reverse()
+          : Array.isArray(sum?.commentary) && sum.commentary.length
+            ? sum.commentary.slice(-30).reverse()
+            : []
+    );
     const feed = rawFeed.map(ev => ({
       clock: ev?.clock?.displayValue || (ev?.period?.displayValue || ""),
       text: String(ev?.text || ev?.shortText || ev?.type?.text || "").trim(),
@@ -8345,9 +8364,10 @@
       ? data.stats.map(s => {
           const hn = parseNumericStat(s.home);
           const an = parseNumericStat(s.away);
+          const bothZero = !Number.isNaN(hn) && !Number.isNaN(an) && hn === 0 && an === 0;
           const valid = !Number.isNaN(hn) && !Number.isNaN(an) && (hn + an > 0);
-          const hPct = valid ? Math.round((hn / (hn + an)) * 100) : 50;
-          const aPct = valid ? Math.round((an / (hn + an)) * 100) : 50;
+          const hPct = bothZero ? 0 : (valid ? Math.round((hn / (hn + an)) * 100) : 50);
+          const aPct = bothZero ? 0 : (valid ? Math.round((an / (hn + an)) * 100) : 50);
           const hLead = valid && hn > an;
           const aLead = valid && an > hn;
           return `<div class="lc-stat-row">`
