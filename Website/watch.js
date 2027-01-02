@@ -5810,6 +5810,8 @@
   function setActiveNav(key) {
     document.querySelectorAll(".nav-links [data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === key));
     document.querySelectorAll("[data-mnav]").forEach(b => b.classList.toggle("on", b.dataset.mnav === key));
+    const secMap = { anime: "Anime", comics: "Comics & Manga", cinema: "Cinema", cartoons: "Cartoons", sports: "Sports" };
+    if (secMap[key]) markNavBadgeSeen(secMap[key]);
     movePills();
   }
 
@@ -7118,16 +7120,7 @@
     const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
     buildCatalog(animeItems, cinemaItems, cartoonItems, highlightItems.concat(initialF1), comicItems);
     applyDailyTrendingArtwork();
-    const newAnimeBadge = document.getElementById("navAnimeNew");
-    if (newAnimeBadge) {
-      const freshAnimeCount = Array.isArray(dailyTrending?.anime) && dailyTrending.anime.length
-        ? dailyTrending.anime.length
-        : Math.min(99, (Array.isArray(animeItems) ? animeItems.filter(x => x.tag === "new").length : 0));
-      if (freshAnimeCount > 0) {
-        newAnimeBadge.textContent = `${freshAnimeCount} New`;
-        newAnimeBadge.hidden = false;
-      }
-    }
+    updateNavBadges();
     const initialPartyId = new URLSearchParams(location.search).get("party");
     if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"), new URLSearchParams(location.search).get("partyKey") || "");
     else if (new URLSearchParams(location.search).get("openParty") === "1") { try { const u = new URL(location.href); u.searchParams.delete("openParty"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {} setTimeout(() => partyOpen(), 80); }
@@ -7171,6 +7164,7 @@
       const mergedSports = (sportItems.length ? sportItems : CATALOG.filter(x => x.isSport && !x.isHighlight && !x.isF1))
         .concat(highlightItems, f1Items);
       buildCatalog(animeItems, cinemaItems, cartoonItems, mergedSports, comicItems);
+      updateNavBadges();
       if (!resumedNow && resumeKey && resumeKey.startsWith("sp:")) tryAutoResume();
       if (state.section === "Sports" || state.query.trim()) {
         renderHero();
@@ -7201,6 +7195,63 @@
     el.querySelectorAll("[data-adblock-dismiss]").forEach(btn => btn.addEventListener("click", dismiss));
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add("is-open"));
+  }
+
+  function navSeenKey() {
+    const day = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+    return `dw_seen_nav_${day}`;
+  }
+  function getSeenNavSet() {
+    try {
+      const raw = localStorage.getItem(navSeenKey());
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch { return new Set(); }
+  }
+  function markNavBadgeSeen(sec) {
+    if (!sec || sec === "Home") return;
+    try {
+      const seen = getSeenNavSet();
+      if (!seen.has(sec)) {
+        seen.add(sec);
+        localStorage.setItem(navSeenKey(), JSON.stringify([...seen]));
+      }
+    } catch {}
+    updateNavBadges();
+  }
+  function updateNavBadges() {
+    const seen = getSeenNavSet();
+    const liveSportsCount = CATALOG.filter(x => x.section === "Sports" && x.isLive).length;
+    const freshHighlightsCount = CATALOG.filter(x => x.section === "Sports" && x.isHighlight && !x.isF1Replay && x.tag === "new").length;
+    const counts = {
+      Anime: Array.isArray(dailyTrending?.anime) && dailyTrending.anime.length
+        ? dailyTrending.anime.length
+        : Math.min(99, CATALOG.filter(x => x.section === "Anime" && x.tag === "new").length),
+      "Comics & Manga": Array.isArray(dailyTrending?.comics) && dailyTrending.comics.length
+        ? dailyTrending.comics.length
+        : Math.min(99, CATALOG.filter(x => x.section === "Comics & Manga" && x.tag === "new").length),
+      Cinema: Array.isArray(dailyTrending?.cinema) && dailyTrending.cinema.length
+        ? dailyTrending.cinema.length
+        : Math.min(99, CATALOG.filter(x => x.section === "Cinema" && Number(x.y || 0) >= 2026).length),
+      Cartoons: Array.isArray(dailyTrending?.cartoons) && dailyTrending.cartoons.length
+        ? dailyTrending.cartoons.length
+        : Math.min(99, CATALOG.filter(x => x.section === "Cartoons" && x.tag === "new").length),
+      Sports: liveSportsCount > 0 ? liveSportsCount : freshHighlightsCount
+    };
+    document.querySelectorAll("[data-nav-badge]").forEach(el => {
+      const sec = el.getAttribute("data-nav-badge") || "";
+      const n = counts[sec] || 0;
+      const isLive = sec === "Sports" && liveSportsCount > 0;
+      el.classList.toggle("is-live", isLive);
+      if (isLive) {
+        el.textContent = `${Math.min(n, 99)} Live`;
+        el.hidden = false;
+      } else if (n > 0 && !seen.has(sec) && state.section !== sec) {
+        el.textContent = `${Math.min(n, 99)} New`;
+        el.hidden = false;
+      } else {
+        el.hidden = true;
+      }
+    });
   }
 
   init();
