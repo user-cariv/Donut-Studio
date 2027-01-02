@@ -4592,19 +4592,91 @@
     return ordered.map((s, i) => ({ ...s, name: `S${i + 1}` }));
   }
 
+  let aniwatchDownUntil = 0;
+
+  async function buildFallbackEpisodes(x) {
+    const baseCount = Math.max(
+      x?.type === "Movie" || x?.k === "Movie" ? 1 : 0,
+      Number(x?.subEp || 0),
+      Number(x?.dubEp || 0),
+      Number(x?.n || 0)
+    );
+    const alId = Number(x?.al || 0);
+    let total = baseCount || 1;
+    const alMap = new Map();
+    if (alId || x?.t) {
+      try {
+        const query = alId
+          ? `query($id:Int){Media(id:$id,type:ANIME){episodes streamingEpisodes{title thumbnail}}}`
+          : `query($s:String){Media(search:$s,type:ANIME){episodes streamingEpisodes{title thumbnail}}}`;
+        const res = await fetchWithTimeout("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ query, variables: alId ? { id: alId } : { s: x.t } })
+        }, 5500);
+        if (res.ok) {
+          const json = await res.json();
+          const m = json?.data?.Media;
+          if (Number(m?.episodes) > total && (!baseCount || Number(m.episodes) <= baseCount + 12)) {
+            total = Number(m.episodes);
+          }
+          for (const se of (m?.streamingEpisodes || [])) {
+            const mt = String(se?.title || "").match(/^\s*Episode\s+(\d+)\s*[-:–—]?\s*(.*)$/i);
+            if (!mt) continue;
+            const num = Number(mt[1]);
+            if (num > 0) {
+              alMap.set(num, {
+                title: mt[2].trim() || `Episode ${num}`,
+                thumb: se?.thumbnail || ""
+              });
+            }
+          }
+          if (alMap.size > total) total = alMap.size;
+        }
+      } catch {}
+    }
+    const maxEp = Math.min(2000, Math.max(1, total));
+    const list = [];
+    for (let i = 1; i <= maxEp; i++) {
+      const info = alMap.get(i);
+      list.push({
+        num: i,
+        id: 0,
+        title: info?.title || (x?.type === "Movie" || x?.k === "Movie" ? "Full Movie" : `Episode ${i}`),
+        thumb: info?.thumb || "",
+        href: "",
+        synthetic: true
+      });
+    }
+    return list;
+  }
+
   async function fetchEpisodes(aid) {
     if (!aid) return [];
     if (epCache.has(aid)) return epCache.get(aid);
-    const data = await fetchJsonWithTimeout(`${ANIWATCH_API}/episode/list/${aid}`, 8500);
-    const doc = new DOMParser().parseFromString(data.html || "", "text/html");
-    const eps = [...doc.querySelectorAll(".ep-item")].map((el, idx) => ({
-      num: Number(el.dataset.number || idx + 1),
-      id: Number(el.dataset.id || 0),
-      title: (el.querySelector(".ep-name")?.textContent || el.getAttribute("title") || `Episode ${idx + 1}`).trim(),
-      href: el.getAttribute("href") || ""
-    })).filter(ep => ep.id > 0);
-    epCache.set(aid, eps);
-    return eps;
+    const item = findByAid(aid);
+    // Try aniwatch.co.at quickly with circuit-breaker if it's down/blocked
+    if (Date.now() >= aniwatchDownUntil) {
+      try {
+        const data = await fetchJsonWithTimeout(`${ANIWATCH_API}/episode/list/${aid}`, 3500);
+        const doc = new DOMParser().parseFromString(data.html || "", "text/html");
+        const eps = [...doc.querySelectorAll(".ep-item")].map((el, idx) => ({
+          num: Number(el.dataset.number || idx + 1),
+          id: Number(el.dataset.id || 0),
+          title: (el.querySelector(".ep-name")?.textContent || el.getAttribute("title") || `Episode ${idx + 1}`).trim(),
+          href: el.getAttribute("href") || ""
+        })).filter(ep => ep.id > 0);
+        if (eps.length) {
+          epCache.set(aid, eps);
+          return eps;
+        }
+      } catch {
+        aniwatchDownUntil = Date.now() + 5 * 60 * 1000;
+      }
+    }
+    const fallbackEps = await buildFallbackEpisodes(item || { n: 1 });
+    epCache.set(aid, fallbackEps);
+    return fallbackEps;
   }
 
   async function fetchServers(epId) {
@@ -4703,7 +4775,8 @@
       return filterInput + rangeBar + slice.map(ep => {
         const isResumable = cw && cw.ep === ep.num && cw.t > 5;
         const pctBar = isResumable ? Math.max(8, Math.min(96, cw.pct || 25)) : 0;
-        const thumbBg = thumbImg ? `<img src="${esc(thumbImg)}" alt="" loading="lazy">` : "";
+        const epThumb = ep.thumb || thumbImg;
+        const thumbBg = epThumb ? `<img src="${esc(epThumb)}" alt="" loading="lazy">` : "";
         const synopsis = isResumable
           ? `Resume ${x.t} · Episode ${ep.num} from ${fmtTime(cw.t)} — stream in HD with Sub & Dub.`
           : `${ep.title} — Episode ${ep.num} of ${x.t}. Stream cleanly in HD with Sub & Dub audio options.`;
@@ -4937,10 +5010,15 @@
             bindEpJumpInput(x);
           }
         }
-      }).catch(() => {
+      }).catch(async () => {
+        const fb = await buildFallbackEpisodes(x);
+        epCache.set(x.aid, fb);
         if (currentDetail === id && $("#overlay").classList.contains("open")) {
           const host = $("#detailEpsHost");
-          if (host) host.innerHTML = `<div class="ep-loading">Could not load episode list right now. Try playing directly or retry later.</div>`;
+          if (host) {
+            host.innerHTML = renderEpisodeRows(x);
+            bindEpJumpInput(x);
+          }
         }
       });
     }
@@ -5700,11 +5778,12 @@
       const reqEp = player.ep;
       const eps = await fetchEpisodes(x.aid);
       if (player.id !== id || player.ep !== reqEp) return;
-      const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)] || eps[0];
-      if (!target) {
-        renderPlayerShell(x, { title: "No Episodes Available", body: "No playable episodes were returned for this title yet." });
-        return;
-      }
+      const target = eps.find(e => e.num === reqEp) || eps[Math.max(0, reqEp - 1)] || eps[0] || {
+        num: Math.max(1, reqEp),
+        id: 0,
+        title: x.type === "Movie" ? "Full Movie" : `Episode ${Math.max(1, reqEp)}`,
+        synthetic: true
+      };
       player.ep = target.num;
       player.epId = target.id;
       player.epTitle = target.title;
