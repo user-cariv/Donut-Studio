@@ -4327,6 +4327,10 @@
 
     $("#heroDots").innerHTML = list.map((id, i) => `<button type="button" class="${i === state.heroIdx ? "on" : ""}" data-hero-idx="${i}" aria-label="Featured ${i + 1}: ${esc(byId(id).t)}"><i></i></button>`).join("");
     $("#heroThumbs").innerHTML = "";
+    // Silently warm cast, director, trailers, comments & episodes for the active Hero title so "More Info" opens instantaneously
+    if (!tvMode && !smartwatchMode && x && !x.isSport) {
+      prefetchDetail(x.id);
+    }
   }
 
   function restartHeroTimer() {
@@ -4988,8 +4992,20 @@
     bindEpJumpInput(x);
     if (!keepScroll && tvMode) requestAnimationFrame(() => $("#sheetHost .btn-play")?.focus({ preventScroll: true }));
 
-    if (!x.isSport) void enrichDetailAsync(x, id);
-    if (!x.isSport) void loadDetailComments(x, id);
+    if (!x.isSport) {
+      // Frame-1 instant hydrate from memory/sessionStorage before triggering background refresh
+      const cachedMeta = getCachedDetailMeta(x);
+      if (cachedMeta) {
+        applyEnrichedMeta(cachedMeta);
+      } else if (!x.isComic && (x.art || x.poster)) {
+        renderTrailersSection([
+          { ytId: "", href: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${x.t}${x.y ? ` ${x.y}` : ""} official trailer`)}`, title: `${x.t} — Official Trailer`, thumb: x.art || x.poster },
+          { ytId: "", href: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${x.t} ${x.y || ""} teaser trailer`)}`, title: `${x.t} — Teaser`, thumb: x.art || x.poster }
+        ]);
+      }
+      if (!cachedMeta) void enrichDetailAsync(x, id);
+      void loadDetailComments(x, id);
+    }
     if (x.isSport && !x.isHighlight) startLiveMatchCenter(x, id);
     else stopLiveMatchCenter();
 
@@ -7311,6 +7327,89 @@
   }
 
   const detailMetaCache = new Map();
+  const detailCommentsCache = new Map();
+  const detailPrefetchInFlight = new Set();
+
+  function getCachedDetailMeta(x) {
+    const key = itemKey(x);
+    if (detailMetaCache.has(key)) return detailMetaCache.get(key);
+    try {
+      const saved = sessionStorage.getItem(`dw_meta_v2_${key}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        detailMetaCache.set(key, parsed);
+        return parsed;
+      }
+    } catch {}
+    return null;
+  }
+
+  function getCachedComments(key) {
+    if (detailCommentsCache.has(key)) return detailCommentsCache.get(key);
+    try {
+      const saved = sessionStorage.getItem(`dw_comments_v1_${key}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        detailCommentsCache.set(key, parsed);
+        return parsed;
+      }
+    } catch {}
+    return null;
+  }
+
+  function prefetchDetail(id) {
+    const x = byId(Number(id));
+    if (!x || x.isSport) return;
+    const key = itemKey(x);
+    if (detailPrefetchInFlight.has(key)) return;
+    detailPrefetchInFlight.add(key);
+    if (!getCachedDetailMeta(x)) {
+      void enrichDetailAsync(x, x.id, true).catch(() => {});
+    }
+    if (x.aid && !epCache.has(x.aid)) {
+      void fetchEpisodes(x.aid).catch(() => {});
+    }
+    const client = window.DonutAccount?.getClient?.();
+    if (client && !detailCommentsCache.has(key)) {
+      void (async () => {
+        try {
+          const { data: comments } = await client
+            .from("watch_comments")
+            .select("id, parent_id, user_id, author_name, author_avatar, body, created_at")
+            .eq("item_key", key)
+            .order("created_at", { ascending: false })
+            .limit(100);
+          const list = Array.isArray(comments) ? comments : [];
+          const votes = [];
+          if (list.length) {
+            const { data: vd } = await client
+              .from("watch_comment_votes")
+              .select("comment_id, user_id, value")
+              .in("comment_id", list.map(c => c.id));
+            if (Array.isArray(vd)) votes.push(...vd);
+          }
+          const payload = { list, votes };
+          detailCommentsCache.set(key, payload);
+          try { sessionStorage.setItem(`dw_comments_v1_${key}`, JSON.stringify(payload)); } catch {}
+        } catch {}
+      })();
+    }
+    setTimeout(() => detailPrefetchInFlight.delete(key), 15000);
+  }
+
+  // Hover / touch / focus prefetch so clicking any card or "More Info" opens instantaneously
+  let lastPrefetchId = -1;
+  const onPrefetchEvent = ev => {
+    const el = ev.target?.closest?.("[data-open-detail]");
+    if (!el) return;
+    const pid = Number(el.dataset.openDetail);
+    if (!Number.isFinite(pid) || pid === lastPrefetchId) return;
+    lastPrefetchId = pid;
+    prefetchDetail(pid);
+  };
+  document.addEventListener("pointerenter", onPrefetchEvent, { capture: true, passive: true });
+  document.addEventListener("pointerdown", onPrefetchEvent, { capture: true, passive: true });
+  document.addEventListener("focusin", onPrefetchEvent, { passive: true });
 
   function findCollection(x) {
     if (!x || x.isSport) return { name: "", items: [] };
@@ -7546,17 +7645,11 @@
     return out;
   }
 
-  async function enrichDetailAsync(x, id) {
+  async function enrichDetailAsync(x, id, isPrefetch = false) {
     const key = itemKey(x);
-    if (!detailMetaCache.has(key)) {
-      try {
-        const saved = sessionStorage.getItem(`dw_meta_v2_${key}`);
-        if (saved) detailMetaCache.set(key, JSON.parse(saved));
-      } catch {}
-    }
-    if (detailMetaCache.has(key)) {
-      const m = detailMetaCache.get(key);
-      if (currentDetail === id) applyEnrichedMeta(m);
+    const existing = getCachedDetailMeta(x);
+    if (existing) {
+      if (!isPrefetch && currentDetail === id) applyEnrichedMeta(existing);
       return;
     }
     const meta = { director: "", cast: [], trailers: [] };
@@ -7576,10 +7669,25 @@
           const json = await res.json();
           return json?.data?.Media || null;
         };
-        let m = x.al ? await fetchAni(true) : await fetchAni(false);
+        const fetchKitsuTrailer = async () => {
+          if (x.isManga) return "";
+          try {
+            const kr = await fetch(`https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(cleanMetaTitle(x.t) || x.t)}&page[limit]=3`);
+            if (!kr.ok) return "";
+            const kj = await kr.json();
+            return (kj?.data || []).find(d => d?.attributes?.youtubeVideoId)?.attributes?.youtubeVideoId || "";
+          } catch { return ""; }
+        };
+        const [aniFirst, kitsuYt] = await Promise.all([
+          x.al ? fetchAni(true) : fetchAni(false),
+          fetchKitsuTrailer()
+        ]);
+        let m = aniFirst;
         if (!m && x.al) m = await fetchAni(false);
         if (m?.trailer?.site === "youtube" && m.trailer.id) {
           meta.trailers.push({ ytId: m.trailer.id, title: `${x.t} — Official Trailer`, thumb: m.trailer.thumbnail || `https://i.ytimg.com/vi/${m.trailer.id}/hqdefault.jpg` });
+        } else if (kitsuYt) {
+          meta.trailers.push({ ytId: kitsuYt, title: `${x.t} — Official Trailer`, thumb: `https://i.ytimg.com/vi/${kitsuYt}/hqdefault.jpg` });
         }
         for (const edge of (m?.characters?.edges || [])) {
           const va = edge?.voiceActors?.[0];
@@ -7590,20 +7698,6 @@
             role: va ? (edge?.node?.name?.full || "") : (edge?.role || ""),
             img: va?.image?.medium || edge?.node?.image?.medium || ""
           });
-        }
-        // Fallback to Kitsu for official YouTube trailer ID when AniList trailer is null
-        if (!meta.trailers.length && !x.isManga) {
-          try {
-            const kr = await fetch(`https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(cleanMetaTitle(x.t) || x.t)}&page[limit]=3`);
-            if (kr.ok) {
-              const kj = await kr.json();
-              const kHit = (kj?.data || []).find(d => d?.attributes?.youtubeVideoId);
-              const ytId = kHit?.attributes?.youtubeVideoId;
-              if (ytId) {
-                meta.trailers.push({ ytId, title: `${x.t} — Official Trailer`, thumb: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` });
-              }
-            }
-          } catch {}
         }
         if (!meta.cast.length && !x.isManga) {
           const wd = await fetchWikidataMeta(x.t, x.y, x.type === "Movie" ? "movie" : "tv");
@@ -7795,7 +7889,28 @@
       });
     };
 
-    if (!client) { renderShell([], new Map(), new Map()); return; }
+    // Instant frame-1 render from cache (or empty shell) before stale-while-revalidate refresh
+    const buildVoteMaps = (votesArr) => {
+      const votesMap = new Map();
+      const myVotes = new Map();
+      for (const v of (Array.isArray(votesArr) ? votesArr : [])) {
+        const cur = votesMap.get(v.comment_id) || { up: 0, down: 0 };
+        if (v.value === 1) cur.up++;
+        else if (v.value === -1) cur.down++;
+        votesMap.set(v.comment_id, cur);
+        if (uid && v.user_id === uid) myVotes.set(v.comment_id, v.value);
+      }
+      return { votesMap, myVotes };
+    };
+    const cachedC = getCachedComments(key);
+    if (cachedC) {
+      const { votesMap, myVotes } = buildVoteMaps(cachedC.votes);
+      renderShell(cachedC.list || [], votesMap, myVotes);
+    } else {
+      renderShell([], new Map(), new Map());
+    }
+
+    if (!client) return;
     try {
       const { data: comments } = await client
         .from("watch_comments")
@@ -7804,25 +7919,20 @@
         .order("created_at", { ascending: false })
         .limit(100);
       const list = Array.isArray(comments) ? comments : [];
-      const votesMap = new Map();
-      const myVotes = new Map();
+      let rawVotes = [];
       if (list.length) {
         const { data: votes } = await client
           .from("watch_comment_votes")
           .select("comment_id, user_id, value")
           .in("comment_id", list.map(c => c.id));
-        for (const v of (Array.isArray(votes) ? votes : [])) {
-          const cur = votesMap.get(v.comment_id) || { up: 0, down: 0 };
-          if (v.value === 1) cur.up++;
-          else if (v.value === -1) cur.down++;
-          votesMap.set(v.comment_id, cur);
-          if (uid && v.user_id === uid) myVotes.set(v.comment_id, v.value);
-        }
+        if (Array.isArray(votes)) rawVotes = votes;
       }
+      const payload = { list, votes: rawVotes };
+      detailCommentsCache.set(key, payload);
+      try { sessionStorage.setItem(`dw_comments_v1_${key}`, JSON.stringify(payload)); } catch {}
+      const { votesMap, myVotes } = buildVoteMaps(rawVotes);
       if (currentDetail === id) renderShell(list, votesMap, myVotes);
-    } catch {
-      if (currentDetail === id) renderShell([], new Map(), new Map());
-    }
+    } catch {}
   }
 
   function navSeenKey() {
