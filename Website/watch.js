@@ -4853,7 +4853,8 @@
       + `</div></div>`
       + `<div class="detail-body">`
       + `<div class="mobile-detail-head"><span class="dm-brand">${esc(x.section.toUpperCase())} · DONUT WATCH</span><h2>${esc(x.t)}</h2></div>`
-      + `<div class="detail-meta dm-meta-mob">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span><span class="pill">HD</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span>`}</div>`
+      + `<div class="detail-meta dm-meta-mob">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span><span class="pill">HD</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span class="pill lang-pill">${esc(langLabel)}</span>${x.type !== "Movie" && seasonsOf(x) > 1 ? `<span>${seasonsOf(x)} Seasons</span>` : ""}<span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span>`}</div>`
+      + `<p class="detail-director dm-director-mob" id="detailDirectorMob" hidden></p>`
       + (statusLine ? `<p class="dm-status">${esc(statusLine)}</p>` : "")
       + `<div class="detail-actions dm-actions-mob">`
       + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} <span>${esc(primaryLabel)}</span></button>`
@@ -7447,11 +7448,13 @@
   function applyEnrichedMeta(meta) {
     if (!meta) return;
     if (meta.director) {
-      const dirEl = $("#detailDirector");
-      if (dirEl) {
-        dirEl.innerHTML = `Director: <b>${esc(meta.director)}</b>`;
-        dirEl.hidden = false;
-      }
+      ["#detailDirector", "#detailDirectorMob"].forEach(sel => {
+        const dirEl = $(sel);
+        if (dirEl) {
+          dirEl.innerHTML = `Director: <b>${esc(meta.director)}</b>`;
+          dirEl.hidden = false;
+        }
+      });
     }
     if (meta.cast?.length) renderCastSection(meta.cast);
     if (meta.trailers?.length) renderTrailersSection(meta.trailers);
