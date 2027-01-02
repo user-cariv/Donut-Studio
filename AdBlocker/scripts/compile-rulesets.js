@@ -1,7 +1,8 @@
-// Donut AdBlocker — Portable MV3 Static Ruleset Compiler (works locally and in GitHub Actions)
+// Donut AdBlocker — Portable MV3 Static Ruleset Compiler (1,000,000+ Unique Blocked Domains)
 // Compiles EasyList, EasyPrivacy, Fanboy's Annoyance, Peter Lowe's, uBlock Filters, uBlock Badware,
-// EasyList India, HaGeZi Multi Pro, HaGeZi Threat Intelligence, and Phishing Army into 5 compact
-// MV3 static rulesets WITH @@ allowlist exception rules (priority 3).
+// EasyList India, HaGeZi Multi PRO++, HaGeZi Full Threat Intelligence Feed (TIF), HaGeZi Pop-Up Ads,
+// OISD Big, AdGuard DNS Filter, AdGuard Tracking Protection, Phishing Army, and StevenBlack Unified
+// into 5 balanced MV3 static rulesets WITH @@ allowlist exception rules (priority 3).
 const fs = require("fs");
 const path = require("path");
 const https = require("https");
@@ -9,18 +10,21 @@ const https = require("https");
 const OUT_DIR = path.resolve(__dirname, "../Extension/rulesets");
 
 const LISTS = [
-  { name: "easylist", url: "https://easylist.to/easylist/easylist.txt", maxNet: 12000, maxAllow: 2500 },
-  { name: "easyprivacy", url: "https://easylist.to/easylist/easyprivacy.txt", maxNet: 12000, maxAllow: 2000 },
-  { name: "annoyances", url: "https://easylist.to/easylist/fanboy-annoyance.txt", maxNet: 5000, maxAllow: 1000 },
-  { name: "pgl", url: "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext", maxNet: 2000, maxAllow: 200 },
-  { name: "ublock", url: "https://ublockorigin.github.io/uAssets/filters/filters.txt", maxNet: 6000, maxAllow: 2000 },
-  { name: "badware", url: "https://ublockorigin.github.io/uAssets/filters/badware.txt", maxNet: 4000, maxAllow: 1000 },
-  { name: "easylist-ind", url: "https://easylist-downloads.adblockplus.org/indianlist.txt", maxNet: 1500, maxAllow: 400 },
-  { name: "hagezi-pro", url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt", maxNet: 0, maxAllow: 500, domainsOnly: true, maxDomains: 150000 },
-  { name: "hagezi-tif", url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.mini.txt", maxNet: 0, maxAllow: 200, domainsOnly: true, maxDomains: 90000 },
-  { name: "phishing", url: "https://phishing.army/download/phishing_army_blocklist.txt", maxNet: 0, maxAllow: 0, plainHosts: true, maxDomains: 60000 },
-  { name: "stevenblack", url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts", maxNet: 0, maxAllow: 0, plainHosts: true, maxDomains: 90000 },
-  { name: "adguard-tracking", url: "https://filters.adtidy.org/extension/chromium/filters/3.txt", maxNet: 0, maxAllow: 300, domainsOnly: true, maxDomains: 90000 }
+  { name: "easylist", url: "https://easylist.to/easylist/easylist.txt", maxNet: 9000, maxAllow: 2000 },
+  { name: "easyprivacy", url: "https://easylist.to/easylist/easyprivacy.txt", maxNet: 9000, maxAllow: 1500 },
+  { name: "annoyances", url: "https://easylist.to/easylist/fanboy-annoyance.txt", maxNet: 4500, maxAllow: 900 },
+  { name: "pgl", url: "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext", maxNet: 1500, maxAllow: 200 },
+  { name: "ublock", url: "https://ublockorigin.github.io/uAssets/filters/filters.txt", maxNet: 5000, maxAllow: 1500 },
+  { name: "badware", url: "https://ublockorigin.github.io/uAssets/filters/badware.txt", maxNet: 3500, maxAllow: 800 },
+  { name: "easylist-ind", url: "https://easylist-downloads.adblockplus.org/indianlist.txt", maxNet: 1200, maxAllow: 300 },
+  { name: "hagezi-pro-plus", url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt", maxNet: 0, maxAllow: 500, domainsOnly: true, maxDomains: 450000 },
+  { name: "hagezi-tif", url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt", maxNet: 0, maxAllow: 300, domainsOnly: true, maxDomains: 700000 },
+  { name: "hagezi-popupads", url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/popupads.txt", maxNet: 0, maxAllow: 100, domainsOnly: true, maxDomains: 150000 },
+  { name: "oisd-big", url: "https://big.oisd.nl/", maxNet: 0, maxAllow: 300, domainsOnly: true, maxDomains: 400000 },
+  { name: "adguard-dns", url: "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt", maxNet: 0, maxAllow: 300, domainsOnly: true, maxDomains: 200000 },
+  { name: "adguard-tracking", url: "https://filters.adtidy.org/extension/chromium/filters/3.txt", maxNet: 0, maxAllow: 300, domainsOnly: true, maxDomains: 150000 },
+  { name: "phishing", url: "https://phishing.army/download/phishing_army_blocklist.txt", maxNet: 0, maxAllow: 0, plainHosts: true, maxDomains: 200000 },
+  { name: "stevenblack", url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts", maxNet: 0, maxAllow: 0, plainHosts: true, maxDomains: 250000 }
 ];
 
 const TYPE_MAP = {
@@ -32,16 +36,26 @@ const TYPE_MAP = {
 
 const GLOBAL_ALLOW_DOMAINS = [
   "user-cariv.github.io", "supabase.co", "accounts.google.com", "appleid.apple.com",
-  "login.microsoftonline.com", "github.com", "stripe.com", "paypal.com", "razorpay.com", "cashfree.com"
+  "login.microsoftonline.com", "github.com", "githubusercontent.com",
+  "stripe.com", "paypal.com", "razorpay.com", "cashfree.com",
+  "paytm.com", "phonepe.com", "whatsapp.com", "discord.com"
 ];
 
-function fetchText(url) {
+const DOMAIN_CHUNK = 1000;
+
+function fetchText(url, redirects = 0) {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { timeout: 35000, headers: { "User-Agent": "DonutAdBlocker-Compiler/1.5" } }, (res) => {
+    if (redirects > 5) return reject(new Error("too many redirects: " + url));
+    const req = https.get(url, { timeout: 60000, headers: { "User-Agent": "DonutAdBlocker-Compiler/1.8" } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        return fetchText(res.headers.location).then(resolve, reject);
+        res.resume();
+        const nextUrl = new URL(res.headers.location, url).href;
+        return fetchText(nextUrl, redirects + 1).then(resolve, reject);
       }
-      if (res.statusCode !== 200) return reject(new Error(`${url} -> HTTP ${res.statusCode}`));
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`${url} -> HTTP ${res.statusCode}`));
+      }
       const chunks = [];
       res.on("data", (c) => chunks.push(c));
       res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
@@ -54,6 +68,7 @@ function fetchText(url) {
 function cleanDomain(d) {
   d = d.trim().toLowerCase();
   if (!/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/.test(d) || d.length > 253) return null;
+  if (d === "localhost" || d.endsWith(".local")) return null;
   return d;
 }
 
@@ -194,19 +209,19 @@ function packGroup(name, parts, dedupeAgainst = new Set()) {
   const rules = [];
   let id = 1;
   const sb = [...blockDomains].sort();
-  for (let i = 0; i < sb.length; i += 500) {
-    rules.push({ id: id++, priority: 1, action: { type: "block" }, condition: { requestDomains: sb.slice(i, i + 500) } });
+  for (let i = 0; i < sb.length; i += DOMAIN_CHUNK) {
+    rules.push({ id: id++, priority: 1, action: { type: "block" }, condition: { requestDomains: sb.slice(i, i + DOMAIN_CHUNK) } });
   }
   const sa = [...allowDomains].sort();
-  for (let i = 0; i < sa.length; i += 500) {
-    rules.push({ id: id++, priority: 3, action: { type: "allow" }, condition: { requestDomains: sa.slice(i, i + 500) } });
+  for (let i = 0; i < sa.length; i += DOMAIN_CHUNK) {
+    rules.push({ id: id++, priority: 3, action: { type: "allow" }, condition: { requestDomains: sa.slice(i, i + DOMAIN_CHUNK) } });
   }
   for (const r of blockRules) rules.push({ id: id++, ...r });
   for (const r of allowRules) rules.push({ id: id++, ...r });
 
   const json = JSON.stringify(rules);
   fs.writeFileSync(path.join(OUT_DIR, `${name}.json`), json, "utf8");
-  console.log(`[${name}] rules=${rules.length} domains=${sb.length} allows=${sa.length + allowRules.length} size=${(Buffer.byteLength(json) / 1024).toFixed(1)} KB`);
+  console.log(`[${name}] rules=${rules.length} domains=${sb.length} allows=${sa.length + allowRules.length} size=${(Buffer.byteLength(json) / 1024 / 1024).toFixed(2)} MB`);
   return blockDomains;
 }
 
@@ -217,7 +232,7 @@ async function main() {
     process.stdout.write(`Fetching ${def.name}... `);
     try {
       const text = await fetchText(def.url);
-      console.log(`${(text.length / 1024).toFixed(0)} KB`);
+      console.log(`${(text.length / 1024 / 1024).toFixed(2)} MB`);
       results[def.name] = parseFilterList(text, def);
     } catch (e) {
       console.log(`SKIPPED (${e.message})`);
@@ -225,14 +240,13 @@ async function main() {
     }
   }
   const s1 = packGroup("easylist", [results.easylist, results.pgl, results["easylist-ind"]]);
-  const s2 = packGroup("easyprivacy", [results.easyprivacy, results["adguard-tracking"]], s1);
+  const s2 = packGroup("easyprivacy", [results.easyprivacy, results["adguard-tracking"], results["oisd-big"], results["adguard-dns"]], s1);
   const seen = new Set([...s1, ...s2]);
-  const s3 = packGroup("annoyances", [results.annoyances], seen);
+  const s3 = packGroup("annoyances", [results.annoyances, results["hagezi-popupads"]], seen);
   for (const d of s3) seen.add(d);
   const s4 = packGroup("ublock", [results.ublock, results.badware], seen);
   for (const d of s4) seen.add(d);
-  // 5th powerhouse ruleset: HaGeZi Multi Pro + HaGeZi Threat Intelligence + Phishing Army + StevenBlack
-  const s5 = packGroup("threat", [results["hagezi-pro"], results["hagezi-tif"], results.phishing, results.stevenblack], seen);
+  const s5 = packGroup("threat", [results["hagezi-pro-plus"], results["hagezi-tif"], results.phishing, results.stevenblack], seen);
   console.log(`\nGRAND TOTAL UNIQUE BLOCKED DOMAINS: ${seen.size + s5.size}`);
 }
 

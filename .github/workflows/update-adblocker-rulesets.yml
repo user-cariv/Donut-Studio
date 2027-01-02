@@ -52,7 +52,7 @@ jobs:
               totalRules += arr.length;
             }
             if (totalRules > 29000) throw new Error("Static rules exceed Chrome 111 30k limit: " + totalRules);
-            if (blocked.size < 200000) throw new Error("Unexpected drop in blocked domains: " + blocked.size);
+            if (blocked.size < 900000) throw new Error("Unexpected drop in blocked domains: " + blocked.size);
 
             // Smoke benchmark check (core ad, tracker, telemetry, CNAME-cloaked domains)
             const mustBlock = [
