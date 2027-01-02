@@ -4307,7 +4307,7 @@
     }
   }
 
-  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:hdhub4u\.[a-z]+|hdhub\.[a-z]+|d7oc8z3lu6svo\.cloudfront\.net|umommy\.cyou|moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|adnxs\.com|taboola\.com|outbrain\.com|revcontent\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net)$/i;
+  const BLOCKED_EMBED_HOSTS_RX = /(?:^|\.)(?:hdhub4u\.[a-z]+|hdhub\.[a-z]+|d7oc8z3lu6svo\.cloudfront\.net|umommy\.cyou|moonflix\.website|vidora\.ac|1anime\.site|embed\.filmu\.in|vidfast\.vc|vidfast\.pro|vidrock\.net|vidsrc\.wtf|autoembed\.co|autoembed\.me|vidly\.pro|vidgold\.net|megaplay\.buzz|nekostream\.site|hai8g\.com|chiripaethenes\.com|brightadnetwork\.com|flooderrr\.store|gussiessmutchy\.com|wpnxiswpuyrfn\.icu|histats\.com|aclib\.com|acscdn\.com|adcash\.com|capitalhospitals\.org|profitableratecpm\.com|highperformanceformat\.com|popads\.net|popcash\.net|propellerads\.com|exoclick\.com|juicyads\.com|trafficjunky\.net|clickadu\.com|hilltopads\.net|galaksion\.com|onclkds\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|adservice\.google\.com|adnxs\.com|adsrvr\.org|rubiconproject\.com|pubmatic\.com|openx\.net|casalemedia\.com|criteo\.com|criteo\.net|taboola\.com|outbrain\.com|revcontent\.com|mgid\.com|zergnet\.com|teads\.tv|spotxchange\.com|springserve\.com|smartadserver\.com|bidswitch\.net|sharethrough\.com|triplelift\.com|sovrn\.com|lijit\.com|media\.net|amazon-adsystem\.com|pushground\.com|richpush\.co|monetag\.com|adsterra\.com|yandexadexchange\.net|mc\.yandex\.ru|scorecardresearch\.com|quantserve\.com|bluekai\.com|krxd\.net|demdex\.net|adform\.net|coinhive\.com|coin-hive\.com|cryptoloot\.pro|jsecoin\.com|clarity\.ms|hotjar\.com|segment\.io|mixpanel\.com|amplitude\.com|adcolony\.com|applovin\.com|vungle\.com|inmobi\.com|ironsrc\.com|realpush\.media|pushame\.com|pushwelcome\.com|notix\.io|evadav\.com|richads\.com|admaven\.com|ad-maven\.com|bidvertiser\.com|adf\.ly|linkvertise\.com|shorte\.st|ouo\.io|bc\.vc|yllix\.com|trafficstars\.com|plugrush\.com|ero-advertising\.com|adxpansion\.com|popmyads\.com|popunder\.net|realsrv\.com|tsyndicate\.com|syndication\.exdynsrv\.com|a\.realsrv\.com|cdn\.popcash\.net|go\.onclasrv\.com|s\.zkcdn\.net|kettledroopingcontinuation\.com|effectivegatecpm\.com|highrevenuegate\.com|revenuecpmgate\.com|profitabledisplaynetwork\.com|pemsrv\.com|a\.magsrv\.com|s\.pemsrv\.com|magsrv\.com)$/i;
   const SANDBOX_BLOCKER_HOSTS_RX = /(?:^|\.)(?:hdplay4u\.net|vidnest\.fun|vidlink\.pro|streamer\.st|embdlol\.st|strmfree\.pk|vidsrc\.su)$/i;
   const SANDBOX_SAFE_HOSTS_RX = /(?:^|\.)(?:cinesrc\.st|player\.vidzee\.wtf|youtube-nocookie\.com|youtube\.com|flyembed\.sbs|weellz\.live|ch\.nexa\.st)$/i;
   function shouldSandboxEmbed(rawUrl) {
@@ -4334,28 +4334,83 @@
     }
   }
 
+  function isAdOrTrackerUrl(rawUrl) {
+    try {
+      const u = new URL(rawUrl, location.href);
+      if (u.origin === location.origin) return false;
+      return BLOCKED_EMBED_HOSTS_RX.test(u.hostname.toLowerCase());
+    } catch {
+      return false;
+    }
+  }
+
+  function bumpShieldCount() {
+    shieldBlockedCount++;
+    const badge = document.getElementById("dwShieldBadge");
+    if (badge) badge.textContent = `🛡 Clean Servers · ${shieldBlockedCount} blocked`;
+  }
+
   function installPopupShield() {
     if (window.__donutWatchShield) return;
     window.__donutWatchShield = true;
+
     const nativeOpen = window.open?.bind(window);
     window.open = function guardedOpen(url, target, features) {
-      if (player.id !== null) {
-        shieldBlockedCount++;
-        const badge = document.getElementById("dwShieldBadge");
-        if (badge) badge.textContent = `🛡 Clean Servers · ${shieldBlockedCount} blocked`;
+      if (player.id !== null || (url && isAdOrTrackerUrl(url))) {
+        bumpShieldCount();
         return null;
       }
       return nativeOpen ? nativeOpen(url, target, features) : null;
     };
-    document.addEventListener("click", ev => {
+
+    const stopHijackEvent = ev => {
       if (player.id === null) return;
-      const a = ev.target?.closest?.("#playerScreen a[target]");
-      if (a && String(a.getAttribute("target") || "").toLowerCase() === "_blank") {
+      const a = ev.target?.closest?.("a[href]");
+      if (!a) return;
+      const target = String(a.getAttribute("target") || "").toLowerCase();
+      if (isAdOrTrackerUrl(a.href) || (a.closest("#playerScreen") && target === "_blank")) {
         ev.preventDefault();
         ev.stopPropagation();
-        shieldBlockedCount++;
+        bumpShieldCount();
+      }
+    };
+    document.addEventListener("click", stopHijackEvent, true);
+    document.addEventListener("auxclick", stopHijackEvent, true);
+
+    document.addEventListener("submit", ev => {
+      if (player.id === null) return;
+      const form = ev.target;
+      const action = form?.getAttribute?.("action") || "";
+      const target = String(form?.getAttribute?.("target") || "").toLowerCase();
+      if ((action && isAdOrTrackerUrl(action)) || (form?.closest?.("#playerScreen") && target === "_blank")) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        bumpShieldCount();
       }
     }, true);
+
+    if (typeof navigator.sendBeacon === "function") {
+      const nativeBeacon = navigator.sendBeacon.bind(navigator);
+      navigator.sendBeacon = function guardedBeacon(url, data) {
+        if (isAdOrTrackerUrl(url)) {
+          bumpShieldCount();
+          return true;
+        }
+        return nativeBeacon(url, data);
+      };
+    }
+
+    if (typeof window.fetch === "function") {
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = function guardedFetch(input, init) {
+        const raw = typeof input === "string" ? input : (input?.url || "");
+        if (raw && isAdOrTrackerUrl(raw)) {
+          bumpShieldCount();
+          return Promise.resolve(new Response("", { status: 204, statusText: "Blocked" }));
+        }
+        return nativeFetch(input, init);
+      };
+    }
   }
   installPopupShield();
   (function lockAppZoom() {
@@ -6995,7 +7050,7 @@
     }
     if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
       try {
-        const swUrl = new URL("watch-sw.js?v=2", document.baseURI).href;
+        const swUrl = new URL("watch-sw.js?v=3", document.baseURI).href;
         const swScope = new URL("watch/", document.baseURI).pathname;
         if (location.pathname.includes("/watch")) navigator.serviceWorker.register(swUrl, { scope: swScope }).catch(() => {});
       } catch {}
