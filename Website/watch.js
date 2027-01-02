@@ -4218,8 +4218,14 @@
 
   function renderHero() {
     const heroEl = $("#hero");
+    const ambientEl = $("#dwAmbientBg");
     if (!heroEl) return;
     heroEl.hidden = state.section === "Home";
+    if (state.section === "Home") {
+      if (ambientEl) { ambientEl.classList.remove("is-on"); ambientEl.innerHTML = ""; }
+      document.body.classList.remove("has-ambient-bg");
+      return;
+    }
     if (heroEl.hidden) return;
 
     if (state.section === "Sports" && !heroList().length) {
@@ -4249,6 +4255,39 @@
       if (f.art) return `<img src="${esc(tvImg(f.art, true))}" alt="Artwork for ${esc(f.t)}" class="${on.trim()}" decoding="async">`;
       return `<div class="hero-art${on}" style="background:${grad(f)}"><div class="stars"></div><div class="ring r2"></div><div class="ring"></div><div class="big-gl">${esc(f.gl)}</div></div>`;
     }).join("");
+
+    // Seamless full-page ambient color wash bleeding smoothly from the active hero backdrop
+    if (ambientEl && !tvMode) {
+      const activeArt = x.art || "";
+      if (activeArt) {
+        document.body.classList.add("has-ambient-bg");
+        ambientEl.classList.add("is-on");
+        if (ambientEl.dataset.art !== activeArt) {
+          ambientEl.dataset.art = activeArt;
+          const nextImg = document.createElement("img");
+          nextImg.src = activeArt;
+          nextImg.alt = "";
+          nextImg.decoding = "async";
+          nextImg.loading = "eager";
+          const oldImgs = [...ambientEl.querySelectorAll("img")];
+          ambientEl.appendChild(nextImg);
+          requestAnimationFrame(() => {
+            nextImg.classList.add("on");
+            setTimeout(() => { oldImgs.forEach(im => im.remove()); }, 980);
+          });
+        }
+      } else {
+        document.body.classList.remove("has-ambient-bg");
+        ambientEl.classList.remove("is-on");
+        delete ambientEl.dataset.art;
+        ambientEl.innerHTML = "";
+      }
+    } else if (ambientEl) {
+      document.body.classList.remove("has-ambient-bg");
+      ambientEl.classList.remove("is-on");
+      delete ambientEl.dataset.art;
+      ambientEl.innerHTML = "";
+    }
 
     const inList = !!state.watchlist[x.id];
     const cw = getSavedProgress(x.id);
