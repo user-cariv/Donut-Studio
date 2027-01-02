@@ -24,7 +24,7 @@ public static class ListManager
 
     private static HttpClient CreateHttp()
     {
-        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 64L * 1024 * 1024 };
+        var c = new HttpClient(new HttpClientHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 5 }) { Timeout = TimeSpan.FromSeconds(90), MaxResponseContentBufferSize = 80L * 1024 * 1024 };
         c.DefaultRequestHeaders.UserAgent.ParseAdd("DonutBlocker/1.0");
         return c;
     }

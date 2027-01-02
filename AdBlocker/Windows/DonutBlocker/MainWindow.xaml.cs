@@ -124,15 +124,8 @@ public partial class MainWindow : Window
             bool enable = SwHttpsFilter.IsChecked == true;
             if (enable)
             {
-                var confirm = MessageBox.Show(this,
-                    "Enable optional Local HTTPS Filtering?\n\n" +
-                    "• Generates a unique Root CA certificate on this PC only.\n" +
-                    "• Windows will ask once if you trust 'Donut Blocker Local Root CA'.\n" +
-                    "• Banks, payments, logins, and cert-pinned apps are automatically bypassed.\n" +
-                    "• You can disable it or click 'Remove certificate' at any time.",
-                    "Donut Blocker · Local HTTPS Filtering",
-                    MessageBoxButton.YesNo, MessageBoxImage.Information);
-                if (confirm != MessageBoxResult.Yes)
+                bool confirmed = await ShowHttpsConfirmModalAsync();
+                if (!confirmed)
                 {
                     SwHttpsFilter.IsChecked = false;
                     return;
@@ -553,6 +546,28 @@ public partial class MainWindow : Window
         RulesMsg.Text = "Saved.";
         await Task.Delay(2000);
         RulesMsg.Text = "";
+    }
+
+    private TaskCompletionSource<bool>? _httpsModalTcs;
+
+    private Task<bool> ShowHttpsConfirmModalAsync()
+    {
+        _httpsModalTcs?.TrySetResult(false);
+        _httpsModalTcs = new TaskCompletionSource<bool>();
+        HttpsConfirmModal.Visibility = Visibility.Visible;
+        return _httpsModalTcs.Task;
+    }
+
+    private void HttpsModalCancel_Click(object sender, RoutedEventArgs e)
+    {
+        HttpsConfirmModal.Visibility = Visibility.Collapsed;
+        _httpsModalTcs?.TrySetResult(false);
+    }
+
+    private void HttpsModalConfirm_Click(object sender, RoutedEventArgs e)
+    {
+        HttpsConfirmModal.Visibility = Visibility.Collapsed;
+        _httpsModalTcs?.TrySetResult(true);
     }
 
     private async void BtnRemoveCa_Click(object sender, RoutedEventArgs e)

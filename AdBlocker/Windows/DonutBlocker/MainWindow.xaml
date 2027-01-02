@@ -483,6 +483,98 @@
                     </StackPanel>
                 </ScrollViewer>
             </Grid>
+
+            <!-- Custom Local HTTPS Filtering Confirmation Modal -->
+            <Grid x:Name="HttpsConfirmModal" Grid.Row="1" Grid.ColumnSpan="2" Background="#B80B0E14" Visibility="Collapsed" Panel.ZIndex="100">
+                <Border Width="520" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="18"
+                        Background="#1C222C" BorderBrush="#2EFFFFFF" BorderThickness="1" Padding="24,22">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#000000" BlurRadius="38" ShadowDepth="10" Opacity="0.65"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Width="44" Height="44" CornerRadius="12" Background="#2BF59E0B" BorderBrush="#4DF59E0B" BorderThickness="1" VerticalAlignment="Top" Margin="0,2,14,0">
+                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEA18;" FontSize="20" Foreground="#FBBF24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Enable Local HTTPS Filtering?" FontSize="18" FontWeight="Bold" Foreground="White"/>
+                                <Border HorizontalAlignment="Left" Margin="0,6,0,8" Padding="9,2.5" CornerRadius="999" Background="#24F59E0B" BorderBrush="#52F59E0B" BorderThickness="1">
+                                    <TextBlock Text="Optional · Beta" FontSize="11" FontWeight="SemiBold" Foreground="#FBBF24"/>
+                                </Border>
+                                <TextBlock Text="Allows Donut Blocker to catch in-app ads, trackers, and VAST video paths that DNS blocking can't reach." FontSize="12.5" Foreground="#A9B4C6" TextWrapping="Wrap" LineHeight="18"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource IconButton}" Content="&#xE8BB;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Top" Click="HttpsModalCancel_Click" ToolTip="Close"/>
+                        </Grid>
+
+                        <Border Margin="0,18,0,0" CornerRadius="12" Background="#141820" BorderBrush="#1FFFFFFF" BorderThickness="1" Padding="14,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,11">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#24F59E0B" BorderBrush="#40F59E0B" BorderThickness="1" Margin="0,1,12,0" VerticalAlignment="Top">
+                                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE8D7;" FontSize="12.5" Foreground="#FBBF24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" FontSize="12.5" Foreground="#B4BFCE" TextWrapping="Wrap" LineHeight="17.5">
+                                        <Run Text="Unique Certificate" FontWeight="Bold" Foreground="White"/><Run Text=" — Generates a Root CA certificate exclusively on this PC."/>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,11">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#243B82F6" BorderBrush="#403B82F6" BorderThickness="1" Margin="0,1,12,0" VerticalAlignment="Top">
+                                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE73A;" FontSize="12.5" Foreground="#60A5FA" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" FontSize="12.5" Foreground="#B4BFCE" TextWrapping="Wrap" LineHeight="17.5">
+                                        <Run Text="One-Time Prompt" FontWeight="Bold" Foreground="White"/><Run Text=" — Windows will ask once if you trust 'Donut Blocker Local Root CA'."/>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,11">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#2410B981" BorderBrush="#4010B981" BorderThickness="1" Margin="0,1,12,0" VerticalAlignment="Top">
+                                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE72E;" FontSize="12.5" Foreground="#34D399" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" FontSize="12.5" Foreground="#B4BFCE" TextWrapping="Wrap" LineHeight="17.5">
+                                        <Run Text="Privacy Bypass" FontWeight="Bold" Foreground="White"/><Run Text=" — Banks, payments, logins, and cert-pinned apps are automatically bypassed."/>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <Border Width="28" Height="28" CornerRadius="8" Background="#2494A3B8" BorderBrush="#3894A3B8" BorderThickness="1" Margin="0,1,12,0" VerticalAlignment="Top">
+                                        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74D;" FontSize="12.5" Foreground="#CBD5E1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" FontSize="12.5" Foreground="#B4BFCE" TextWrapping="Wrap" LineHeight="17.5">
+                                        <Run Text="Full Control" FontWeight="Bold" Foreground="White"/><Run Text=" — You can disable filtering or click 'Remove certificate' anytime."/>
+                                    </TextBlock>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                            <Button Style="{StaticResource PillButton}" Content="Cancel" Padding="18,8" Margin="0,0,10,0" Click="HttpsModalCancel_Click"/>
+                            <Button Click="HttpsModalConfirm_Click" Cursor="Hand">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="bg" CornerRadius="10" Background="#F59E0B" Padding="18,9">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xEA18;" FontSize="13" Foreground="#17130A" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Enable &amp; Install CA" FontSize="13" FontWeight="Bold" Foreground="#17130A" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="bg" Property="Background" Value="#FBBF24"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
     </Border>
 </Window>
