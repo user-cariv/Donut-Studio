@@ -4194,7 +4194,7 @@
       + (x.d ? `<p>${esc(x.d)}</p>` : "")
       + `<div class="hero-cta"><button type="button" class="btn-play" data-play-id="${x.id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} ${esc(playLabel)}</button>`
       + `<button type="button" class="btn-glass${inList ? " in-list" : ""}" data-toggle-wl="${x.id}">${inList ? CHECK + " In Watchlist" : PLUS + " Watchlist"}</button>`
-      + `<button type="button" class="btn-glass" data-open-detail="${x.id}">More Info</button></div></div>`;
+      + `</div></div>`;
 
     $("#heroDots").innerHTML = list.map((id, i) => `<button type="button" class="${i === state.heroIdx ? "on" : ""}" data-hero-idx="${i}" aria-label="Featured ${i + 1}: ${esc(byId(id).t)}"><i></i></button>`).join("");
     $("#heroThumbs").innerHTML = "";
