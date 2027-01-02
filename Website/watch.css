@@ -2360,10 +2360,37 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
 .hero .hero-cta .btn-glass:hover{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.4)!important}
 .hero .hero-cta .btn-glass.in-list{background:#fff!important;border-color:#fff!important;color:#0a0c14!important}
 .hero .hero-cta .btn-glass.in-list svg,.hero .hero-cta .btn-glass.in-list path{stroke:#0a0c14!important;fill:none!important}
-.hero-dots{bottom:18px}
-.hero-dots button{width:30px;height:28px}
-.hero-dots i{width:22px;height:3px;background:rgba(255,255,255,.32)}
-.hero-dots button.on i{width:34px;background:#fff}
+.hero-dots{
+  position:absolute;
+  left:50%;
+  transform:translateX(-50%);
+  bottom:22px;
+  z-index:3;
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:center;
+  gap:8px
+}
+.hero-dots button{
+  width:auto;
+  min-width:0;
+  height:28px;
+  min-height:28px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  flex:none
+}
+.hero-dots i{
+  display:block;
+  width:24px;
+  height:4px;
+  border-radius:999px;
+  background:rgba(255,255,255,.32);
+  transition:width .32s cubic-bezier(.22,1,.36,1),background .28s ease
+}
+.hero-dots button.on i{width:38px;background:#fff}
 
 @media (max-width: 900px){
   .hero-cta>*{height:42px!important;min-height:42px!important;padding:0 16px!important;font-size:13px!important}
