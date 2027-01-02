@@ -82,13 +82,13 @@
     "Comics & Manga": ["All", "Manga", "Comics"],
     Cinema: ["All", "Hollywood", "Bollywood", "Web Series"],
     Cartoons: ["All", "Cartoon Series", "Cartoon Movies"],
-    Sports: ["All", "Live", "F1", "Highlights", "Upcoming", "Basketball", "American Football", "Football", "Fight", "Cricket", "Darts", "Other"]
+    Sports: ["All", "Live", "Highlights", "F1", "Upcoming", "Basketball", "American Football", "Football", "Fight", "Cricket", "Darts", "Other"]
   };
   const ANIME_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Fantasy", "Isekai", "Mystery", "Romance", "School", "Sci-Fi", "Shounen", "Slice of Life", "Sports", "Supernatural", "Psychological"];
   const COMICS_GENRES = ["All", "Manga", "Comics", "Action", "Adventure", "Superheroes", "Fantasy", "Sci-Fi", "Drama", "Comedy", "Horror", "Mystery", "Crime", "Marvel", "DC", "Image"];
   const CINEMA_GENRES = ["All", "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family", "Fantasy", "Horror", "Mystery", "Romance", "Sci-Fi", "Series", "Thriller"];
   const CARTOON_GENRES = ["All", "Action", "Adventure", "Comedy", "Drama", "Family", "Fantasy", "Kids", "Mystery", "Sci-Fi", "Superhero", "Supernatural"];
-  const SPORTS_GENRES = ["All", "Live", "F1", "Highlights", "Upcoming", "NBA", "NFL", "Premier League", "UFC", "WWE", "Cricket", "Football", "Basketball", "Darts"];
+  const SPORTS_GENRES = ["All", "Live", "Highlights", "F1", "Upcoming", "NBA", "NFL", "Premier League", "UFC", "WWE", "Cricket", "Football", "Basketball", "Darts"];
   const SPORTS_API_BASES = ["https://reedstreams.pk"];
   const F1_SOURCE_URL = "https://f1net1.dpdns.org/source.txt";
   const DEAD_F1_HOSTS_RX = /(?:^|\.)(?:taifood-blog\.asia|videocdn-4726\.website|westreamf1\.(?:com|st))$/i;
@@ -3422,10 +3422,10 @@
         isSport: true,
         isF1: true,
         isF1Replay: true,
-        isHighlight: true,
+        isHighlight: Boolean(active),
         isLive: false,
         statusLabel: "Replay",
-        sportStatus: "highlights",
+        sportStatus: active ? "highlights" : "f1",
         league: "Formula 1",
         venue: "",
         sportServers: [{ type: "YT · HD", name: "YouTube Replay", url: r.url, lang: "Official" }],
@@ -3439,7 +3439,7 @@
         n: 1,
         s: 9.2,
         a: "HD",
-        g: active ? ["Highlights", "F1", "Formula 1"] : ["F1", "Highlights", "Formula 1"],
+        g: active ? ["Highlights", "F1", "Formula 1"] : ["F1", "Formula 1"],
         poster: thumb,
         art: thumb,
         d: "",
@@ -4048,12 +4048,31 @@
       const f1Live = P.filter(x => x.isF1 && x.isLive);
       const f1Replays = P.filter(x => x.isF1Replay && !f1Live.length);
       const f1RowItems = f1Live.length ? f1Live : f1Replays;
-      const highlights = P.filter(x => x.isHighlight);
-      const liveOrPop = P.filter(x => !x.isHighlight && (x.tag === "trending" || x.isLive));
+      const allHighlightsRaw = P.filter(x => x.isHighlight && !x.isF1Replay);
+      const hlBuckets = new Map();
+      for (const h of allHighlightsRaw) {
+        const key = (h.g && h.g[1]) || h.league || "Other";
+        if (!hlBuckets.has(key)) hlBuckets.set(key, []);
+        hlBuckets.get(key).push(h);
+      }
+      const highlights = [];
+      const hlCap = tvMode ? rowLimit : 24;
+      let hlMore = true;
+      for (let r = 0; hlMore && highlights.length < hlCap; r++) {
+        hlMore = false;
+        for (const arr of hlBuckets.values()) {
+          if (r < arr.length) {
+            highlights.push(arr[r]);
+            hlMore = true;
+            if (highlights.length >= hlCap) break;
+          }
+        }
+      }
+      const liveOrPop = P.filter(x => !x.isHighlight && !x.isF1Replay && (x.tag === "trending" || x.isLive));
       rows = (liveNow.length ? rowSection("Live Now", "", liveNow.slice(0, rowLimit)) : "")
+        + (highlights.length ? rowSection("Highlights", "All sports", highlights) : "")
         + (f1RowItems.length ? rowSection("Formula 1", f1Live.length ? "Live now" : "Replays", f1RowItems.slice(0, rowLimit)) : "")
-        + (highlights.length ? rowSection("Match Highlights", "Official highlights", highlights.slice(0, rowLimit)) : "")
-        + rowSection("Featured Matches", "", (liveOrPop.length ? liveOrPop : P.filter(x => !x.isHighlight)).slice(0, rowLimit))
+        + rowSection("Featured Matches", "", (liveOrPop.length ? liveOrPop : P.filter(x => !x.isHighlight && !x.isF1Replay)).slice(0, rowLimit))
         + rowSection("Basketball", "", bySub("Basketball"))
         + rowSection("American Football", "", bySub("American Football"))
         + rowSection("Football", "", bySub("Football"))
@@ -6947,7 +6966,7 @@
     const highlightItems = (Array.isArray(highlightRaw) ? highlightRaw.map(normalizeHighlightItem).filter(Boolean) : [])
       .filter(h => !f1ReplayIds.has(h.sportId));
     const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
-    buildCatalog(animeItems, cinemaItems, cartoonItems, initialF1.concat(highlightItems), comicItems);
+    buildCatalog(animeItems, cinemaItems, cartoonItems, highlightItems.concat(initialF1), comicItems);
     const initialPartyId = new URLSearchParams(location.search).get("party");
     if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"), new URLSearchParams(location.search).get("partyKey") || "");
     else if (new URLSearchParams(location.search).get("openParty") === "1") { try { const u = new URL(location.href); u.searchParams.delete("openParty"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {} setTimeout(() => partyOpen(), 80); }
@@ -6989,7 +7008,7 @@
       f1LiveStreams = nextLiveStreams;
       const f1Items = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
       const mergedSports = (sportItems.length ? sportItems : CATALOG.filter(x => x.isSport && !x.isHighlight && !x.isF1))
-        .concat(f1Items, highlightItems);
+        .concat(highlightItems, f1Items);
       buildCatalog(animeItems, cinemaItems, cartoonItems, mergedSports, comicItems);
       if (!resumedNow && resumeKey && resumeKey.startsWith("sp:")) tryAutoResume();
       if (state.section === "Sports" || state.query.trim()) {
