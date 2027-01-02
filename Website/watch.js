@@ -7246,12 +7246,18 @@
       + cast.map(c => {
           const initials = String(c.name || "?").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
           return `<div class="detail-cast-card">`
-            + `<div class="detail-cast-avatar">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : esc(initials)}</div>`
+            + `<div class="detail-cast-avatar" data-init="${esc(initials)}">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : esc(initials)}</div>`
             + `<b>${esc(c.name)}</b>`
             + (c.role ? `<span>${esc(c.role)}</span>` : "")
             + `</div>`;
         }).join("")
       + `</div>`;
+    host.querySelectorAll(".detail-cast-avatar img").forEach(img => {
+      img.addEventListener("error", () => {
+        const av = img.parentElement;
+        if (av) av.textContent = av.dataset.init || "?";
+      }, { once: true });
+    });
   }
 
   function renderTrailersSection(trailers) {
@@ -7296,8 +7302,166 @@
     document.body.appendChild(wrap);
   }
 
+  function cleanMetaTitle(t) {
+    return String(t || "")
+      .replace(/\s*\(\d{4}\)\s*/g, " ")
+      .replace(/\s+(?:Movie|Season\s*\d+|S\d+|Part\s*\d+|\d+(?:st|nd|rd|th)\s+Season|Reboot)$/i, "")
+      .replace(/\s*[:\-–—]\s*$/, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  async function fetchWikidataMeta(title, year, kind) {
+    const out = { director: "", cast: [], trailers: [] };
+    const clean = cleanMetaTitle(title);
+    const queries = [...new Set([String(title || "").trim(), clean].filter(Boolean))];
+    let hitId = "";
+    const badDesc = kind === "movie"
+      ? /\b(?:composer|actor|actress|director|producer|screenwriter|soundtrack|album|score|novel|book|song|single|video game|franchise|critic|cinematographer|editor)\b/i
+      : /\b(?:soundtrack|album|score|novel|book|song|single|video game|composer|actor|actress|director|producer|critic)\b/i;
+    const goodDesc = kind === "movie"
+      ? /\b(?:film|movie|animated film|documentary)\b/i
+      : /\b(?:television|tv|web series|animated|anime|miniseries|sitcom|drama|series|cartoon|show)\b/i;
+
+    for (const q of queries) {
+      try {
+        const sr = await fetch(`https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&format=json&origin=*&limit=8`);
+        if (!sr.ok) continue;
+        const sj = await sr.json();
+        const hits = Array.isArray(sj?.search) ? sj.search : [];
+        if (!hits.length) continue;
+        const scored = hits.map(h => {
+          const desc = String(h.description || "");
+          const lbl = String(h.label || "").toLowerCase();
+          let score = 0;
+          if (lbl === q.toLowerCase() || lbl === clean.toLowerCase()) score += 5;
+          if (goodDesc.test(desc)) score += 6;
+          if (badDesc.test(desc)) score -= 8;
+          if (year && new RegExp(`\\b${year}\\b`).test(desc)) score += 4;
+          return { id: h.id, score };
+        }).sort((a, b) => b.score - a.score);
+        if (scored[0] && scored[0].score > 0) {
+          hitId = scored[0].id;
+          break;
+        }
+      } catch {}
+    }
+    if (!hitId) return out;
+    try {
+      const er = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${encodeURIComponent(hitId)}&props=claims&format=json&origin=*`);
+      if (!er.ok) return out;
+      const ej = await er.json();
+      const cl = ej?.entities?.[hitId]?.claims || {};
+      const dirIds = (cl.P57 || []).map(c => c?.mainsnak?.datavalue?.value?.id).filter(Boolean).slice(0, 2);
+      const rawCast = [...(cl.P161 || []), ...(cl.P725 || [])];
+      const seenA = new Set();
+      const castClaims = [];
+      for (const c of rawCast) {
+        const aid = c?.mainsnak?.datavalue?.value?.id;
+        if (!aid || seenA.has(aid)) continue;
+        seenA.add(aid);
+        castClaims.push({ aid, rid: c?.qualifiers?.P453?.[0]?.datavalue?.value?.id || "" });
+        if (castClaims.length >= 14) break;
+      }
+      const ytIds = [...new Set((cl.P1651 || []).map(c => String(c?.mainsnak?.datavalue?.value || "").trim()).filter(v => /^[\w-]{6,20}$/.test(v)))].slice(0, 3);
+      for (let i = 0; i < ytIds.length; i++) {
+        out.trailers.push({
+          ytId: ytIds[i],
+          title: i === 0 ? `${title} — Official Trailer` : `${title} — Trailer ${i + 1}`,
+          thumb: `https://i.ytimg.com/vi/${ytIds[i]}/hqdefault.jpg`
+        });
+      }
+      const allIds = [...new Set([...dirIds, ...castClaims.map(c => c.aid), ...castClaims.map(c => c.rid).filter(Boolean)])].slice(0, 50);
+      if (allIds.length) {
+        const br = await fetch(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${allIds.join("|")}&props=labels|claims&languages=en&format=json&origin=*`);
+        if (br.ok) {
+          const bj = await br.json();
+          const ents = bj?.entities || {};
+          const dirs = dirIds.map(did => ents[did]?.labels?.en?.value).filter(Boolean);
+          if (dirs.length) out.director = dirs.join(", ");
+          for (const cc of castClaims) {
+            const name = ents[cc.aid]?.labels?.en?.value || "";
+            if (!name) continue;
+            const role = cc.rid ? (ents[cc.rid]?.labels?.en?.value || "") : "";
+            const p18 = ents[cc.aid]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value || "";
+            const img = p18 ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p18)}?width=240` : "";
+            out.cast.push({ name, role, img });
+          }
+        }
+      }
+    } catch {}
+    return out;
+  }
+
+  async function fetchWikipediaCastFallback(title, year) {
+    const out = { director: "", cast: [] };
+    const wikiBase = "https://en.wikipedia.org/w/api.php";
+    try {
+      const q = `${cleanMetaTitle(title)}${year ? ` ${year}` : ""} film`;
+      const sr = await fetch(`${wikiBase}?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=3&format=json&origin=*`);
+      if (!sr.ok) return out;
+      const sj = await sr.json();
+      const hitTitle = sj?.query?.search?.[0]?.title;
+      if (!hitTitle) return out;
+      const secRes = await fetch(`${wikiBase}?action=parse&page=${encodeURIComponent(hitTitle)}&prop=sections&format=json&origin=*`);
+      if (!secRes.ok) return out;
+      const secJson = await secRes.json();
+      const cs = (secJson?.parse?.sections || []).find(s => /^(?:main\s+|voice\s+)?cast(?:\s+and\s+characters)?$|^starring$/i.test(String(s.line || "").trim()));
+      if (!cs?.index) return out;
+      const wtRes = await fetch(`${wikiBase}?action=parse&page=${encodeURIComponent(hitTitle)}&section=${encodeURIComponent(cs.index)}&prop=wikitext&format=json&origin=*`);
+      if (!wtRes.ok) return out;
+      const wt = String((await wtRes.json())?.parse?.wikitext?.["*"] || "");
+      const cleanWikiText = s => String(s || "")
+        .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
+        .replace(/<ref[^>]*>[\s\S]*?<\/ref>|<ref[^/]*\/>/gi, "")
+        .replace(/'{2,}/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const parsed = [];
+      for (const line of wt.split("\n")) {
+        const m = line.match(/^\*+\s*\[\[([^\]|]+)(?:\|([^\]]+))?\]\](?:\s+(?:as|[–—-])\s+(.+))?/i);
+        if (!m) continue;
+        const page = m[1].trim();
+        const actor = (m[2] || m[1]).replace(/\s*\([^)]*\)\s*$/, "").trim();
+        if (!actor || actor.length > 48 || /^(?:see also|list of|notes|references)$/i.test(actor)) continue;
+        const rawRole = m[3] ? cleanWikiText(m[3]).split(/[,.;:(]/)[0].replace(/^(?:young|old|older|adult|teen)\s+/i, "").trim() : "";
+        if (!parsed.some(p => p.actor === actor)) parsed.push({ page, actor, role: rawRole.slice(0, 42) });
+        if (parsed.length >= 14) break;
+      }
+      if (parsed.length) {
+        const imgMap = new Map();
+        try {
+          const titlesParam = encodeURIComponent(parsed.map(p => p.page).join("|"));
+          const imgRes = await fetch(`${wikiBase}?action=query&titles=${titlesParam}&prop=pageimages&pithumbsize=240&redirects=1&format=json&origin=*`);
+          if (imgRes.ok) {
+            const ij = await imgRes.json();
+            const normMap = new Map();
+            for (const n of (ij?.query?.normalized || [])) normMap.set(n.from, n.to);
+            for (const rd of (ij?.query?.redirects || [])) normMap.set(rd.from, rd.to);
+            for (const pg of Object.values(ij?.query?.pages || {})) {
+              if (pg?.title && pg?.thumbnail?.source) imgMap.set(pg.title, pg.thumbnail.source);
+            }
+            for (const p of parsed) {
+              let k = p.page;
+              for (let i = 0; i < 3 && normMap.has(k); i++) k = normMap.get(k);
+              p.img = imgMap.get(k) || imgMap.get(p.actor) || "";
+            }
+          }
+        } catch {}
+        out.cast = parsed.map(p => ({ name: p.actor, role: p.role, img: p.img || "" }));
+      }
+    } catch {}
+    return out;
+  }
+
   async function enrichDetailAsync(x, id) {
     const key = itemKey(x);
+    if (!detailMetaCache.has(key)) {
+      try {
+        const saved = sessionStorage.getItem(`dw_meta_v2_${key}`);
+        if (saved) detailMetaCache.set(key, JSON.parse(saved));
+      } catch {}
+    }
     if (detailMetaCache.has(key)) {
       const m = detailMetaCache.get(key);
       if (currentDetail === id) applyEnrichedMeta(m);
@@ -7307,122 +7471,96 @@
     try {
       if (x.aid || x.isManga || x.al) {
         const mediaType = x.isManga ? "MANGA" : "ANIME";
-        const query = x.al
-          ? `query ($id: Int) { Media(id: $id, type: ${mediaType}) { trailer { id site thumbnail } characters(perPage: 12, sort: [ROLE, FAVOURITES_DESC]) { edges { role node { name { full } image { medium } } voiceActors(language: JAPANESE) { name { full } image { medium } } } } } }`
-          : `query ($search: String) { Media(search: $search, type: ${mediaType}) { trailer { id site thumbnail } characters(perPage: 12, sort: [ROLE, FAVOURITES_DESC]) { edges { role node { name { full } image { medium } } voiceActors(language: JAPANESE) { name { full } image { medium } } } } } }`;
-        const variables = x.al ? { id: Number(x.al) } : { search: x.t };
-        const res = await fetch("https://graphql.anilist.co", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ query, variables })
-        });
-        if (res.ok) {
+        const fetchAni = async (useId) => {
+          const query = useId
+            ? `query ($id: Int) { Media(id: $id, type: ${mediaType}) { trailer { id site thumbnail } characters(perPage: 16, sort: [ROLE, FAVOURITES_DESC]) { edges { role node { name { full } image { medium } } voiceActors(language: JAPANESE) { name { full } image { medium } } } } } }`
+            : `query ($search: String) { Media(search: $search, type: ${mediaType}) { trailer { id site thumbnail } characters(perPage: 16, sort: [ROLE, FAVOURITES_DESC]) { edges { role node { name { full } image { medium } } voiceActors(language: JAPANESE) { name { full } image { medium } } } } } }`;
+          const res = await fetch("https://graphql.anilist.co", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ query, variables: useId ? { id: Number(x.al) } : { search: cleanMetaTitle(x.t) || x.t } })
+          });
+          if (!res.ok) return null;
           const json = await res.json();
-          const m = json?.data?.Media;
-          if (m?.trailer?.site === "youtube" && m.trailer.id) {
-            meta.trailers.push({ ytId: m.trailer.id, title: `${x.t} — Official Trailer`, thumb: m.trailer.thumbnail || "" });
-          }
-          for (const edge of (m?.characters?.edges || [])) {
-            const va = edge?.voiceActors?.[0];
-            meta.cast.push({
-              name: va?.name?.full || edge?.node?.name?.full || "",
-              role: va ? edge?.node?.name?.full : (edge?.role || ""),
-              img: va?.image?.medium || edge?.node?.image?.medium || ""
-            });
-          }
+          return json?.data?.Media || null;
+        };
+        let m = x.al ? await fetchAni(true) : await fetchAni(false);
+        if (!m && x.al) m = await fetchAni(false);
+        if (m?.trailer?.site === "youtube" && m.trailer.id) {
+          meta.trailers.push({ ytId: m.trailer.id, title: `${x.t} — Official Trailer`, thumb: m.trailer.thumbnail || `https://i.ytimg.com/vi/${m.trailer.id}/hqdefault.jpg` });
         }
-      } else if (x.tmdbType === "tv") {
-        const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(x.t)}&embed=cast`);
-        if (res.ok) {
-          const show = await res.json();
-          for (const c of (show?._embedded?.cast || []).slice(0, 14)) {
-            if (!c?.person?.name) continue;
-            meta.cast.push({
-              name: c.person.name,
-              role: c?.character?.name || "",
-              img: c.person.image?.medium || c.person.image?.original || ""
-            });
-          }
+        for (const edge of (m?.characters?.edges || [])) {
+          const va = edge?.voiceActors?.[0];
+          const name = va?.name?.full || edge?.node?.name?.full || "";
+          if (!name) continue;
+          meta.cast.push({
+            name,
+            role: va ? (edge?.node?.name?.full || "") : (edge?.role || ""),
+            img: va?.image?.medium || edge?.node?.image?.medium || ""
+          });
         }
-      } else if (x.type === "Movie") {
-        // Resolve Wikipedia page title (prefer exact movie page, fallback to "<title> (<year> film)")
-        const wikiBase = "https://en.wikipedia.org/w/api.php";
-        const candidates = [String(x.t || "").trim(), x.y ? `${x.t} (${x.y} film)` : "", `${x.t} (film)`].filter(Boolean);
-        let chosenPage = "";
-        let castSecIdx = "";
-        for (const cand of candidates) {
-          const slug = encodeURIComponent(cand.replace(/\s+/g, "_"));
+        // Fallback to Kitsu for official YouTube trailer ID when AniList trailer is null
+        if (!meta.trailers.length && !x.isManga) {
           try {
-            const sr = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
-            if (!sr.ok) continue;
-            const w = await sr.json();
-            const desc = String(w?.description || "");
-            if (!meta.director) {
-              const dm = desc.match(/film by\s+([^,.;(]+)/i);
-              if (dm?.[1]) meta.director = dm[1].trim();
-            }
-            const pageTitle = String(w?.title || cand);
-            const secRes = await fetch(`${wikiBase}?action=parse&page=${encodeURIComponent(pageTitle)}&prop=sections&format=json&origin=*`);
-            if (!secRes.ok) continue;
-            const secJson = await secRes.json();
-            const cs = (secJson?.parse?.sections || []).find(s => /^cast$/i.test(String(s.line || "").trim()));
-            if (cs?.index) {
-              chosenPage = pageTitle;
-              castSecIdx = cs.index;
-              break;
+            const kr = await fetch(`https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(cleanMetaTitle(x.t) || x.t)}&page[limit]=3`);
+            if (kr.ok) {
+              const kj = await kr.json();
+              const kHit = (kj?.data || []).find(d => d?.attributes?.youtubeVideoId);
+              const ytId = kHit?.attributes?.youtubeVideoId;
+              if (ytId) {
+                meta.trailers.push({ ytId, title: `${x.t} — Official Trailer`, thumb: `https://i.ytimg.com/vi/${ytId}/hqdefault.jpg` });
+              }
             }
           } catch {}
         }
-        if (chosenPage && castSecIdx) {
-          const wtRes = await fetch(`${wikiBase}?action=parse&page=${encodeURIComponent(chosenPage)}&section=${encodeURIComponent(castSecIdx)}&prop=wikitext&format=json&origin=*`);
-          if (wtRes.ok) {
-            const wtJson = await wtRes.json();
-            const wt = String(wtJson?.parse?.wikitext?.["*"] || "");
-            const cleanWikiText = s => String(s || "")
-              .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
-              .replace(/<ref[^>]*>[\s\S]*?<\/ref>|<ref[^/]*\/>/gi, "")
-              .replace(/'{2,}/g, "")
-              .replace(/\s+/g, " ")
-              .trim();
-            const parsed = [];
-            for (const line of wt.split("\n")) {
-              const m = line.match(/^\*\s*\[\[([^\]|]+)(?:\|([^\]]+))?\]\]\s+as\s+(.+)/i);
-              if (!m) continue;
-              const page = m[1].trim();
-              const actor = (m[2] || m[1]).replace(/\s*\([^)]*\)\s*$/, "").trim();
-              const rawRole = cleanWikiText(m[3]).split(/[,.;:(]/)[0].replace(/^(?:young|old|older|adult|teen)\s+/i, "").trim();
-              if (actor && !parsed.some(p => p.actor === actor)) {
-                parsed.push({ page, actor, role: rawRole.slice(0, 42) });
-              }
-              if (parsed.length >= 14) break;
-            }
-            if (parsed.length) {
-              const imgMap = new Map();
+        if (!meta.cast.length && !x.isManga) {
+          const wd = await fetchWikidataMeta(x.t, x.y, x.type === "Movie" ? "movie" : "tv");
+          if (wd.director) meta.director = wd.director;
+          if (wd.cast.length) meta.cast = wd.cast;
+          if (!meta.trailers.length && wd.trailers.length) meta.trailers = wd.trailers;
+        }
+      } else if (x.tmdbType === "tv") {
+        const [tvRes, wd] = await Promise.all([
+          (async () => {
+            for (const q of [...new Set([x.t, cleanMetaTitle(x.t)].filter(Boolean))]) {
               try {
-                const titlesParam = encodeURIComponent(parsed.map(p => p.page).join("|"));
-                const imgRes = await fetch(`${wikiBase}?action=query&titles=${titlesParam}&prop=pageimages&pithumbsize=240&redirects=1&format=json&origin=*`);
-                if (imgRes.ok) {
-                  const ij = await imgRes.json();
-                  const normMap = new Map();
-                  for (const n of (ij?.query?.normalized || [])) normMap.set(n.from, n.to);
-                  for (const rd of (ij?.query?.redirects || [])) normMap.set(rd.from, rd.to);
-                  const pages = Object.values(ij?.query?.pages || {});
-                  for (const pg of pages) {
-                    if (pg?.title && pg?.thumbnail?.source) imgMap.set(pg.title, pg.thumbnail.source);
-                  }
-                  for (const p of parsed) {
-                    let key = p.page;
-                    for (let i = 0; i < 3 && normMap.has(key); i++) key = normMap.get(key);
-                    p.img = imgMap.get(key) || imgMap.get(p.actor) || "";
-                  }
-                }
+                const r = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(q)}&embed=cast`);
+                if (!r.ok) continue;
+                const show = await r.json();
+                const list = (show?._embedded?.cast || []).slice(0, 14)
+                  .filter(c => c?.person?.name)
+                  .map(c => ({
+                    name: c.person.name,
+                    role: c?.character?.name || "",
+                    img: c.person.image?.medium || c.person.image?.original || ""
+                  }));
+                if (list.length) return list;
               } catch {}
-              meta.cast = parsed.map(p => ({ name: p.actor, role: p.role, img: p.img || "" }));
             }
-          }
+            return [];
+          })(),
+          fetchWikidataMeta(x.t, x.y, "tv")
+        ]);
+        if (wd.director) meta.director = wd.director;
+        if (wd.trailers.length) meta.trailers.push(...wd.trailers);
+        meta.cast = tvRes.length >= 3 ? tvRes : (wd.cast.length ? wd.cast : tvRes);
+        if (!meta.cast.length) {
+          const wp = await fetchWikipediaCastFallback(x.t, x.y);
+          if (wp.cast.length) meta.cast = wp.cast;
+        }
+      } else if (x.type === "Movie") {
+        // Wikidata first: fast CORS-friendly cast (P161+P725), director (P57), portraits (P18), & official YouTube trailers (P1651)
+        const wd = await fetchWikidataMeta(x.t, x.y, "movie");
+        if (wd.director) meta.director = wd.director;
+        if (wd.cast.length) meta.cast = wd.cast;
+        if (wd.trailers.length) meta.trailers.push(...wd.trailers);
+        if (meta.cast.length < 3) {
+          const wp = await fetchWikipediaCastFallback(x.t, x.y);
+          if (!meta.director && wp.director) meta.director = wp.director;
+          if (wp.cast.length > meta.cast.length) meta.cast = wp.cast;
         }
       }
-      // Guarantee a clean trailer search card for Movies/TV/Cartoons when no direct YouTube trailer ID is returned
+      // Fallback YouTube search trailer cards when no direct YouTube video ID exists across AniList/Kitsu/Wikidata
       if (!meta.trailers.length && !x.isSport && !x.isComic && (x.art || x.poster)) {
         const q = `${x.t}${x.y ? ` ${x.y}` : ""} official trailer`;
         meta.trailers.push({
@@ -7439,7 +7577,11 @@
         });
       }
     } catch {}
-    detailMetaCache.set(key, meta);
+    const hasRealTrailer = meta.trailers.some(t => Boolean(t.ytId));
+    if (meta.cast.length || meta.director || hasRealTrailer) {
+      detailMetaCache.set(key, meta);
+      try { sessionStorage.setItem(`dw_meta_v2_${key}`, JSON.stringify(meta)); } catch {}
+    }
     if (currentDetail === id && $("#overlay")?.classList.contains("open")) {
       applyEnrichedMeta(meta);
     }
