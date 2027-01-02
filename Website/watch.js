@@ -4438,7 +4438,9 @@
     try {
       const u = new URL(url);
       if (/(?:^|\.)cinesrc\.st$/i.test(u.hostname)) {
-        if (!u.searchParams.has("seek")) u.searchParams.set("seek", String(sec));
+        // cinesrc.st expects `seek` to be the skip-interval (1-99s), NOT a resume timestamp.
+        // Passing resume seconds (e.g. >99s) breaks playback with "Invalid Parameter".
+        u.searchParams.delete("seek");
         return u.toString();
       }
       if (/(?:^|\.)(?:vidnest\.fun|vidlink\.pro)$/i.test(u.hostname)) {
