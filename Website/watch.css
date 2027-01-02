@@ -2010,7 +2010,7 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
   body>header.nav.nav-dual,
   body>header.nav.nav-dual.is-scrolled,
   body>header.nav.nav-dual.scrolled{
-    width:min(1440px,calc(100% - 36px))!important;
+    width:min(1440px,calc(100% - 40px))!important;
     display:flex!important;
     align-items:center!important;
     justify-content:space-between!important;
@@ -2047,14 +2047,14 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     box-shadow:0 18px 44px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.2)
   }
   #nav.nav-dual .nav-island-left{
-    padding:0 10px 0 16px;
-    gap:clamp(12px,1.5vw,24px);
+    padding:0 13px 0 13px;
+    gap:clamp(14px,1.5vw,22px);
     min-width:0;
     flex:0 1 auto
   }
   #nav.nav-dual .nav-island-right{
-    padding:0 10px 0 20px;
-    gap:clamp(12px,1.2vw,18px);
+    padding:0 13px 0 22px;
+    gap:clamp(12px,1.25vw,18px);
     flex:0 0 auto
   }
   #nav.nav-dual .nav-island-actions{
@@ -2062,7 +2062,7 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     align-items:center;
     gap:8px;
     flex:none;
-    margin-left:8px
+    margin-left:10px
   }
   #nav.nav-dual .logo{
     gap:10px;
@@ -2080,9 +2080,9 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     position:relative;
     display:flex;
     align-items:center;
-    height:48px;
+    height:46px;
     gap:2px!important;
-    padding:7px 4px!important;
+    padding:6px 6px!important;
     border-radius:999px;
     background:rgba(0,0,0,.26)!important;
     border:1px solid rgba(255,255,255,.1)!important;
@@ -2117,8 +2117,8 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
   }
   #nav.nav-dual .nav-links button.on .nav-new-badge{opacity:.96}
   #nav.nav-dual .nav-pill{
-    top:7px;
-    bottom:7px;
+    top:6px;
+    bottom:6px;
     background:#fff!important;
     box-shadow:0 5px 18px rgba(0,0,0,.3),inset 0 1px 0 #fff!important
   }
@@ -2128,7 +2128,7 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     min-width:0!important;
     height:34px;
     min-height:34px;
-    padding:0 clamp(10px,1vw,15px)!important;
+    padding:0 clamp(11px,1.05vw,16px)!important;
     font-size:clamp(12.5px,.9vw,13.5px)!important;
     font-weight:600;
     color:rgba(245,247,255,.86);
@@ -2143,10 +2143,10 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     content:"";
     position:absolute;
     left:50%;
-    bottom:-5.5px;
-    width:4.5px;
-    height:4.5px;
-    margin-left:-2.25px;
+    bottom:-4.5px;
+    width:4px;
+    height:4px;
+    margin-left:-2px;
     border-radius:50%;
     background:#ff9a3c;
     box-shadow:0 0 8px rgba(255,154,60,.95)
