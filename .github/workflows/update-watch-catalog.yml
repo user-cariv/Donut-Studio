@@ -31,6 +31,9 @@ jobs:
       - name: Sync latest Anime, Cinema & Cartoons catalog
         run: node scripts/update-watch-catalog.mjs
 
+      - name: Enrich Anime HD 16:9 banners & extraLarge posters (AniList)
+        run: node scripts/enrich-banners.mjs
+
       - name: Sync latest Manga (WeebCentral) & Comics catalog
         run: node scripts/build-comics-manga.mjs
 

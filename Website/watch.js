@@ -4768,7 +4768,7 @@
 
     const heroBgImg = x.art || x.poster;
     const heroArt = heroBgImg
-      ? `<img src="${esc(heroBgImg)}" alt="Artwork for ${esc(x.t)}" decoding="async">`
+      ? `<img id="detailHeroImg" src="${esc(heroBgImg)}" alt="Artwork for ${esc(x.t)}" decoding="async">`
       : `<div class="art" style="background:${grad(x)}"><div class="stars"></div><div class="glyph" style="font-size:${glSize(x, 170)}px">${esc(x.gl)}</div></div>`;
     const watchHead = x.isComic ? "Read" : (x.isSport ? (x.isHighlight ? "Watch" : "Streams") : (x.type === "Movie" ? "Watch" : "Episodes"));
     const watchSub = x.isComic
@@ -4887,6 +4887,16 @@
         const fb = $("#detailTitleFallback");
         if (fb) fb.hidden = false;
       }, { once: true });
+    }
+    const dHeroImg = $("#detailHeroImg");
+    if (dHeroImg) {
+      const checkHeroRatio = () => {
+        if (dHeroImg.naturalWidth > 0 && dHeroImg.naturalHeight > 0 && dHeroImg.naturalWidth < dHeroImg.naturalHeight * 1.15) {
+          dHeroImg.closest(".detail-hero")?.classList.add("is-portrait-hero");
+        }
+      };
+      if (dHeroImg.complete) checkHeroRatio();
+      else dHeroImg.addEventListener("load", checkHeroRatio, { once: true });
     }
 
     showOverlay(keepScroll);
@@ -7111,8 +7121,8 @@
     renderMain();
     requestAnimationFrame(movePills);
     const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw, trendingRaw] = await Promise.all([
-      fetch("aniwatch-catalog.json?v=202612281956").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("cinema-catalog.json?v=202701020001").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("aniwatch-catalog.json?v=202701021104").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("cinema-catalog.json?v=202701021104").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202701020001").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("f1-data.json?v=202701020001").then(r => r.ok ? r.json() : null).catch(() => null),
