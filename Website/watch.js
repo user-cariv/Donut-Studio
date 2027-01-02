@@ -4826,8 +4826,10 @@
       : `<h2 class="detail-title-text">${esc(x.t)}</h2>`;
 
     const BACKICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
+    const collection = findCollection(x);
 
     $("#sheetHost").innerHTML = `<div class="sheet detail-sheet is-fullscreen" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
+      + (heroBgImg && !tvMode ? `<div class="detail-ambient-bg" aria-hidden="true"><img src="${esc(heroBgImg)}" alt="" decoding="async"></div>` : "")
       + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
       + `<button type="button" class="close-x detail-back-btn" data-close-overlay="1" aria-label="Back">${BACKICON}</button>`
       + `<button type="button" class="close-x detail-close-x-mob" data-close-overlay="1" aria-label="Close">${XICON}</button>`
@@ -4844,6 +4846,7 @@
       + `<button type="button" class="dh-circle-btn" data-share-detail="${id}" title="Share" aria-label="Share">${SHAREICON}</button>`
       + `</div>`
       + `<div class="detail-meta dh-meta-inline">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span><span class="pill">HD</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${esc(x.e)}</span>`}</div>`
+      + `<p class="detail-director" id="detailDirector" hidden></p>`
       + (x.d ? `<p class="detail-desc dh-desc-inline">${esc(x.d)}</p>` : "")
       + `</div>`
       + infoCardHTML
@@ -4870,6 +4873,10 @@
       + `<div class="eps-head"><h3>${watchHead}</h3><span>${watchSub}</span></div>`
       + `<div id="detailEpsHost">${renderEpisodeRows(x)}</div>`
       + `</div>`
+      + `<div id="detailCastHost" class="detail-extra-sec" hidden></div>`
+      + `<div id="detailTrailersHost" class="detail-extra-sec" hidden></div>`
+      + (collection.items.length ? `<div class="similar detail-extra-sec"><h3>Part of ${esc(collection.name)} Collection</h3>${wrapRow(collection.name, `<div class="row">${collection.items.map(y => cardHTML(y, 0)).join("")}</div>`)}</div>` : "")
+      + `<div id="detailCommentsHost" class="detail-extra-sec"></div>`
       + (similar.length ? `<div class="similar detail-similar-panel${detailTab === "similar" ? " is-active" : ""}"><h3>More Like This</h3>${wrapRow("More Like This", `<div class="row">${similar.map(y => cardHTML(y, 0)).join("")}</div>`)}</div>` : "")
       + `</div></div>`;
 
@@ -4886,6 +4893,9 @@
     initRowArrows($("#sheetHost"));
     bindEpJumpInput(x);
     if (!keepScroll && tvMode) requestAnimationFrame(() => $("#sheetHost .btn-play")?.focus({ preventScroll: true }));
+
+    if (!x.isSport) void enrichDetailAsync(x, id);
+    if (!x.isSport) void loadDetailComments(x, id);
 
     if (x.isComic && !comicManifestCache.has(x.cmId)) {
       fetchComicManifest(x).then(() => {
@@ -7195,6 +7205,285 @@
     el.querySelectorAll("[data-adblock-dismiss]").forEach(btn => btn.addEventListener("click", dismiss));
     document.body.appendChild(el);
     requestAnimationFrame(() => el.classList.add("is-open"));
+  }
+
+  const detailMetaCache = new Map();
+
+  function findCollection(x) {
+    if (!x || x.isSport) return { name: "", items: [] };
+    const clean = String(x.t || "").trim();
+    const parts = clean.split(/\s*[:\-–—]\s*/);
+    let base = parts[0].trim();
+    if (base.length < 4 || /^(the|a|an)$/i.test(base)) {
+      base = clean.replace(/\s+(?:part\s*)?(?:\d+|ii|iii|iv|v|vi|2nd|3rd|4th|season\s*\d+|chapter\s*\d+)$/i, "").trim();
+    }
+    if (base.length < 4) return { name: "", items: [] };
+    const baseLow = base.toLowerCase();
+    const items = CATALOG.filter(y => {
+      if (y.id === x.id || y.section !== x.section) return false;
+      const yt = String(y.t || "").toLowerCase();
+      return yt === baseLow || yt.startsWith(baseLow + ":") || yt.startsWith(baseLow + " -") || yt.startsWith(baseLow + " –") || yt.startsWith(baseLow + " ");
+    }).slice(0, 12);
+    return items.length ? { name: base, items } : { name: "", items: [] };
+  }
+
+  function renderCastSection(cast) {
+    const host = $("#detailCastHost");
+    if (!host || !Array.isArray(cast) || !cast.length) return;
+    host.hidden = false;
+    host.innerHTML = `<h3>Cast</h3><div class="detail-cast-scroll">`
+      + cast.map(c => {
+          const initials = String(c.name || "?").split(/\s+/).slice(0, 2).map(w => w[0] || "").join("").toUpperCase();
+          return `<div class="detail-cast-card">`
+            + `<div class="detail-cast-avatar">${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.name)}" loading="lazy" decoding="async">` : esc(initials)}</div>`
+            + `<b>${esc(c.name)}</b>`
+            + (c.role ? `<span>${esc(c.role)}</span>` : "")
+            + `</div>`;
+        }).join("")
+      + `</div>`;
+  }
+
+  function renderTrailersSection(trailers) {
+    const host = $("#detailTrailersHost");
+    if (!host || !Array.isArray(trailers) || !trailers.length) return;
+    host.hidden = false;
+    host.innerHTML = `<h3>Trailers</h3><div class="detail-trailers-grid">`
+      + trailers.map(t => `<button type="button" class="detail-trailer-card" data-play-trailer="${esc(t.ytId)}" data-trailer-title="${esc(t.title)}">`
+          + `<img src="${esc(t.thumb || `https://i.ytimg.com/vi/${t.ytId}/hqdefault.jpg`)}" alt="${esc(t.title)}" loading="lazy" decoding="async">`
+          + `<div class="detail-trailer-shade"></div>`
+          + `<span class="detail-trailer-play" aria-hidden="true">${PLAY}</span>`
+          + `<div class="detail-trailer-meta"><b>${esc(t.title)}</b><span>Trailer</span></div>`
+          + `</button>`).join("")
+      + `</div>`;
+    host.querySelectorAll("[data-play-trailer]").forEach(btn => {
+      btn.addEventListener("click", () => openTrailerModal(btn.dataset.playTrailer, btn.dataset.trailerTitle));
+    });
+  }
+
+  function openTrailerModal(ytId, title) {
+    if (!ytId) return;
+    document.querySelector(".dw-trailer-modal")?.remove();
+    const wrap = document.createElement("div");
+    wrap.className = "dw-trailer-modal";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-label", title || "Trailer");
+    wrap.innerHTML = `<button type="button" class="dw-trailer-close" aria-label="Close trailer">${XICON}</button>`
+      + `<div class="dw-trailer-box"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(ytId)}?autoplay=1&rel=0" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe></div>`;
+    const close = () => { wrap.remove(); document.removeEventListener("keydown", onKey); };
+    const onKey = ev => { if (ev.key === "Escape") close(); };
+    wrap.querySelector(".dw-trailer-close")?.addEventListener("click", close);
+    wrap.addEventListener("click", ev => { if (ev.target === wrap) close(); });
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(wrap);
+  }
+
+  async function enrichDetailAsync(x, id) {
+    const key = itemKey(x);
+    if (detailMetaCache.has(key)) {
+      const m = detailMetaCache.get(key);
+      if (currentDetail === id) applyEnrichedMeta(m);
+      return;
+    }
+    const meta = { director: "", cast: [], trailers: [] };
+    try {
+      if (x.aid || x.isManga || x.al) {
+        const mediaType = x.isManga ? "MANGA" : "ANIME";
+        const query = x.al
+          ? `query ($id: Int) { Media(id: $id, type: ${mediaType}) { trailer { id site thumbnail } characters(perPage: 12, sort: [ROLE, FAVOURITES_DESC]) { edges { role node { name { full } image { medium } } voiceActors(language: JAPANESE) { name { full } image { medium } } } } } }`
+          : `query ($search: String) { Media(search: $search, type: ${mediaType}) { trailer { id site thumbnail } characters(perPage: 12, sort: [ROLE, FAVOURITES_DESC]) { edges { role node { name { full } image { medium } } voiceActors(language: JAPANESE) { name { full } image { medium } } } } } }`;
+        const variables = x.al ? { id: Number(x.al) } : { search: x.t };
+        const res = await fetch("https://graphql.anilist.co", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ query, variables })
+        });
+        if (res.ok) {
+          const json = await res.json();
+          const m = json?.data?.Media;
+          if (m?.trailer?.site === "youtube" && m.trailer.id) {
+            meta.trailers.push({ ytId: m.trailer.id, title: `${x.t} — Official Trailer`, thumb: m.trailer.thumbnail || "" });
+          }
+          for (const edge of (m?.characters?.edges || [])) {
+            const va = edge?.voiceActors?.[0];
+            meta.cast.push({
+              name: va?.name?.full || edge?.node?.name?.full || "",
+              role: va ? edge?.node?.name?.full : (edge?.role || ""),
+              img: va?.image?.medium || edge?.node?.image?.medium || ""
+            });
+          }
+        }
+      } else if (x.tmdbType === "tv") {
+        const res = await fetch(`https://api.tvmaze.com/singlesearch/shows?q=${encodeURIComponent(x.t)}&embed=cast`);
+        if (res.ok) {
+          const show = await res.json();
+          for (const c of (show?._embedded?.cast || []).slice(0, 14)) {
+            if (!c?.person?.name) continue;
+            meta.cast.push({
+              name: c.person.name,
+              role: c?.character?.name || "",
+              img: c.person.image?.medium || c.person.image?.original || ""
+            });
+          }
+        }
+      } else if (x.type === "Movie") {
+        const slug = encodeURIComponent(String(x.t || "").replace(/\s+/g, "_"));
+        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+        if (res.ok) {
+          const w = await res.json();
+          const m = String(w?.description || "").match(/film by\s+([^,.;(]+)/i);
+          if (m?.[1]) meta.director = m[1].trim();
+        }
+      }
+    } catch {}
+    detailMetaCache.set(key, meta);
+    if (currentDetail === id && $("#overlay")?.classList.contains("open")) {
+      applyEnrichedMeta(meta);
+    }
+  }
+
+  function applyEnrichedMeta(meta) {
+    if (!meta) return;
+    if (meta.director) {
+      const dirEl = $("#detailDirector");
+      if (dirEl) {
+        dirEl.innerHTML = `Director: <b>${esc(meta.director)}</b>`;
+        dirEl.hidden = false;
+      }
+    }
+    if (meta.cast?.length) renderCastSection(meta.cast);
+    if (meta.trailers?.length) renderTrailersSection(meta.trailers);
+  }
+
+  function fmtCommentDate(iso) {
+    try { return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }); }
+    catch { return ""; }
+  }
+
+  async function loadDetailComments(x, id) {
+    const host = $("#detailCommentsHost");
+    if (!host) return;
+    const key = itemKey(x);
+    const client = window.DonutAccount?.getClient?.();
+    const uid = getSignedInUserId();
+    const renderShell = (comments, votesMap, myVotes) => {
+      const roots = comments.filter(c => !c.parent_id);
+      const repliesByParent = new Map();
+      for (const c of comments) {
+        if (!c.parent_id) continue;
+        if (!repliesByParent.has(c.parent_id)) repliesByParent.set(c.parent_id, []);
+        repliesByParent.get(c.parent_id).push(c);
+      }
+      const renderOne = (c, isReply = false) => {
+        const score = votesMap.get(c.id) || { up: 0, down: 0 };
+        const mine = myVotes.get(c.id) || 0;
+        const init = String(c.author_name || "U").slice(0, 1).toUpperCase();
+        const reps = isReply ? [] : (repliesByParent.get(c.id) || []);
+        return `<div class="detail-comment-item" data-cid="${esc(c.id)}">`
+          + `<div class="detail-comment-avatar">${c.author_avatar ? `<img src="${esc(c.author_avatar)}" alt="">` : esc(init)}</div>`
+          + `<div>`
+          + `<div class="detail-comment-meta"><b>${esc(c.author_name)}</b><span>${esc(fmtCommentDate(c.created_at))}</span></div>`
+          + `<div class="detail-comment-text">${esc(c.body)}</div>`
+          + `<div class="detail-comment-actions">`
+          + `<button type="button" class="detail-comment-act${mine === 1 ? " on" : ""}" data-cvote="1" data-cid="${esc(c.id)}">↑ <span>${score.up}</span></button>`
+          + `<button type="button" class="detail-comment-act${mine === -1 ? " on" : ""}" data-cvote="-1" data-cid="${esc(c.id)}">↓ <span>${score.down}</span></button>`
+          + (!isReply ? `<button type="button" class="detail-comment-act" data-creply="${esc(c.id)}">Reply</button>` : "")
+          + (uid && c.user_id === uid ? `<button type="button" class="detail-comment-act del" data-cdel="${esc(c.id)}">Delete</button>` : "")
+          + `</div>`
+          + `<div class="detail-reply-slot" id="replySlot-${esc(c.id)}"></div>`
+          + (reps.length ? `<div class="detail-comment-replies">${reps.map(r => renderOne(r, true)).join("")}</div>` : "")
+          + `</div></div>`;
+      };
+
+      host.innerHTML = `<div class="detail-comments-head"><h3>Comments</h3><span>(${comments.length})</span></div>`
+        + (uid
+          ? `<form class="detail-comment-box" id="detailCommentForm"><input type="text" id="detailCommentInput" maxlength="800" placeholder="Leave a comment..." autocomplete="off"><button type="submit" class="detail-comment-post">Post</button></form>`
+          : `<div class="detail-comment-box"><button type="button" class="detail-comment-signin" id="detailCommentSignin">Sign in to leave a comment.</button></div>`)
+        + `<div class="detail-comment-list">${roots.length ? roots.map(c => renderOne(c)).join("") : `<div class="detail-comment-empty">No comments yet. Be the first to share what you think!</div>`}</div>`;
+
+      host.querySelector("#detailCommentSignin")?.addEventListener("click", () => window.DonutAccount?.open?.("signin"));
+      host.querySelector("#detailCommentForm")?.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const inp = host.querySelector("#detailCommentInput");
+        const body = String(inp?.value || "").trim();
+        if (!body || !client || !uid) return;
+        inp.disabled = true;
+        const u = window.DonutAccount?.getUser?.() || {};
+        const author = String(u.name || u.username || "Member").slice(0, 80);
+        const avatar = /^https?:\/\//i.test(String(u.avatar || "")) ? String(u.avatar) : "";
+        const { error } = await client.from("watch_comments").insert({ item_key: key, user_id: uid, author_name: author, author_avatar: avatar, body });
+        if (!error) void loadDetailComments(x, id);
+        else { toast("Could not post comment."); inp.disabled = false; }
+      });
+      host.querySelectorAll("[data-cvote]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!uid || !client) { window.DonutAccount?.open?.("signin"); return; }
+          const cid = btn.dataset.cid;
+          const val = Number(btn.dataset.cvote);
+          const cur = myVotes.get(cid) || 0;
+          if (cur === val) await client.from("watch_comment_votes").delete().eq("comment_id", cid).eq("user_id", uid);
+          else await client.from("watch_comment_votes").upsert({ comment_id: cid, user_id: uid, value: val });
+          void loadDetailComments(x, id);
+        });
+      });
+      host.querySelectorAll("[data-cdel]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          if (!uid || !client) return;
+          await client.from("watch_comments").delete().eq("id", btn.dataset.cdel).eq("user_id", uid);
+          void loadDetailComments(x, id);
+        });
+      });
+      host.querySelectorAll("[data-creply]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (!uid || !client) { window.DonutAccount?.open?.("signin"); return; }
+          const slot = host.querySelector(`#replySlot-${CSS.escape(btn.dataset.creply)}`);
+          if (!slot) return;
+          if (slot.innerHTML) { slot.innerHTML = ""; return; }
+          slot.innerHTML = `<form class="detail-reply-form"><input type="text" maxlength="800" placeholder="Write a reply..." autocomplete="off"><button type="submit" class="detail-comment-post">Reply</button></form>`;
+          const inp = slot.querySelector("input");
+          inp?.focus();
+          slot.querySelector("form")?.addEventListener("submit", async ev => {
+            ev.preventDefault();
+            const body = String(inp?.value || "").trim();
+            if (!body) return;
+            const u = window.DonutAccount?.getUser?.() || {};
+            const author = String(u.name || u.username || "Member").slice(0, 80);
+            const avatar = /^https?:\/\//i.test(String(u.avatar || "")) ? String(u.avatar) : "";
+            const { error } = await client.from("watch_comments").insert({ item_key: key, parent_id: btn.dataset.creply, user_id: uid, author_name: author, author_avatar: avatar, body });
+            if (!error) void loadDetailComments(x, id);
+          });
+        });
+      });
+    };
+
+    if (!client) { renderShell([], new Map(), new Map()); return; }
+    try {
+      const { data: comments } = await client
+        .from("watch_comments")
+        .select("id, parent_id, user_id, author_name, author_avatar, body, created_at")
+        .eq("item_key", key)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      const list = Array.isArray(comments) ? comments : [];
+      const votesMap = new Map();
+      const myVotes = new Map();
+      if (list.length) {
+        const { data: votes } = await client
+          .from("watch_comment_votes")
+          .select("comment_id, user_id, value")
+          .in("comment_id", list.map(c => c.id));
+        for (const v of (Array.isArray(votes) ? votes : [])) {
+          const cur = votesMap.get(v.comment_id) || { up: 0, down: 0 };
+          if (v.value === 1) cur.up++;
+          else if (v.value === -1) cur.down++;
+          votesMap.set(v.comment_id, cur);
+          if (uid && v.user_id === uid) myVotes.set(v.comment_id, v.value);
+        }
+      }
+      if (currentDetail === id) renderShell(list, votesMap, myVotes);
+    } catch {
+      if (currentDetail === id) renderShell([], new Map(), new Map());
+    }
   }
 
   function navSeenKey() {
