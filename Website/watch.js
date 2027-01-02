@@ -4328,7 +4328,7 @@
     $("#heroDots").innerHTML = list.map((id, i) => `<button type="button" class="${i === state.heroIdx ? "on" : ""}" data-hero-idx="${i}" aria-label="Featured ${i + 1}: ${esc(byId(id).t)}"><i></i></button>`).join("");
     $("#heroThumbs").innerHTML = "";
     // Silently warm cast, director, trailers, comments & episodes for the active Hero title so "More Info" opens instantaneously
-    if (!tvMode && !smartwatchMode && x && !x.isSport) {
+    if (!smartwatchMode && x && !x.isSport) {
       prefetchDetail(x.id);
     }
   }
@@ -7491,6 +7491,7 @@
     wrap.addEventListener("click", ev => { if (ev.target === wrap) close(); });
     document.addEventListener("keydown", onKey);
     document.body.appendChild(wrap);
+    if (tvMode) requestAnimationFrame(() => wrap.querySelector(".dw-trailer-close")?.focus({ preventScroll: true }));
   }
 
   function cleanMetaTitle(t) {
@@ -8404,6 +8405,10 @@
       : `<div class="lc-empty">No play-by-play events yet. Live updates stream here every second once play begins.</div>`;
 
     const prevFeedScroll = host.querySelector(".lc-feed-list")?.scrollTop || 0;
+    const prevFocusEl = document.activeElement && host.contains(document.activeElement) ? document.activeElement : null;
+    const prevFocusSel = prevFocusEl?.id === "lcPauseBtn"
+      ? "#lcPauseBtn"
+      : (prevFocusEl?.dataset?.lcTab ? `[data-lc-tab="${prevFocusEl.dataset.lcTab}"]` : "");
     host.innerHTML = `<div class="dw-live-center">`
       + `<div class="lc-head">`
       + `<h3>Live Match Center <span class="lc-live-pill ${pillClass}"><span class="lc-pulse"></span>${esc(pillText)}</span></h3>`
@@ -8434,6 +8439,9 @@
       liveStatsPaused = !liveStatsPaused;
       if (liveStatsLastData) renderLiveMatchCenter(liveStatsLastData);
     });
+    if (prevFocusSel) {
+      host.querySelector(prevFocusSel)?.focus({ preventScroll: true });
+    }
   }
 
   function startLiveMatchCenter(x, id) {
