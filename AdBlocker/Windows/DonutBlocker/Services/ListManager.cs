@@ -15,8 +15,9 @@ public static class ListManager
     {
         new("stevenblack", "StevenBlack hosts", "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"),
         new("adguard", "AdGuard DNS filter", "https://adguardteam.github.io/AdGuardSDNSFilter/Filters/filter.txt"),
-        new("hagezi-pro", "HaGeZi Multi Pro (Ads/Trackers/Telemetry)", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.txt"),
-        new("hagezi-tif", "HaGeZi Threat Intelligence (Malware/Phishing/Scam)", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.mini.txt"),
+        new("hagezi-pro", "HaGeZi Multi PRO++ (Ads/Trackers/Telemetry)", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/pro.plus.txt"),
+        new("hagezi-tif", "HaGeZi Full Threat Intelligence (Malware/Phishing/Scam)", "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/tif.txt"),
+        new("oisd-big", "OISD Big (Zero-breakage Ads & Trackers)", "https://big.oisd.nl/"),
     };
 
     private static readonly HttpClient Http = CreateHttp();
@@ -82,6 +83,7 @@ public static class ListManager
         if (s.UseAdGuard) ids.Add("adguard");
         if (s.UseHaGeZiPro) ids.Add("hagezi-pro");
         if (s.UseThreatIntel) ids.Add("hagezi-tif");
+        if (s.UseOisd) ids.Add("oisd-big");
 
         foreach (var id in ids)
         {

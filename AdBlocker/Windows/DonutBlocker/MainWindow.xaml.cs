@@ -88,6 +88,7 @@ public partial class MainWindow : Window
         var s = _pc.S;
         SwStevenBlack.IsChecked = s.UseStevenBlack;
         SwAdGuard.IsChecked = s.UseAdGuard;
+        SwHttpsFilter.IsChecked = s.UseHttpsFiltering;
         SwStartup.IsChecked = s.StartWithWindows;
         SwMinimized.IsChecked = s.StartMinimized;
         AllowBox.Text = string.Join(Environment.NewLine, s.Allowed);
@@ -117,6 +118,32 @@ public partial class MainWindow : Window
             ListsMsg.Text = "Loading list…";
             await _pc.EnsureListsAsync();
             ListsMsg.Text = "";
+        };
+        SwHttpsFilter.Click += async (_, _) =>
+        {
+            bool enable = SwHttpsFilter.IsChecked == true;
+            if (enable)
+            {
+                var confirm = MessageBox.Show(this,
+                    "Enable optional Local HTTPS Filtering?\n\n" +
+                    "• Generates a unique Root CA certificate on this PC only.\n" +
+                    "• Windows will ask once if you trust 'Donut Blocker Local Root CA'.\n" +
+                    "• Banks, payments, logins, and cert-pinned apps are automatically bypassed.\n" +
+                    "• You can disable it or click 'Remove certificate' at any time.",
+                    "Donut Blocker · Local HTTPS Filtering",
+                    MessageBoxButton.YesNo, MessageBoxImage.Information);
+                if (confirm != MessageBoxResult.Yes)
+                {
+                    SwHttpsFilter.IsChecked = false;
+                    return;
+                }
+            }
+            SwHttpsFilter.IsEnabled = false;
+            HttpsMsg.Text = enable ? "Setting up local HTTPS proxy…" : "Turning off…";
+            var msg = await _pc.SetHttpsFilteringAsync(enable);
+            SwHttpsFilter.IsChecked = _pc.S.UseHttpsFiltering;
+            HttpsMsg.Text = msg;
+            SwHttpsFilter.IsEnabled = true;
         };
         SwStartup.Click += async (_, _) =>
         {
@@ -528,12 +555,23 @@ public partial class MainWindow : Window
         RulesMsg.Text = "";
     }
 
+    private async void BtnRemoveCa_Click(object sender, RoutedEventArgs e)
+    {
+        BtnRemoveCa.IsEnabled = false;
+        HttpsMsg.Text = "Removing certificate…";
+        var msg = await _pc.RemoveRootCaAsync();
+        SwHttpsFilter.IsChecked = false;
+        HttpsMsg.Text = msg;
+        BtnRemoveCa.IsEnabled = true;
+    }
+
     private async void BtnFixDns_Click(object sender, RoutedEventArgs e)
     {
         BtnFixDns.IsEnabled = false;
         FixMsg.Text = "Restoring…";
         await _pc.RestoreAsync();
-        FixMsg.Text = "Done. Your original DNS settings are back and protection is off.";
+        SwHttpsFilter.IsChecked = false;
+        FixMsg.Text = "Done. Your original DNS and proxy settings are back and protection is off.";
         BtnFixDns.IsEnabled = true;
     }
 

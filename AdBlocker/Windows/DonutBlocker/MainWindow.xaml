@@ -444,13 +444,34 @@
                             </StackPanel>
                         </Border>
 
+                        <TextBlock Text="Local HTTPS Filtering (Beta)" Style="{StaticResource SectionLabel}"/>
+                        <Border Style="{StaticResource Panel}" Padding="18,14">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,12,0">
+                                        <TextBlock Text="Filter HTTPS paths inside apps &amp; browsers" Style="{StaticResource RowTitle}"/>
+                                        <TextBlock Text="Opt-in local proxy (127.0.0.1) with a unique Root CA on this PC only. Strips in-app ad/tracker/VAST paths while bypassing banks, logins, Windows Update, and cert-pinned apps." Style="{StaticResource Caption}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                    <ToggleButton x:Name="SwHttpsFilter" Grid.Column="1" Style="{StaticResource SwitchToggle}" VerticalAlignment="Center"/>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button x:Name="BtnRemoveCa" Style="{StaticResource PillButton}" Content="Remove certificate" Click="BtnRemoveCa_Click"/>
+                                    <TextBlock x:Name="HttpsMsg" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
                         <TextBlock Text="Troubleshooting" Style="{StaticResource SectionLabel}"/>
                         <Border Style="{StaticResource Panel}" Padding="18,14">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource Caption}"
-                                           Text="Internet not working, or want to undo everything? This switches protection off and puts your original DNS settings back."/>
+                                           Text="Internet not working, or want to undo everything? This switches protection off and puts your original DNS and proxy settings back."/>
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
-                                    <Button x:Name="BtnFixDns" Style="{StaticResource PillButton}" Content="Restore my DNS"
+                                    <Button x:Name="BtnFixDns" Style="{StaticResource PillButton}" Content="Restore DNS &amp; Proxy"
                                             Click="BtnFixDns_Click"/>
                                     <TextBlock x:Name="FixMsg" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                                 </StackPanel>

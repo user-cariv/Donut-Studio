@@ -28,7 +28,9 @@ public sealed class AppSettings
     public bool UseAdGuard { get; set; } = true;
     public bool UseHaGeZiPro { get; set; } = true;
     public bool UseThreatIntel { get; set; } = true;
+    public bool UseOisd { get; set; } = true;
     public bool UseDoH { get; set; } = true;
+    public bool UseHttpsFiltering { get; set; } = false;
     public List<string> Allowed { get; set; } = new();
     public List<string> Custom { get; set; } = new();
     public string Upstream { get; set; } = "System";
@@ -40,6 +42,13 @@ public sealed class AppSettings
     /// <summary>True while our DNS (127.0.0.1) is applied to the adapters. Used for crash recovery.</summary>
     public bool DnsActive { get; set; }
     public List<AdapterBackup> Backups { get; set; } = new();
+
+    /// <summary>True while our opt-in local HTTPS filtering proxy is set in Windows Internet Settings.</summary>
+    public bool ProxyActive { get; set; }
+    public int ProxyBackupEnable { get; set; }
+    public string? ProxyBackupServer { get; set; }
+    public string? ProxyBackupOverride { get; set; }
+    public int ProxyPort { get; set; }
 
     private static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
     private static readonly object Gate = new();

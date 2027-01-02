@@ -49,7 +49,12 @@ public partial class App : Application
                     }
                 }
                 catch (AbandonedMutexException) { }
-                try { DnsConfigurator.RestoreAll(AppSettings.Load(required: true)); }
+                try
+                {
+                    var restoreSettings = AppSettings.Load(required: true);
+                    ProxyConfigurator.Restore(restoreSettings);
+                    DnsConfigurator.RestoreAll(restoreSettings);
+                }
                 finally { instance.ReleaseMutex(); }
                 Shutdown();
             }
@@ -101,9 +106,9 @@ public partial class App : Application
         {
             _ = Controller.StartAsync();
         }
-        else if (settings.DnsActive || settings.Backups.Count > 0)
+        else if (settings.DnsActive || settings.Backups.Count > 0 || settings.ProxyActive)
         {
-            // The app was closed unexpectedly last time; make sure DNS is back to normal.
+            // The app was closed unexpectedly last time; make sure DNS and proxy are back to normal.
             _ = Controller.RestoreAsync();
         }
     }

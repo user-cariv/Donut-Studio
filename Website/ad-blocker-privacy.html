@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Donut AdBlocker Privacy Policy | Donut Studio</title>
+  <meta name="description" content="Privacy policy for the Donut AdBlocker browser extension and Windows/macOS desktop apps.">
+  <link rel="icon" type="image/png" href="ad-blocker-logo.png">
+  <style>
+    :root{--bg:#0d1016;--card:#151a23;--line:rgba(255,255,255,.1);--ink:#f3f5f8;--muted:#a4aec0;--accent:#ff9f5a}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:40px 20px 72px}
+    main{max-width:780px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:36px clamp(22px,4vw,44px)}
+    h1{margin:0 0 8px;font-size:clamp(26px,4vw,34px);letter-spacing:-.02em}
+    .sub{color:var(--muted);font-size:14px;margin:0 0 28px}
+    h2{margin:28px 0 8px;font-size:19px;color:#fff}
+    p,li{color:#d5dce8}
+    ul{padding-left:20px}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,159,90,.14);border:1px solid rgba(255,159,90,.35);color:var(--accent);font-size:12px;font-weight:700;margin-bottom:14px}
+    footer{margin-top:32px;padding-top:18px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <main>
+    <span class="badge">DONUT STUDIO · PRIVACY</span>
+    <h1>Donut AdBlocker Privacy Policy</h1>
+    <p class="sub">Last updated: January 2, 2027 &middot; Applies to Donut AdBlocker for Chrome, Edge, Brave, Firefox, Windows, and macOS.</p>
+
+    <h2>1. The short version</h2>
+    <p>Donut AdBlocker does <strong>not</strong> collect, sell, rent, or transmit your browsing history, page contents, form data, passwords, or personal identity. All ad, tracker, popup, and malware filtering happens locally on your own device.</p>
+
+    <h2>2. Data processed locally on your device</h2>
+    <ul>
+      <li><strong>Network requests:</strong> Evaluated entirely inside your browser's built-in <code>declarativeNetRequest</code> / <code>webRequest</code> engine or your local desktop DNS/proxy engine against local filter lists.</li>
+      <li><strong>Allowlist, custom rules &amp; blocked counts:</strong> Stored only in local extension storage (<code>chrome.storage.local</code>) or your local app settings folder on your computer.</li>
+      <li><strong>Optional local HTTPS filtering (Windows app, OFF by default):</strong> When explicitly turned on by you, a unique Root CA certificate is generated locally on your PC only and never leaves your device. Banks, payment gateways, logins, and cert-pinned apps are bypassed automatically.</li>
+    </ul>
+
+    <h2>3. External network requests</h2>
+    <ul>
+      <li><strong>Filter list updates:</strong> Periodically downloads public community blocklists directly from EasyList, EasyPrivacy, Fanboy, Peter Lowe, uBlock uAssets, HaGeZi, OISD, AdGuard, Phishing Army, and StevenBlack.</li>
+      <li><strong>Extension update checks:</strong> Checks <code>user-cariv.github.io/Donut-Studio</code> to notify you when a new version is available.</li>
+      <li><strong>Optional Donut Studio account:</strong> Only used if you voluntarily sign in to sync preferences. You do not need an account to use Donut AdBlocker.</li>
+    </ul>
+
+    <h2>4. Permissions explained</h2>
+    <ul>
+      <li><code>declarativeNetRequest</code> / <code>host_permissions: &lt;all_urls&gt;</code> — required to block ads, popunders, trackers, and malicious domains on websites you visit.</li>
+      <li><code>storage</code> &amp; <code>alarms</code> — saves your local settings, allowlist, and schedules silent filter list refreshes.</li>
+      <li><code>scripting</code>, <code>tabs</code>, <code>activeTab</code> &amp; <code>contextMenus</code> — powers the element picker, Lock Tabs popup blocker, and per-site pause toggle.</li>
+    </ul>
+
+    <h2>5. Contact &amp; support</h2>
+    <p>Questions or removal requests: <a href="mailto:meetdonutsupport@gmail.com">meetdonutsupport@gmail.com</a> &middot; <a href="./ad-blocker/">Back to Donut AdBlocker</a></p>
+    <footer>&copy; 2027 Donut Studio. All rights reserved.</footer>
+  </main>
+</body>
+</html>

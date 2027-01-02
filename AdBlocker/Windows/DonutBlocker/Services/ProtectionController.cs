@@ -22,6 +22,7 @@ public sealed class ProtectionController
     private readonly ConcurrentQueue<string> _recent = new();
     private readonly object _gate = new();
     private DnsServer? _server;
+    private LocalHttpsProxy? _httpsProxy;
     private readonly SemaphoreSlim _listRefresh = new(1, 1);
     private readonly SemaphoreSlim _engineReload = new(1, 1);
     private Timer? _housekeeping;
@@ -54,7 +55,7 @@ public sealed class ProtectionController
         _housekeeping = new Timer(_ =>
         {
             Stats.Save();
-            if (DateTime.Now - S.ListsUpdated > TimeSpan.FromHours(24) && (S.UseStevenBlack || S.UseAdGuard || S.UseHaGeZiPro || S.UseThreatIntel))
+            if (DateTime.Now - S.ListsUpdated > TimeSpan.FromHours(24) && (S.UseStevenBlack || S.UseAdGuard || S.UseHaGeZiPro || S.UseThreatIntel || S.UseOisd))
                 _ = UpdateListsAsync();
         }, null, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
 
@@ -136,6 +137,7 @@ public sealed class ProtectionController
             }
 
             _server = server;
+            if (S.UseHttpsFiltering) StartHttpsProxyLocked();
             Engine.Enabled = true;
             IsOn = true;
             S.Protect = true;
@@ -144,12 +146,98 @@ public sealed class ProtectionController
         }
     }
 
+    private void StartHttpsProxyLocked()
+    {
+        if (_httpsProxy != null) return;
+        if (!RootCaManager.IsInstalledInUserStore())
+        {
+            if (!RootCaManager.InstallInUserStore(out var caErr))
+            {
+                LastError = "HTTPS filtering needs the local Root CA certificate" + (caErr != null ? ": " + caErr : ".");
+                S.UseHttpsFiltering = false;
+                S.Save();
+                return;
+            }
+        }
+        var proxy = new LocalHttpsProxy(Engine);
+        if (!proxy.Start(out var err))
+        {
+            LastError = err;
+            proxy.Dispose();
+            return;
+        }
+        proxy.RequestHandled += OnQuery;
+        try
+        {
+            ProxyConfigurator.Apply(S, proxy.Port);
+            _httpsProxy = proxy;
+        }
+        catch (Exception ex)
+        {
+            LastError = "Couldn't enable local HTTPS proxy: " + ex.Message;
+            proxy.Dispose();
+            ProxyConfigurator.Restore(S);
+        }
+    }
+
+    private void StopHttpsProxyLocked()
+    {
+        if (S.ProxyActive) ProxyConfigurator.Restore(S);
+        _httpsProxy?.Dispose();
+        _httpsProxy = null;
+    }
+
+    public Task<string> SetHttpsFilteringAsync(bool enabled)
+    {
+        return Task.Run(() =>
+        {
+            lock (_gate)
+            {
+                if (!enabled)
+                {
+                    S.UseHttpsFiltering = false;
+                    S.Save();
+                    StopHttpsProxyLocked();
+                    return "HTTPS filtering turned off and system proxy restored.";
+                }
+                if (!RootCaManager.InstallInUserStore(out var err))
+                {
+                    S.UseHttpsFiltering = false;
+                    S.Save();
+                    return "Certificate not installed" + (err != null ? $": {err}" : ". Cancelled by user.");
+                }
+                S.UseHttpsFiltering = true;
+                S.Save();
+                if (IsOn) StartHttpsProxyLocked();
+                return _httpsProxy != null
+                    ? $"Active on 127.0.0.1:{_httpsProxy.Port} (banks, logins & pinned apps bypassed)."
+                    : "Enabled — starts when protection is turned on.";
+            }
+        });
+    }
+
+    public Task<string> RemoveRootCaAsync()
+    {
+        return Task.Run(() =>
+        {
+            lock (_gate)
+            {
+                S.UseHttpsFiltering = false;
+                S.Save();
+                StopHttpsProxyLocked();
+                RootCaManager.RemoveFromUserStore();
+                return "Local Root CA removed and system proxy restored.";
+            }
+        });
+    }
+
     /// <param name="userInitiated">True when the user switched it off; false when the app is just closing.</param>
     public void StopNow(bool userInitiated)
     {
         lock (_gate)
         {
-            // Put DNS back first so the internet keeps working, then stop answering.
+            // Put proxy and DNS back first so the internet keeps working, then stop answering.
+            StopHttpsProxyLocked();
             if (S.DnsActive || S.Backups.Count > 0) DnsConfigurator.RestoreAll(S);
             _server?.Dispose();
             _server = null;
@@ -245,6 +333,7 @@ public sealed class ProtectionController
         if (S.UseAdGuard) ids.Add("adguard");
         if (S.UseHaGeZiPro) ids.Add("hagezi-pro");
         if (S.UseThreatIntel) ids.Add("hagezi-tif");
+        if (S.UseOisd) ids.Add("oisd-big");
         return ids;
     }
 
