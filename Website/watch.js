@@ -7248,12 +7248,19 @@
     if (!host || !Array.isArray(trailers) || !trailers.length) return;
     host.hidden = false;
     host.innerHTML = `<h3>Trailers</h3><div class="detail-trailers-grid">`
-      + trailers.map(t => `<button type="button" class="detail-trailer-card" data-play-trailer="${esc(t.ytId)}" data-trailer-title="${esc(t.title)}">`
-          + `<img src="${esc(t.thumb || `https://i.ytimg.com/vi/${t.ytId}/hqdefault.jpg`)}" alt="${esc(t.title)}" loading="lazy" decoding="async">`
-          + `<div class="detail-trailer-shade"></div>`
-          + `<span class="detail-trailer-play" aria-hidden="true">${PLAY}</span>`
-          + `<div class="detail-trailer-meta"><b>${esc(t.title)}</b><span>Trailer</span></div>`
-          + `</button>`).join("")
+      + trailers.map(t => t.ytId
+          ? `<button type="button" class="detail-trailer-card" data-play-trailer="${esc(t.ytId)}" data-trailer-title="${esc(t.title)}">`
+            + `<img src="${esc(t.thumb || `https://i.ytimg.com/vi/${t.ytId}/hqdefault.jpg`)}" alt="${esc(t.title)}" loading="lazy" decoding="async">`
+            + `<div class="detail-trailer-shade"></div>`
+            + `<span class="detail-trailer-play" aria-hidden="true">${PLAY}</span>`
+            + `<div class="detail-trailer-meta"><b>${esc(t.title)}</b><span>Trailer</span></div>`
+            + `</button>`
+          : `<a class="detail-trailer-card" href="${esc(t.href)}" target="_blank" rel="noopener noreferrer">`
+            + `<img src="${esc(t.thumb)}" alt="${esc(t.title)}" loading="lazy" decoding="async">`
+            + `<div class="detail-trailer-shade"></div>`
+            + `<span class="detail-trailer-play" aria-hidden="true">${PLAY}</span>`
+            + `<div class="detail-trailer-meta"><b>${esc(t.title)}</b><span>Watch on YouTube ↗</span></div>`
+            + `</a>`).join("")
       + `</div>`;
     host.querySelectorAll("[data-play-trailer]").forEach(btn => {
       btn.addEventListener("click", () => openTrailerModal(btn.dataset.playTrailer, btn.dataset.trailerTitle));
@@ -7327,13 +7334,98 @@
           }
         }
       } else if (x.type === "Movie") {
-        const slug = encodeURIComponent(String(x.t || "").replace(/\s+/g, "_"));
-        const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
-        if (res.ok) {
-          const w = await res.json();
-          const m = String(w?.description || "").match(/film by\s+([^,.;(]+)/i);
-          if (m?.[1]) meta.director = m[1].trim();
+        // Resolve Wikipedia page title (prefer exact movie page, fallback to "<title> (<year> film)")
+        const wikiBase = "https://en.wikipedia.org/w/api.php";
+        const candidates = [String(x.t || "").trim(), x.y ? `${x.t} (${x.y} film)` : "", `${x.t} (film)`].filter(Boolean);
+        let chosenPage = "";
+        let castSecIdx = "";
+        for (const cand of candidates) {
+          const slug = encodeURIComponent(cand.replace(/\s+/g, "_"));
+          try {
+            const sr = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${slug}`);
+            if (!sr.ok) continue;
+            const w = await sr.json();
+            const desc = String(w?.description || "");
+            if (!meta.director) {
+              const dm = desc.match(/film by\s+([^,.;(]+)/i);
+              if (dm?.[1]) meta.director = dm[1].trim();
+            }
+            const pageTitle = String(w?.title || cand);
+            const secRes = await fetch(`${wikiBase}?action=parse&page=${encodeURIComponent(pageTitle)}&prop=sections&format=json&origin=*`);
+            if (!secRes.ok) continue;
+            const secJson = await secRes.json();
+            const cs = (secJson?.parse?.sections || []).find(s => /^cast$/i.test(String(s.line || "").trim()));
+            if (cs?.index) {
+              chosenPage = pageTitle;
+              castSecIdx = cs.index;
+              break;
+            }
+          } catch {}
         }
+        if (chosenPage && castSecIdx) {
+          const wtRes = await fetch(`${wikiBase}?action=parse&page=${encodeURIComponent(chosenPage)}&section=${encodeURIComponent(castSecIdx)}&prop=wikitext&format=json&origin=*`);
+          if (wtRes.ok) {
+            const wtJson = await wtRes.json();
+            const wt = String(wtJson?.parse?.wikitext?.["*"] || "");
+            const cleanWikiText = s => String(s || "")
+              .replace(/\[\[(?:[^\]|]+\|)?([^\]]+)\]\]/g, "$1")
+              .replace(/<ref[^>]*>[\s\S]*?<\/ref>|<ref[^/]*\/>/gi, "")
+              .replace(/'{2,}/g, "")
+              .replace(/\s+/g, " ")
+              .trim();
+            const parsed = [];
+            for (const line of wt.split("\n")) {
+              const m = line.match(/^\*\s*\[\[([^\]|]+)(?:\|([^\]]+))?\]\]\s+as\s+(.+)/i);
+              if (!m) continue;
+              const page = m[1].trim();
+              const actor = (m[2] || m[1]).replace(/\s*\([^)]*\)\s*$/, "").trim();
+              const rawRole = cleanWikiText(m[3]).split(/[,.;:(]/)[0].replace(/^(?:young|old|older|adult|teen)\s+/i, "").trim();
+              if (actor && !parsed.some(p => p.actor === actor)) {
+                parsed.push({ page, actor, role: rawRole.slice(0, 42) });
+              }
+              if (parsed.length >= 14) break;
+            }
+            if (parsed.length) {
+              const imgMap = new Map();
+              try {
+                const titlesParam = encodeURIComponent(parsed.map(p => p.page).join("|"));
+                const imgRes = await fetch(`${wikiBase}?action=query&titles=${titlesParam}&prop=pageimages&pithumbsize=240&redirects=1&format=json&origin=*`);
+                if (imgRes.ok) {
+                  const ij = await imgRes.json();
+                  const normMap = new Map();
+                  for (const n of (ij?.query?.normalized || [])) normMap.set(n.from, n.to);
+                  for (const rd of (ij?.query?.redirects || [])) normMap.set(rd.from, rd.to);
+                  const pages = Object.values(ij?.query?.pages || {});
+                  for (const pg of pages) {
+                    if (pg?.title && pg?.thumbnail?.source) imgMap.set(pg.title, pg.thumbnail.source);
+                  }
+                  for (const p of parsed) {
+                    let key = p.page;
+                    for (let i = 0; i < 3 && normMap.has(key); i++) key = normMap.get(key);
+                    p.img = imgMap.get(key) || imgMap.get(p.actor) || "";
+                  }
+                }
+              } catch {}
+              meta.cast = parsed.map(p => ({ name: p.actor, role: p.role, img: p.img || "" }));
+            }
+          }
+        }
+      }
+      // Guarantee a clean trailer search card for Movies/TV/Cartoons when no direct YouTube trailer ID is returned
+      if (!meta.trailers.length && !x.isSport && !x.isComic && (x.art || x.poster)) {
+        const q = `${x.t}${x.y ? ` ${x.y}` : ""} official trailer`;
+        meta.trailers.push({
+          ytId: "",
+          href: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`,
+          title: `${x.t} — Official Trailer`,
+          thumb: x.art || x.poster
+        });
+        meta.trailers.push({
+          ytId: "",
+          href: `https://www.youtube.com/results?search_query=${encodeURIComponent(`${x.t} ${x.y || ""} teaser trailer`)}`,
+          title: `${x.t} — Teaser`,
+          thumb: x.art || x.poster
+        });
       }
     } catch {}
     detailMetaCache.set(key, meta);
