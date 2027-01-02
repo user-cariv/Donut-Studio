@@ -2436,18 +2436,18 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
 body.has-ambient-bg .hero,
 body.has-ambient-bg main,
 body.has-ambient-bg footer{position:relative;z-index:1;background:transparent!important}
-body.has-ambient-bg .hero-bg{
-  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 72%,transparent 100%);
-  mask-image:linear-gradient(180deg,#000 0%,#000 72%,transparent 100%)
+body.has-ambient-bg .hero-bg,
+body.has-ambient-bg .hero-shade{
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 48%,rgba(0,0,0,.52) 74%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 48%,rgba(0,0,0,.52) 74%,transparent 100%)
 }
 body.has-ambient-bg .hero-shade{
   background:
-    linear-gradient(90deg,rgba(8,10,15,.82) 0%,rgba(8,10,15,.52) 28%,rgba(8,10,15,.12) 58%,transparent 80%),
-    linear-gradient(0deg,rgba(6,7,12,.22) 0%,transparent 36%),
-    linear-gradient(180deg,rgba(8,10,15,.22) 0%,transparent 22%)!important
+    linear-gradient(90deg,rgba(8,10,15,.8) 0%,rgba(8,10,15,.46) 30%,rgba(8,10,15,.1) 60%,transparent 82%),
+    linear-gradient(180deg,rgba(8,10,15,.2) 0%,transparent 24%)!important
 }
 body.has-ambient-bg #main>section{background:transparent!important}
-body.has-ambient-bg footer{border-top-color:rgba(255,255,255,.1)!important}
+body.has-ambient-bg footer{border-top-color:transparent!important}
 body.tv-mode .dw-ambient-bg{display:none!important}
 
 /* ---------- Full-Screen Detail View: Ambient Movie Melt, Cast, Trailers, Collection & Comments ---------- */
@@ -2468,30 +2468,31 @@ body.tv-mode .dw-ambient-bg{display:none!important}
   height:100%;
   object-fit:cover;
   object-position:center 26%;
-  filter:blur(88px) saturate(1.6) brightness(.42);
-  transform:scale(1.14)
+  filter:blur(92px) saturate(1.55) brightness(.48);
+  transform:scale(1.16)
 }
 .detail-ambient-bg::after{
   content:"";
   position:absolute;
   inset:0;
   background:
-    radial-gradient(ellipse 96% 72% at 50% 10%,transparent 6%,rgba(8,9,14,.36) 64%,rgba(6,7,12,.76) 100%),
-    linear-gradient(180deg,rgba(6,7,12,.06) 0%,rgba(6,7,12,.22) 48%,rgba(6,7,12,.64) 100%)
+    radial-gradient(ellipse 98% 78% at 50% 8%,transparent 8%,rgba(8,9,14,.3) 64%,rgba(6,7,12,.7) 100%),
+    linear-gradient(180deg,rgba(6,7,12,.04) 0%,rgba(6,7,12,.16) 46%,rgba(6,7,12,.56) 100%)
 }
 .detail-sheet.is-fullscreen .detail-hero,
 .detail-sheet.is-fullscreen .detail-body{position:relative;z-index:1;background:transparent!important}
 .detail-sheet.is-fullscreen .detail-hero>img,
-.detail-sheet.is-fullscreen .detail-hero .art{
-  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 66%,transparent 100%);
-  mask-image:linear-gradient(180deg,#000 0%,#000 66%,transparent 100%)
+.detail-sheet.is-fullscreen .detail-hero .art,
+.detail-sheet.is-fullscreen .detail-hero .shade{
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 46%,rgba(0,0,0,.52) 72%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 46%,rgba(0,0,0,.52) 72%,transparent 100%)
 }
 .detail-sheet.is-fullscreen .detail-hero.is-portrait-hero>img{
   object-fit:contain;
   object-position:76% 42%;
   opacity:.94;
-  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 72%,transparent 100%);
-  mask-image:linear-gradient(180deg,#000 0%,#000 72%,transparent 100%)
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 54%,rgba(0,0,0,.5) 78%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 54%,rgba(0,0,0,.5) 78%,transparent 100%)
 }
 @media(max-width:760px){
   .detail-sheet.is-fullscreen .detail-hero.is-portrait-hero>img{
@@ -2500,8 +2501,8 @@ body.tv-mode .dw-ambient-bg{display:none!important}
 }
 .detail-sheet.is-fullscreen .detail-hero .shade{
   background:
-    linear-gradient(90deg,rgba(6,7,12,.86) 0%,rgba(6,7,12,.54) 36%,rgba(6,7,12,.14) 70%,transparent 100%),
-    linear-gradient(0deg,rgba(6,7,12,.28) 0%,transparent 42%)!important
+    linear-gradient(90deg,rgba(6,7,12,.84) 0%,rgba(6,7,12,.48) 38%,rgba(6,7,12,.1) 72%,transparent 100%),
+    linear-gradient(180deg,rgba(6,7,12,.18) 0%,transparent 22%)!important
 }
 .detail-director{
   margin:4px 0 8px;
@@ -2813,17 +2814,18 @@ body.smartwatch-mode .bottom-bar .bb-badge{display:none!important}
     stroke:#0a0c14!important
   }
   .detail-sheet.is-fullscreen .detail-hero{
-    background:rgba(6,7,12,.86)!important;
-    backdrop-filter:blur(18px);
-    -webkit-backdrop-filter:blur(18px)
+    background:transparent!important;
+    backdrop-filter:none;
+    -webkit-backdrop-filter:none
   }
   .detail-sheet.is-fullscreen .detail-hero>img,
-  .detail-sheet.is-fullscreen .detail-hero .art{
-    -webkit-mask-image:none!important;
-    mask-image:none!important
+  .detail-sheet.is-fullscreen .detail-hero .art,
+  .detail-sheet.is-fullscreen .detail-hero .shade{
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 60%,rgba(0,0,0,.45) 84%,transparent 100%)!important;
+    mask-image:linear-gradient(180deg,#000 0%,#000 60%,rgba(0,0,0,.45) 84%,transparent 100%)!important
   }
   .detail-sheet.is-fullscreen .detail-hero .shade{
-    background:linear-gradient(0deg,rgba(6,7,12,.68) 0%,rgba(6,7,12,.22) 34%,transparent 64%)!important
+    background:linear-gradient(180deg,rgba(6,7,12,.2) 0%,transparent 32%)!important
   }
   .detail-extra-sec{margin-top:26px}
   .detail-cast-scroll{gap:14px}

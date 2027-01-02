@@ -4258,7 +4258,7 @@
 
     // Seamless full-page ambient color wash bleeding smoothly from the active hero backdrop
     if (ambientEl && !tvMode) {
-      const activeArt = x.art || "";
+      const activeArt = x.art || x.poster || "";
       if (activeArt) {
         document.body.classList.add("has-ambient-bg");
         ambientEl.classList.add("is-on");
