@@ -37,9 +37,12 @@ jobs:
       - name: Sync latest Sports highlights & F1 live/replay data
         run: node scripts/update-sports-highlights.mjs
 
+      - name: Refresh daily trending hero & row lineup (Google Trends, Wikipedia & AniList)
+        run: node scripts/update-daily-trending.mjs
+
       - name: Validate all updated JSON files and watch.js
         run: |
-          node -e "for (const f of ['Website/aniwatch-catalog.json','Website/cinema-catalog.json','Website/cartoon-catalog.json','Website/comics-manga-catalog.json','Website/sports-highlights.json','Website/f1-data.json']) JSON.parse(require('fs').readFileSync(f,'utf8'));"
+          node -e "for (const f of ['Website/aniwatch-catalog.json','Website/cinema-catalog.json','Website/cartoon-catalog.json','Website/comics-manga-catalog.json','Website/sports-highlights.json','Website/f1-data.json','Website/daily-trending.json']) JSON.parse(require('fs').readFileSync(f,'utf8'));"
           node --check Website/watch.js
 
       - name: Commit daily updates and trigger Pages deploy
@@ -47,7 +50,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          WATCH_FILES="Website/aniwatch-catalog.json Website/cinema-catalog.json Website/cartoon-catalog.json Website/comics-manga-catalog.json Website/sports-highlights.json Website/f1-data.json Website/watch.html Website/watch.js"
+          WATCH_FILES="Website/aniwatch-catalog.json Website/cinema-catalog.json Website/cartoon-catalog.json Website/comics-manga-catalog.json Website/sports-highlights.json Website/f1-data.json Website/daily-trending.json Website/watch.html Website/watch.js"
           if git diff --quiet -- $WATCH_FILES; then
             echo "No new Donut Watch updates found."
             echo "changed=false" >> "$GITHUB_OUTPUT"

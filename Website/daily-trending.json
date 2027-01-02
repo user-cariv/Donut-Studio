@@ -1,0 +1,334 @@
+{
+  "updatedAt": "2027-01-02T06:31:58.410Z",
+  "dayKey": "2027-01-02",
+  "sources": {
+    "googleTrendsIN": 37,
+    "googleTrendsUS": 40,
+    "wikiTop": 243,
+    "aniListAnime": 40,
+    "aniListManga": 40
+  },
+  "cinema": [
+    {
+      "key": "obsession-m-1339713",
+      "t": "Obsession",
+      "src": "live-trend"
+    },
+    {
+      "key": "alias-rukmini-m-1713050",
+      "t": "Alias Rukmini",
+      "src": "live-trend"
+    },
+    {
+      "key": "hail-mary-m-1704200",
+      "t": "Hail Mary",
+      "src": "live-trend"
+    },
+    {
+      "key": "the-odyssey-m-1368337",
+      "t": "The Odyssey",
+      "src": "live-trend"
+    },
+    {
+      "key": "harry-potter-s-224377",
+      "t": "Harry Potter",
+      "src": "live-trend"
+    },
+    {
+      "key": "werwulf-m-1421903",
+      "t": "Werwulf",
+      "src": "live-trend"
+    },
+    {
+      "key": "the-further-mis-adventures-of-cliff-booth-m-1457866",
+      "t": "The Further Mis-Adventures of Cliff Booth",
+      "src": "live-trend"
+    },
+    {
+      "key": "the-hunger-games-sunrise-on-the-reaping-m-1300968",
+      "t": "The Hunger Games: Sunrise on the Reaping",
+      "src": "live-trend"
+    },
+    {
+      "key": "ray-gunn-m-940009",
+      "t": "Ray Gunn",
+      "src": "live-trend"
+    },
+    {
+      "key": "steps-m-1595124",
+      "t": "Steps",
+      "src": "live-trend"
+    },
+    {
+      "key": "digger-m-1248832",
+      "t": "Digger",
+      "src": "live-trend"
+    },
+    {
+      "key": "irandu-vaanam-m-1318314",
+      "t": "Irandu Vaanam",
+      "src": "live-trend"
+    },
+    {
+      "key": "the-invite-m-950028",
+      "t": "The Invite",
+      "src": "live-trend"
+    },
+    {
+      "key": "heart-of-the-beast-m-1263337",
+      "t": "Heart of the Beast",
+      "src": "live-trend"
+    },
+    {
+      "key": "jumanji-open-world-m-1260649",
+      "t": "Jumanji: Open World",
+      "src": "live-trend"
+    }
+  ],
+  "anime": [
+    {
+      "key": "23729",
+      "t": "Even the Student Council Has Its Holes!",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/191656-JQILdzh3FQxN.jpg"
+    },
+    {
+      "key": "19900",
+      "t": "Black Clover",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/97940-1URQdQ4U1a0b.jpg"
+    },
+    {
+      "key": "23911",
+      "t": "Firefly Wedding",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/205909-hGeuFYrdhf9S.jpg"
+    },
+    {
+      "key": "4528",
+      "t": "Fullmetal Alchemist: Brotherhood",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/5114-q0V5URebphSG.jpg"
+    },
+    {
+      "key": "6200",
+      "t": "Hunter x Hunter",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/11061-8WkkTZ6duKpq.jpg"
+    },
+    {
+      "key": "2185",
+      "t": "The Apothecary Diaries",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/161645-oqzTZYIvviWI.jpg"
+    },
+    {
+      "key": "42",
+      "t": "One Piece",
+      "src": "live-trend",
+      "art": "watch-hero-one-piece.jpg"
+    },
+    {
+      "key": "813",
+      "t": "Jujutsu Kaisen: The Culling Game Part 1",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/172463-3J2o3qQZadFJ.jpg"
+    },
+    {
+      "key": "6173",
+      "t": "Attack on Titan",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpFCOcDmneX.jpg"
+    },
+    {
+      "key": "2450",
+      "t": "Re:ZERO -Starting Life in Another World-",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21355-f9SjOfEJMk5P.jpg"
+    },
+    {
+      "key": "24154",
+      "t": "Cyberpunk: Edgerunners 2",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/195539-lO5SUdp4SOrq.jpg"
+    },
+    {
+      "key": "6364",
+      "t": "Jujutsu Kaisen (TV)",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/113415-jQBSkxWAAk83.jpg"
+    },
+    {
+      "key": "6698",
+      "t": "Naruto",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/20-HHxhPj5JD13a.jpg"
+    },
+    {
+      "key": "20082",
+      "t": "Re:ZERO -Starting Life in Another World- Season 4",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/189046-MDk2CaVuRWpb.jpg"
+    },
+    {
+      "key": "5375",
+      "t": "Attack on Titan: Final Season, Part 1",
+      "src": "live-trend",
+      "art": "https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpFCOcDmneX.jpg"
+    }
+  ],
+  "comics": [
+    {
+      "key": "wc-01J76XY7E9FNDZ1DBBM6PBJPFK",
+      "t": "One Piece",
+      "src": "live-trend"
+    },
+    {
+      "key": "wc-01J76XYDMWWJX3T4BFWR84FQQK",
+      "t": "Omniscient Reader",
+      "src": "live-trend"
+    },
+    {
+      "key": "wc-01J76XYF6V9BDFSRRTY2C65SBS",
+      "t": "The Greatest Estate Developer",
+      "src": "live-trend"
+    },
+    {
+      "key": "wc-01J76XYFHFZ88R32BW3RXHN1WP",
+      "t": "The Fragrant Flower Blooms With Dignity",
+      "src": "live-trend"
+    },
+    {
+      "key": "wc-01J76XYDMR2777KEM5BKTBBK83",
+      "t": "Overgeared",
+      "src": "live-trend"
+    },
+    {
+      "key": "rco-batman-2016",
+      "t": "Batman",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "rco-ultimate-spider-man-2000",
+      "t": "Ultimate Spider-Man",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "wc-01JJS5WYEHPBFM2T92Z213X3NH",
+      "t": "This Alluring Dark Elf Has the Heart of a Middle-Aged Man!",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "rco-invincible",
+      "t": "Invincible",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "rco-captain-america-2005",
+      "t": "Captain America",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "wc-01J76XY7EF75DJNQCV04HTPDZK",
+      "t": "Berserk",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "rco-superman-2018",
+      "t": "Superman",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "rco-venom-2018",
+      "t": "Venom",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "wc-01MAST6XH06GDCWA20KTDR18FF",
+      "t": "Thus, the Seasons Learn of Blue",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "rco-daredevil-2019",
+      "t": "Daredevil",
+      "src": "daily-rotation"
+    }
+  ],
+  "cartoons": [
+    {
+      "key": "blue-eye-samurai-s-225180",
+      "t": "BLUE EYE SAMURAI",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "young-justice-s-33217",
+      "t": "Young Justice",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "supa-strikas-rookie-season-s-208992",
+      "t": "Supa Strikas - Rookie Season",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "inside-job-s-97727",
+      "t": "Inside Job",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "teen-titans-s-604",
+      "t": "Teen Titans",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "transformers-prime-s-32910",
+      "t": "Transformers: Prime",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "maya-and-the-three-s-132141",
+      "t": "Maya and the Three",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "the-legend-of-korra-s-33880",
+      "t": "The Legend of Korra",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "the-legend-of-vox-machina-s-135934",
+      "t": "The Legend of Vox Machina",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "generator-rex-s-32118",
+      "t": "Generator Rex",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "love-death-robots-s-86831",
+      "t": "Love, Death & Robots",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "wizards-tales-of-arcadia-s-105797",
+      "t": "Wizards: Tales of Arcadia",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "big-city-greens-s-80587",
+      "t": "Big City Greens",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "niko-and-the-sword-of-light-s-72898",
+      "t": "Niko and the Sword of Light",
+      "src": "daily-rotation"
+    },
+    {
+      "key": "tron-uprising-s-34356",
+      "t": "TRON: Uprising",
+      "src": "daily-rotation"
+    }
+  ]
+}

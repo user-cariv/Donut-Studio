@@ -3149,6 +3149,7 @@
     const words = title.replace(/[^a-z0-9\s]/gi, " ").trim().split(/\s+/).filter(Boolean);
     const gl = raw.gl || (words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : (words[0] || "DW").slice(0, 2).toUpperCase());
     return {
+      ...(raw.id ? { extId: String(raw.id) } : {}),
       tmdb: raw.tmdb,
       tmdbType,
       ...(raw.imdb ? { imdb: raw.imdb } : {}),
@@ -4015,9 +4016,15 @@
     }).slice(0, rowLimit);
     const genreRow = g => mixBySub(P.filter(x => (x.g || []).includes(g)), rowLimit);
 
+    const dailyTrendingForRow = (sec, fallback) => {
+      const picks = resolveDailyTrendingItems(sec);
+      if (!picks.length) return rotateDaily(fallback, sec.length);
+      const seen = new Set(picks.map(x => x.id));
+      return picks.concat(rotateDaily(fallback.filter(x => !seen.has(x.id)), sec.length));
+    };
     let rows = "";
     if (state.section === "Anime") {
-      rows = rowSection("Trending Anime", "Popular on Donut Watch right now", mixBySub(trending.length ? trending : top, rowLimit))
+      rows = rowSection("Trending Anime", "Trending today", dailyTrendingForRow("Anime", mixBySub(trending.length ? trending : top, rowLimit)).slice(0, rowLimit))
         + rowSection("Anime Series", "Complete episodes ready to stream", bySub("Anime Series"))
         + rowSection("Anime Movies", "Feature films in one sitting", bySub("Anime Movies"))
         + rowSection("Top Rated Anime", "Highest scored anime", top)
@@ -4027,7 +4034,7 @@
           + rowSection("Fantasy & Isekai", "New worlds and ancient magic", genreRow("Fantasy"))
           + rowSection("Romance Anime", "Slow burns and first loves", genreRow("Romance")));
     } else if (state.section === "Comics & Manga") {
-      rows = rowSection("Trending Manga & Comics", "Popular reads right now", mixBySub(trending.length ? trending : top, rowLimit))
+      rows = rowSection("Trending Manga & Comics", "Trending today", dailyTrendingForRow("Comics & Manga", mixBySub(trending.length ? trending : top, rowLimit)).slice(0, rowLimit))
         + rowSection("Popular Manga", "Read directly inside Donut Watch", bySub("Manga"))
         + rowSection("Classic & Modern Comics", "Marvel, DC, Image & Dark Horse on Donut Watch", bySub("Comics"))
         + rowSection("Top Rated", "Highest scored manga and comics", top)
@@ -4035,7 +4042,7 @@
         + (tvMode ? "" :
             rowSection("Fantasy & Sci-Fi", "Other worlds, magic & cosmic sagas", mixBySub(P.filter(x => (x.g || []).some(g => g === "Fantasy" || g === "Sci-Fi")), rowLimit)));
     } else if (state.section === "Cartoons") {
-      rows = rowSection("Trending Cartoons", "Popular cartoons on Donut Watch", mixBySub(trending.length ? trending : top, rowLimit))
+      rows = rowSection("Trending Cartoons", "Trending today", dailyTrendingForRow("Cartoons", mixBySub(trending.length ? trending : top, rowLimit)).slice(0, rowLimit))
         + rowSection("Cartoon Series", "Full seasons ready to stream", bySub("Cartoon Series"))
         + rowSection("Cartoon Movies", "Animated feature films in one sitting", bySub("Cartoon Movies"))
         + rowSection("Top Rated Cartoons", "Highest scored animated classics", top)
@@ -4083,8 +4090,8 @@
       const latest2026 = P.filter(x => Number(x.tmdb) === 1145110 || Number(x.y || 0) >= 2026)
         .sort((a, b) => (Number(b.tmdb) === 1145110 ? 1 : 0) - (Number(a.tmdb) === 1145110 ? 1 : 0) || (Number(b.y || 0) - Number(a.y || 0)) || (Number(b.s || 0) - Number(a.s || 0)))
         .slice(0, rowLimit);
-      rows = (latest2026.length ? rowSection("New & In Theatres (2026)", "Fresh releases", latest2026) : "")
-        + rowSection("Trending in Cinema", "Hollywood, Bollywood & web series", mixBySub(trending, rowLimit))
+      rows = (latest2026.length ? rowSection("New & In Theatres (2026)", "Fresh releases", rotateDaily(latest2026, 2)) : "")
+        + rowSection("Trending in Cinema", "Trending today", dailyTrendingForRow("Cinema", mixBySub(trending, rowLimit)).slice(0, rowLimit))
         + rowSection("Hollywood Blockbusters", "Big screens, bigger stories", bySub("Hollywood"))
         + rowSection("Bollywood Hits", "Dil se, for every mood", bySub("Bollywood"))
         + rowSection("Binge-Worthy Web Series", "One more episode. Always.", bySub("Web Series"))
@@ -4132,34 +4139,79 @@
     initRowArrows(main);
   }
 
-  /* ================= HERO ================= */
+  /* ================= HERO & DAILY TRENDING ================= */
+  let dailyTrending = null;
+
+  function dailyDayIndex() {
+    // Rotate once per day at 12:00 AM IST
+    return Math.floor((Date.now() + 5.5 * 3600000) / 86400000);
+  }
+
+  function rotateDaily(arr, offset = 0) {
+    if (!Array.isArray(arr) || arr.length <= 1) return arr || [];
+    const k = Math.abs(dailyDayIndex() + offset) % arr.length;
+    return arr.slice(k).concat(arr.slice(0, k));
+  }
+
+  function applyDailyTrendingArtwork() {
+    if (!dailyTrending || !Array.isArray(dailyTrending.anime)) return;
+    for (const entry of dailyTrending.anime) {
+      if (!entry?.key || !entry?.art) continue;
+      const item = findByAid(Number(entry.key));
+      if (item && !item.art) item.art = entry.art;
+    }
+  }
+
+  function resolveDailyTrendingItems(sec) {
+    if (!dailyTrending) return [];
+    const mapKey = sec === "Anime" ? "anime" : sec === "Cinema" ? "cinema" : sec === "Comics & Manga" ? "comics" : sec === "Cartoons" ? "cartoons" : "";
+    const entries = mapKey && Array.isArray(dailyTrending[mapKey]) ? dailyTrending[mapKey] : [];
+    const out = [];
+    const seen = new Set();
+    for (const entry of entries) {
+      if (!entry?.key) continue;
+      let item = null;
+      if (sec === "Anime") {
+        item = findByAid(Number(entry.key));
+        if (item && entry.art && !item.art) item.art = entry.art;
+      } else if (sec === "Comics & Manga") {
+        item = CATALOG.find(x => x.isComic && (x.cmId === entry.key || x.t === entry.t));
+      } else {
+        item = CATALOG.find(x => x.section === sec && (x.extId === entry.key || x.t === entry.t));
+      }
+      if (item && item.art && !seen.has(item.id)) {
+        seen.add(item.id);
+        out.push(item);
+      }
+    }
+    return out;
+  }
+
   function heroList() {
-    if (state.section === "Anime") {
-      const picks = ANIME_HERO_AIDS.map(aid => findByAid(aid)).filter(Boolean);
-      return picks.length ? picks.map(x => x.id) : CATALOG.filter(x => x.section === "Anime").slice(0, 4).map(x => x.id);
-    }
-    if (state.section === "Cinema") {
-      const picks = ["Dhurandhar", "3 Idiots", "Stranger Things", "Oppenheimer", "Breaking Bad", "Panchayat", "Inception"]
-        .map(t => findIdByTitle(t)).filter(i => i >= 0).slice(0, 5);
-      if (picks.length >= 3) return picks;
-      return CATALOG.filter(x => x.section === "Cinema" && x.art).slice(0, 5).map(x => x.id);
-    }
-    if (state.section === "Comics & Manga") {
-      const picks = ["One Piece", "Berserk", "Jujutsu Kaisen", "Watchmen", "Invincible", "Vagabond"]
-        .map(t => CATALOG.find(x => x.isComic && x.t === t && x.art)).filter(Boolean).slice(0, 5);
-      if (picks.length >= 3) return picks.map(x => x.id);
-      return CATALOG.filter(x => x.isComic && x.art).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 5).map(x => x.id);
-    }
-    if (state.section === "Cartoons") {
-      const picks = ["Avatar: The Last Airbender", "Arcane", "Gravity Falls", "Ben 10: Classic", "The SpongeBob SquarePants Movie"]
-        .map(t => findIdByTitle(t)).filter(i => i >= 0).slice(0, 5);
-      if (picks.length >= 3) return picks;
-      return CATALOG.filter(x => x.section === "Cartoons" && x.art).sort((a, b) => (b.s || 0) - (a.s || 0)).slice(0, 5).map(x => x.id);
-    }
-    if (state.section === "Sports") {
+    const sec = state.section;
+    if (sec === "Sports") {
       const sp = CATALOG.filter(x => x.section === "Sports");
-      const liveFirst = sp.filter(x => x.isLive).concat(sp.filter(x => !x.isLive && x.tag === "trending"), sp.filter(x => !x.isLive && x.tag !== "trending"));
-      return liveFirst.slice(0, 5).map(x => x.id);
+      const live = sp.filter(x => x.isLive);
+      const nonLiveHl = rotateDaily(sp.filter(x => !x.isLive && x.isHighlight && !x.isF1Replay), 11);
+      const rest = rotateDaily(sp.filter(x => !x.isLive && !x.isHighlight), 13);
+      return live.concat(nonLiveHl, rest).slice(0, 5).map(x => x.id);
+    }
+    const daily = resolveDailyTrendingItems(sec);
+    if (daily.length >= 3) {
+      return rotateDaily(daily, sec.length).slice(0, 5).map(x => x.id);
+    }
+    const poolWithArt = CATALOG.filter(x => x.section === sec && x.art);
+    const ranked = poolWithArt.slice().sort((a, b) =>
+      ((b.tag === "trending" ? 1 : 0) - (a.tag === "trending" ? 1 : 0)) ||
+      (Number(b.y || 0) - Number(a.y || 0)) ||
+      (Number(b.s || 0) - Number(a.s || 0))
+    ).slice(0, 15);
+    if (ranked.length) {
+      return rotateDaily(ranked, sec.length).slice(0, 5).map(x => x.id);
+    }
+    if (sec === "Anime") {
+      const picks = ANIME_HERO_AIDS.map(aid => findByAid(aid)).filter(Boolean);
+      return rotateDaily(picks, 3).map(x => x.id);
     }
     return [];
   }
@@ -6950,14 +7002,16 @@
     }
     renderMain();
     requestAnimationFrame(movePills);
-    const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw] = await Promise.all([
+    const [animeItems, cinemaItems, cartoonItems, highlightRaw, f1Raw, comicRaw, trendingRaw] = await Promise.all([
       fetch("aniwatch-catalog.json?v=202612281956").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cinema-catalog.json?v=202701020001").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("cartoon-catalog.json?v=202612252222").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("sports-highlights.json?v=202701020001").then(r => r.ok ? r.json() : null).catch(() => null),
       fetch("f1-data.json?v=202701020001").then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch("comics-manga-catalog.json?v=202612270852").then(r => r.ok ? r.json() : null).catch(() => null)
+      fetch("comics-manga-catalog.json?v=202612270852").then(r => r.ok ? r.json() : null).catch(() => null),
+      fetch("daily-trending.json?v=202701020632").then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
+    dailyTrending = trendingRaw && typeof trendingRaw === "object" ? trendingRaw : null;
     const comicItems = Array.isArray(comicRaw?.items) ? comicRaw.items : [];
     let f1Sessions = Array.isArray(f1Raw?.sessions) ? f1Raw.sessions : [];
     let f1LiveStreams = Array.isArray(f1Raw?.liveStreams) ? f1Raw.liveStreams : [];
@@ -6967,6 +7021,7 @@
       .filter(h => !f1ReplayIds.has(h.sportId));
     const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
     buildCatalog(animeItems, cinemaItems, cartoonItems, highlightItems.concat(initialF1), comicItems);
+    applyDailyTrendingArtwork();
     const initialPartyId = new URLSearchParams(location.search).get("party");
     if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"), new URLSearchParams(location.search).get("partyKey") || "");
     else if (new URLSearchParams(location.search).get("openParty") === "1") { try { const u = new URL(location.href); u.searchParams.delete("openParty"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {} setTimeout(() => partyOpen(), 80); }
