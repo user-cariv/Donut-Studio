@@ -2161,7 +2161,8 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
   #nav.nav-dual .studio-links button{
     font-size:13px;
     font-weight:600;
-    color:rgba(245,247,255,.9);
+    color:rgba(255,255,255,.94);
+    text-shadow:0 1px 6px rgba(0,0,0,.35);
     min-height:38px;
     transition:color .2s ease
   }
@@ -2214,13 +2215,13 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     transform:translateY(-1px)
   }
   .hero:not(.hero-soon){
-    min-height:clamp(500px,76svh,660px)!important
+    min-height:clamp(580px,84svh,780px)!important
   }
   .hero-bg img{
     object-position:center 18%!important
   }
   .hero-inner{
-    padding:calc(var(--nav-top) + var(--nav-h) + 28px) max(22px,calc((100% - 1440px)/2 + 22px)) 64px!important
+    padding:calc(var(--nav-top) + var(--nav-h) + 40px) max(22px,calc((100% - 1440px)/2 + 22px)) 76px!important
   }
   main{padding-top:0!important}
   #main>section:first-child:not(.watch-home){padding-top:12px!important}
@@ -2409,8 +2410,8 @@ body.has-ambient-bg .hero,
 body.has-ambient-bg main,
 body.has-ambient-bg footer{position:relative;z-index:1;background:transparent!important}
 body.has-ambient-bg .hero-bg{
-  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 62%,transparent 100%);
-  mask-image:linear-gradient(180deg,#000 0%,#000 62%,transparent 100%)
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 72%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 72%,transparent 100%)
 }
 body.has-ambient-bg .hero-shade{
   background:
