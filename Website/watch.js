@@ -7118,6 +7118,16 @@
     const initialF1 = buildF1Items(f1Sessions, f1LiveStreams, f1Replays).items;
     buildCatalog(animeItems, cinemaItems, cartoonItems, highlightItems.concat(initialF1), comicItems);
     applyDailyTrendingArtwork();
+    const newAnimeBadge = document.getElementById("navAnimeNew");
+    if (newAnimeBadge) {
+      const freshAnimeCount = Array.isArray(dailyTrending?.anime) && dailyTrending.anime.length
+        ? dailyTrending.anime.length
+        : Math.min(99, (Array.isArray(animeItems) ? animeItems.filter(x => x.tag === "new").length : 0));
+      if (freshAnimeCount > 0) {
+        newAnimeBadge.textContent = `${freshAnimeCount} New`;
+        newAnimeBadge.hidden = false;
+      }
+    }
     const initialPartyId = new URLSearchParams(location.search).get("party");
     if (initialPartyId) partyJoinRoom(initialPartyId, false, new URLSearchParams(location.search).get("partyItem"), new URLSearchParams(location.search).get("partyKey") || "");
     else if (new URLSearchParams(location.search).get("openParty") === "1") { try { const u = new URL(location.href); u.searchParams.delete("openParty"); history.replaceState(null, "", u.pathname + u.search + u.hash); } catch {} setTimeout(() => partyOpen(), 80); }

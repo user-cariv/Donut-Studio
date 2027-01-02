@@ -2031,18 +2031,18 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     align-items:center;
     height:var(--nav-h);
     border-radius:999px;
-    border:1px solid rgba(255,255,255,.26);
-    background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));
-    backdrop-filter:blur(28px) saturate(185%);
-    -webkit-backdrop-filter:blur(28px) saturate(185%);
-    box-shadow:0 18px 44px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.22);
+    background:linear-gradient(180deg,rgba(26,30,40,.54),rgba(13,15,22,.62));
+    backdrop-filter:blur(28px) saturate(165%);
+    -webkit-backdrop-filter:blur(28px) saturate(165%);
+    box-shadow:0 18px 44px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.26),inset 0 -1px 0 rgba(255,255,255,.07);
     transition:background .28s ease,border-color .28s ease,box-shadow .28s ease
   }
   #nav.nav-dual.scrolled .nav-island,
   #nav.nav-dual.is-scrolled .nav-island{
-    background:linear-gradient(180deg,rgba(28,32,42,.74),rgba(11,13,20,.82));
-    border-color:rgba(255,255,255,.22);
-    box-shadow:0 20px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.24)
+    background:linear-gradient(180deg,rgba(20,23,32,.84),rgba(9,11,16,.9));
+    border-color:rgba(255,255,255,.2);
+    box-shadow:0 20px 50px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2)
   }
   #nav.nav-dual .nav-island-left{
     padding:0 8px 0 16px;
@@ -2075,12 +2075,36 @@ body.tv-mode .detail-sheet.is-fullscreen .detail-hero{
     gap:2px!important;
     padding:7px 4px!important;
     border-radius:999px;
-    background:rgba(10,12,18,.2)!important;
+    background:rgba(8,10,16,.66)!important;
     border:1px solid rgba(255,255,255,.14)!important;
-    backdrop-filter:blur(12px)!important;
-    -webkit-backdrop-filter:blur(12px)!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 4px 14px rgba(0,0,0,.22)!important;
+    backdrop-filter:blur(18px)!important;
+    -webkit-backdrop-filter:blur(18px)!important;
     overflow:visible
   }
+  #nav.nav-dual .nav-new-badge{
+    position:absolute;
+    top:-12px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:4;
+    padding:2px 6.5px;
+    border-radius:999px;
+    font-size:9.5px;
+    line-height:1.15;
+    font-weight:700;
+    letter-spacing:.01em;
+    white-space:nowrap;
+    color:#f8fafc;
+    background:rgba(24,28,38,.88);
+    border:1px solid rgba(255,255,255,.26);
+    box-shadow:0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22);
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+    pointer-events:none;
+    transition:opacity .2s ease
+  }
+  #nav.nav-dual .nav-links button.on .nav-new-badge{opacity:.92}
   #nav.nav-dual .nav-pill{
     top:7px;
     bottom:7px;
