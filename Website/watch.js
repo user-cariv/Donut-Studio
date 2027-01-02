@@ -3171,6 +3171,7 @@
       g: Array.isArray(raw.g) && raw.g.length ? raw.g : (isCartoon ? ["Family"] : ["Drama"]),
       poster: raw.p || raw.poster || "",
       art: raw.backdrop || raw.art || raw.p || "",
+      ...(raw.logo ? { logo: raw.logo } : {}),
       d: raw.d || `${title} (${raw.y || ""}) on Donut Watch.`,
       c: raw.c || CINEMA_PALETTES[idx % CINEMA_PALETTES.length],
       gl,
@@ -4613,20 +4614,71 @@
           ? `Continue from ${x.type === "Movie" ? fmtTime(cw.t) : `Season ${cw.season} · Episode ${cw.ep} (${fmtTime(cw.t)})`}`
           : (x.aid ? "Available in Sub & Dub · Ready to Watch" : "Stream in HD · Instant Playback on Donut Watch"));
 
-    $("#sheetHost").innerHTML = `<div class="sheet detail-sheet" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
+    const LANG_NAMES = {
+      en: "English", hi: "Hindi", ja: "Japanese", ko: "Korean", zh: "Chinese",
+      es: "Spanish", fr: "French", de: "German", it: "Italian", pt: "Portuguese",
+      ru: "Russian", tr: "Turkish", ta: "Tamil", te: "Telugu", ml: "Malayalam",
+      bn: "Bengali", pa: "Punjabi", mr: "Marathi", th: "Thai", ar: "Arabic"
+    };
+    const langLabel = LANG_NAMES[String(x.lang || "").toLowerCase()] || (x.lang ? String(x.lang).toUpperCase() : "Multi");
+    const infoRows = x.isSport
+      ? [
+          ["League", x.league || "Sports"],
+          ["Status", x.isLive ? "LIVE NOW" : (x.statusLabel || "Scheduled")],
+          ["Quality", "HD"]
+        ]
+      : [
+          ["Section", x.section || "Cinema"],
+          ["Format", x.type || "Movie"],
+          ["Language", langLabel],
+          ["Year", String(x.y || "—")],
+          ...(x.type === "Movie"
+            ? [["Quality", "HD"]]
+            : [
+                ["Seasons", String(seasonsOf(x) || 1)],
+                ["Episodes", String(x.n || "—")]
+              ]),
+          ...(x.s ? [["Rating", `★ ${Number(x.s).toFixed(1)} / 10`]] : [])
+        ];
+    const infoCardHTML = `<aside class="detail-info-card" aria-label="Title information">`
+      + infoRows.map(([k, v]) => `<div class="dic-row"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("")
+      + `</aside>`;
+    const titleBlock = x.logo
+      ? `<div class="detail-title-wrap"><img class="detail-title-logo" id="detailTitleLogo" src="${esc(x.logo)}" alt="${esc(x.t)}" decoding="async"><h2 class="detail-title-fallback" id="detailTitleFallback" hidden>${esc(x.t)}</h2></div>`
+      : `<h2 class="detail-title-text">${esc(x.t)}</h2>`;
+
+    const BACKICON = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`;
+
+    $("#sheetHost").innerHTML = `<div class="sheet detail-sheet is-fullscreen" role="dialog" aria-modal="true" aria-label="${esc(x.t)}">`
       + `<div class="detail-hero">${heroArt}<div class="shade"></div>`
-      + `<button type="button" class="close-x" data-close-overlay="1" aria-label="Close">${XICON}</button>`
-      + `<div class="dh-inner"><span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span><h2 style="margin-top:14px">${esc(x.t)}</h2></div></div>`
+      + `<button type="button" class="close-x detail-back-btn" data-close-overlay="1" aria-label="Back">${BACKICON}</button>`
+      + `<button type="button" class="close-x detail-close-x-mob" data-close-overlay="1" aria-label="Close">${XICON}</button>`
+      + `<div class="dh-inner">`
+      + `<div class="dh-main">`
+      + `<span class="type-badge ${typeClass(x)}" style="font-size:11px;padding:5px 11px">${esc(x.section.toUpperCase())} · ${badgeLabel(x)}</span>`
+      + titleBlock
+      + (!x.isSport && (x.g || []).length ? `<p class="dh-genres">${esc((x.g || []).join("  •  "))}</p>` : "")
+      + (statusLine ? `<p class="dh-status-line">${esc(statusLine)}</p>` : "")
+      + `<div class="detail-actions">`
+      + `<button type="button" class="btn-play" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} <span>${esc(primaryLabel)}</span></button>`
+      + `<button type="button" class="dh-circle-btn${inList ? " on" : ""}" data-toggle-wl="${id}" title="${inList ? "In My List" : "Add to My List"}" aria-label="${inList ? "In My List" : "Add to My List"}">${inList ? CHECK : PLUS}</button>`
+      + `<button type="button" class="dh-circle-btn${liked ? " liked" : ""}" data-toggle-like="${id}" title="${liked ? "Liked" : "Like"}" aria-label="${liked ? "Liked" : "Like"}">${HEART}</button>`
+      + `<button type="button" class="dh-circle-btn" data-share-detail="${id}" title="Share" aria-label="Share">${SHAREICON}</button>`
+      + `</div>`
+      + `<div class="detail-meta dh-meta-inline">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span><span class="pill">HD</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span>${esc(x.e)}</span>`}</div>`
+      + (x.d ? `<p class="detail-desc dh-desc-inline">${esc(x.d)}</p>` : "")
+      + `</div>`
+      + infoCardHTML
+      + `</div></div>`
       + `<div class="detail-body">`
       + `<div class="mobile-detail-head"><span class="dm-brand">${esc(x.section.toUpperCase())} · DONUT WATCH</span><h2>${esc(x.t)}</h2></div>`
-      + `<div class="detail-meta">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span><span class="pill">HD</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span>`}</div>`
+      + `<div class="detail-meta dm-meta-mob">${x.isSport ? `<span class="pill${x.isLive ? " age-pill" : ""}">${esc(x.isLive ? "LIVE NOW" : x.statusLabel)}</span><span>${esc(x.league)}</span><span class="pill">HD</span>` : `<span>${x.y}</span><span class="pill age-pill">${esc(x.a)}</span><span>${esc(x.e)}</span><span class="pill">HD</span><span class="score">★ ${Number(x.s || 8.0).toFixed(1)}</span><span class="meta-genres">${esc((x.g || []).join(" · "))}</span><span class="pill type-pill">${esc(x.section)} · ${esc(x.sub)}</span>`}</div>`
       + (statusLine ? `<p class="dm-status">${esc(statusLine)}</p>` : "")
-      + `<div class="detail-actions">`
+      + `<div class="detail-actions dm-actions-mob">`
       + `<button type="button" class="btn-play" style="height:52px" data-play-id="${id}" data-play-ep="${cw?.ep || 1}" data-play-pct="${cw?.pct || 0}" data-play-time="${cw?.t || 0}" data-play-season="${cw?.season || 1}">${PLAY} <span>${esc(primaryLabel)}</span></button>`
       + `<button type="button" class="btn-list btn-mobile-secondary${inList ? " in-list" : ""}" data-toggle-wl="${id}">${inList ? CHECK + " In My List" : PLUS + " My List"}</button>`
-      + `<button type="button" class="btn-list desktop-only${liked ? " liked" : ""}" data-toggle-like="${id}">${HEART}${liked ? " Liked" : " Like"}</button>`
       + `</div>`
-      + (x.d ? `<p class="detail-desc">${esc(x.d)}</p>` : "")
+      + (x.d ? `<p class="detail-desc dm-desc-mob">${esc(x.d)}</p>` : "")
       + `<div class="dm-icon-bar" role="group" aria-label="Title actions">`
       + `<button type="button" class="dm-icon-btn${inList ? " on" : ""}" data-toggle-wl="${id}">${inList ? CHECK : PLUS}<span>${inList ? "In My List" : "My List"}</span></button>`
       + `<button type="button" class="dm-icon-btn${liked ? " on" : ""}" data-toggle-like="${id}">${THUMBUP}<span>${liked ? "Liked" : "Rate"}</span></button>`
@@ -4642,6 +4694,15 @@
       + `</div>`
       + (similar.length ? `<div class="similar detail-similar-panel${detailTab === "similar" ? " is-active" : ""}"><h3>More Like This</h3>${wrapRow("More Like This", `<div class="row">${similar.map(y => cardHTML(y, 0)).join("")}</div>`)}</div>` : "")
       + `</div></div>`;
+
+    const logoImg = $("#detailTitleLogo");
+    if (logoImg) {
+      logoImg.addEventListener("error", () => {
+        logoImg.hidden = true;
+        const fb = $("#detailTitleFallback");
+        if (fb) fb.hidden = false;
+      }, { once: true });
+    }
 
     showOverlay(keepScroll);
     initRowArrows($("#sheetHost"));
@@ -5498,6 +5559,7 @@
     if (!o.classList.contains("open") && document.activeElement && !o.contains(document.activeElement)) {
       lastFocusBeforeOverlay = document.activeElement;
     }
+    o.classList.toggle("is-detail-view", !!$("#sheetHost .detail-sheet"));
     o.classList.add("open");
     document.body.style.overflow = "hidden";
     if (!keepScroll) o.scrollTop = 0;
@@ -5509,7 +5571,10 @@
     const wasPlaying = player.id !== null;
     pendingPlay = null;
     const o = $("#overlay");
-    if (o) o.classList.remove("open");
+    if (o) {
+      o.classList.remove("open");
+      o.classList.remove("is-detail-view");
+    }
     document.body.classList.remove("dw-playing");
     document.body.classList.remove("dw-streaming");
     document.documentElement.classList.remove("dw-streaming");
