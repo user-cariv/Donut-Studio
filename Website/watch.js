@@ -801,7 +801,7 @@
     layer.style.top = `${top}px`;
     layer.style.maxHeight = `${Math.max(160, Math.min(maxHeight, innerHeight - top - 12))}px`;
   }
-  function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); $("#partyDockBtn")?.setAttribute("aria-expanded", String(open)); document.querySelectorAll("[data-player-party-toggle]").forEach(el => el.setAttribute("aria-expanded", String(open))); }
+  function partySetExpanded(open) { $("#partyFab")?.setAttribute("aria-expanded", String(open)); document.querySelectorAll("[data-player-party-toggle]").forEach(el => el.setAttribute("aria-expanded", String(open))); }
   function dwFsEl() {
     return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
   }
@@ -5731,7 +5731,7 @@
     const t = ev.target;
 
     const partyLayer = $("#partyLayer");
-    if (!partyLayer.hidden && !party.docked && !t.closest("#partyLayer") && !t.closest("#partyFab") && !t.closest("#partyDockBtn") && !t.closest("[data-player-party-toggle]")) { partyLayer.hidden = true; partySetExpanded(false); }
+    if (!partyLayer.hidden && !party.docked && !t.closest("#partyLayer") && !t.closest("#partyFab") && !t.closest("[data-player-party-toggle]")) { partyLayer.hidden = true; partySetExpanded(false); }
     if (t.closest("[data-party-dock]")) { partySetDocked(!party.docked); return; }
     if (t.closest("[data-party-emoji]")) {
       const emMenu = $("#partyEmojiMenu");
@@ -5765,7 +5765,7 @@
       const emMenu = $("#partyEmojiMenu");
       if (emMenu && !emMenu.hidden) emMenu.hidden = true;
     }
-    if (t.closest("#partyFab") || t.closest("#partyDockBtn") || t.closest("[data-player-party-toggle]")) { if (partyLayer.hidden) partyOpen(); else { if (party.docked) partySetDocked(false); partyLayer.hidden = true; partySetExpanded(false); } return; }
+    if (t.closest("#partyFab") || t.closest("[data-player-party-toggle]")) { if (partyLayer.hidden) partyOpen(); else { if (party.docked) partySetDocked(false); partyLayer.hidden = true; partySetExpanded(false); } return; }
     const mediaToggle = t.closest("[data-party-media]");
     if (mediaToggle) { void partyToggleMedia(mediaToggle.dataset.partyMedia); return; }
     if (t.closest("#partyLayer")) partyUnlockRemoteAudio();
@@ -7023,42 +7023,6 @@
     requestAnimationFrame(() => el.classList.add("is-open"));
   }
 
-  function syncDockOffset() {
-    const dock = document.getElementById("partyDockBtn");
-    const aiRoot = document.getElementById("donut-ai-root");
-    const aiLauncher = aiRoot?.querySelector(".donut-ai-launcher");
-    if (!dock) return;
-    if (!aiLauncher || !aiLauncher.offsetWidth || aiRoot.classList.contains("is-open")) {
-      dock.classList.remove("is-synced");
-      dock.classList.toggle("is-ai-open", Boolean(aiRoot?.classList.contains("is-open")));
-      return;
-    }
-    dock.classList.remove("is-ai-open");
-    dock.style.setProperty("--ai-dock-w", Math.round(aiLauncher.offsetWidth) + "px");
-    dock.classList.add("is-synced");
-  }
-  function bindDockSync() {
-    const tryAttach = () => {
-      const aiRoot = document.getElementById("donut-ai-root");
-      const aiLauncher = aiRoot?.querySelector(".donut-ai-launcher");
-      if (!aiRoot || !aiLauncher) return false;
-      syncDockOffset();
-      if (typeof ResizeObserver !== "undefined") {
-        new ResizeObserver(syncDockOffset).observe(aiLauncher);
-      }
-      if (typeof MutationObserver !== "undefined") {
-        new MutationObserver(syncDockOffset).observe(aiRoot, { attributes: true, attributeFilter: ["class"] });
-      }
-      window.addEventListener("resize", syncDockOffset, { passive: true });
-      return true;
-    };
-    if (!tryAttach()) {
-      let tries = 0;
-      const iv = setInterval(() => { if (tryAttach() || ++tries > 30) clearInterval(iv); }, 200);
-    }
-  }
-
   init();
-  bindDockSync();
   setTimeout(showAdblockNotice, 1200);
 })();
